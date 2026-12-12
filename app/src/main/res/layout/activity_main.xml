@@ -46,7 +46,6 @@
         android:background="@drawable/oneui_floating_nav_bg"
         android:elevation="8dp"
         app:backgroundTint="@null"
-        app:itemActiveIndicatorEnabled="true"
         app:itemActiveIndicatorStyle="@style/Theme.DataMonitor.BottomNavIndicator"
         app:itemIconSize="24dp"
         app:itemIconTint="@color/oneui_nav_item_tint"
