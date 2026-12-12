@@ -181,6 +181,7 @@ public class MainActivity extends AppCompatActivity {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                     getWindow().setNavigationBarColor(bgColor);
                 }
+                binding.bottomNavigationView.setClipToOutline(true);
 
                 SharedPreferences.getUserPrefs(this).edit().putBoolean(SETUP_COMPLETED, true).apply();
 

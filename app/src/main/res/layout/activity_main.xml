@@ -44,7 +44,6 @@
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="12dp"
         android:background="@drawable/oneui_floating_nav_bg"
-        android:clipToOutline="true"
         android:elevation="8dp"
         app:backgroundTint="@null"
         app:itemActiveIndicatorEnabled="true"
