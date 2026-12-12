@@ -140,6 +140,9 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     private ActivityResultLauncher<Intent> dataPlanLauncher;
     private ConstraintLayout mPlanDetailsView;
     private TextView mPlanDetailsTitle, mPlanUsage, mPlanValidity, mDailyQuota;
+    private TextView mHeroTotalUsage, mHeroCycleLabel, mHeroProgressMid, mHeroProgressEnd, mPlanShortcutSubtitle;
+    private android.widget.ProgressBar mHeroPlanProgress;
+    private View mHeroProgressLabels, mPlanShortcut;
 
     private SharedPreferences preferences;
 
@@ -191,6 +194,7 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                             }
 
                             getContext().sendBroadcast(intent);
+                            com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                         }
                     }
                 }
@@ -229,6 +233,21 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         mPlanUsage = view.findViewById(R.id.plan_usage_details);
         mPlanValidity = view.findViewById(R.id.plan_validity_details);
         mDailyQuota = view.findViewById(R.id.daily_quota);
+        mHeroTotalUsage = view.findViewById(R.id.hero_total_usage);
+        mHeroCycleLabel = view.findViewById(R.id.hero_cycle_label);
+        mHeroPlanProgress = view.findViewById(R.id.hero_plan_progress);
+        mHeroProgressLabels = view.findViewById(R.id.hero_progress_labels);
+        mHeroProgressMid = view.findViewById(R.id.hero_progress_mid);
+        mHeroProgressEnd = view.findViewById(R.id.hero_progress_end);
+        mPlanShortcut = view.findViewById(R.id.home_data_plan_shortcut);
+        mPlanShortcutSubtitle = view.findViewById(R.id.home_plan_shortcut_subtitle);
+        if (mPlanShortcut != null) {
+            mPlanShortcut.setOnClickListener(v -> {
+                Intent intent = new Intent(getActivity(), ContainerActivity.class);
+                intent.putExtra(GENERAL_FRAGMENT_ID, DATA_PLAN_FRAGMENT);
+                dataPlanLauncher.launch(intent);
+            });
+        }
 
         mOverview = view.findViewById(R.id.overview);
         mOverviewLoading = view.findViewById(R.id.overview_loading);
@@ -529,10 +548,41 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
             mDataRemaining.setVisibility(View.GONE);
             mPlanDetailsView.setVisibility(View.VISIBLE);
             mPlanDetailsTitle.setText(planDetailsTitle);
+
+            if (mHeroTotalUsage != null && mobileData != null) {
+                long totalBytes = mobileData[2];
+                long limitBytes = (long) (dataLimit * 1048576f);
+                String usedText = formatData(mobileData[0], mobileData[1])[2];
+                String limitText = formatData(limitBytes / 2, limitBytes / 2)[2];
+                int pct = limitBytes > 0 ? (int) Math.min(100, Math.round((totalBytes * 100.0) / limitBytes)) : 0;
+
+                mHeroTotalUsage.setText(usedText);
+                mHeroCycleLabel.setText(planDetailsTitle);
+                mHeroPlanProgress.setVisibility(View.VISIBLE);
+                mHeroPlanProgress.setProgress(pct);
+                mHeroProgressLabels.setVisibility(View.VISIBLE);
+                mHeroProgressMid.setText(pct + "%");
+                mHeroProgressEnd.setText(limitText);
+                if (mPlanShortcutSubtitle != null) {
+                    mPlanShortcutSubtitle.setText(planDetailsTitle + " · " + limitText);
+                }
+            }
         } else {
             // No data plan is set. Hide mDataRemaining view.
             mDataRemaining.setVisibility(View.GONE);
             mPlanDetailsView.setVisibility(View.GONE);
+
+            if (mHeroTotalUsage != null) {
+                String todayMobile = (mobile != null) ? formatData(mobile[0], mobile[1])[2] : getString(R.string.app_data_usage_placeholder);
+                mHeroTotalUsage.setText(todayMobile);
+                mHeroCycleLabel.setText(getString(R.string.label_today));
+                mHeroPlanProgress.setVisibility(View.VISIBLE);
+                mHeroPlanProgress.setProgress(0);
+                mHeroProgressLabels.setVisibility(View.GONE);
+                if (mPlanShortcutSubtitle != null) {
+                    mPlanShortcutSubtitle.setText(getString(R.string.action_add_data_plan_home));
+                }
+            }
         }
     }
 

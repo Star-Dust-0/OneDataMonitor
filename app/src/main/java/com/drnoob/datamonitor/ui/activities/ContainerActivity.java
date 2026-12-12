@@ -125,16 +125,12 @@ public class ContainerActivity extends AppCompatActivity {
 //        else {
 //            binding.containerToolbar.setBackgroundColor(getResources().getColor(R.color.surface, null));
 //        }
-        binding.containerToolbar.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(this));
-        getWindow().setStatusBarColor(SurfaceColors.SURFACE_2.getColor(this));
+        int bgColor = getResources().getColor(R.color.background, getTheme());
+        binding.containerToolbar.setBackgroundColor(bgColor);
+        getWindow().setStatusBarColor(bgColor);
 
-        /*
-        In versions lower than O_MR1, windowLightNavigationBar cannot be applied, which results in the
-        navigation bar icons being a light color (white). This limits visibility in light theme.
-         */
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-//            getWindow().setNavigationBarColor(SurfaceColors.SURFACE_2.getColor(this));
-            getWindow().setNavigationBarColor(getResources().getColor(R.color.background, null));
+            getWindow().setNavigationBarColor(bgColor);
         }
 
         mLiveData = new ViewModelProvider(this).get(LiveData.class);

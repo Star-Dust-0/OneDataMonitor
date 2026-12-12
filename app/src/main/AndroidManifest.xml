@@ -89,6 +89,102 @@
                 android:resource="@xml/data_usage_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".Widget.OneUiBar2x1Widget"
+            android:exported="true"
+            android:label="@string/widget_label_bar_2x1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_oneui_bar_2x1" />
+        </receiver>
+
+        <receiver
+            android:name=".Widget.OneUiBar2x2Widget"
+            android:exported="true"
+            android:label="@string/widget_label_bar_2x2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_oneui_bar_2x2" />
+        </receiver>
+
+        <receiver
+            android:name=".Widget.OneUiBar4x1Widget"
+            android:exported="true"
+            android:label="@string/widget_label_bar_4x1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_oneui_bar_4x1" />
+        </receiver>
+
+        <receiver
+            android:name=".Widget.OneUiBar4x2Widget"
+            android:exported="true"
+            android:label="@string/widget_label_bar_4x2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_oneui_bar_4x2" />
+        </receiver>
+
+        <receiver
+            android:name=".Widget.OneUiNumbers2x1Widget"
+            android:exported="true"
+            android:label="@string/widget_label_numbers_2x1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_oneui_numbers_2x1" />
+        </receiver>
+
+        <receiver
+            android:name=".Widget.OneUiNumbers2x2Widget"
+            android:exported="true"
+            android:label="@string/widget_label_numbers_2x2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_oneui_numbers_2x2" />
+        </receiver>
+
+        <receiver
+            android:name=".Widget.OneUiNumbers4x1Widget"
+            android:exported="true"
+            android:label="@string/widget_label_numbers_4x1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_oneui_numbers_4x1" />
+        </receiver>
+
+        <receiver
+            android:name=".Widget.OneUiNumbers4x2Widget"
+            android:exported="true"
+            android:label="@string/widget_label_numbers_4x2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_oneui_numbers_4x2" />
+        </receiver>
+
         <service
             android:name=".utils.NotificationService"
             android:enabled="true"

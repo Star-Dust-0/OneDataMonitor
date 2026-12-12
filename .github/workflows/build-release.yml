@@ -1,0 +1,84 @@
+name: Build & Release OneDataMonitor
+
+on:
+  push:
+    branches:
+      - release/2.4.0
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK & NDK
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;25.2.9519653"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Release APK
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Sign Release APK
+        run: |
+          RELEASE_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          echo "Found release APK: $RELEASE_APK"
+          keytool -genkeypair -v \
+            -keystore release.keystore \
+            -alias onedatamonitor \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass onedatamonitor -keypass onedatamonitor \
+            -dname "CN=OneDataMonitor, OU=Mobile, O=OneDataMonitor, L=Cairo, S=Cairo, C=EG"
+          $ANDROID_HOME/build-tools/34.0.0/zipalign -v -p 4 "$RELEASE_APK" app-aligned.apk
+          $ANDROID_HOME/build-tools/34.0.0/apksigner sign \
+            --ks release.keystore \
+            --ks-key-alias onedatamonitor \
+            --ks-pass pass:onedatamonitor \
+            --key-pass pass:onedatamonitor \
+            --out OneDataMonitor-v1.0.apk \
+            app-aligned.apk
+          $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose OneDataMonitor-v1.0.apk
+          ls -lh OneDataMonitor-v1.0.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OneDataMonitor-v1.0-APK
+          path: OneDataMonitor-v1.0.apk
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: OneDataMonitor V 1.0
+          body: |
+            ## OneDataMonitor V 1.0 — OneUI 9 Edition
+
+            ### Highlights
+            - **Complete OneUI 9 UI Redesign**: Pure AMOLED black dark mode (`#000000`) & crisp light mode (`#F2F4F8`), 26dp rounded grouped cards, seamless edge-to-edge toolbars, and OneUI 9 floating pill bottom navigation bar.
+            - **Redesigned Dashboard**: Large hero usage summary with orange plan progress bar, grouped Today card (Mobile data, Wi-Fi, Data limit & warning), and rounded weekly overview card.
+            - **Redesigned App Usage, Network Diagnostics, Data Plan & Settings**: Position-aware OneUI 9 grouped cards across all settings & preference screens, modern app usage rows and detail sheets.
+            - **8 New OneUI 9 Home Screen Widgets**:
+              - **Data Plan Bar**: `2×1` (pill), `2×2` (squircle), `4×1` (wide pill), `4×2` (dashboard card with 7-day rounded bar chart)
+              - **Data Numbers**: `2×1` (pill), `2×2` (squircle), `4×1` (wide pill), `4×2` (dual-column overview)
+              - Auto-adapting Light & Dark themes + Android 12+ live widget picker previews.
+          files: OneDataMonitor-v1.0.apk
+          draft: false
+          prerelease: false
