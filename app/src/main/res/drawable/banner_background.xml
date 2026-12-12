@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="?attr/colorControlHighlight">
-    <item>
-        <shape xmlns:android="http://schemas.android.com/apk/res/android"
-            android:shape="rectangle">
-            <solid android:color="@color/info_banner_bg" />
-            <corners android:radius="20dp" />
-        </shape>
-        <color android:color="@color/info_banner_bg" />
-    </item>
-</ripple>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/oneui_card_bg" />
+    <corners android:radius="26dp" />
+</shape>

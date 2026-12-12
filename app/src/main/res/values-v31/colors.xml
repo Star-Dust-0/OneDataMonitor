@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dynamic colors -->
-    <color name="primary">@color/material_dynamic_primary40</color>
-    <color name="primary_variant">@color/material_dynamic_primary80</color>
-    <color name="background">@color/material_dynamic_secondary99</color>
-    <color name="surface">@color/white</color>
+    <!-- Preserve authentic OneUI 9 Light colors on Android 12+ -->
+    <color name="primary">#0072DE</color>
+    <color name="primary_variant">#0052A3</color>
+    <color name="background">#F2F4F8</color>
+    <color name="surface">#FFFFFF</color>
     <color name="status_bar">@color/background</color>
-    <color name="bottom_nav_view_bg">@color/material_dynamic_neutral99</color>
-    <color name="banner_tint">@color/material_dynamic_secondary95</color>
-    <color name="switch_off">#EBEBEB</color>
-    <color name="switch_on_thumb">@color/material_dynamic_primary90</color>
-    <color name="switch_off_thumb">@color/material_dynamic_neutral80</color>
-    <color name="switch_off_thumb_stroke">@color/material_dynamic_neutral60</color>
-    <color name="switch_on_track">@color/material_dynamic_primary40</color>
-    <color name="switch_off_track">@color/material_on_primary_disabled</color>
-    <color name="search_bg">@color/material_dynamic_secondary90</color>
-    <color name="chip_selected">@color/material_dynamic_primary80</color>
-    <color name="chip_unselected">@color/material_dynamic_secondary95</color>
-    <color name="arrow_back">@color/material_dynamic_primary10</color>
+    <color name="bottom_nav_view_bg">@color/surface</color>
+    <color name="banner_tint">@color/surface</color>
+    <color name="switch_off">#D4D7DD</color>
+    <color name="switch_on_thumb">@color/white</color>
+    <color name="switch_off_thumb">@color/white</color>
+    <color name="switch_off_thumb_stroke">#D4D7DD</color>
+    <color name="switch_on_track">@color/primary</color>
+    <color name="switch_off_track">#D4D7DD</color>
+    <color name="search_bg">#E6E9EF</color>
+    <color name="chip_selected">#0072DE</color>
+    <color name="chip_unselected">#E6E9EF</color>
+    <color name="arrow_back">@color/text_primary</color>
 </resources>

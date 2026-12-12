@@ -1,7 +1,15 @@
 <resources>
-    <string name="app_name">Data Monitor</string>
+    <string name="app_name">OneDataMonitor</string>
     <string name="appwidget_text">Example</string>
     <string name="add_widget">Add widget</string>
+    <string name="widget_label_bar_2x1">Data Plan Bar (2×1)</string>
+    <string name="widget_label_bar_2x2">Data Plan Bar (2×2)</string>
+    <string name="widget_label_bar_4x1">Data Plan Bar (4×1)</string>
+    <string name="widget_label_bar_4x2">Data Plan &amp; Chart (4×2)</string>
+    <string name="widget_label_numbers_2x1">Data Numbers (2×1)</string>
+    <string name="widget_label_numbers_2x2">Data Numbers (2×2)</string>
+    <string name="widget_label_numbers_4x1">Data Numbers (4×1)</string>
+    <string name="widget_label_numbers_4x2">Data Overview (4×2)</string>
 
 
     <string name="reset_time" translatable="false">%1$d/%2$d/%3$d %4$d:%5$d:00</string>

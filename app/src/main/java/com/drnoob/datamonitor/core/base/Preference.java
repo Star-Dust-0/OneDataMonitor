@@ -22,10 +22,15 @@ package com.drnoob.datamonitor.core.base;
 import android.content.Context;
 import android.text.TextUtils;
 import android.util.AttributeSet;
-import android.widget.LinearLayout;
+import android.util.TypedValue;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceViewHolder;
+
+import com.drnoob.datamonitor.R;
 
 public class Preference extends androidx.preference.Preference {
 
@@ -51,15 +56,71 @@ public class Preference extends androidx.preference.Preference {
     public void onBindViewHolder(PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
         if (holder != null) {
-            TextView title = (TextView) holder.findViewById(android.R.id.title);
-            LinearLayout rootLayout = (LinearLayout) title.getParent().getParent();
-            TextView summary = (TextView) holder.findViewById(android.R.id.summary);
-            summary.setMaxLines(2);
-            summary.setEllipsize(TextUtils.TruncateAt.END);
-            rootLayout.setPadding(75, 10, 75, 10);
+            holder.setDividerAllowedAbove(false);
+            holder.setDividerAllowedBelow(false);
 
-            title.setSingleLine(false);
+            TextView title = (TextView) holder.findViewById(android.R.id.title);
+            TextView summary = (TextView) holder.findViewById(android.R.id.summary);
+            if (title != null) {
+                title.setSingleLine(false);
+                title.setTextColor(getContext().getResources().getColor(R.color.text_primary, getContext().getTheme()));
+                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            }
+            if (summary != null) {
+                summary.setMaxLines(2);
+                summary.setEllipsize(TextUtils.TruncateAt.END);
+                summary.setTextColor(getContext().getResources().getColor(R.color.text_secondary, getContext().getTheme()));
+                summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            }
+
+            applyOneUiCardBackground(this, holder.itemView);
         }
     }
 
+    public static void applyOneUiCardBackground(androidx.preference.Preference pref, View itemView) {
+        Context ctx = pref.getContext();
+        int hMargin = dpToPx(ctx, 16);
+        int hPad = dpToPx(ctx, 20);
+        int vPad = dpToPx(ctx, 15);
+
+        itemView.setPadding(hPad, vPad, hPad, vPad);
+        ViewGroup.LayoutParams lp = itemView.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            mlp.setMarginStart(hMargin);
+            mlp.setMarginEnd(hMargin);
+            itemView.setLayoutParams(mlp);
+        }
+
+        PreferenceGroup parent = pref.getParent();
+        if (parent != null) {
+            int visibleCount = 0;
+            int myIndex = -1;
+            for (int i = 0; i < parent.getPreferenceCount(); i++) {
+                androidx.preference.Preference child = parent.getPreference(i);
+                if (child.isVisible() && !(child instanceof androidx.preference.PreferenceCategory)) {
+                    if (child == pref) {
+                        myIndex = visibleCount;
+                    }
+                    visibleCount++;
+                }
+            }
+            if (visibleCount <= 1) {
+                itemView.setBackgroundResource(R.drawable.oneui_card_single);
+            } else if (myIndex == 0) {
+                itemView.setBackgroundResource(R.drawable.oneui_card_top);
+            } else if (myIndex == visibleCount - 1) {
+                itemView.setBackgroundResource(R.drawable.oneui_card_bottom);
+            } else {
+                itemView.setBackgroundResource(R.drawable.oneui_card_middle);
+            }
+        } else {
+            itemView.setBackgroundResource(R.drawable.oneui_card_single);
+        }
+    }
+
+    public static int dpToPx(Context context, int dp) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, dp, context.getResources().getDisplayMetrics()));
+    }
 }

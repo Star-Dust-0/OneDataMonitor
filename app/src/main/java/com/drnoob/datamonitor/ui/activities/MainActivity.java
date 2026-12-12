@@ -175,10 +175,11 @@ public class MainActivity extends AppCompatActivity {
                 setTheme(R.style.Theme_DataMonitor);
                 setContentView(binding.getRoot());
                 setSupportActionBar(binding.mainToolbar);
-                binding.mainToolbar.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(this));
-                getWindow().setStatusBarColor(SurfaceColors.SURFACE_2.getColor(this));
+                int bgColor = getResources().getColor(R.color.background, getTheme());
+                binding.mainToolbar.setBackgroundColor(bgColor);
+                getWindow().setStatusBarColor(bgColor);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                    getWindow().setNavigationBarColor(SurfaceColors.SURFACE_2.getColor(this));
+                    getWindow().setNavigationBarColor(bgColor);
                 }
 
                 SharedPreferences.getUserPrefs(this).edit().putBoolean(SETUP_COMPLETED, true).apply();

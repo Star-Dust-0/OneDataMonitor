@@ -21,14 +21,15 @@ package com.drnoob.datamonitor.core.base;
 
 import android.content.Context;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
 import androidx.preference.PreferenceViewHolder;
 
+import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.utils.VibrationUtils;
 
 public class SwitchPreferenceCompat extends androidx.preference.SwitchPreferenceCompat {
@@ -54,10 +55,22 @@ public class SwitchPreferenceCompat extends androidx.preference.SwitchPreference
     public void onBindViewHolder(PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
         if (holder != null) {
+            holder.setDividerAllowedAbove(false);
+            holder.setDividerAllowedBelow(false);
+
             TextView title = (TextView) holder.findViewById(android.R.id.title);
-            LinearLayout rootLayout = (LinearLayout) title.getParent().getParent();
-            rootLayout.setPadding(75, 10, 75, 10);
-            title.setSingleLine(false);
+            TextView summary = (TextView) holder.findViewById(android.R.id.summary);
+            if (title != null) {
+                title.setSingleLine(false);
+                title.setTextColor(getContext().getResources().getColor(R.color.text_primary, getContext().getTheme()));
+                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            }
+            if (summary != null) {
+                summary.setTextColor(getContext().getResources().getColor(R.color.text_secondary, getContext().getTheme()));
+                summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            }
+
+            Preference.applyOneUiCardBackground(this, holder.itemView);
 
             holder.itemView.setOnTouchListener(new View.OnTouchListener() {
                 @Override
