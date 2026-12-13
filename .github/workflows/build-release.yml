@@ -45,18 +45,22 @@ jobs:
             exit $STATUS
           fi
 
-      - name: Sign Release APK with Morphe Keystore
+      - name: Sign Release APK
         env:
           MORPHE_KEYSTORE_BASE64: ${{ secrets.MORPHE_KEYSTORE_BASE64 }}
           MORPHE_KEY_PASSWORD: ${{ secrets.MORPHE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           RELEASE_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          echo "Found release APK: $RELEASE_APK"
+          VERSION_TAG="${GITHUB_REF_NAME}"
+          if [[ "$VERSION_TAG" != v* ]]; then
+            VERSION_TAG="v1.1"
+          fi
+          OUT_APK="OneDataMonitor-${VERSION_TAG}.apk"
+          echo "OUT_APK=$OUT_APK" >> $GITHUB_ENV
 
           echo "$MORPHE_KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > morphe.bks
           BCPROV_JAR=$(find "$ANDROID_HOME/cmdline-tools" -name "bcprov-*.jar" | head -n 1)
-          echo "Using BouncyCastle provider: $BCPROV_JAR"
 
           keytool -importkeystore \
             -srckeystore morphe.bks \
@@ -79,38 +83,38 @@ jobs:
             --ks-key-alias morphe \
             --ks-pass "pass:$MORPHE_KEY_PASSWORD" \
             --key-pass "pass:$MORPHE_KEY_PASSWORD" \
-            --out OneDataMonitor-v1.0.apk \
+            --out "$OUT_APK" \
             app-aligned.apk
 
-          $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose --print-certs OneDataMonitor-v1.0.apk
+          $ANDROID_HOME/build-tools/34.0.0/apksigner verify "$OUT_APK"
           rm -f morphe.bks morphe.p12 app-aligned.apk
-          ls -lh OneDataMonitor-v1.0.apk
+          ls -lh "$OUT_APK"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OneDataMonitor-v1.0-APK
-          path: OneDataMonitor-v1.0.apk
+          name: OneDataMonitor-APK
+          path: ${{ env.OUT_APK }}
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: OneDataMonitor V 1.0
+          name: OneDataMonitor V 1.1
           body: |
-            ## OneDataMonitor V 1.0 — OneUI 9 Edition
+            ## What's New in OneDataMonitor V 1.1
 
-            - **Package Name (`applicationId`)**: `com.onedatamonitor.app`
-            - **Signing Key**: Custom Morphe Release Key (`SHA-256: 0A:8B:60:95:61:F2:99:EA:BA:45:18:C5:7E:55:8D:50:6E:39:91:BD:0A:C5:51:CC:16:77:16:24:1A:DA:D5:5F`)
+            ### OneUI 9 Design & Animations
+            - Refined OneUI 9 color palette, SamsungOne typography, and smooth OneUI transitions across all screens and dialogs.
 
-            ### Highlights
-            - **Complete OneUI 9 UI Redesign**: Pure AMOLED black dark mode (`#000000`) & crisp light mode (`#F2F4F8`), 26dp rounded grouped cards, seamless edge-to-edge toolbars, and OneUI 9 floating pill bottom navigation bar.
-            - **Redesigned Dashboard**: Large hero usage summary with orange plan progress bar, grouped Today card (Mobile data, Wi-Fi, Data limit & warning), and rounded weekly overview card.
-            - **Redesigned App Usage, Network Diagnostics, Data Plan & Settings**: Position-aware OneUI 9 grouped cards across all settings & preference screens, modern app usage rows and detail sheets.
-            - **8 New OneUI 9 Home Screen Widgets**:
-              - **Data Plan Bar**: `2×1` (pill), `2×2` (squircle), `4×1` (wide pill), `4×2` (dashboard card with 7-day rounded bar chart)
-              - **Data Numbers**: `2×1` (pill), `2×2` (squircle), `4×1` (wide pill), `4×2` (dual-column overview)
-              - Auto-adapting Light & Dark themes + Android 12+ live widget picker previews.
-          files: OneDataMonitor-v1.0.apk
+            ### Redesigned First-Launch Setup
+            - Brand-new OneUI 9 onboarding experience with clean permission steps and feature overview.
+
+            ### Widget Style & Color Customization
+            - Customize widget background color, opacity, progress bar color, and Wi-Fi accent color with instant live preview.
+
+            ### Cleaner Menus & Settings
+            - Streamlined Settings and About pages focused purely on OneDataMonitor.
+          files: ${{ env.OUT_APK }}
           draft: false
           prerelease: false

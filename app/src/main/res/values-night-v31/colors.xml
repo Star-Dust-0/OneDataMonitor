@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Preserve authentic OneUI 9 Dark AMOLED colors on Android 12+ -->
-    <color name="primary">#3E8BFF</color>
-    <color name="primary_variant">#1C2B42</color>
-    <color name="background">#000000</color>
-    <color name="surface">#171717</color>
+    <color name="primary">#3679FD</color>
+    <color name="primary_variant">#16264A</color>
+    <color name="background">#010102</color>
+    <color name="surface">#1D1D21</color>
     <color name="status_bar">@color/background</color>
     <color name="bottom_nav_view_bg">@color/surface</color>
     <color name="banner_tint">@color/surface</color>

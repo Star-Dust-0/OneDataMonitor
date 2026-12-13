@@ -91,12 +91,11 @@ public class SetupActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
         setSupportActionBar(binding.setupToolbar);
         getSupportActionBar().setTitle(null);
-//        getWindow().setStatusBarColor(getColor(R.color.background));
-//        getWindow().setStatusBarColor(Color.TRANSPARENT);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
-//        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        int bgColor = getResources().getColor(R.color.background, getTheme());
+        getWindow().setStatusBarColor(bgColor);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            getWindow().setNavigationBarColor(bgColor);
+        }
         binding.setupProgress.setSaveEnabled(true);
         binding.setupProgress.setProgressFromPrevious(true);
 //        binding.appBar.setStatusBarForeground(MaterialShapeDrawable

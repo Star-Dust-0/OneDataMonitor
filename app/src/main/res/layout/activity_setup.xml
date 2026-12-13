@@ -5,31 +5,33 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
+    android:fitsSystemWindows="true"
     tools:context=".ui.activities.SetupActivity">
 
     <com.skydoves.progressview.ProgressView
         android:id="@+id/setup_progress"
-        android:layout_width="match_parent"
-        android:layout_height="2dp"
+        android:layout_width="0dp"
+        android:layout_height="4dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="24dp"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        android:layout_marginTop="@dimen/margin_large"
         app:progressView_animation="accelerateDecelerate"
-        app:progressView_colorBackground="@color/background"
-        app:progressView_colorProgress="@color/primary" />
+        app:progressView_colorBackground="@color/oneui_track_bg"
+        app:progressView_colorProgress="@color/primary"
+        app:progressView_radius="10dp" />
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/setup_toolbar"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:elevation="0.1dp"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@android:color/transparent"
+        android:elevation="0dp"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/setup_progress" />
-
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/setup_fragment_host"
@@ -37,8 +39,7 @@
         android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/setup_progress" />
+        app:layout_constraintTop_toBottomOf="@+id/setup_toolbar" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

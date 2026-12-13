@@ -1,0 +1,286 @@
+package com.drnoob.datamonitor.ui.activities;
+
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.preference.PreferenceManager;
+
+import com.drnoob.datamonitor.R;
+import com.drnoob.datamonitor.Widget.OneUiWidgetHelper;
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+
+public class WidgetCustomizationActivity extends AppCompatActivity {
+
+    private static final int[] BG_COLORS = new int[]{
+            0,                  // System Auto
+            0xFF010102,         // AMOLED Black
+            0xFF1D1D21,         // OneUI Dark
+            0xFF28282E,         // Slate Dark
+            0xFF121C33,         // Midnight Navy
+            0xFF1E1633,         // Deep Amethyst
+            0xFF12261C,         // Deep Forest
+            0xFFFFFFFF,         // Pure White
+            0xFFF4F4F7          // OneUI Light
+    };
+
+    private static final int[] BAR_COLORS = new int[]{
+            0xFFF5822A,         // OneUI Orange (Default)
+            0xFF3679FD,         // Samsung Blue
+            0xFFF0544C,         // Coral Red
+            0xFF4CB848,         // Emerald Green
+            0xFF7B5CF5,         // Amethyst Purple
+            0xFF22B0A8,         // Lagoon Teal
+            0xFFEC4F86,         // Rosewood Pink
+            0xFFF2A922          // Amber Gold
+    };
+
+    private static final int[] WIFI_COLORS = new int[]{
+            0xFF4CD964,         // OneUI Green (Default)
+            0xFF22B0A8,         // Lagoon Teal
+            0xFF3679FD,         // Samsung Blue
+            0xFF7B5CF5,         // Amethyst Purple
+            0xFFEC4F86,         // Rosewood Pink
+            0xFFF5822A          // OneUI Orange
+    };
+
+    private SharedPreferences prefs;
+    private int selectedBgColor;
+    private int selectedOpacity;
+    private int selectedBarColor;
+    private int selectedWifiColor;
+
+    private LinearLayout bgColorRow, barColorRow, wifiColorRow, previewCard;
+    private TextView previewTitle, previewPercent, previewMobile, previewLimit,
+            previewMobileLegend, previewWifiLegend, opacityValueText;
+    private ImageView previewProgressImg;
+    private View previewMobileDot, previewWifiDot;
+    private SeekBar opacitySeekBar;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        MainActivity.setTheme(this);
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_widget_customization);
+
+        int bgColor = getResources().getColor(R.color.background, getTheme());
+        getWindow().setStatusBarColor(bgColor);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            getWindow().setNavigationBarColor(bgColor);
+        }
+
+        MaterialToolbar toolbar = findViewById(R.id.widget_custom_toolbar);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setDisplayShowHomeEnabled(true);
+        }
+
+        prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        selectedBgColor = prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, 0);
+        selectedOpacity = prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, 94);
+        selectedBarColor = prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, 0xFFF5822A);
+        selectedWifiColor = prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, 0xFF4CD964);
+
+        previewCard = findViewById(R.id.preview_widget_card);
+        previewTitle = findViewById(R.id.preview_title);
+        previewPercent = findViewById(R.id.preview_percent);
+        previewMobile = findViewById(R.id.preview_mobile);
+        previewLimit = findViewById(R.id.preview_limit);
+        previewMobileLegend = findViewById(R.id.preview_mobile_legend);
+        previewWifiLegend = findViewById(R.id.preview_wifi_legend);
+        previewProgressImg = findViewById(R.id.preview_progress_img);
+        previewMobileDot = findViewById(R.id.preview_mobile_dot);
+        previewWifiDot = findViewById(R.id.preview_wifi_dot);
+
+        bgColorRow = findViewById(R.id.bg_color_row);
+        barColorRow = findViewById(R.id.bar_color_row);
+        wifiColorRow = findViewById(R.id.wifi_color_row);
+        opacitySeekBar = findViewById(R.id.bg_opacity_seekbar);
+        opacityValueText = findViewById(R.id.bg_opacity_value);
+
+        opacitySeekBar.setProgress(Math.max(0, Math.min(80, selectedOpacity - 20)));
+        opacityValueText.setText(selectedOpacity + "%");
+        opacitySeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                selectedOpacity = 20 + progress;
+                opacityValueText.setText(selectedOpacity + "%");
+                updatePreview();
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+
+        rebuildSwatchRows();
+        updatePreview();
+
+        TextView resetBtn = findViewById(R.id.btn_reset_widget);
+        MaterialButton applyBtn = findViewById(R.id.btn_apply_widget);
+
+        resetBtn.setOnClickListener(v -> {
+            selectedBgColor = 0;
+            selectedOpacity = 94;
+            selectedBarColor = 0xFFF5822A;
+            selectedWifiColor = 0xFF4CD964;
+            opacitySeekBar.setProgress(74);
+            opacityValueText.setText("94%");
+            rebuildSwatchRows();
+            updatePreview();
+        });
+
+        applyBtn.setOnClickListener(v -> {
+            prefs.edit()
+                    .putInt(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, selectedBgColor)
+                    .putInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, selectedOpacity)
+                    .putInt(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, selectedBarColor)
+                    .putInt(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, selectedWifiColor)
+                    .apply();
+            OneUiWidgetHelper.updateAllOneUiWidgets(this);
+            Toast.makeText(this, R.string.widget_customization_saved, Toast.LENGTH_SHORT).show();
+            finish();
+        });
+    }
+
+    private void rebuildSwatchRows() {
+        populateSwatchRow(bgColorRow, BG_COLORS, selectedBgColor, true, color -> {
+            selectedBgColor = color;
+            rebuildSwatchRows();
+            updatePreview();
+        });
+        populateSwatchRow(barColorRow, BAR_COLORS, selectedBarColor, false, color -> {
+            selectedBarColor = color;
+            rebuildSwatchRows();
+            updatePreview();
+        });
+        populateSwatchRow(wifiColorRow, WIFI_COLORS, selectedWifiColor, false, color -> {
+            selectedWifiColor = color;
+            rebuildSwatchRows();
+            updatePreview();
+        });
+    }
+
+    private interface OnColorSelected {
+        void onSelect(int color);
+    }
+
+    private void populateSwatchRow(LinearLayout container, int[] colors, int selected, boolean isBgRow, OnColorSelected listener) {
+        container.removeAllViews();
+        int size = dp(42);
+        int margin = dp(10);
+        int primaryColor = getResources().getColor(R.color.primary, getTheme());
+
+        for (int c : colors) {
+            FrameLayout wrapper = new FrameLayout(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+            lp.setMarginEnd(margin);
+            wrapper.setLayoutParams(lp);
+
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            if (isBgRow && c == 0) {
+                circle.setColor(getResources().getColor(R.color.oneui_widget_bg, getTheme()));
+            } else {
+                circle.setColor(c);
+            }
+
+            boolean isSelected = (c == selected);
+            if (isSelected) {
+                circle.setStroke(dp(3), primaryColor);
+            } else {
+                circle.setStroke(dp(1), 0x33888888);
+            }
+            wrapper.setBackground(circle);
+
+            if (isBgRow && c == 0) {
+                TextView autoLabel = new TextView(this);
+                autoLabel.setText("A");
+                autoLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                autoLabel.setGravity(Gravity.CENTER);
+                autoLabel.setTextColor(getResources().getColor(R.color.text_primary, getTheme()));
+                wrapper.addView(autoLabel, new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            } else if (isSelected) {
+                TextView check = new TextView(this);
+                check.setText("✓");
+                check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+                check.setGravity(Gravity.CENTER);
+                check.setTextColor(OneUiWidgetHelper.isLightColor(c) ? 0xFF111114 : 0xFFFFFFFF);
+                wrapper.addView(check, new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            }
+
+            wrapper.setOnClickListener(v -> listener.onSelect(c));
+            container.addView(wrapper);
+        }
+    }
+
+    private void updatePreview() {
+        int resolvedBg = OneUiWidgetHelper.resolveBackgroundColor(this, selectedBgColor, selectedOpacity);
+        boolean lightBg = OneUiWidgetHelper.isLightColor(resolvedBg);
+        int textPrimary = lightBg ? 0xFF111114 : 0xFFFAFAFC;
+        int textSecondary = lightBg ? 0xFF6E6E73 : 0xFF9B9BA0;
+        int trackColor = lightBg ? 0x26000000 : 0x2EFFFFFF;
+        int strokeColor = lightBg ? 0x18000000 : 0x1FFFFFFF;
+
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setShape(GradientDrawable.RECTANGLE);
+        cardBg.setCornerRadius(dp(26));
+        cardBg.setColor(resolvedBg);
+        cardBg.setStroke(dp(1), strokeColor);
+        previewCard.setBackground(cardBg);
+
+        previewTitle.setTextColor(textSecondary);
+        previewPercent.setTextColor(textSecondary);
+        previewMobile.setTextColor(textPrimary);
+        previewLimit.setTextColor(textSecondary);
+        previewMobileLegend.setTextColor(textSecondary);
+        previewWifiLegend.setTextColor(textSecondary);
+
+        previewProgressImg.setImageBitmap(
+                OneUiWidgetHelper.renderProgressBarBitmap(72, selectedBarColor, trackColor));
+
+        GradientDrawable mDot = new GradientDrawable();
+        mDot.setShape(GradientDrawable.OVAL);
+        mDot.setColor(selectedBarColor);
+        previewMobileDot.setBackground(mDot);
+
+        GradientDrawable wDot = new GradientDrawable();
+        wDot.setShape(GradientDrawable.OVAL);
+        wDot.setColor(selectedWifiColor);
+        previewWifiDot.setBackground(wDot);
+    }
+
+    private int dp(int value) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics()));
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+}
