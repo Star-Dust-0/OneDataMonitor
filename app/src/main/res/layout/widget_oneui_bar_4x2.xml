@@ -99,15 +99,13 @@
 
     </LinearLayout>
 
-    <ProgressBar
+    <ImageView
         android:id="@+id/widget_progress"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
         android:layout_height="8dp"
         android:layout_marginTop="6dp"
-        android:max="100"
-        android:progress="72"
-        android:progressDrawable="@drawable/widget_oneui_progress_orange" />
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_oneui_progress_orange" />
 
     <!-- Bottom Row: Mobile dot + Wi-Fi dot + Days left -->
     <LinearLayout

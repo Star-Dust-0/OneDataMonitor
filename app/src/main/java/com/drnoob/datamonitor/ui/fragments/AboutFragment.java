@@ -83,22 +83,22 @@ public class AboutFragment extends Fragment {
         mAppVersion = view.findViewById(R.id.app_version);
         mCheckForUpdate = view.findViewById(R.id.check_for_update);
 
-        mAppVersion.setText(BuildConfig.VERSION_NAME);
-        String currentVersionName = BuildConfig.VERSION_NAME;
-
-        if (currentVersionName.contains("-")) {
-            currentVersionName = currentVersionName.split("-")[0];
-        }
-
-        int currentVersion = Integer.parseInt(currentVersionName.split("v")[1]
-                .replace(".", ""));
-        int newVersion = Integer.parseInt(SharedPreferences.getAppPrefs(getContext()).getString(UPDATE_VERSION,
-                        currentVersionName)
-                .split("v")[1].replace(".", ""));
-
-        if (newVersion > currentVersion) {
-            isUpdateAvailable = true;
-            mCheckForUpdate.setText(R.string.label_update_available);
+        mAppVersion.setText("Version " + BuildConfig.VERSION_NAME);
+        try {
+            String currentVersionName = BuildConfig.VERSION_NAME.replace("v", "").replace("V", "");
+            if (currentVersionName.contains("-")) {
+                currentVersionName = currentVersionName.split("-")[0];
+            }
+            String storedVersionName = SharedPreferences.getAppPrefs(getContext())
+                    .getString(UPDATE_VERSION, currentVersionName)
+                    .replace("v", "").replace("V", "");
+            int currentVersion = Integer.parseInt(currentVersionName.replace(".", ""));
+            int newVersion = Integer.parseInt(storedVersionName.replace(".", ""));
+            if (newVersion > currentVersion) {
+                isUpdateAvailable = true;
+                mCheckForUpdate.setText(R.string.label_update_available);
+            }
+        } catch (Exception ignored) {
         }
 
         String md5 = KeyUtils.get(getContext(), "MD5");

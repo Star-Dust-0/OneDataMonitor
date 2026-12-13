@@ -10,6 +10,19 @@
     <string name="widget_label_numbers_2x2">Data Numbers (2×2)</string>
     <string name="widget_label_numbers_4x1">Data Numbers (4×1)</string>
     <string name="widget_label_numbers_4x2">Data Overview (4×2)</string>
+    <string name="widget_customization_title">Widget style &amp; colors</string>
+    <string name="widget_customization_summary">Customize widget background, opacity, and bar colors</string>
+    <string name="widget_preview_label">Live preview</string>
+    <string name="widget_bg_color_label">Background color</string>
+    <string name="widget_bg_opacity_label">Background opacity</string>
+    <string name="widget_bar_color_label">Progress bar &amp; mobile accent</string>
+    <string name="widget_wifi_color_label">Wi-Fi accent color</string>
+    <string name="widget_customization_saved">Widget style applied</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_apply">Apply</string>
+    <string name="setup_feature_usage_desc">Track mobile data, Wi-Fi, and data plans in real time</string>
+    <string name="setup_feature_widgets_title">OneUI 9 Widgets</string>
+    <string name="setup_feature_widgets_desc">8 resizable home screen widgets with custom colors</string>
 
 
     <string name="reset_time" translatable="false">%1$d/%2$d/%3$d %4$d:%5$d:00</string>

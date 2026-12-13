@@ -21,8 +21,10 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.widget.RemoteViews;
@@ -39,9 +41,14 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Shared data loader and renderer for all OneUI 9 Data Monitor widgets.
+ * Shared data loader and customizable renderer for all OneUI 9 Data Monitor widgets.
  */
 public final class OneUiWidgetHelper {
+
+    public static final String PREF_WIDGET_BG_COLOR = "oneui_widget_bg_color";
+    public static final String PREF_WIDGET_BG_ALPHA = "oneui_widget_bg_alpha";
+    public static final String PREF_WIDGET_BAR_COLOR = "oneui_widget_bar_color";
+    public static final String PREF_WIDGET_WIFI_COLOR = "oneui_widget_wifi_color";
 
     public static final int STYLE_BAR_2X1 = 1;
     public static final int STYLE_BAR_2X2 = 2;
@@ -64,6 +71,52 @@ public final class OneUiWidgetHelper {
         public int percent = 0;
         public boolean hasPlan = false;
         public long[] weeklyTotals = new long[7];
+    }
+
+    public static int resolveBackgroundColor(Context context, int prefColor, int opacityPercent) {
+        int baseColor = prefColor;
+        if (baseColor == 0) {
+            int nightMode = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            baseColor = (nightMode == Configuration.UI_MODE_NIGHT_YES) ? 0xFF0A0A0C : 0xFFFFFFFF;
+        }
+        int alpha = Math.max(0, Math.min(255, Math.round(opacityPercent * 2.55f)));
+        return Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor));
+    }
+
+    public static boolean isLightColor(int color) {
+        double lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
+        return lum > 0.58;
+    }
+
+    public static Bitmap renderProgressBarBitmap(int percent, int barColor, int trackColor) {
+        int width = 560;
+        int height = 24;
+        Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        float radius = height / 2f;
+
+        Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        trackPaint.setColor(trackColor);
+        canvas.drawRoundRect(new RectF(0, 0, width, height), radius, radius, trackPaint);
+
+        int clamped = Math.max(0, Math.min(100, percent));
+        if (clamped > 0) {
+            float fillWidth = Math.max(height, (width * clamped) / 100f);
+            Paint barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            barPaint.setColor(barColor);
+            canvas.drawRoundRect(new RectF(0, 0, fillWidth, height), radius, radius, barPaint);
+        }
+        return bmp;
+    }
+
+    public static Bitmap renderDotBitmap(int color) {
+        int size = 24;
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(color);
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f - 1f, paint);
+        return bmp;
     }
 
     public static WidgetSnapshot loadSnapshot(Context context, boolean includeWeeklyChart) {
@@ -153,27 +206,55 @@ public final class OneUiWidgetHelper {
     }
 
     public static void updateWidget(Context context, AppWidgetManager manager, int appWidgetId, int style) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        int bgColorPref = prefs.getInt(PREF_WIDGET_BG_COLOR, 0);
+        int bgOpacity = prefs.getInt(PREF_WIDGET_BG_ALPHA, 94);
+        int barColor = prefs.getInt(PREF_WIDGET_BAR_COLOR, 0xFFF5822A);
+        int wifiColor = prefs.getInt(PREF_WIDGET_WIFI_COLOR, 0xFF4CD964);
+
+        int resolvedBg = resolveBackgroundColor(context, bgColorPref, bgOpacity);
+        boolean lightBg = isLightColor(resolvedBg);
+        int textPrimary = lightBg ? 0xFF111114 : 0xFFFAFAFC;
+        int textSecondary = lightBg ? 0xFF6E6E73 : 0xFF9B9BA0;
+        int trackColor = lightBg ? 0x26000000 : 0x2EFFFFFF;
+
         boolean needsChart = (style == STYLE_BAR_4X2);
         WidgetSnapshot s = loadSnapshot(context, needsChart);
         int layoutRes = getLayoutForStyle(style);
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutRes);
+
+        // Apply custom tinted background if user customized color or opacity
+        if (bgColorPref != 0 || bgOpacity != 94) {
+            views.setInt(R.id.widget_root, "setBackgroundColor", resolvedBg);
+        }
+
+        views.setTextColor(R.id.widget_mobile_value, textPrimary);
+        if (style != STYLE_BAR_4X2) {
+            views.setTextColor(R.id.widget_wifi_value, textPrimary);
+        }
 
         switch (style) {
             case STYLE_BAR_2X1:
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
                 views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : s.cycleLabel);
-                views.setProgressBar(R.id.widget_progress, 100, s.percent, false);
+                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
                 views.setTextViewText(R.id.widget_subtitle,
                         s.hasPlan ? ("mobile · of " + s.limitText) : ("mobile · " + s.cycleLabel));
+                views.setTextColor(R.id.widget_title, textSecondary);
+                views.setTextColor(R.id.widget_percent, textSecondary);
+                views.setTextColor(R.id.widget_subtitle, textSecondary);
                 break;
 
             case STYLE_BAR_2X2:
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
-                views.setProgressBar(R.id.widget_progress, 100, s.percent, false);
+                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
                 views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : s.cycleLabel);
                 views.setTextViewText(R.id.widget_plan_left, s.hasPlan ? s.remainingText : "");
+                views.setTextColor(R.id.widget_title, textSecondary);
+                views.setTextColor(R.id.widget_plan_limit, textSecondary);
+                views.setTextColor(R.id.widget_plan_left, textSecondary);
                 break;
 
             case STYLE_BAR_4X1:
@@ -181,7 +262,9 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
                 views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : s.cycleLabel);
                 views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : "");
-                views.setProgressBar(R.id.widget_progress, 100, s.percent, false);
+                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
+                views.setTextColor(R.id.widget_plan_limit, textSecondary);
+                views.setTextColor(R.id.widget_percent, textSecondary);
                 break;
 
             case STYLE_BAR_4X2:
@@ -189,11 +272,17 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : s.cycleLabel);
                 views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : "0%");
-                views.setProgressBar(R.id.widget_progress, 100, s.percent, false);
+                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
                 views.setTextViewText(R.id.widget_mobile_legend, "Mobile " + s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_legend, "Wi-Fi " + s.wifiText);
                 views.setTextViewText(R.id.widget_days_left, s.daysLeftText);
-                Bitmap chartBitmap = renderWeeklyChartBitmap(context, s.weeklyTotals);
+                views.setTextColor(R.id.widget_cycle_header, textSecondary);
+                views.setTextColor(R.id.widget_plan_limit, textSecondary);
+                views.setTextColor(R.id.widget_percent, textSecondary);
+                views.setTextColor(R.id.widget_mobile_legend, textSecondary);
+                views.setTextColor(R.id.widget_wifi_legend, textSecondary);
+                views.setTextColor(R.id.widget_days_left, textSecondary);
+                Bitmap chartBitmap = renderWeeklyChartBitmap(s.weeklyTotals, barColor, wifiColor);
                 views.setImageViewBitmap(R.id.widget_weekly_chart, chartBitmap);
                 break;
 
@@ -208,12 +297,15 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
                 views.setTextViewText(R.id.widget_plan_sub,
                         s.hasPlan ? ("of " + s.limitText + " · " + s.remainingText) : s.cycleLabel);
+                views.setTextColor(R.id.widget_cycle_header, textSecondary);
+                views.setTextColor(R.id.widget_plan_sub, textSecondary);
                 break;
 
             case STYLE_NUMBERS_4X1:
                 views.setTextViewText(R.id.widget_cycle_text, s.cycleLabel);
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
+                views.setTextColor(R.id.widget_cycle_text, textSecondary);
                 break;
 
             case STYLE_NUMBERS_4X2:
@@ -224,6 +316,11 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_wifi_sub, s.cycleLabel);
                 views.setTextViewText(R.id.widget_plan_left, s.remainingText);
                 views.setTextViewText(R.id.widget_days_left, s.daysLeftText);
+                views.setTextColor(R.id.widget_cycle_header, textSecondary);
+                views.setTextColor(R.id.widget_plan_limit, textSecondary);
+                views.setTextColor(R.id.widget_wifi_sub, textSecondary);
+                views.setTextColor(R.id.widget_plan_left, textSecondary);
+                views.setTextColor(R.id.widget_days_left, textSecondary);
                 break;
         }
 
@@ -251,17 +348,17 @@ public final class OneUiWidgetHelper {
         }
     }
 
-    private static Bitmap renderWeeklyChartBitmap(Context context, long[] totals) {
+    private static Bitmap renderWeeklyChartBitmap(long[] totals, int primaryBarColor, int highlightColor) {
         int width = 324;
         int height = 156;
         Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
 
-        Paint bluePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bluePaint.setColor(context.getResources().getColor(R.color.oneui_blue, context.getTheme()));
+        Paint mainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        mainPaint.setColor(primaryBarColor);
 
-        Paint greenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        greenPaint.setColor(context.getResources().getColor(R.color.oneui_green, context.getTheme()));
+        Paint accentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        accentPaint.setColor(highlightColor);
 
         long maxVal = 1L;
         boolean hasData = false;
@@ -270,7 +367,6 @@ public final class OneUiWidgetHelper {
             if (v > maxVal) maxVal = v;
         }
 
-        // Fallback graceful visual bars if stats are empty so widget never looks broken
         float[] ratios = new float[]{0.35f, 0.58f, 0.28f, 0.72f, 0.48f, 0.88f, 0.62f};
         if (hasData) {
             for (int i = 0; i < 7; i++) {
@@ -290,7 +386,7 @@ public final class OneUiWidgetHelper {
             float right = left + barWidth;
             float bottom = height - 8f;
             RectF rect = new RectF(left, top, right, bottom);
-            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, (i == 6) ? greenPaint : bluePaint);
+            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, (i == 6) ? accentPaint : mainPaint);
         }
 
         return bmp;

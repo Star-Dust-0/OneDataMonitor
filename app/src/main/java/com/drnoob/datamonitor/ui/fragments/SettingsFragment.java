@@ -50,8 +50,8 @@ import com.google.android.material.snackbar.Snackbar;
 
 public class SettingsFragment extends PreferenceFragmentCompat {
     private static final String TAG = SettingsFragment.class.getSimpleName();
-    private Preference mAppThemePicker, mLanguagePicker, mDiagnosticsSettings,
-            mAbout, mContributors, mDonate;
+    private Preference mAppThemePicker, mWidgetCustomization, mLanguagePicker, mDiagnosticsSettings,
+            mAbout;
     private SwitchPreferenceCompat mDisableHaptics;
     private Snackbar snackbar;
 
@@ -69,12 +69,11 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         setPreferencesFromResource(R.xml.app_settings, rootKey);
 
         mAppThemePicker = (Preference) findPreference("app_theme");
+        mWidgetCustomization = (Preference) findPreference("widget_customization");
         mLanguagePicker = (Preference) findPreference("language_picker");
         mDiagnosticsSettings = (Preference) findPreference("network_diagnostics");
         mDisableHaptics = (SwitchPreferenceCompat) findPreference("disable_haptics");
         mAbout = (Preference) findPreference("about");
-        mContributors = (Preference) findPreference("contributors");
-        mDonate = (Preference) findPreference("donate");
 
         String themeSummary = PreferenceManager.getDefaultSharedPreferences(getContext())
                 .getString(APP_THEME_SUMMARY, getString(R.string.system_theme_summary));
@@ -216,6 +215,16 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             }
         });
 
+        if (mWidgetCustomization != null) {
+            mWidgetCustomization.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(androidx.preference.Preference preference) {
+                    startActivity(new Intent(getContext(), com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity.class));
+                    return true;
+                }
+            });
+        }
+
         mAbout.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(androidx.preference.Preference preference) {
@@ -224,26 +233,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 return false;
             }
         });
-
-        mContributors.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
-            @Override
-            public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                startActivity(new Intent(getContext(), ContainerActivity.class)
-                        .putExtra(GENERAL_FRAGMENT_ID, CONTRIBUTORS_FRAGMENT));
-                return false;
-            }
-        });
-
-        mDonate.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
-            @Override
-            public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                startActivity(new Intent(getContext(), ContainerActivity.class)
-                        .putExtra(GENERAL_FRAGMENT_ID, DONATE_FRAGMENT));
-                return false;
-            }
-        });
-
-
     }
 
 
