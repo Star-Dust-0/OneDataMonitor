@@ -45,25 +45,45 @@ jobs:
             exit $STATUS
           fi
 
-      - name: Sign Release APK
+      - name: Sign Release APK with Morphe Keystore
+        env:
+          MORPHE_KEYSTORE_BASE64: ${{ secrets.MORPHE_KEYSTORE_BASE64 }}
+          MORPHE_KEY_PASSWORD: ${{ secrets.MORPHE_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           RELEASE_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           echo "Found release APK: $RELEASE_APK"
-          keytool -genkeypair -v \
-            -keystore release.keystore \
-            -alias onedatamonitor \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass onedatamonitor -keypass onedatamonitor \
-            -dname "CN=OneDataMonitor, OU=Mobile, O=OneDataMonitor, L=Cairo, S=Cairo, C=EG"
+
+          echo "$MORPHE_KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > morphe.bks
+          BCPROV_JAR=$(find "$ANDROID_HOME/cmdline-tools" -name "bcprov-*.jar" | head -n 1)
+          echo "Using BouncyCastle provider: $BCPROV_JAR"
+
+          keytool -importkeystore \
+            -srckeystore morphe.bks \
+            -srcstoretype BKS \
+            -srcstorepass "" \
+            -srcalias Morphe \
+            -srckeypass "$MORPHE_KEY_PASSWORD" \
+            -providerclass org.bouncycastle.jce.provider.BouncyCastleProvider \
+            -providerpath "$BCPROV_JAR" \
+            -destkeystore morphe.p12 \
+            -deststoretype PKCS12 \
+            -deststorepass "$MORPHE_KEY_PASSWORD" \
+            -destkeypass "$MORPHE_KEY_PASSWORD" \
+            -destalias Morphe
+
           $ANDROID_HOME/build-tools/34.0.0/zipalign -v -p 4 "$RELEASE_APK" app-aligned.apk
           $ANDROID_HOME/build-tools/34.0.0/apksigner sign \
-            --ks release.keystore \
-            --ks-key-alias onedatamonitor \
-            --ks-pass pass:onedatamonitor \
-            --key-pass pass:onedatamonitor \
+            --ks morphe.p12 \
+            --ks-type PKCS12 \
+            --ks-key-alias morphe \
+            --ks-pass "pass:$MORPHE_KEY_PASSWORD" \
+            --key-pass "pass:$MORPHE_KEY_PASSWORD" \
             --out OneDataMonitor-v1.0.apk \
             app-aligned.apk
-          $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose OneDataMonitor-v1.0.apk
+
+          $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose --print-certs OneDataMonitor-v1.0.apk
+          rm -f morphe.bks morphe.p12 app-aligned.apk
           ls -lh OneDataMonitor-v1.0.apk
 
       - name: Upload APK Artifact
@@ -79,6 +99,9 @@ jobs:
           name: OneDataMonitor V 1.0
           body: |
             ## OneDataMonitor V 1.0 — OneUI 9 Edition
+
+            - **Package Name (`applicationId`)**: `com.onedatamonitor.app`
+            - **Signing Key**: Custom Morphe Release Key (`SHA-256: 0A:8B:60:95:61:F2:99:EA:BA:45:18:C5:7E:55:8D:50:6E:39:91:BD:0A:C5:51:CC:16:77:16:24:1A:DA:D5:5F`)
 
             ### Highlights
             - **Complete OneUI 9 UI Redesign**: Pure AMOLED black dark mode (`#000000`) & crisp light mode (`#F2F4F8`), 26dp rounded grouped cards, seamless edge-to-edge toolbars, and OneUI 9 floating pill bottom navigation bar.

@@ -180,8 +180,8 @@ public class Values {
     public static final String ICON_DATA_USAGE = "combined_icon_data_usage";
     public static final String ICON_NETWORK_SPEED = "combined_icon_network_speed";
 
-    public static final String EXCLUDE_APPS_PREFERENCES = "com.drnoob.datamonitor_exclude_apps_preferences";
-    public static final String DIAGNOSTICS_HISTORY_PREFERENCES = "com.drnoob.datamonitor_diagnostics_history_preferences";
+    public static final String EXCLUDE_APPS_PREFERENCES = "com.onedatamonitor.app_exclude_apps_preferences";
+    public static final String DIAGNOSTICS_HISTORY_PREFERENCES = "com.onedatamonitor.app_diagnostics_history_preferences";
     public static final String EXCLUDE_APPS_LIST = "excluded_apps_list";
     public static final String DIAGNOSTICS_HISTORY_LIST = "diagnostics_history_list";
 
