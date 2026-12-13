@@ -51,7 +51,7 @@ import com.google.android.material.snackbar.Snackbar;
 public class SettingsFragment extends PreferenceFragmentCompat {
     private static final String TAG = SettingsFragment.class.getSimpleName();
     private Preference mAppThemePicker, mWidgetCustomization, mLanguagePicker, mDiagnosticsSettings,
-            mAbout;
+            mAppUpdates, mAbout;
     private SwitchPreferenceCompat mDisableHaptics;
     private Snackbar snackbar;
 
@@ -73,6 +73,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         mLanguagePicker = (Preference) findPreference("language_picker");
         mDiagnosticsSettings = (Preference) findPreference("network_diagnostics");
         mDisableHaptics = (SwitchPreferenceCompat) findPreference("disable_haptics");
+        mAppUpdates = (Preference) findPreference("app_updates");
         mAbout = (Preference) findPreference("about");
 
         String themeSummary = PreferenceManager.getDefaultSharedPreferences(getContext())
@@ -220,6 +221,18 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
                     startActivity(new Intent(getContext(), com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity.class));
+                    return true;
+                }
+            });
+        }
+
+        if (mAppUpdates != null) {
+            String curVer = com.drnoob.datamonitor.utils.AppUpdater.currentVersion(requireContext());
+            mAppUpdates.setSummary(getString(R.string.updates_current_version, curVer));
+            mAppUpdates.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(androidx.preference.Preference preference) {
+                    startActivity(new Intent(getContext(), com.drnoob.datamonitor.ui.activities.UpdatesActivity.class));
                     return true;
                 }
             });

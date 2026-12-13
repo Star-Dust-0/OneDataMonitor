@@ -182,6 +182,8 @@ public class MainActivity extends AppCompatActivity {
                     getWindow().setNavigationBarColor(bgColor);
                 }
                 binding.bottomNavigationView.setClipToOutline(true);
+                com.drnoob.datamonitor.utils.AppUpdater.init(this);
+                com.drnoob.datamonitor.utils.AppUpdater.autoCheck(this);
 
                 SharedPreferences.getUserPrefs(this).edit().putBoolean(SETUP_COMPLETED, true).apply();
 

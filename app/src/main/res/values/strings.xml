@@ -22,6 +22,27 @@
     <string name="setup_feature_usage_desc">Track mobile data, Wi-Fi, and data plans in real time</string>
     <string name="setup_feature_widgets_title">OneUI 9 Widgets</string>
     <string name="setup_feature_widgets_desc">8 resizable home screen widgets with custom colors</string>
+    <string name="settings_updates_title">App updates</string>
+    <string name="settings_updates_summary">Check for and install the latest version</string>
+    <string name="updates_check_title">Check for updates</string>
+    <string name="updates_checking">Checking for updates…</string>
+    <string name="updates_up_to_date">You have the latest version</string>
+    <string name="updates_available_title">Version %1$s is available</string>
+    <string name="updates_current_version">Current version %1$s</string>
+    <string name="updates_downloading">Downloading update…</string>
+    <string name="updates_ready_title">Update ready to install</string>
+    <string name="updates_ready_subtitle">Version %1$s downloaded. Tap Install to continue.</string>
+    <string name="updates_check_failed">Couldn\'t check for updates</string>
+    <string name="updates_download_failed">Download failed</string>
+    <string name="updates_failed_subtitle">Check your internet connection and try again.</string>
+    <string name="updates_action_check">Check for updates</string>
+    <string name="updates_action_download">Download &amp; install</string>
+    <string name="updates_action_install">Install now</string>
+    <string name="updates_action_retry">Try again</string>
+    <string name="updates_auto_check_title">Check automatically</string>
+    <string name="updates_auto_check_summary">Once a day when you open the app</string>
+    <string name="updates_open_releases">View releases on GitHub</string>
+    <string name="updates_privacy_note">No personal data is sent. Only the version number is compared.</string>
 
 
     <string name="reset_time" translatable="false">%1$d/%2$d/%3$d %4$d:%5$d:00</string>

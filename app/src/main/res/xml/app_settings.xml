@@ -65,6 +65,13 @@
         app:allowDividerBelow="false">
 
         <com.drnoob.datamonitor.core.base.Preference
+            android:title="@string/settings_updates_title"
+            app:icon="@drawable/ic_refresh"
+            android:key="app_updates"
+            app:summary="@string/settings_updates_summary"
+            android:widgetLayout="@layout/preference_right_arrow" />
+
+        <com.drnoob.datamonitor.core.base.Preference
             android:title="@string/about"
             app:icon="@drawable/ic_about"
             android:key="about"
