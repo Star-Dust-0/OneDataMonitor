@@ -113,6 +113,9 @@ jobs:
             ### Widget Style & Color Customization
             - Customize widget background color, opacity, progress bar color, and Wi-Fi accent color with instant live preview.
 
+            ### In-App Updates
+            - Check for updates, download, verify, and install new releases directly from Settings.
+
             ### Cleaner Menus & Settings
             - Streamlined Settings and About pages focused purely on OneDataMonitor.
           files: ${{ env.OUT_APK }}
