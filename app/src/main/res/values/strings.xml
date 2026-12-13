@@ -18,7 +18,6 @@
     <string name="widget_bar_color_label">Progress bar &amp; mobile accent</string>
     <string name="widget_wifi_color_label">Wi-Fi accent color</string>
     <string name="widget_customization_saved">Widget style applied</string>
-    <string name="action_reset">Reset</string>
     <string name="action_apply">Apply</string>
     <string name="setup_feature_usage_desc">Track mobile data, Wi-Fi, and data plans in real time</string>
     <string name="setup_feature_widgets_title">OneUI 9 Widgets</string>
