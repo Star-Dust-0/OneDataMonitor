@@ -27,6 +27,9 @@ jobs:
           java-version: '21'
 
       - name: Build the debug APK
+        env:
+          GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           ./gradlew :app:assembleDebug --no-daemon --console=plain
