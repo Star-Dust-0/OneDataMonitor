@@ -335,32 +335,25 @@ public class MainActivity extends AppCompatActivity {
             // Battery optimisation is enabled
             Log.d(TAG, "checkBatteryOptimisationState: Enabled");
             if (SharedPreferences.getUserPrefs(this).getBoolean(SHOULD_SHOW_BATTERY_OPTIMISATION_ERROR, true)) {
-                new MaterialAlertDialogBuilder(this)
+                new com.drnoob.datamonitor.ui.widget.OneUiConfirmSheet(this)
                         .setTitle(getString(R.string.label_battery_optimisation))
-                        .setMessage(getString(R.string.battery_optimisation_enabled_info))
-                        .setPositiveButton(getString(R.string.disable_battery_optimisation), new DialogInterface.OnClickListener() {
+                        .setBody(getString(R.string.battery_optimisation_enabled_info))
+                        .addOption(getString(R.string.disable_battery_optimisation), true, new Runnable() {
                             @Override
-                            public void onClick(DialogInterface dialog, int which) {
-                                dialog.dismiss();
+                            public void run() {
                                 startActivity(new Intent(MainActivity.this, ContainerActivity.class)
                                         .putExtra(GENERAL_FRAGMENT_ID, DISABLE_BATTERY_OPTIMISATION_FRAGMENT));
                             }
                         })
-                        .setNegativeButton(getString(R.string.label_do_not_show_again), new DialogInterface.OnClickListener() {
+                        .addOption(getString(R.string.label_do_not_show_again), false, new Runnable() {
                             @Override
-                            public void onClick(DialogInterface dialog, int which) {
+                            public void run() {
                                 SharedPreferences.getUserPrefs(MainActivity.this).edit()
                                         .putBoolean(SHOULD_SHOW_BATTERY_OPTIMISATION_ERROR, false)
                                         .apply();
-                                dialog.dismiss();
                             }
                         })
-                        .setNeutralButton(getString(R.string.action_cancel), new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialog, int which) {
-                                dialog.dismiss();
-                            }
-                        })
+                        .addOption(getString(R.string.action_cancel), false, null)
                         .show();
             }
         }

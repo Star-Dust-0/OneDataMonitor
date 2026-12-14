@@ -29,6 +29,9 @@ public class OneUiConfirmSheet {
     private Runnable onNegative;
     private Runnable onDismiss;
     private boolean cancelable = true;
+    private final java.util.List<String> optionLabels = new java.util.ArrayList<>();
+    private final java.util.List<Runnable> optionActions = new java.util.ArrayList<>();
+    private final java.util.List<Boolean> optionAccents = new java.util.ArrayList<>();
 
     public OneUiConfirmSheet(Context context) {
         this.context = context;
@@ -58,6 +61,14 @@ public class OneUiConfirmSheet {
         return this;
     }
 
+    /** A stacked full-width action row, for sheets that need more than two actions. */
+    public OneUiConfirmSheet addOption(String label, boolean accent, @Nullable Runnable action) {
+        optionLabels.add(label);
+        optionAccents.add(accent);
+        optionActions.add(action);
+        return this;
+    }
+
     public OneUiConfirmSheet setCancelable(boolean cancelable) {
         this.cancelable = cancelable;
         return this;
@@ -83,6 +94,27 @@ public class OneUiConfirmSheet {
         } else {
             bodyView.setVisibility(View.GONE);
         }
+
+        android.widget.LinearLayout options = root.findViewById(R.id.confirm_options);
+        for (int i = 0; i < optionLabels.size(); i++) {
+            TextView row = (TextView) LayoutInflater.from(context)
+                    .inflate(R.layout.layout_sheet_option_row, options, false);
+            row.setText(optionLabels.get(i));
+            row.setTextColor(androidx.core.content.ContextCompat.getColor(context,
+                    optionAccents.get(i) ? R.color.primary : R.color.text_primary));
+            final Runnable action = optionActions.get(i);
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    dialog.dismiss();
+                    if (action != null) {
+                        action.run();
+                    }
+                }
+            });
+            options.addView(row);
+        }
+        options.setVisibility(optionLabels.isEmpty() ? View.GONE : View.VISIBLE);
 
         ConstraintLayout footer = root.findViewById(R.id.footer);
         TextView cancel = footer.findViewById(R.id.cancel);

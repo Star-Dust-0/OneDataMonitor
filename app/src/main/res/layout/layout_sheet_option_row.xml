@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI stacked option: a full-width row inside a sheet, used when a dialog needs three
+     or more actions instead of two side-by-side buttons. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sheet_option"
+    android:layout_width="match_parent"
+    android:layout_height="46dp"
+    android:background="@drawable/oneui_row_ripple"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center"
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp"
+    android:textColor="@color/text_primary"
+    android:textSize="15sp"
+    android:textStyle="bold" />
