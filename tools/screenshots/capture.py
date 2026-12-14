@@ -431,7 +431,7 @@ def capture_pass():
         shell("input keyevent KEYCODE_BACK")
         time.sleep(1.2)
 
-    # --- the diagnostics server sheet ------------------------------------
+    # --- the diagnostics server sheet, the history and the delete sheet ---
     if tap_bottom_tab(3):
         if tap_label("server", 2.6):
             shot_screen("screen-diagnostics-server")
@@ -439,6 +439,24 @@ def capture_pass():
             time.sleep(1.4)
         else:
             note_missing("a diagnostics server row")
+        if tap_label("history", 2.6):
+            # A fresh emulator has no history, which is itself the empty state worth seeing.
+            shot_screen("screen-diagnostics-history")
+            opened = False
+            for label in ("delete", "remove", "clear", "clear history"):
+                if tap_label(label, 2.6):
+                    shot_screen("screen-delete-confirm")
+                    shell("input keyevent KEYCODE_BACK")
+                    time.sleep(1.4)
+                    opened = True
+                    break
+            if not opened:
+                note_missing("a delete action on the diagnostics history screen "
+                             "(the history is probably empty on a fresh emulator)")
+            shell("input keyevent KEYCODE_BACK")
+            time.sleep(1.4)
+        else:
+            note_missing("the history row on the diagnostics screen")
         tap_bottom_tab(0)
 
     # --- settings, widget style, the slider, the theme sheet, updates ----
