@@ -72,10 +72,70 @@ def dump_full_log(tag="startup"):
     print("full log", tag, len(data), "bytes", flush=True)
 
 
+# Lines worth pulling out of the full log when a screen comes out empty: a failing
+# inflate, a fragment that never attached, or a resource/theme error says which.
+INTERESTING = re.compile(
+    r"(inflate|Inflate|Fragment|fragment|ViewRoot|Choreographer|Resources\$NotFound|theme|Theme|"
+    r"AndroidRuntime|E/|W/|Exception)")
+
+
+def dump_warnings(tag):
+    src = os.path.join(OUT, f"logcat-full-{tag}.txt")
+    if not os.path.exists(src):
+        return
+    with open(src, errors="replace") as f:
+        lines = [line for line in f if INTERESTING.search(line)]
+    with open(os.path.join(OUT, f"logcat-view-warnings-{tag}.txt"), "w") as f:
+        f.writelines(lines)
+    print("view/inflate warnings", tag, len(lines), "lines", flush=True)
+
+
+def dump_ui(tag):
+    """Saves the uiautomator tree of the frame just captured as evidence/ui-<tag>.xml,
+    plus a readable list of its labels, so an empty screenshot can be told apart from a
+    screen whose text is merely invisible (wrong colours)."""
+    shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
+    xml = adb("exec-out", "cat", "/sdcard/ui.xml").stdout or ""
+    with open(os.path.join(OUT, f"ui-{tag}.xml"), "w") as f:
+        f.write(xml)
+    labels = []
+    try:
+        for node in ET.fromstring(xml).iter("node"):
+            label = ((node.get("text") or "") + " " + (node.get("content-desc") or "")).strip()
+            if label:
+                labels.append(label)
+    except ET.ParseError:
+        pass
+    with open(os.path.join(OUT, f"ui-{tag}.txt"), "w") as f:
+        f.write(f"package={focused_package()}\n")
+        f.write(f"focus={focus_line()}\n")
+        f.write(f"labels={len(labels)}\n")
+        for label in labels:
+            f.write(label + "\n")
+    print("ui dump", tag, len(labels), "labels", flush=True)
+
+
+def activity_top(tag):
+    """The activity/fragment state behind the frame, for a screen that came out empty."""
+    data = shell("dumpsys activity top | head -80")
+    with open(os.path.join(OUT, f"activity-top-{tag}.txt"), "w") as f:
+        f.write(data)
+    print("activity top", tag, len(data), "bytes", flush=True)
+
+
+def focus_line():
+    return shell("dumpsys window 2>/dev/null | grep -m1 -E 'mCurrentFocus|mFocusedApp'").strip()
+
+
 def focused_package():
-    out = shell("dumpsys window 2>/dev/null | grep -m2 -E 'mCurrentFocus|mFocusedApp'")
-    m = re.findall(r"([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+", out)
-    return m[0] if m else ""
+    """The package actually in front. Only a token that looks like package/activity is
+    accepted, so a dumpsys line about some other window cannot pass for the app."""
+    for cmd in ("dumpsys window 2>/dev/null | grep -m1 -E 'mCurrentFocus|mFocusedApp'",
+                "dumpsys activity activities 2>/dev/null | grep -m1 -E 'topResumedActivity|ResumedActivity'"):
+        m = re.search(r"([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)/[A-Za-z0-9_.$]+", shell(cmd))
+        if m:
+            return m.group(1)
+    return ""
 
 
 def shot(name):
@@ -90,6 +150,9 @@ def shot(name):
     with open(path, "wb") as f:
         f.write(data)
     print("captured", name, len(data), "bytes", flush=True)
+    # Every frame carries its own UI tree: if the picture is empty, the tree says whether
+    # the screen has text that is invisible or no content at all.
+    dump_ui(name)
     return path
 
 
@@ -158,10 +221,30 @@ def in_app():
     return any("diagnostic" in l for l in labels) and any("home" in l for l in labels)
 
 
-def open_app():
-    shell(f"am start -n {LAUNCH}")
-    time.sleep(5)
-    dismiss_dialogs()
+def wait_ready():
+    """A pass that starts while the image is still booting captures a blank window."""
+    adb("wait-for-device")
+    for _ in range(90):
+        if shell("getprop sys.boot_completed").strip().startswith("1"):
+            break
+        time.sleep(2)
+    shell("input keyevent 224")   # wake
+    shell("wm dismiss-keyguard")
+    shell("input keyevent 82")    # unlock
+    time.sleep(2)
+    print("booted, focus", focus_line(), flush=True)
+
+
+def open_app(tries=5):
+    for attempt in range(tries):
+        shell(f"am start -W -n {LAUNCH}")
+        time.sleep(4)
+        dismiss_dialogs()
+        if focused_package() == PKG:
+            return True
+        print("app not in front, attempt", attempt + 1, "focus", focus_line(), flush=True)
+        time.sleep(3)
+    return False
 
 
 def go_home():
@@ -192,6 +275,7 @@ def reset_launcher():
 
 def capture_pass():
     print(adb("devices").stdout, flush=True)
+    wait_ready()
     adb("install", "-r", APK)
     shell(f"appops set {PKG} GET_USAGE_STATS allow")
     shell(f"appops set {PKG} SCHEDULE_EXACT_ALARM allow")
@@ -214,6 +298,7 @@ def capture_pass():
         tap(w * 0.5, h * 0.86, 2.0)
     open_app()
     shot("screen-home")
+    activity_top(f"home-{MODE}")
     crash = dump_crash_log("startup")
     ours = PKG in crash
     if crash and not ours:
@@ -346,6 +431,10 @@ def capture_pass():
             shot(f"home-widget-{key}--not-placed")
 
     dump_crash_log("end")
+    # The whole log of this theme, plus the lines that explain an empty screen.
+    dump_full_log(MODE)
+    dump_warnings(MODE)
+    activity_top(f"end-{MODE}")
     print("done", flush=True)
 
 
@@ -355,6 +444,7 @@ def main():
         globals()["MODE"] = mode
         shell(f"cmd uimode night {night}")
         time.sleep(4)
+        adb("logcat", "-c")   # each theme's log covers only that theme
         print("theme", mode, flush=True)
         capture_pass()
 

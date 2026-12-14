@@ -75,6 +75,13 @@ jobs:
             exit 1
           fi
 
+      - name: Report screens that came out empty
+        if: always()
+        # A capture can succeed while the screen in it is blank. Every frame is saved with
+        # its uiautomator tree (evidence/ui-<frame>.txt); this fails the run when a whole
+        # theme produced no text at all.
+        run: python3 tools/screenshots/check_empty.py evidence
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
