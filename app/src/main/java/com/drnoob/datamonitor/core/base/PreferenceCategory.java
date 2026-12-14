@@ -52,9 +52,13 @@ public class PreferenceCategory extends androidx.preference.PreferenceCategory {
         if (holder != null) {
             holder.setDividerAllowedAbove(false);
             holder.setDividerAllowedBelow(false);
-            // The section title's colour, size and insets are the SESL category layout's
-            // (?android:attr/listSeparatorTextViewStyle). Our own padding and bold weight on
-            // top of it made the label faint and stuck it to the card above.
+            // The section title's colour and size are the SESL category layout's
+            // (?android:attr/listSeparatorTextViewStyle); its start inset is the one the SESL
+            // rows use, so the title sits on the same x as the row text (24dp from the edge).
+            int startInset = getContext().getResources().getDimensionPixelSize(
+                    androidx.appcompat.R.dimen.sesl_list_item_padding_horizontal);
+            holder.itemView.setPaddingRelative(startInset, holder.itemView.getPaddingTop(),
+                    holder.itemView.getPaddingEnd(), holder.itemView.getPaddingBottom());
         }
     }
 }
