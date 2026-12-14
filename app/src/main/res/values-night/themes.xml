@@ -34,9 +34,15 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
         <item name="android:overScrollMode">never</item>
+        <item name="switchStyle">@style/OneUiSwitchCompat.Dark</item>
         <item name="snackbarStyle">@style/Theme.SnackBar</item>
         <item name="snackbarTextViewStyle">@style/Theme.SnackBar.Text</item>
         <item name="homeAsUpIndicator">@drawable/ic_arrow_back</item>
+    </style>
+
+    <style name="OneUiSwitchCompat.Dark" parent="OneUiSwitchCompat">
+        <item name="android:thumb">@drawable/sesl_switch_thumb_selector_dark</item>
+        <item name="android:track">@drawable/sesl_switch_track_selector_dark</item>
     </style>
 
     <style name="ThemeOverlay.DataUsage.AppWidgetContainer" parent="">
