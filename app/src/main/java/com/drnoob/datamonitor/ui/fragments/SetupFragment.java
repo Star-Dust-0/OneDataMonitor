@@ -111,8 +111,6 @@ import com.drnoob.datamonitor.utils.SmartDataAllocationService;
 import com.drnoob.datamonitor.utils.VibrationUtils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.slider.LabelFormatter;
-import com.google.android.material.slider.Slider;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.jetbrains.annotations.NotNull;
@@ -1369,93 +1367,45 @@ public class SetupFragment extends Fragment {
                     BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_data_warning_trigger, null);
 
-                    Slider slider = dialogView.findViewById(R.id.slider);
+                    dev.oneuiproject.oneui.widget.SeekBarPlus seekBar =
+                            dialogView.findViewById(R.id.data_warning_seekbar);
                     TextView currentLevel = dialogView.findViewById(R.id.current_trigger_level);
                     ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                     TextView cancel = footer.findViewById(R.id.cancel);
                     TextView ok = footer.findViewById(R.id.ok);
 
-                    int value = PreferenceManager.getDefaultSharedPreferences(getContext()).getInt(DATA_WARNING_TRIGGER_LEVEL, 85);
-                    String level = String.valueOf(value);
+                    int value = PreferenceManager.getDefaultSharedPreferences(getContext())
+                            .getInt(DATA_WARNING_TRIGGER_LEVEL, 85);
 
                     final int dataType = PreferenceManager.getDefaultSharedPreferences(getContext())
                             .getInt(DATA_TYPE, 0);
                     final Float dataLimit = PreferenceManager.getDefaultSharedPreferences(getContext())
                             .getFloat(DATA_LIMIT, -1);
 
-                    String triggerDataLevelValue = null;
-                    Double triggerDataLevel = dataLimit.doubleValue() * value / 100;
-                    if (dataType == 1) {
-                        triggerDataLevel = triggerDataLevel / 1024;
-                        triggerDataLevelValue = String.format("%.2f", triggerDataLevel.floatValue()) + " GB";
-                    } else {
-                        triggerDataLevelValue = String.format("%.2f", triggerDataLevel.floatValue()) + " MB";
-                    }
+                    // The bar runs 0..50 so the One UI seek bar stays seamless on API 24;
+                    // the stored trigger is the percentage 50..100.
+                    seekBar.setMax(50);
+                    seekBar.setProgress(Math.max(0, value - 50));
+                    updateTriggerLevelText(currentLevel, value, dataType, dataLimit);
 
-                    if (PreferenceManager.getDefaultSharedPreferences(getContext())
-                            .getFloat(DATA_LIMIT, -1) > 0) {
-                        currentLevel.setText(getContext().getString(R.string.label_current_data_warning_trigger_level_limit_set,
-                                level, triggerDataLevelValue));
-                    }
-                    else {
-                        currentLevel.setText(getContext().getString(R.string.label_current_data_warning_trigger_level_limit_not_set,
-                                level));
-                    }
-
-
-//                    Log.d(TAG, "onPreferenceClick: " + triggerDataLevel );
-
-                    slider.setValueFrom(0);
-                    slider.setValueTo(50);
-                    slider.setValue(value - 50);
-                    slider.setStepSize(1);
-                    slider.setLabelFormatter(new LabelFormatter() {
-                        @NonNull
-                        @NotNull
+                    seekBar.setOnSeekBarChangeListener(
+                            new androidx.appcompat.widget.SeslSeekBar.OnSeekBarChangeListener() {
                         @Override
-                        public String getFormattedValue(float value) {
-                            Float newValue = value + 50; // To ensure value is correct as slider slides
-                            String rawValue = newValue.toString();
-                            String output;
-                            if (rawValue.contains(",")) {
-                                output = rawValue.replace(",0", "");
-                            }
-                            else if (rawValue.contains("٫")) {
-                                output = rawValue.replace("٫0", "");
-                            }
-                            else {
-                                output = rawValue.replace(".0", "");
-                            }
-                            int sliderValue = Integer.parseInt(output);
-                            String triggerDataLevelValue = null;
-                            Double triggerDataLevel = dataLimit.doubleValue() * sliderValue / 100;
-                            if (dataType == 1) {
-                                triggerDataLevel = triggerDataLevel / 1024;
-                                triggerDataLevelValue = String.format("%.2f", triggerDataLevel.floatValue()) + " GB";
-                            } else {
-                                triggerDataLevelValue = String.format("%.2f", triggerDataLevel.floatValue()) + " MB";
-                            }
-
-                            if (PreferenceManager.getDefaultSharedPreferences(getContext())
-                                    .getFloat(DATA_LIMIT, -1) > 0) {
-                                currentLevel.setText(getContext().getString(R.string.label_current_data_warning_trigger_level_limit_set,
-                                        output, triggerDataLevelValue));
-                            }
-                            else {
-                                currentLevel.setText(getContext().getString(R.string.label_current_data_warning_trigger_level_limit_not_set,
-                                        output));
-                            }
-                            return output;
-                        }
-                    });
-
-                    slider.addOnChangeListener(new Slider.OnChangeListener() {
-                        @Override
-                        public void onValueChange(@NonNull @NotNull Slider slider, float value, boolean fromUser) {
+                        public void onProgressChanged(androidx.appcompat.widget.SeslSeekBar bar,
+                                                      int progress, boolean fromUser) {
+                            updateTriggerLevelText(currentLevel, progress + 50, dataType, dataLimit);
                             if (fromUser && !PreferenceManager.getDefaultSharedPreferences(getContext())
                                     .getBoolean("disable_haptics", false)) {
                                 VibrationUtils.hapticMinor(getContext());
                             }
+                        }
+
+                        @Override
+                        public void onStartTrackingTouch(androidx.appcompat.widget.SeslSeekBar bar) {
+                        }
+
+                        @Override
+                        public void onStopTrackingTouch(androidx.appcompat.widget.SeslSeekBar bar) {
                         }
                     });
 
@@ -1469,18 +1419,7 @@ public class SetupFragment extends Fragment {
                     ok.setOnClickListener(new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
-                            Float value = slider.getValue() + 50;
-                            String rawValue = value.toString();
-                            String output;
-                            if (rawValue.contains(",")) {
-                                output = rawValue.replace(",0", "");
-                            }
-                            else if (rawValue.contains("٫")) {
-                                output = rawValue.replace("٫0", "");
-                            }
-                            else {
-                                output = rawValue.replace(".0", "");
-                            }
+                            String output = String.valueOf(seekBar.getProgress() + 50);
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit().putInt(DATA_WARNING_TRIGGER_LEVEL,
                                     Integer.parseInt(output)).apply();
                             mDataWarningTrigger.setSummary(getContext().getString(R.string.label_data_trigger_level, output));
@@ -1742,6 +1681,27 @@ public class SetupFragment extends Fragment {
 
             mUsageResetTime.setTitle(resetTitle);
             mUsageResetTime.setSummary(resetSummary);
+        }
+
+        /** Sets the live trigger line: the percentage plus the data volume it stands for. */
+        private void updateTriggerLevelText(TextView currentLevel, int percent,
+                                           int dataType, Float dataLimit) {
+            String level = String.valueOf(percent);
+            if (dataLimit > 0) {
+                Double triggerDataLevel = dataLimit.doubleValue() * percent / 100;
+                String triggerDataLevelValue;
+                if (dataType == 1) {
+                    triggerDataLevel = triggerDataLevel / 1024;
+                    triggerDataLevelValue = String.format("%.2f", triggerDataLevel.floatValue()) + " GB";
+                } else {
+                    triggerDataLevelValue = String.format("%.2f", triggerDataLevel.floatValue()) + " MB";
+                }
+                currentLevel.setText(getString(R.string.label_current_data_warning_trigger_level_limit_set,
+                        level, triggerDataLevelValue));
+            } else {
+                currentLevel.setText(getString(R.string.label_current_data_warning_trigger_level_limit_not_set,
+                        level));
+            }
         }
 
         private void updateDailyQuota() {
