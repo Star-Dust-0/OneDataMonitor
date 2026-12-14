@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The SESL list insets a row by 18dp from w251dp up, which put our row text at 27.8dp
+     from the screen edge (10dp card inset + 18dp row padding). One UI's settings rows put
+     the text at 24dp, so the row padding is 14dp on every width. -->
+<resources>
+    <dimen name="sesl_list_item_padding_horizontal">14dp</dimen>
+</resources>
