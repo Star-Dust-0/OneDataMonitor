@@ -387,6 +387,38 @@ def reset_launcher():
     time.sleep(2)
 
 
+# The app opens the sheets that normally need an event - a finished download, a seeded
+# history - when it is started with oneui_preview in a debug build.
+PREVIEWS = (
+    ("download_server", "screen-server-download"),
+    ("upload_server", "screen-server-upload"),
+    ("data_warning_trigger", "screen-data-warning-trigger-preview"),
+    ("history_seed", "screen-history-seed"),
+)
+
+
+def preview_pass():
+    """Captures the sheets that no plain walk through the app can reach."""
+    for extra, name in PREVIEWS:
+        shell(f"am force-stop {PKG}")
+        time.sleep(1.2)
+        shell(f"am start -n {LAUNCH} --es oneui_preview {extra}")
+        time.sleep(5)
+        dismiss_dialogs()
+        shot_screen(name)
+        if extra == "history_seed":
+            # select everything, then delete, to reach the confirmation sheet
+            if tap_label("select all", 2.2):
+                if tap_label("delete", 2.6) or tap_label("remove", 2.6):
+                    shot_screen("screen-delete-confirm")
+                else:
+                    note_missing("the delete action after select all")
+            else:
+                note_missing("select all on the seeded history")
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(1.2)
+
+
 def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
@@ -614,6 +646,8 @@ def capture_pass():
         else:
             print("widget did not land on the home screen:", label, file=sys.stderr, flush=True)
             shot(f"home-widget-{key}--not-placed")
+
+    preview_pass()
 
     dump_crash_log("end")
     # The whole log of this theme, plus the lines that explain an empty screen.
