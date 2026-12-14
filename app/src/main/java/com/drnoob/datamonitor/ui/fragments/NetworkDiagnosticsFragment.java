@@ -80,7 +80,7 @@ import com.drnoob.datamonitor.adapters.data.DiagnosticsHistoryModel;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
 import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.common.reflect.TypeToken;
+import com.google.gson.reflect.TypeToken;
 import com.google.gson.Gson;
 
 import org.jetbrains.annotations.NotNull;
@@ -909,7 +909,7 @@ public class NetworkDiagnosticsFragment extends Fragment {
                                                 );
 
                                                 Gson gson = new Gson();
-                                                Type type = new TypeToken<List<DiagnosticsHistoryModel>>() {}.getType();
+                                                Type type = TypeToken.getParameterized(List.class, DiagnosticsHistoryModel.class).getType();
                                                 List<DiagnosticsHistoryModel> list = new ArrayList<>();
                                                 String jsonData = SharedPreferences.getDiagnosticsHistoryPrefs(requireContext())
                                                                 .getString(DIAGNOSTICS_HISTORY_LIST, null);

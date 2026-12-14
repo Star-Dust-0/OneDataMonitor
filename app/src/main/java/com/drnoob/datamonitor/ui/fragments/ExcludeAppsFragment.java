@@ -57,7 +57,7 @@ import com.drnoob.datamonitor.ui.activities.AppPickerActivity;
 import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.common.reflect.TypeToken;
+import com.google.gson.reflect.TypeToken;
 import com.google.gson.Gson;
 
 import java.lang.reflect.Type;
@@ -76,7 +76,7 @@ public class ExcludeAppsFragment extends Fragment {
 
     private AppsListAdapter mAdapter;
     private LiveData mLiveData;
-    private Type type = new TypeToken<List<AppModel>>() {}.getType();
+    private Type type = TypeToken.getParameterized(List.class, AppModel.class).getType();
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
