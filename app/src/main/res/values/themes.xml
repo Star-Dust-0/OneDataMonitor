@@ -53,7 +53,6 @@
     </style>
 
     <style name="Theme.DataMonitor.Switches" parent="Widget.AppCompat.CompoundButton.Switch">
-        <item name="android:listDivider">@drawable/oneui_row_divider</item>
         <item name="android:track">@drawable/oneui_switch_track</item>
         <item name="android:thumb">@drawable/oneui_switch_thumb</item>
         <item name="android:switchMinWidth">36dp</item>
