@@ -419,6 +419,22 @@ def preview_pass():
         time.sleep(1.2)
 
 
+def permission_pass():
+    """The notification permission sheet only appears while the permission is not granted, and
+    the walk grants it at install time, so it is revoked first."""
+    shell(f"pm revoke {PKG} android.permission.POST_NOTIFICATIONS")
+    shell(f"am force-stop {PKG}")
+    time.sleep(1.2)
+    shell(f"am start -n {LAUNCH}")
+    time.sleep(5)
+    labels = " ".join(label for label, _, _ in nodes())
+    if "notification" in labels or "allow" in labels:
+        shot_screen("screen-notification-permission")
+    else:
+        note_missing("the notification permission sheet (the app did not ask again)")
+    shell(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
+
+
 def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
@@ -648,6 +664,7 @@ def capture_pass():
             shot(f"home-widget-{key}--not-placed")
 
     preview_pass()
+    permission_pass()
 
     dump_crash_log("end")
     # The whole log of this theme, plus the lines that explain an empty screen.
