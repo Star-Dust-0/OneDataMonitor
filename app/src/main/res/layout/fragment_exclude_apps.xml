@@ -25,7 +25,7 @@
         android:elevation="1dp"
         android:hapticFeedbackEnabled="true"
         android:paddingTop="@dimen/margin_small"
-        android:paddingBottom="150dp"
+        android:paddingBottom="24dp"
         android:visibility="visible"
         app:layout_constraintTop_toTopOf="parent"
         tools:listitem="@layout/app_list_item" />

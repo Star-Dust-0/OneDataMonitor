@@ -1,92 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The app bar is the One UI design library's ToolbarLayout: it owns the large title, the
+     collapsing behaviour, the system bar insets, the horizontal edge inset of the content and
+     the footer, so nothing here has to be measured or padded by hand. -->
+<dev.oneuiproject.oneui.layout.ToolbarLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
+    app:edgeInsetHorizontal="0dp"
+    app:expanded="true"
+    app:handleInsets="true"
+    app:title="@string/app_name"
     tools:context=".ui.activities.MainActivity">
-
-    <!-- Large title that shrinks to a bar title as the page scrolls, with the actions
-         gathering into one glass pill on the way up. -->
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/app_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/background"
-        app:elevation="0dp">
-
-        <com.google.android.material.appbar.CollapsingToolbarLayout
-            android:id="@+id/collapsing_toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="132dp"
-            app:collapsedTitleGravity="start|center_vertical"
-            app:collapsedTitleTextAppearance="@style/OneUiSmallTitle"
-            app:contentScrim="@color/background"
-            app:expandedTitleGravity="start|bottom"
-            app:expandedTitleMarginBottom="10dp"
-            app:expandedTitleMarginStart="20dp"
-            app:expandedTitleTextAppearance="@style/OneUiLargeTitle"
-            app:layout_scrollFlags="scroll|exitUntilCollapsed|snap"
-            app:titleEnabled="true">
-
-            <com.google.android.material.appbar.MaterialToolbar
-                android:id="@+id/main_toolbar"
-                android:layout_width="match_parent"
-                android:layout_height="?attr/actionBarSize"
-                android:background="@android:color/transparent"
-                android:elevation="0dp"
-                app:layout_collapseMode="pin">
-
-                <LinearLayout
-                    android:id="@+id/action_pill"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:layout_gravity="end"
-                    android:layout_marginEnd="12dp"
-                    android:background="@drawable/oneui_glass_pill"
-                    android:gravity="center"
-                    android:orientation="horizontal">
-
-                    <ImageButton
-                        android:id="@+id/action_overflow"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/more"
-                        android:padding="8dp"
-                        android:src="@drawable/ic_more_vert"
-                        app:tint="@color/text_primary" />
-
-                </LinearLayout>
-
-            </com.google.android.material.appbar.MaterialToolbar>
-
-        </com.google.android.material.appbar.CollapsingToolbarLayout>
-
-    </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/main_nav_host_fragment"
         android:name="androidx.navigation.fragment.NavHostFragment"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginBottom="96dp"
         app:defaultNavHost="true"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior"
         app:navGraph="@navigation/nav_graph" />
 
+    <!-- footer: the library keeps the page content out of the bar's way, so no margin juggling. -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigationView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
         android:layout_marginStart="8dp"
         android:layout_marginEnd="8dp"
         android:layout_marginBottom="8dp"
+        android:background="@drawable/oneui_nav_bg"
+        android:elevation="8dp"
         app:itemIconSize="24dp"
         app:labelVisibilityMode="labeled"
+        app:layout_location="footer"
         app:menu="@menu/bottom_nav_menu" />
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</dev.oneuiproject.oneui.layout.ToolbarLayout>
