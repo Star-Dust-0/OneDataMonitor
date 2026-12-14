@@ -63,7 +63,7 @@ public class AboutFragment extends Fragment {
     private TextView mAppVersion;
     private TextView mCheckForUpdate;
     private boolean isUpdateAvailable = false;
-    private AlertDialog updateCheckDialog;
+    private com.google.android.material.bottomsheet.BottomSheetDialog updateCheckDialog;
 
     public AboutFragment() {
         // Required empty public constructor
@@ -125,11 +125,12 @@ public class AboutFragment extends Fragment {
                     LinearLayout updateAvailableView = dialogView.findViewById(R.id.view_update_available);
 
                     updateAvailableView.setVisibility(View.GONE);
+                    // While the check runs there is nothing to confirm, so the footer stays hidden.
+                    dialogView.findViewById(R.id.footer).setVisibility(View.GONE);
 
-                    updateCheckDialog = new MaterialAlertDialogBuilder(getContext())
-                            .setView(dialogView)
-                            .create();
-
+                    updateCheckDialog = new com.google.android.material.bottomsheet.BottomSheetDialog(
+                            getContext(), R.style.BottomSheet);
+                    updateCheckDialog.setContentView(dialogView);
                     updateCheckDialog.show();
 
                     CheckForUpdate checkForUpdate = new CheckForUpdate();
@@ -162,18 +163,6 @@ public class AboutFragment extends Fragment {
         Intent updateIntent = new Intent(Intent.ACTION_VIEW);
         updateIntent.setData(Uri.parse(getString(R.string.github_release_latest)));
         startActivity(updateIntent);
-    }
-
-    private void updateDialog(AlertDialog dialog, Context context) {
-        WindowManager.LayoutParams lp = new WindowManager.LayoutParams();
-        DisplayMetrics metrics = new DisplayMetrics();
-        WindowManager manager = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
-        manager.getDefaultDisplay().getMetrics(metrics);
-
-        lp.copyFrom(dialog.getWindow().getAttributes());
-        lp.width = (metrics.widthPixels * 85 / 100);
-        lp.y = 50;
-        dialog.getWindow().setAttributes(lp);
     }
 
     private class CheckForUpdate extends AsyncTask<Void, String, String> {
@@ -249,18 +238,27 @@ public class AboutFragment extends Fragment {
 
         progressIndicator.setVisibility(View.GONE);
 
-        updateCheckDialog = new MaterialAlertDialogBuilder(requireContext())
-                .setView(dialogView)
-                .setPositiveButton(requireContext().getString(R.string.label_download_update),
-                        new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialogInterface, int i) {
-                                downloadUpdate();
-                                updateCheckDialog.dismiss();
-                            }
-                        })
-                .setNegativeButton(requireContext().getString(R.string.action_cancel), null)
-                .create();
+        updateCheckDialog = new com.google.android.material.bottomsheet.BottomSheetDialog(
+                requireContext(), R.style.BottomSheet);
+        updateCheckDialog.setContentView(dialogView);
+
+        androidx.constraintlayout.widget.ConstraintLayout footer = dialogView.findViewById(R.id.footer);
+        TextView cancelButton = footer.findViewById(R.id.cancel);
+        TextView downloadButton = footer.findViewById(R.id.ok);
+        downloadButton.setText(requireContext().getString(R.string.label_download_update));
+        cancelButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                updateCheckDialog.dismiss();
+            }
+        });
+        downloadButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                downloadUpdate();
+                updateCheckDialog.dismiss();
+            }
+        });
 
         changelogs.setOnClickListener(new View.OnClickListener() {
             @Override
