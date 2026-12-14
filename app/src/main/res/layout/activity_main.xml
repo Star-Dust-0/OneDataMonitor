@@ -12,6 +12,7 @@
     app:edgeInsetHorizontal="0dp"
     app:expanded="true"
     app:handleInsets="true"
+    app:mainRoundedCorners="top"
     app:title="@string/app_name"
     tools:context=".ui.activities.MainActivity">
 

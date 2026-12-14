@@ -158,14 +158,10 @@ public class SetupFragment extends Fragment {
         @Override
         public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
             super.onViewCreated(view, savedInstanceState);
-            // The floating One UI bottom bar overlays this list in MainActivity, so the
-            // last row needs room to clear it instead of being cut off underneath.
-            if (getActivity() instanceof com.drnoob.datamonitor.ui.activities.MainActivity
-                    && getListView() != null) {
+            // The page keeps the bottom bar's height clear in MainActivity now, so the list
+            // no longer pads itself by a hard-coded 120dp to dodge the bar.
+            if (getListView() != null) {
                 getListView().setClipToPadding(false);
-                int pad = Math.round(120 * getResources().getDisplayMetrics().density);
-                getListView().setPadding(getListView().getPaddingLeft(), getListView().getPaddingTop(),
-                        getListView().getPaddingRight(), pad);
             }
             dataPlanLauncher = registerForActivityResult(
                     new ActivityResultContracts.StartActivityForResult(), new ActivityResultCallback<ActivityResult>() {

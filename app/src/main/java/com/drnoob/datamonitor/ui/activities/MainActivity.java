@@ -190,6 +190,22 @@ public class MainActivity extends AppCompatActivity {
                     getWindow().setNavigationBarColor(bgColor);
                 }
                 binding.bottomNavigationView.setClipToOutline(true);
+                // The bar is a footer, so the page already stops at its top edge. This keeps the
+                // content and any floating button off that edge and clear of the library's
+                // rounded bottom corner, using the bar's measured height rather than a number.
+                binding.bottomNavigationView.post(() -> {
+                    ViewGroup.LayoutParams barParams = binding.bottomNavigationView.getLayoutParams();
+                    int barInset = binding.bottomNavigationView.getHeight();
+                    if (barParams instanceof ViewGroup.MarginLayoutParams) {
+                        ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) barParams;
+                        barInset += margins.topMargin + margins.bottomMargin;
+                    }
+                    if (barInset > 0 && binding.mainNavHostFragment != null) {
+                        View host = binding.mainNavHostFragment;
+                        host.setPadding(host.getPaddingLeft(), host.getPaddingTop(),
+                                host.getPaddingRight(), barInset);
+                    }
+                });
                 com.drnoob.datamonitor.utils.AppUpdater.init(this);
                 com.drnoob.datamonitor.utils.AppUpdater.autoCheck(this);
 
