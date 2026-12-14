@@ -43,7 +43,7 @@ public class OneUiSegmented extends LinearLayout {
         float d = getResources().getDisplayMetrics().density;
         int pad = (int) (3 * d);
         setPadding(pad, pad, pad, pad);
-        setMinimumHeight((int) (42 * d));
+        setMinimumHeight((int) (40 * d));
 
         knob = new View(c);
         knob.setBackground(ContextCompat.getDrawable(c, R.drawable.oneui_segmented_knob));
@@ -61,8 +61,8 @@ public class OneUiSegmented extends LinearLayout {
             TextView t = new TextView(getContext());
             t.setText(options[i]);
             t.setGravity(Gravity.CENTER);
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-            t.setTypeface(Typeface.create("sec", Typeface.BOLD));
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+            t.setTypeface(Typeface.create("sec", 600));
             t.setSingleLine(true);
             t.setLayoutParams(new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
             t.setOnClickListener(v -> select(index, true));
@@ -86,7 +86,7 @@ public class OneUiSegmented extends LinearLayout {
     public void setOnSelectListener(OnSelectListener l) { this.listener = l; }
 
     private void applyColors(boolean animate) {
-        int on = ContextCompat.getColor(getContext(), R.color.text_primary);
+        int on = ContextCompat.getColor(getContext(), R.color.primary);
         int off = ContextCompat.getColor(getContext(), R.color.text_secondary);
         for (int i = 0; i < row.getChildCount(); i++) {
             TextView t = (TextView) row.getChildAt(i);
