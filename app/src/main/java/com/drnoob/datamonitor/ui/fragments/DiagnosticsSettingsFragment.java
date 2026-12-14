@@ -79,7 +79,8 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
             public boolean onPreferenceClick(androidx.preference.Preference preference) {
                 BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_download_server, null);
-                RadioGroup downloadServerGroup = dialogView.findViewById(R.id.download_server_group);
+                dev.oneuiproject.oneui.widget.RadioItemViewGroup downloadServerGroup =
+                        dialogView.findViewById(R.id.download_server_group);
                 TextInputEditText customServer = dialogView.findViewById(R.id.custom_server);
                 ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                 TextView cancel = footer.findViewById(R.id.cancel);
@@ -153,9 +154,9 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
                     }
                 });
 
-                downloadServerGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+                downloadServerGroup.setOnCheckedChangeListener(new dev.oneuiproject.oneui.widget.RadioItemViewGroup.OnCheckedChangeListener() {
                     @Override
-                    public void onCheckedChanged(RadioGroup radioGroup, int i) {
+                    public void onCheckedChanged(dev.oneuiproject.oneui.widget.RadioItemViewGroup radioGroup, int i) {
                         if (radioGroup.getCheckedRadioButtonId() != -1) {
                             customServer.setText("");
                             customServer.clearFocus();
@@ -198,7 +199,8 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
             public boolean onPreferenceClick(androidx.preference.Preference preference) {
                 BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_upload_server, null);
-                RadioGroup uploadServerGroup = dialogView.findViewById(R.id.upload_server_group);
+                dev.oneuiproject.oneui.widget.RadioItemViewGroup uploadServerGroup =
+                        dialogView.findViewById(R.id.upload_server_group);
                 TextInputEditText customServer = dialogView.findViewById(R.id.custom_server);
                 ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                 TextView cancel = footer.findViewById(R.id.cancel);
@@ -272,9 +274,9 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
                     }
                 });
 
-                uploadServerGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+                uploadServerGroup.setOnCheckedChangeListener(new dev.oneuiproject.oneui.widget.RadioItemViewGroup.OnCheckedChangeListener() {
                     @Override
-                    public void onCheckedChanged(RadioGroup radioGroup, int i) {
+                    public void onCheckedChanged(dev.oneuiproject.oneui.widget.RadioItemViewGroup radioGroup, int i) {
                         if (radioGroup.getCheckedRadioButtonId() != -1) {
                             customServer.setText("");
                             customServer.clearFocus();

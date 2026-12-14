@@ -38,7 +38,8 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/drag_handle" />
 
-        <RadioGroup
+        <!-- One UI radio rows: the library draws the row, the divider and the radio mark -->
+        <dev.oneuiproject.oneui.widget.RadioItemViewGroup
             android:id="@+id/download_server_group"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -48,38 +49,27 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textView7">
 
-            <RadioButton
+            <dev.oneuiproject.oneui.widget.RadioItemView
                 android:id="@+id/server_1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/margin_large"
-                android:layout_marginEnd="@dimen/margin_large"
-                android:paddingLeft="@dimen/margin_large"
-                android:buttonTint="@color/primary"
                 android:checked="true"
-                android:text="@string/download_url_1_summary" />
+                app:title="@string/download_url_1_summary" />
 
-            <RadioButton
+            <dev.oneuiproject.oneui.widget.RadioItemView
                 android:id="@+id/server_2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/margin_large"
-                android:layout_marginEnd="@dimen/margin_large"
-                android:paddingLeft="@dimen/margin_large"
-                android:buttonTint="@color/primary"
-                android:text="@string/download_url_2_summary" />
+                app:title="@string/download_url_2_summary" />
 
-            <RadioButton
+            <dev.oneuiproject.oneui.widget.RadioItemView
                 android:id="@+id/server_3"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/margin_large"
-                android:layout_marginEnd="@dimen/margin_large"
-                android:paddingLeft="@dimen/margin_large"
-                android:buttonTint="@color/primary"
-                android:text="@string/download_url_3_summary" />
+                app:title="@string/download_url_3_summary" />
 
-        </RadioGroup>
+        </dev.oneuiproject.oneui.widget.RadioItemViewGroup>
+
 
         <TextView
             android:id="@+id/textView10"
