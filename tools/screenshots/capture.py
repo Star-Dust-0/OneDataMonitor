@@ -245,6 +245,52 @@ def tap_label(fragment, pause=1.6):
     return False
 
 
+def node_rect(pred):
+    """The bounds of the first node whose text or content-desc satisfies pred.
+
+    The overflow button has no text of its own, so a label search cannot find it; its
+    content-desc ("More options") can."""
+    shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
+    xml = adb("exec-out", "cat", "/sdcard/ui.xml").stdout or ""
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return None
+    for node in root.iter("node"):
+        label = ((node.get("text") or "") + " " + (node.get("content-desc") or "")).strip().lower()
+        if label and pred(label):
+            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
+            if m:
+                return tuple(int(v) for v in m.groups())
+    return None
+
+
+def tap_rect(rect, pause=1.8):
+    if not rect:
+        return False
+    x1, y1, x2, y2 = rect
+    tap((x1 + x2) / 2.0, (y1 + y2) / 2.0, pause)
+    return True
+
+
+def open_overflow():
+    """Opens the top bar's overflow menu, where Settings now lives.
+
+    Tapping the text "settings" never worked once Settings moved into the menu: the bar has
+    no such label, so the whole settings branch was skipped without a word."""
+    rect = node_rect(lambda l: "more options" in l or "overflow" in l)
+    if tap_rect(rect, 2.2):
+        return True
+    print("overflow button not in the tree, tapping the top-right corner", flush=True)
+    w, h = size()
+    tap(w - 70, h * 0.12, 2.2)
+    return True
+
+
+def note_missing(what):
+    print("NOT IN THE TREE:", what, flush=True)
+
+
 def dismiss_dialogs():
     """Closes system permission dialogs without leaving the app."""
     for _ in range(3):
@@ -385,21 +431,49 @@ def capture_pass():
         shell("input keyevent KEYCODE_BACK")
         time.sleep(1.2)
 
-    # --- settings, widget style, updates ---------------------------------
-    go_home()
-    open_app()
-    if tap_label("settings", 2.4):
-        shot_screen("screen-settings")
-        if tap_label("widget style", 2.6):
-            shot_screen("screen-widget-style")
+    # --- the diagnostics server sheet ------------------------------------
+    if tap_bottom_tab(3):
+        if tap_label("server", 2.6):
+            shot_screen("screen-diagnostics-server")
             shell("input keyevent KEYCODE_BACK")
             time.sleep(1.4)
+        else:
+            note_missing("a diagnostics server row")
+        tap_bottom_tab(0)
+
+    # --- settings, widget style, the slider, the theme sheet, updates ----
+    go_home()
+    open_app()
+    open_overflow()
+    shot_screen("screen-overflow")
+    if tap_label("settings", 2.6):
+        shot_screen("screen-settings")
+        if tap_label("widget style", 2.8):
+            shot_screen("screen-widget-style")
+            # the opacity slider sits below the first rows
+            shell(f"input swipe {int(w * 0.5)} {int(h * 0.65)} {int(w * 0.5)} {int(h * 0.40)} 300")
+            time.sleep(1.5)
+            shot_screen("screen-widget-style-slider")
+            if tap_label("theme", 2.6):
+                shot_screen("screen-theme-sheet")
+                shell("input keyevent KEYCODE_BACK")
+                time.sleep(1.4)
+            else:
+                note_missing("the theme row on the widget style screen")
+            shell("input keyevent KEYCODE_BACK")
+            time.sleep(1.4)
+        else:
+            note_missing("the widget style row in settings")
         if tap_label("updates", 2.6):
             shot_screen("screen-updates")
             shell("input keyevent KEYCODE_BACK")
             time.sleep(1.4)
+        else:
+            note_missing("the updates row in settings")
         shell("input keyevent KEYCODE_BACK")
         time.sleep(1.2)
+    else:
+        note_missing("the settings entry in the overflow menu")
 
     # --- the eight widgets, placed on the home screen --------------------
     resolve_launcher()
