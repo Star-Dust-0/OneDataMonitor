@@ -38,4 +38,20 @@
     <dimen name="activity_vertical_margin">16dp</dimen>
     <dimen name="user_image">80dip</dimen>
     <dimen name="user_image_featured">64dp</dimen>
+    <!-- One UI 9 metrics -->
+    <dimen name="oneui_card_radius">26dp</dimen>
+    <dimen name="oneui_card_margin">10dp</dimen>
+    <dimen name="oneui_card_gap">20dp</dimen>
+    <dimen name="oneui_row_inset">5dp</dimen>
+    <dimen name="oneui_row_radius">21dp</dimen>
+    <dimen name="oneui_row_padding">18dp</dimen>
+    <dimen name="oneui_row_min_height">56dp</dimen>
+    <dimen name="oneui_icon_circle">28dp</dimen>
+    <dimen name="oneui_divider_inset">62dp</dimen>
+    <dimen name="oneui_divider_inset_plain">16dp</dimen>
+    <dimen name="oneui_button_height">44dp</dimen>
+    <dimen name="oneui_chip_height">36dp</dimen>
+    <dimen name="oneui_segment_height">42dp</dimen>
+    <dimen name="oneui_nav_height">64dp</dimen>
+    <dimen name="oneui_field_height">52dp</dimen>
 </resources>

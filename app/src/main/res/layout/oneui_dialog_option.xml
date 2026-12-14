@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/oneui_option_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:minHeight="51dp"
+    android:background="@drawable/oneui_row_highlight"
+    android:paddingStart="6dp"
+    android:paddingEnd="6dp">
+
+    <View
+        android:id="@+id/oneui_option_radio"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:background="@drawable/oneui_radio_off" />
+
+    <TextView
+        android:id="@+id/oneui_option_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:textColor="@color/text_primary"
+        android:textSize="15.5sp"
+        android:fontFamily="sec"
+        android:textStyle="bold" />
+</LinearLayout>
