@@ -50,7 +50,7 @@ import com.google.android.material.snackbar.Snackbar;
 
 public class SettingsFragment extends PreferenceFragmentCompat {
     private static final String TAG = SettingsFragment.class.getSimpleName();
-    private Preference mAppThemePicker, mWidgetCustomization, mLanguagePicker, mDiagnosticsSettings,
+    private Preference mAppThemePicker, mLanguagePicker, mDiagnosticsSettings,
             mAppUpdates, mAbout;
     private SwitchPreferenceCompat mDisableHaptics;
     private Snackbar snackbar;
@@ -69,7 +69,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         setPreferencesFromResource(R.xml.app_settings, rootKey);
 
         mAppThemePicker = (Preference) findPreference("app_theme");
-        mWidgetCustomization = (Preference) findPreference("widget_customization");
         mLanguagePicker = (Preference) findPreference("language_picker");
         mDiagnosticsSettings = (Preference) findPreference("network_diagnostics");
         mDisableHaptics = (SwitchPreferenceCompat) findPreference("disable_haptics");
@@ -215,16 +214,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 return false;
             }
         });
-
-        if (mWidgetCustomization != null) {
-            mWidgetCustomization.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
-                @Override
-                public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    startActivity(new Intent(getContext(), com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity.class));
-                    return true;
-                }
-            });
-        }
 
         if (mAppUpdates != null) {
             String curVer = com.drnoob.datamonitor.utils.AppUpdater.currentVersion(requireContext());

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One UI 9 bar widget, 2x2: mobile pill with its plan line, then Wi-Fi underneath. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -6,51 +7,36 @@
     android:background="@drawable/widget_oneui_card_bg"
     android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="18dp">
 
     <TextView
         android:id="@+id/widget_title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:maxLines="1"
-        android:text="@string/title_data_usage"
-        android:textColor="@color/oneui_widget_text_secondary"
-        android:textSize="12sp" />
-
-    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:gravity="bottom"
-        android:orientation="horizontal">
+        android:ellipsize="end"
+        android:fontFamily="sec"
+        android:maxLines="1"
+        android:text="Data usage · Today"
+        android:textColor="@color/oneui_widget_text_secondary"
+        android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/widget_mobile_value"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:text="4.30 GB"
-            android:textColor="@color/oneui_widget_text_primary"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginBottom="2dp"
-            android:maxLines="1"
-            android:text="mobile"
-            android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="11sp" />
-
-    </LinearLayout>
+    <TextView
+        android:id="@+id/widget_mobile_value"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="sec"
+        android:maxLines="1"
+        android:text="1.24 GB"
+        android:textColor="@color/oneui_widget_text_primary"
+        android:textSize="24sp"
+        android:textStyle="bold" />
 
     <ImageView
         android:id="@+id/widget_progress"
         android:layout_width="match_parent"
-        android:layout_height="7dp"
-        android:layout_marginTop="10dp"
+        android:layout_height="12dp"
+        android:layout_marginTop="8dp"
         android:scaleType="fitXY"
         android:src="@drawable/widget_oneui_progress_orange" />
 
@@ -66,27 +52,28 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="end"
+            android:fontFamily="sec"
             android:maxLines="1"
-            android:text="of 6.00 GB"
+            android:text="of 20 GB"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="10sp" />
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/widget_plan_left"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:fontFamily="sec"
             android:maxLines="1"
-            android:text="2.00 GB left"
+            android:text="18.7 GB left"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="10sp" />
-
+            android:textSize="12sp" />
     </LinearLayout>
 
-    <ImageView
+    <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="12dp"
-        android:layout_marginBottom="10dp"
+        android:layout_marginBottom="12dp"
         android:background="@color/oneui_widget_divider" />
 
     <LinearLayout
@@ -96,30 +83,30 @@
         android:orientation="horizontal">
 
         <ImageView
-            android:layout_width="8dp"
-            android:layout_height="8dp"
-            android:layout_marginEnd="6dp"
+            android:layout_width="9dp"
+            android:layout_height="9dp"
+            android:layout_marginEnd="8dp"
             android:src="@drawable/oneui_dot_green" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:fontFamily="sec"
             android:maxLines="1"
             android:text="@string/label_wifi"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="12sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/widget_wifi_value"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:fontFamily="sec"
             android:maxLines="1"
-            android:text="18.6 GB"
+            android:text="1.62 GB"
             android:textColor="@color/oneui_widget_text_primary"
-            android:textSize="15sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
-
     </LinearLayout>
-
 </LinearLayout>

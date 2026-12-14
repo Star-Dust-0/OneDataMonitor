@@ -14,13 +14,6 @@
             app:summary="Following system theme"
             android:widgetLayout="@layout/preference_right_arrow" />
 
-        <com.drnoob.datamonitor.core.base.Preference
-            android:icon="@drawable/ic_widget"
-            android:key="widget_customization"
-            android:title="@string/widget_customization_title"
-            app:summary="@string/widget_customization_summary"
-            android:widgetLayout="@layout/preference_right_arrow" />
-
     </com.drnoob.datamonitor.core.base.PreferenceCategory>
 
     <com.drnoob.datamonitor.core.base.PreferenceCategory

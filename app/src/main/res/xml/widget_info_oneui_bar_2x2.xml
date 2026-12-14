@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:initialLayout="@layout/widget_oneui_bar_2x2"
     android:previewLayout="@layout/widget_oneui_bar_2x2"
     android:minWidth="130dp"

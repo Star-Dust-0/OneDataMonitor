@@ -54,4 +54,5 @@
     <dimen name="oneui_segment_height">42dp</dimen>
     <dimen name="oneui_nav_height">64dp</dimen>
     <dimen name="oneui_field_height">52dp</dimen>
+    <dimen name="widget_corner_radius">24dp</dimen>
 </resources>
