@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Captures the README screenshots of OneDataMonitor on an Android emulator.
+
+Every file in evidence/ is an adb screencap of the app running on the emulator;
+nothing is drawn, mocked or retouched. Put this file at tools/screenshots/capture.py
+on the branch, next to .github/workflows/screenshots.yml, and push the branch.
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+PKG = "com.onedatamonitor.app"
+LAUNCH = f"{PKG}/com.drnoob.datamonitor.ui.activities.SetupActivity"
+APK = os.environ.get("APK_PATH", "app-debug.apk")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, "evidence")
+os.makedirs(OUT, exist_ok=True)
+
+LAUNCHER = "com.google.android.apps.nexuslauncher"
+
+
+def adb(*args, text=True):
+    return subprocess.run(("adb",) + args, capture_output=True, text=text, check=False)
+
+
+def shell(cmd):
+    return adb("shell", cmd).stdout or ""
+
+
+def tap(x, y, pause=1.4):
+    shell(f"input tap {int(x)} {int(y)}")
+    time.sleep(pause)
+
+
+def long_press(x, y, ms=1200):
+    shell(f"input swipe {int(x)} {int(y)} {int(x)} {int(y)} {ms}")
+    time.sleep(1.5)
+
+
+def drag(x1, y1, x2, y2, ms=1200):
+    shell(f"input swipe {int(x1)} {int(y1)} {int(x2)} {int(y2)} {ms}")
+    time.sleep(1.5)
+
+
+def size():
+    m = re.search(r"(\d+)x(\d+)", shell("wm size"))
+    return (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
+
+
+def shot(name):
+    path = os.path.join(OUT, f"{name}.png")
+    data = subprocess.run(("adb", "exec-out", "screencap", "-p"), capture_output=True, check=False).stdout
+    with open(path, "wb") as f:
+        f.write(data)
+    print("captured", name, len(data), "bytes", flush=True)
+    return path
+
+
+def nodes():
+    """Every visible node with a label and its centre, from a uiautomator dump."""
+    shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
+    xml = adb("exec-out", "cat", "/sdcard/ui.xml").stdout or ""
+    found = []
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return found
+    for node in root.iter("node"):
+        label = (node.get("text") or "") + " " + (node.get("content-desc") or "")
+        bounds = node.get("bounds") or ""
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+        if not m or not label.strip():
+            continue
+        x1, y1, x2, y2 = map(int, m.groups())
+        found.append((label.strip().lower(), (x1 + x2) // 2, (y1 + y2) // 2))
+    return found
+
+
+def find(fragment):
+    for label, x, y in nodes():
+        if fragment.lower() in label:
+            return x, y
+    return None
+
+
+def tap_label(fragment, pause=1.6):
+    hit = find(fragment)
+    if hit:
+        tap(hit[0], hit[1], pause)
+        return True
+    return False
+
+
+def dismiss_dialogs():
+    """Closes system permission dialogs without leaving the app."""
+    for _ in range(3):
+        if tap_label("allow", 1.6):
+            continue
+        if tap_label("ok", 1.0):
+            continue
+        if tap_label("cancel", 1.2):
+            continue
+        break
+
+
+def open_app():
+    shell(f"am start -n {LAUNCH}")
+    time.sleep(5)
+    dismiss_dialogs()
+
+
+def go_home():
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(2)
+
+
+def reset_launcher():
+    """Puts the home screen back to its default layout, so each widget stands alone."""
+    shell(f"pm clear {LAUNCHER}")
+    time.sleep(3)
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(2)
+
+
+def main():
+    print(adb("devices").stdout, flush=True)
+    adb("install", "-r", APK)
+    shell(f"appops set {PKG} GET_USAGE_STATS allow")
+    shell(f"appops set {PKG} SCHEDULE_EXACT_ALARM allow")
+    shell(f"pm grant {PKG} android.permission.READ_PHONE_STATE")
+    shell(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
+    w, h = size()
+    print("screen", w, h, flush=True)
+
+    # --- first launch -----------------------------------------------------
+    open_app()
+    for i in range(1, 5):
+        shot(f"onboarding-{i}")
+        if not tap_label("continue", 2.0) and not tap_label("next", 2.0) and not tap_label("grant", 2.0):
+            tap(w * 0.5, h * 0.86, 2.0)
+    open_app()
+    shot("screen-home")
+
+    # --- bottom navigation ------------------------------------------------
+    tabs = [("home", "home"), ("setup", "setup"), ("app-usage", "apps"), ("diagnostics", "diagnostics")]
+    for i, (name, label) in enumerate(tabs):
+        if not tap_label(label, 2.6):
+            # the bar is icon only: four equal slots along the bottom
+            tap(w * (0.14 + i * 0.24), h * 0.885, 2.6)
+        dismiss_dialogs()
+        shot(f"screen-{name}")
+
+    # --- one app's detail sheet ------------------------------------------
+    if tap_label("app usage", 2.6):
+        tap(w * 0.5, h * 0.34, 2.8)
+        dismiss_dialogs()
+        shot("screen-app-detail")
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(1.2)
+
+    # --- settings, widget style, updates ---------------------------------
+    go_home()
+    open_app()
+    if tap_label("settings", 2.4):
+        shot("screen-settings")
+        if tap_label("widget style", 2.6):
+            shot("screen-widget-style")
+            shell("input keyevent KEYCODE_BACK")
+            time.sleep(1.4)
+        if tap_label("updates", 2.6):
+            shot("screen-updates")
+            shell("input keyevent KEYCODE_BACK")
+            time.sleep(1.4)
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(1.2)
+
+    # --- the eight widgets, one at a time ---------------------------------
+    widgets = [
+        ("widget-2x1-bar", "data plan bar (2\u00d71)"),
+        ("widget-2x2-bar", "data plan bar (2\u00d72)"),
+        ("widget-4x1-bar", "data plan bar (4\u00d71)"),
+        ("widget-4x2-bar", "data plan & chart (4\u00d72)"),
+        ("widget-2x1-numbers", "data numbers (2\u00d71)"),
+        ("widget-2x2-numbers", "data numbers (2\u00d72)"),
+        ("widget-4x1-numbers", "data numbers (4\u00d71)"),
+        ("widget-4x2-numbers", "data overview (4\u00d72)"),
+    ]
+    for name, label in widgets:
+        reset_launcher()
+        long_press(w * 0.5, h * 0.32)
+        if not tap_label("widgets", 2.6):
+            print("widget picker did not open for", name, file=sys.stderr, flush=True)
+            shot(f"picker-{name}")
+            continue
+        if not tap_label("onedatamonitor", 2.6):
+            for _ in range(5):
+                shell(f"input swipe {int(w*0.5)} {int(h*0.78)} {int(w*0.5)} {int(h*0.30)} 300")
+                time.sleep(1.0)
+                if tap_label("onedatamonitor", 2.6):
+                    break
+        time.sleep(1.5)
+        hit = find(label)
+        if not hit:
+            for _ in range(3):
+                shell(f"input swipe {int(w*0.5)} {int(h*0.75)} {int(w*0.5)} {int(h*0.40)} 300")
+                time.sleep(1.0)
+                hit = find(label)
+                if hit:
+                    break
+        if not hit:
+            print("widget preview not found:", label, file=sys.stderr, flush=True)
+            shot(f"picker-{name}")
+            shell("input keyevent KEYCODE_BACK")
+            continue
+        long_press(hit[0], hit[1], 1400)
+        drag(hit[0], hit[1], w * 0.5, h * 0.26, 1400)
+        time.sleep(3.5)
+        shot(name)
+
+    print("done", flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,57 @@
+name: UI screenshots
+
+# Captures the real screens and widgets of this branch on an Android emulator.
+# It builds a debug APK, walks the app, places each widget on the home screen and
+# uploads every capture as the "screenshots" artifact. It creates no releases, tags
+# or commits, and it does not touch build-release.yml.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - oneui9
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build the debug APK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          ./gradlew :app:assembleDebug --no-daemon --console=plain
+          cp app/build/outputs/apk/debug/*.apk app-debug.apk
+
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APK_PATH: app-debug.apk
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: python3 -u tools/screenshots/capture.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: evidence
+          retention-days: 14
