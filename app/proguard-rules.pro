@@ -47,3 +47,9 @@
 -keep class * implements androidx.startup.Initializer { *; }
 
 -dontwarn androidx.room.**
+
+# OkHttp probes these JSSE providers by reflection; none of them exist on Android, so R8
+# reports them as missing classes and stops the build. They are optional by design.
+-dontwarn org.bouncycastle.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**
