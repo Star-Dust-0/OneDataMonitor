@@ -82,15 +82,8 @@ public class Preference extends androidx.preference.Preference {
         Context ctx = pref.getContext();
         itemView.setBackgroundColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.oneui_card));
 
-        // the card keeps its 10dp inset from the screen edge; the corners are the library's
-        int hMargin = dpToPx(ctx, 10);
-        ViewGroup.LayoutParams lp = itemView.getLayoutParams();
-        if (lp instanceof ViewGroup.MarginLayoutParams) {
-            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-            mlp.setMarginStart(hMargin);
-            mlp.setMarginEnd(hMargin);
-            itemView.setLayoutParams(mlp);
-        }
+        // No margin of ours: the preference list already insets its rows by 10dp, and a
+        // second 10dp on top of it put the card edge at 20dp and the row text at 37.7dp.
 
         int corners = androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_ALL;
         PreferenceGroup parent = pref.getParent();
