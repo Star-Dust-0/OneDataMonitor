@@ -72,37 +72,20 @@
         android:name="androidx.navigation.fragment.NavHostFragment"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_marginBottom="96dp"
         app:defaultNavHost="true"
         app:layout_behavior="@string/appbar_scrolling_view_behavior"
         app:navGraph="@navigation/nav_graph" />
 
-    <!-- Content scrolls under this scrim and dissolves into the page colour before the bar. -->
-    <View
-        android:id="@+id/nav_scrim"
-        android:layout_width="match_parent"
-        android:layout_height="112dp"
-        android:layout_gravity="bottom"
-        android:background="@drawable/oneui_nav_scrim" />
-
-    <com.drnoob.datamonitor.ui.widget.OneUiNavBar
+    <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigationView"
-        style="@style/Widget.Material3.BottomNavigationView"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:layout_marginStart="8dp"
         android:layout_marginEnd="8dp"
-        android:layout_marginBottom="18dp"
-        android:background="@drawable/oneui_nav_bg"
-        android:elevation="8dp"
-        app:backgroundTint="@null"
-        app:itemActiveIndicatorStyle="@style/OneUiNavNoIndicator"
+        android:layout_marginBottom="8dp"
         app:itemIconSize="24dp"
-        app:itemIconTint="@color/oneui_nav_item_tint"
-        app:itemRippleColor="@android:color/transparent"
-        app:itemTextAppearanceActive="@style/OneUiNavLabelActive"
-        app:itemTextAppearanceInactive="@style/OneUiNavLabel"
-        app:itemTextColor="@color/oneui_nav_item_tint"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_menu" />
 
