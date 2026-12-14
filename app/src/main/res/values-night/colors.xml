@@ -82,4 +82,18 @@
     <color name="oneui_widget_text_primary">#FFFFFF</color>
     <color name="oneui_widget_text_secondary">#98989D</color>
     <color name="oneui_widget_track">#2E2E32</color>
+
+    <!-- One UI 9 design tokens, dark -->
+    <color name="oneui_card">#1D1D21</color>
+    <color name="oneui_tonal">#2A2A2D</color>
+    <color name="oneui_accent_container">#16264A</color>
+    <color name="oneui_popup">#262626</color>
+    <color name="oneui_popup_base">#282828</color>
+    <color name="oneui_field">#313131</color>
+    <color name="oneui_row_press">#1FFFFFFF</color>
+    <color name="oneui_chip">#222222</color>
+    <color name="oneui_scrim">#66000000</color>
+    <color name="oneui_slider_track">#5F5F61</color>
+    <color name="oneui_success">#4CD964</color>
+    <color name="oneui_icon_gray">#8A8A90</color>
 </resources>
