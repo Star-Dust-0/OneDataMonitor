@@ -170,6 +170,7 @@ public class DiagnosticsHistoryFragment extends Fragment {
             }
         });
         mAdapter.notifyDataSetChanged();
-        binding.historyView.setVisibility(View.VISIBLE);
+        binding.historyView.setVisibility(mList.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.emptyState.getRoot().setVisibility(mList.isEmpty() ? View.VISIBLE : View.GONE);
     }
 }
