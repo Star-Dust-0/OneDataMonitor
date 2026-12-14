@@ -482,6 +482,33 @@ def capture_pass():
             time.sleep(1.4)
         else:
             note_missing("the widget style row in settings")
+        # --- the data warning slider and the exclude list's delete sheet --
+        if tap_label("data warning", 2.6) or tap_label("data limit", 2.6):
+            shot_screen("screen-data-warning")
+            if tap_label("trigger", 2.6) or tap_label("set", 2.6):
+                shot_screen("screen-data-warning-trigger")
+                shell("input keyevent KEYCODE_BACK")
+                time.sleep(1.2)
+            else:
+                note_missing("the data warning trigger row")
+            shell("input keyevent KEYCODE_BACK")
+            time.sleep(1.4)
+        else:
+            note_missing("the data warning row in settings")
+
+        if tap_label("exclude", 2.6):
+            shot_screen("screen-exclude-apps")
+            if not tap_label("delete", 2.6):
+                # selection mode usually needs a long press on a row first
+                long_press(w * 0.5, h * 0.32)
+                if not tap_label("delete", 2.6):
+                    note_missing("the delete action in the exclude apps list")
+            shot_screen("screen-exclude-delete")
+            shell("input keyevent KEYCODE_BACK")
+            time.sleep(1.4)
+        else:
+            note_missing("the exclude apps row in settings")
+
         if tap_label("updates", 2.6):
             shot_screen("screen-updates")
             shell("input keyevent KEYCODE_BACK")
