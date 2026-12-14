@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="@color/background"
     android:clipToPadding="false"
-    android:paddingBottom="96dp"
+    android:paddingBottom="120dp"
     tools:context=".ui.fragments.HomeFragment">
 
     <LinearLayout
@@ -438,6 +438,7 @@
         <!-- Data Plan Banner & Details Card -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/data_plan_banner_view"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp">
@@ -570,9 +571,9 @@
             android:id="@+id/graph_view"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="10dp"
             android:layout_marginTop="14dp"
-            android:layout_marginEnd="16dp"
+            android:layout_marginEnd="10dp"
             android:background="@drawable/oneui_card_bg"
             android:paddingTop="18dp"
             android:paddingBottom="16dp">
@@ -583,9 +584,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="20dp"
                 android:gravity="start|center_vertical"
+                android:fontFamily="sec"
                 android:text="@string/heading_week_overview"
                 android:textColor="@color/text_primary"
-                android:textSize="17sp"
+                android:textSize="15.5sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toStartOf="@+id/overview_refresh"
                 app:layout_constraintStart_toStartOf="parent"
@@ -660,6 +662,8 @@
                 android:layout_width="0dp"
                 android:layout_height="260dp"
                 android:layout_marginTop="14dp"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
