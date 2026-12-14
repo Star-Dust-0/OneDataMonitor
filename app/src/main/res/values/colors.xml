@@ -47,7 +47,6 @@
     <color name="switch_on_track">@color/primary</color>
     <color name="switch_off_track">#C4C4C8</color>
     <color name="bottom_sheet_handle">#C4C4C8</color>
-    <color name="ripple">#14000000</color>
     <color name="widget_background">#F7FFFFFF</color>
     <color name="info_banner_bg">#E1EAFF</color>
     <color name="error_banner_bg">#FDE8E6</color>
@@ -92,7 +91,6 @@
     <color name="oneui_popup">#FFFFFF</color>
     <color name="oneui_popup_base">#FFFFFF</color>
     <color name="oneui_field">#E7E7EA</color>
-    <color name="oneui_row_press">#14000000</color>
     <color name="oneui_chip">#E6E6EB</color>
     <color name="oneui_scrim">#33000000</color>
     <color name="oneui_slider_track">#D3D3D6</color>
