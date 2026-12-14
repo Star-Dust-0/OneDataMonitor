@@ -60,6 +60,7 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
     };
 
     private SharedPreferences prefs;
+    private int appWidgetId = android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
     private int selectedBgColor;
     private int selectedOpacity;
     private int selectedBarColor;
@@ -92,10 +93,16 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         }
 
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        selectedBgColor = prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, 0);
-        selectedOpacity = prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, 94);
-        selectedBarColor = prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, 0xFFF5822A);
-        selectedWifiColor = prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, 0xFF4CD964);
+        appWidgetId = getIntent().getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID,
+                android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID);
+        selectedBgColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, appWidgetId),
+                prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, 0));
+        selectedOpacity = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, appWidgetId),
+                prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, 94));
+        selectedBarColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, appWidgetId),
+                prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, 0xFFF5822A));
+        selectedWifiColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, appWidgetId),
+                prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, 0xFF4CD964));
 
         previewCard = findViewById(R.id.preview_widget_card);
         previewTitle = findViewById(R.id.preview_title);
@@ -150,12 +157,18 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
 
         applyBtn.setOnClickListener(v -> {
             prefs.edit()
-                    .putInt(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, selectedBgColor)
-                    .putInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, selectedOpacity)
-                    .putInt(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, selectedBarColor)
-                    .putInt(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, selectedWifiColor)
+                    .putInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, appWidgetId), selectedBgColor)
+                    .putInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, appWidgetId), selectedOpacity)
+                    .putInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, appWidgetId), selectedBarColor)
+                    .putInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, appWidgetId), selectedWifiColor)
                     .apply();
-            OneUiWidgetHelper.updateAllOneUiWidgets(this);
+            if (appWidgetId != android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID) {
+                OneUiWidgetHelper.updateWidgetById(this, appWidgetId);
+                setResult(RESULT_OK, new android.content.Intent()
+                        .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId));
+            } else {
+                OneUiWidgetHelper.updateAllOneUiWidgets(this);
+            }
             Toast.makeText(this, R.string.widget_customization_saved, Toast.LENGTH_SHORT).show();
             finish();
         });

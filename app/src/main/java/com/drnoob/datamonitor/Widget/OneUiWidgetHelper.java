@@ -205,12 +205,28 @@ public final class OneUiWidgetHelper {
         return s;
     }
 
+    /** Storage key for one widget instance's own setting. */
+    public static String keyFor(String base, int appWidgetId) {
+        return base + "_" + appWidgetId;
+    }
+
+    /** True when this widget has settings of its own rather than the app-wide defaults. */
+    public static boolean hasOwnSettings(Context context, int appWidgetId) {
+        return PreferenceManager.getDefaultSharedPreferences(context)
+                .contains(keyFor(PREF_WIDGET_BG_ALPHA, appWidgetId));
+    }
+
     public static void updateWidget(Context context, AppWidgetManager manager, int appWidgetId, int style) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        int bgColorPref = prefs.getInt(PREF_WIDGET_BG_COLOR, 0);
-        int bgOpacity = prefs.getInt(PREF_WIDGET_BG_ALPHA, 94);
-        int barColor = prefs.getInt(PREF_WIDGET_BAR_COLOR, 0xFFF5822A);
-        int wifiColor = prefs.getInt(PREF_WIDGET_WIFI_COLOR, 0xFF4CD964);
+        // Per-widget values first (set from that widget's own settings), then the app-wide default.
+        int bgColorPref = prefs.getInt(keyFor(PREF_WIDGET_BG_COLOR, appWidgetId),
+                prefs.getInt(PREF_WIDGET_BG_COLOR, 0));
+        int bgOpacity = prefs.getInt(keyFor(PREF_WIDGET_BG_ALPHA, appWidgetId),
+                prefs.getInt(PREF_WIDGET_BG_ALPHA, 94));
+        int barColor = prefs.getInt(keyFor(PREF_WIDGET_BAR_COLOR, appWidgetId),
+                prefs.getInt(PREF_WIDGET_BAR_COLOR, 0xFFF5822A));
+        int wifiColor = prefs.getInt(keyFor(PREF_WIDGET_WIFI_COLOR, appWidgetId),
+                prefs.getInt(PREF_WIDGET_WIFI_COLOR, 0xFF4CD964));
 
         int resolvedBg = resolveBackgroundColor(context, bgColorPref, bgOpacity);
         boolean lightBg = isLightColor(resolvedBg);
@@ -435,6 +451,35 @@ public final class OneUiWidgetHelper {
         } catch (Exception ignored) {
         }
         return "Custom plan";
+    }
+
+    /** Refreshes one widget instance, whichever of the eight providers owns it. */
+    public static void updateWidgetById(Context context, int appWidgetId) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        Class<?>[] providers = new Class<?>[]{
+                OneUiBar2x1Widget.class,
+                OneUiBar2x2Widget.class,
+                OneUiBar4x1Widget.class,
+                OneUiBar4x2Widget.class,
+                OneUiNumbers2x1Widget.class,
+                OneUiNumbers2x2Widget.class,
+                OneUiNumbers4x1Widget.class,
+                OneUiNumbers4x2Widget.class
+        };
+        int[] styles = new int[]{
+                STYLE_BAR_2X1, STYLE_BAR_2X2, STYLE_BAR_4X1, STYLE_BAR_4X2,
+                STYLE_NUMBERS_2X1, STYLE_NUMBERS_2X2, STYLE_NUMBERS_4X1, STYLE_NUMBERS_4X2
+        };
+        for (int i = 0; i < providers.length; i++) {
+            int[] ids = manager.getAppWidgetIds(new ComponentName(context, providers[i]));
+            if (ids == null) continue;
+            for (int id : ids) {
+                if (id == appWidgetId) {
+                    updateWidget(context, manager, appWidgetId, styles[i]);
+                    return;
+                }
+            }
+        }
     }
 
     public static void updateAllOneUiWidgets(Context context) {
