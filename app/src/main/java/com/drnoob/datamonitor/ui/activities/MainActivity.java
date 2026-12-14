@@ -209,6 +209,30 @@ public class MainActivity extends AppCompatActivity {
                 });   // working
 
                 NavigationUI.setupWithNavController(binding.bottomNavigationView, controller);
+                // One UI navigation motion: the new page slides in from the right over the
+                // old one, which drifts left and dims; back plays it in reverse.
+                binding.bottomNavigationView.setOnItemSelectedListener(item -> {
+                    int id = item.getItemId();
+                    NavDestination current = controller.getCurrentDestination();
+                    if (current != null && current.getId() == id) {
+                        return true;
+                    }
+                    androidx.navigation.NavOptions options = new androidx.navigation.NavOptions.Builder()
+                            .setLaunchSingleTop(true)
+                            .setRestoreState(true)
+                            .setPopUpTo(controller.getGraph().getStartDestinationId(), false)
+                            .setEnterAnim(R.anim.oneui_nav_enter)
+                            .setExitAnim(R.anim.oneui_nav_exit)
+                            .setPopEnterAnim(R.anim.oneui_nav_pop_enter)
+                            .setPopExitAnim(R.anim.oneui_nav_pop_exit)
+                            .build();
+                    try {
+                        controller.navigate(id, null, options);
+                        return true;
+                    } catch (IllegalArgumentException e) {
+                        return false;
+                    }
+                });
 
                 DatabaseHandler databaseHandler = new DatabaseHandler(MainActivity.this);
                 if (databaseHandler.getUsageList() != null && databaseHandler.getUsageList().size() > 0) {
