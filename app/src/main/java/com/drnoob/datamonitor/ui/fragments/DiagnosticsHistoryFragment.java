@@ -131,6 +131,15 @@ public class DiagnosticsHistoryFragment extends Fragment {
         binding.historyView.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.historyView.setAdapter(mAdapter);
 
+        // The empty state speaks for this screen: a history icon and a line saying how
+        // results get here, instead of a bare "No data available".
+        View emptyState = binding.emptyState.getRoot();
+        ((android.widget.ImageView) emptyState.findViewById(R.id.empty_icon))
+                .setImageResource(R.drawable.ic_baseline_history_24);
+        android.widget.TextView emptyDescription = emptyState.findViewById(R.id.empty_description);
+        emptyDescription.setText(R.string.diagnostics_history_empty_description);
+        emptyDescription.setVisibility(View.VISIBLE);
+
         refreshResults();
 
     }
