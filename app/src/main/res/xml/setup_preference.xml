@@ -11,18 +11,18 @@
         app:iconSpaceReserved="false">
 
         <com.drnoob.datamonitor.core.base.Preference
-            android:icon="@drawable/ic_widget"
+            app:iconSpaceReserved="false"
             android:key="setup_widget"
             android:title="@string/setup_widget"
             app:widgetLayout="@layout/preference_right_arrow"/>
 
         <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-            android:icon="@drawable/ic_notification"
+            app:iconSpaceReserved="false"
             android:key="setup_notification"
             android:title="@string/setup_notification" />
 
         <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-            android:icon="@drawable/ic_mobile_data"
+            app:iconSpaceReserved="false"
             android:key="network_signal_notification"
             android:title="@string/network_signal_notification"/>
 
