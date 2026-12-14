@@ -27,9 +27,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
-            // TEMPORARY DIAGNOSTIC: R8 is off here only to prove that shrinking is what kills
-            // Room's WorkDatabase at startup. Revert once the real fix is in.
-            minifyEnabled false
+            minifyEnabled true
             shrinkResources false
         }
     }
