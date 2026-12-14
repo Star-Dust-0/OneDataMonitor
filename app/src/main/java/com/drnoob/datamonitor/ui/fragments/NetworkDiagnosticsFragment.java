@@ -1153,7 +1153,7 @@ public class NetworkDiagnosticsFragment extends Fragment {
                 mCurrentConnectionType = "Unknown";
                 break;
         }
-        currentConnectionType.setText(getContext().getString(R.string.current_connection, mCurrentConnectionType));
+        currentConnectionType.setText(mCurrentConnectionType);
     }
 
     private class NetworkChangeMonitor extends ConnectivityManager.NetworkCallback {

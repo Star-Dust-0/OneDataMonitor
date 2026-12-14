@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One UI selection pill: it holds the icon and its label as one block. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/oneui_accent_container" />
-    <corners android:radius="16dp" />
+    <solid android:color="@color/oneui_nav_pill" />
+    <corners android:radius="26dp" />
 </shape>

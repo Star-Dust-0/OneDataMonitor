@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One UI switch track: 32 x 20dp. On is the accent, off is the muted grey of the reference. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:state_checked="true">
+        <shape android:shape="rectangle">
+            <size android:width="32dp" android:height="20dp" />
+            <solid android:color="@color/primary" android:alpha="0.4" />
+            <corners android:radius="10dp" />
+        </shape>
+    </item>
+    <item android:state_enabled="false">
+        <shape android:shape="rectangle">
+            <size android:width="32dp" android:height="20dp" />
+            <solid android:color="@color/oneui_switch_track_off" android:alpha="0.4" />
+            <corners android:radius="10dp" />
+        </shape>
+    </item>
     <item android:state_checked="true">
         <shape android:shape="rectangle">
             <size android:width="32dp" android:height="20dp" />
@@ -10,7 +25,7 @@
     <item>
         <shape android:shape="rectangle">
             <size android:width="32dp" android:height="20dp" />
-            <solid android:color="@color/switch_off_track" />
+            <solid android:color="@color/oneui_switch_track_off" />
             <corners android:radius="10dp" />
         </shape>
     </item>

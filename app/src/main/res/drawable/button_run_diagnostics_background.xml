@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="@color/ripple">
+<!-- One UI filled pill: the same button treatment as the App detail sheet. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/ripple">
     <item android:id="@+id/bg">
         <shape android:shape="rectangle">
-            <solid android:color="@color/surface"/>
-            <corners android:radius="1000dp"/>
-            <stroke android:width="2dp"
-                android:color="@color/primary"/>
+            <solid android:color="@color/oneui_button_primary" />
+            <corners android:radius="22dp" />
         </shape>
     </item>
 </ripple>

@@ -63,7 +63,7 @@
     <color name="color_wall_of_thanks_loading_background">#60FFFFFF</color>
 
     <!-- OneUI 9 Semantic Tokens -->
-    <color name="oneui_card_bg">#FFFFFF</color>
+    <color name="oneui_card_bg">#DBFFFFFF</color>
     <color name="oneui_divider">#14000008</color>
     <color name="oneui_nav_bg">#FFFFFF</color>
     <color name="oneui_nav_border">#E7E7EA</color>
@@ -86,11 +86,11 @@
     <color name="oneui_widget_track">#E2E5EA</color>
 
     <!-- One UI 9 design tokens (values read from Good-Utilities' OneUi theme) -->
-    <color name="oneui_card">#FFFFFF</color>
+    <color name="oneui_card">#DBFFFFFF</color>
     <color name="oneui_tonal">#E7E7EA</color>
     <color name="oneui_accent_container">#E1EAFF</color>
     <color name="oneui_popup">#FFFFFF</color>
-    <color name="oneui_popup_base">#F6F6F8</color>
+    <color name="oneui_popup_base">#FFFFFF</color>
     <color name="oneui_field">#E7E7EA</color>
     <color name="oneui_row_press">#14000000</color>
     <color name="oneui_chip">#E6E6EB</color>
@@ -107,4 +107,12 @@
     <color name="oneui_icon_pink">#EC4F86</color>
     <color name="oneui_icon_yellow">#F2A922</color>
     <color name="oneui_icon_gray">#8A8A90</color>
+    <color name="oneui_switch_track_off">#C4C4C8</color>
+    <color name="oneui_switch_knob">#FFFFFF</color>
+    <color name="oneui_switch_knob_stroke">#1F000000</color>
+    <color name="oneui_nav_pill">#12000000</color>
+    <color name="oneui_row_icon_circle">#E1EAFF</color>
+    <color name="oneui_menu_surface">#FFFFFF</color>
+    <color name="oneui_button_primary">#3679FD</color>
+    <color name="oneui_button_secondary">#E7E7EA</color>
 </resources>

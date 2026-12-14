@@ -84,6 +84,10 @@ public class AboutFragment extends Fragment {
         mCheckForUpdate = view.findViewById(R.id.check_for_update);
 
         mAppVersion.setText("Version " + BuildConfig.VERSION_NAME);
+        android.widget.TextView appPackage = view.findViewById(R.id.app_package);
+        if (appPackage != null && getContext() != null) {
+            appPackage.setText(getContext().getPackageName());
+        }
         try {
             String currentVersionName = BuildConfig.VERSION_NAME.replace("v", "").replace("V", "");
             if (currentVersionName.contains("-")) {

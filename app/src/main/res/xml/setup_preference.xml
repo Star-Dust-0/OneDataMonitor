@@ -6,7 +6,6 @@
         android:layout="@layout/layout_setup_header"/>
 
     <com.drnoob.datamonitor.core.base.PreferenceHeader
-        android:title="@string/title_setup"
         app:allowDividerBelow="false"
         app:allowDividerAbove="false"
         app:iconSpaceReserved="false">
