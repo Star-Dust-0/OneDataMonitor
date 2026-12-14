@@ -61,7 +61,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="@string/label_mobile_data"
-            android:textColor="#FF1111"
+            android:textColor="@color/oneui_icon_orange"
             android:textSize="@dimen/text_small"
             android:gravity="start|center_vertical"
             android:layout_alignParentEnd="true"

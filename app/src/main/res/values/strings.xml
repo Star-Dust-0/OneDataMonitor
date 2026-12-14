@@ -234,6 +234,7 @@
     <string name="testing_upload">Testing upload speeds</string>
     <string name="testing_latency">Testing network latency</string>
     <string name="current_connection">Current connection: %1$s</string>
+    <string name="current_connection_title">Current connection</string>
     <string name="network_stats">Network stats</string>
     <string name="network_speed_mbps">%1$s Mbit/s</string>
     <string name="max_download_speed">Max download speed</string>
