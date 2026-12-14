@@ -33,3 +33,17 @@
 
 # Gson maps JSON keys to field names, so the models' fields must keep their names.
 -keep class com.drnoob.datamonitor.adapters.data.** { *; }
+
+# androidx.work 2.8.1 opens its Room database through Room.getGeneratedImplementation,
+# which resolves the generated class by name at runtime. R8 (full mode, on by default
+# with AGP 8+) renamed or removed that generated class, so WorkManager threw a
+# StartupException from InitializationProvider while the process started and the app
+# never drew a frame. Keep exactly the pieces Room resolves by name: the generated
+# WorkManager database implementation and the RoomDatabase subclass chain it extends.
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+
+# androidx.startup builds each Initializer by class name from the manifest metadata.
+-keep class * implements androidx.startup.Initializer { *; }
+
+-dontwarn androidx.room.**
