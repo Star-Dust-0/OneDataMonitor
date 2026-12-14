@@ -239,15 +239,15 @@
         <item name="android:textColorHint">@color/text_secondary</item>
     </style>
 
-    <!-- One UI 9 filter chips: 36 dp pills, tonal grey until chosen, then the accent. -->
+    <!-- One UI 8 filter chips: 39 dp pills, tonal grey until chosen, then the accent. -->
     <style name="OneUiChipShape" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">18dp</item>
+        <item name="cornerSize">19.5dp</item>
     </style>
 
     <style name="OneUiChip" parent="Widget.Material3.Chip.Filter">
         <item name="shapeAppearanceOverlay">@style/OneUiChipShape</item>
-        <item name="chipMinHeight">36dp</item>
+        <item name="chipMinHeight">39dp</item>
         <item name="android:textSize">14sp</item>
         <item name="chipBackgroundColor">@color/oneui_chip_state</item>
         <item name="android:textColor">@color/oneui_chip_text</item>
