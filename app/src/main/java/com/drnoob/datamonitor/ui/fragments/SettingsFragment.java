@@ -85,7 +85,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_app_theme, null);
 
-                RadioGroup themeGroup = dialogView.findViewById(R.id.themes_group);
+                dev.oneuiproject.oneui.widget.RadioItemViewGroup themeGroup =
+                        dialogView.findViewById(R.id.themes_group);
                 ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                 TextView cancel = footer.findViewById(R.id.cancel);
                 TextView ok = footer.findViewById(R.id.ok);
