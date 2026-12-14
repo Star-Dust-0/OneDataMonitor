@@ -342,11 +342,14 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <com.drnoob.datamonitor.ui.widget.OneUiSlider
+                <dev.oneuiproject.oneui.widget.SeekBarPlus
                     android:id="@+id/bg_opacity_seekbar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp" />
+                    android:layout_marginTop="8dp"
+                    android:max="80"
+                    app:centerBasedBar="false"
+                    app:seamless="true" />
 
             </LinearLayout>
 

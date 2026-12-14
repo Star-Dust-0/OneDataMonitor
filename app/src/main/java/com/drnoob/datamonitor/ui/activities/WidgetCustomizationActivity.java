@@ -70,7 +70,10 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
             previewMobileLegend, previewWifiLegend, opacityValueText;
     private ImageView previewProgressImg;
     private View previewMobileDot, previewWifiDot;
-    private com.drnoob.datamonitor.ui.widget.OneUiSlider opacitySeekBar;
+    private dev.oneuiproject.oneui.widget.SeekBarPlus opacitySeekBar;
+
+    /** The opacity slider runs on the One UI seek bar: 0..80 on the bar is 20..100 in percent. */
+    private static final int OPACITY_MIN = 20;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -121,20 +124,25 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         opacitySeekBar = findViewById(R.id.bg_opacity_seekbar);
         opacityValueText = findViewById(R.id.bg_opacity_value);
 
-        opacitySeekBar.setRange(20, 100);
-        opacitySeekBar.setValue(selectedOpacity);
+        opacitySeekBar.setProgress(Math.max(0, selectedOpacity - OPACITY_MIN));
         opacityValueText.setText(selectedOpacity + "%");
-        opacitySeekBar.setOnChangeListener(new com.drnoob.datamonitor.ui.widget.OneUiSlider.OnChangeListener() {
+        opacitySeekBar.setOnSeekBarChangeListener(
+                new androidx.appcompat.widget.SeslSeekBar.OnSeekBarChangeListener() {
             @Override
-            public void onValueChanged(float value) {
-                selectedOpacity = Math.round(value);
+            public void onProgressChanged(androidx.appcompat.widget.SeslSeekBar seekBar,
+                                          int progress, boolean fromUser) {
+                selectedOpacity = OPACITY_MIN + progress;
                 opacityValueText.setText(selectedOpacity + "%");
                 updatePreview();
             }
 
             @Override
-            public void onChangeFinished(float value) {
-                selectedOpacity = Math.round(value);
+            public void onStartTrackingTouch(androidx.appcompat.widget.SeslSeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(androidx.appcompat.widget.SeslSeekBar seekBar) {
+                selectedOpacity = OPACITY_MIN + seekBar.getProgress();
                 opacityValueText.setText(selectedOpacity + "%");
                 updatePreview();
             }
@@ -151,7 +159,7 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
             selectedOpacity = 94;
             selectedBarColor = 0xFFF5822A;
             selectedWifiColor = 0xFF4CD964;
-            opacitySeekBar.setValue(94);
+            opacitySeekBar.setProgress(94 - OPACITY_MIN);
             opacityValueText.setText("94%");
             rebuildSwatchRows();
             updatePreview();
