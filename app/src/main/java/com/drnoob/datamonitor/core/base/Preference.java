@@ -72,12 +72,17 @@ public class Preference extends androidx.preference.Preference {
         }
     }
 
+    /**
+     * The card a row sits in is the SESL list's own: the row carries the card colour and asks
+     * the fragment's SeslRoundedCorner for the corners its position in the group needs
+     * (Preference.seslSetRoundedBg + PreferenceFragmentCompat draws them). Drawing our own
+     * card drawables on top of that produced two cards per group and the overlaps.
+     */
     public static void applyOneUiCardBackground(androidx.preference.Preference pref, View itemView) {
         Context ctx = pref.getContext();
-        // Row geometry comes from the SESL preference layout itself: 56dp minimum height
-        // (sesl_list_preferred_item_height_small), 12dp text inset (sesl_list_item_padding_horizontal)
-        // and 14dp vertical padding (sesl_preference_item_padding_vertical). Padding the row here
-        // stacks on top of those and is what pushed our text 43dp in from the card edge.
+        itemView.setBackgroundColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.oneui_card));
+
+        // the card keeps its 10dp inset from the screen edge; the corners are the library's
         int hMargin = dpToPx(ctx, 10);
         ViewGroup.LayoutParams lp = itemView.getLayoutParams();
         if (lp instanceof ViewGroup.MarginLayoutParams) {
@@ -87,6 +92,7 @@ public class Preference extends androidx.preference.Preference {
             itemView.setLayoutParams(mlp);
         }
 
+        int corners = androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_ALL;
         PreferenceGroup parent = pref.getParent();
         if (parent != null) {
             int visibleCount = 0;
@@ -100,18 +106,19 @@ public class Preference extends androidx.preference.Preference {
                     visibleCount++;
                 }
             }
-            if (visibleCount <= 1) {
-                itemView.setBackgroundResource(R.drawable.oneui_card_single);
-            } else if (myIndex == 0) {
-                itemView.setBackgroundResource(R.drawable.oneui_card_top);
-            } else if (myIndex == visibleCount - 1) {
-                itemView.setBackgroundResource(R.drawable.oneui_card_bottom);
-            } else {
-                itemView.setBackgroundResource(R.drawable.oneui_card_middle);
+            if (visibleCount > 1) {
+                if (myIndex == 0) {
+                    corners = androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_TOP_LEFT
+                            | androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_TOP_RIGHT;
+                } else if (myIndex == visibleCount - 1) {
+                    corners = androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_BOTTOM_LEFT
+                            | androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_BOTTOM_RIGHT;
+                } else {
+                    corners = androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_NONE;
+                }
             }
-        } else {
-            itemView.setBackgroundResource(R.drawable.oneui_card_single);
         }
+        pref.seslSetRoundedBg(corners);
     }
 
     public static int dpToPx(Context context, int dp) {

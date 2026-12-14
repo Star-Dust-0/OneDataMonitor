@@ -30,8 +30,6 @@ import com.drnoob.datamonitor.R;
 
 public class PreferenceCategory extends androidx.preference.PreferenceCategory {
 
-    /** oui_des_unclickablepref_text_padding_start_end from oneui-design: 24dp from the screen edge. */
-    private static final int SECTION_INSET_DP = 24;
     public PreferenceCategory(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
     }
@@ -54,16 +52,9 @@ public class PreferenceCategory extends androidx.preference.PreferenceCategory {
         if (holder != null) {
             holder.setDividerAllowedAbove(false);
             holder.setDividerAllowedBelow(false);
-            holder.itemView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-            int startPad = Preference.dpToPx(getContext(), SECTION_INSET_DP);
-            int topPad = Preference.dpToPx(getContext(), 16);
-            int bottomPad = Preference.dpToPx(getContext(), 8);
-            holder.itemView.setPadding(startPad, topPad, startPad, bottomPad);
-
-            TextView title = (TextView) holder.findViewById(android.R.id.title);
-            if (title != null) {
-                title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-            }
+            // The section title's colour, size and insets are the SESL category layout's
+            // (?android:attr/listSeparatorTextViewStyle). Our own padding and bold weight on
+            // top of it made the label faint and stuck it to the card above.
         }
     }
 }
