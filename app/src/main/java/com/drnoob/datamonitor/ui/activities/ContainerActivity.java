@@ -113,6 +113,10 @@ public class ContainerActivity extends AppCompatActivity {
         fragmentID = getIntent().getIntExtra(GENERAL_FRAGMENT_ID, 0);
         binding = ActivityContainerBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        // The window itself goes edge to edge through the design library; the content then
+        // pads itself by the insets below, which is the only way to sit behind the bars.
+        dev.oneuiproject.oneui.utils.EdgeToEdge.apply(this,
+                dev.oneuiproject.oneui.utils.EdgeToEdge.defaultSystemBarsDarkMode(this));
         com.drnoob.datamonitor.Common.applySystemBarInsets(this, binding.getRoot());
         setSupportActionBar(binding.containerToolbar);
         getSupportActionBar().setTitle(null);
