@@ -31,6 +31,7 @@
     </queries>
 
     <application
+        android:enableOnBackInvokedCallback="true"
         android:name=".core.base.DataMonitor"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

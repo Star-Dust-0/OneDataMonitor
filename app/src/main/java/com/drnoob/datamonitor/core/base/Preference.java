@@ -64,7 +64,8 @@ public class Preference extends androidx.preference.Preference {
             if (title != null) {
                 title.setSingleLine(false);
                 title.setTextColor(getContext().getResources().getColor(R.color.text_primary, getContext().getTheme()));
-                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+                title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
             }
             if (summary != null) {
                 summary.setMaxLines(2);
@@ -79,8 +80,8 @@ public class Preference extends androidx.preference.Preference {
 
     public static void applyOneUiCardBackground(androidx.preference.Preference pref, View itemView) {
         Context ctx = pref.getContext();
-        int hMargin = dpToPx(ctx, 16);
-        int hPad = dpToPx(ctx, 20);
+        int hMargin = dpToPx(ctx, 10);
+        int hPad = dpToPx(ctx, 18);
         int vPad = dpToPx(ctx, 15);
 
         itemView.setPadding(hPad, vPad, hPad, vPad);

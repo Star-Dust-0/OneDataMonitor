@@ -52,15 +52,16 @@ public class PreferenceCategory extends androidx.preference.PreferenceCategory {
             holder.setDividerAllowedAbove(false);
             holder.setDividerAllowedBelow(false);
             holder.itemView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-            int startPad = Preference.dpToPx(getContext(), 28);
-            int topPad = Preference.dpToPx(getContext(), 20);
+            int startPad = Preference.dpToPx(getContext(), 24);
+            int topPad = Preference.dpToPx(getContext(), 16);
             int bottomPad = Preference.dpToPx(getContext(), 8);
             holder.itemView.setPadding(startPad, topPad, startPad, bottomPad);
 
             TextView title = (TextView) holder.findViewById(android.R.id.title);
             if (title != null) {
                 title.setTextColor(getContext().getResources().getColor(R.color.text_secondary, getContext().getTheme()));
-                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
             }
         }
     }

@@ -342,15 +342,11 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <SeekBar
+                <com.drnoob.datamonitor.ui.widget.OneUiSlider
                     android:id="@+id/bg_opacity_seekbar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:max="80"
-                    android:progress="74"
-                    android:progressTint="@color/primary"
-                    android:thumbTint="@color/primary" />
+                    android:layout_marginTop="8dp" />
 
             </LinearLayout>
 

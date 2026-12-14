@@ -12,7 +12,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -71,7 +70,7 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
             previewMobileLegend, previewWifiLegend, opacityValueText;
     private ImageView previewProgressImg;
     private View previewMobileDot, previewWifiDot;
-    private SeekBar opacitySeekBar;
+    private com.drnoob.datamonitor.ui.widget.OneUiSlider opacitySeekBar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -121,21 +120,23 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         opacitySeekBar = findViewById(R.id.bg_opacity_seekbar);
         opacityValueText = findViewById(R.id.bg_opacity_value);
 
-        opacitySeekBar.setProgress(Math.max(0, Math.min(80, selectedOpacity - 20)));
+        opacitySeekBar.setRange(20, 100);
+        opacitySeekBar.setValue(selectedOpacity);
         opacityValueText.setText(selectedOpacity + "%");
-        opacitySeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        opacitySeekBar.setOnChangeListener(new com.drnoob.datamonitor.ui.widget.OneUiSlider.OnChangeListener() {
             @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                selectedOpacity = 20 + progress;
+            public void onValueChanged(float value) {
+                selectedOpacity = Math.round(value);
                 opacityValueText.setText(selectedOpacity + "%");
                 updatePreview();
             }
 
             @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {}
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {}
+            public void onChangeFinished(float value) {
+                selectedOpacity = Math.round(value);
+                opacityValueText.setText(selectedOpacity + "%");
+                updatePreview();
+            }
         });
 
         rebuildSwatchRows();
@@ -149,7 +150,7 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
             selectedOpacity = 94;
             selectedBarColor = 0xFFF5822A;
             selectedWifiColor = 0xFF4CD964;
-            opacitySeekBar.setProgress(74);
+            opacitySeekBar.setValue(94);
             opacityValueText.setText("94%");
             rebuildSwatchRows();
             updatePreview();
