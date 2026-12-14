@@ -89,6 +89,10 @@ public class SetupActivity extends AppCompatActivity {
         binding = ActivitySetupBinding.inflate(getLayoutInflater());
         setTheme(R.style.Theme_DataMonitor);
         setContentView(binding.getRoot());
+        // The window itself goes edge to edge through the design library; the content then
+        // pads itself by the insets below, which is the only way to sit behind the bars.
+        dev.oneuiproject.oneui.utils.EdgeToEdge.apply(this,
+                dev.oneuiproject.oneui.utils.EdgeToEdge.defaultSystemBarsDarkMode(this));
         com.drnoob.datamonitor.Common.applySystemBarInsets(this, binding.getRoot());
         setSupportActionBar(binding.setupToolbar);
         getSupportActionBar().setTitle(null);

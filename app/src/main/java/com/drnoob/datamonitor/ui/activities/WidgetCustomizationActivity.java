@@ -80,6 +80,10 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         MainActivity.setTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_widget_customization);
+        // The window itself goes edge to edge through the design library; the content then
+        // pads itself by the insets below, which is the only way to sit behind the bars.
+        dev.oneuiproject.oneui.utils.EdgeToEdge.apply(this,
+                dev.oneuiproject.oneui.utils.EdgeToEdge.defaultSystemBarsDarkMode(this));
         com.drnoob.datamonitor.Common.applySystemBarInsets(this, findViewById(android.R.id.content));
 
         int bgColor = getResources().getColor(R.color.background, getTheme());
