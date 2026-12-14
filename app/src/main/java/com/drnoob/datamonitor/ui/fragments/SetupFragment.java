@@ -450,31 +450,21 @@ public class SetupFragment extends Fragment {
                         public void onClick(View v) {
                             int elapsedTime = 60000;
                             String refreshGap = getString(R.string.option_1_min);
-                            switch (intervalGroup.getCheckedRadioButtonId()) {
-                                case R.id.interval_1_min:
-                                    elapsedTime = 60000;
-                                    refreshGap = getString(R.string.option_1_min);
-                                    break;
-
-                                case R.id.interval_2_min:
-                                    elapsedTime = 120000;
-                                    refreshGap = getString(R.string.option_2_min);
-                                    break;
-
-                                case R.id.interval_5_min:
-                                    elapsedTime = 300000;
-                                    refreshGap = getString(R.string.option_5_min);
-                                    break;
-
-                                case R.id.interval_10_min:
-                                    elapsedTime = 600000;
-                                    refreshGap = getString(R.string.option_10_min);
-                                    break;
-
-                                case R.id.interval_15_min:
-                                    elapsedTime = 900000;
-                                    refreshGap = getString(R.string.option_15_min);
-                                    break;
+                            if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_1_min) {
+                                elapsedTime = 60000;
+                                                                    refreshGap = getString(R.string.option_1_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_2_min) {
+                                elapsedTime = 120000;
+                                                                    refreshGap = getString(R.string.option_2_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_5_min) {
+                                elapsedTime = 300000;
+                                                                    refreshGap = getString(R.string.option_5_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_10_min) {
+                                elapsedTime = 600000;
+                                                                    refreshGap = getString(R.string.option_10_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_15_min) {
+                                elapsedTime = 900000;
+                                                                    refreshGap = getString(R.string.option_15_min);
                             }
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit().putInt(WIDGET_REFRESH_INTERVAL,
                                     elapsedTime).apply();
@@ -686,46 +676,30 @@ public class SetupFragment extends Fragment {
                         public void onClick(View v) {
                             int elapsedTime = 60000;
                             String refreshGap = getString(R.string.option_1_min);
-                            switch (intervalGroup.getCheckedRadioButtonId()) {
-                                case R.id.interval_1_sec:
-                                    elapsedTime = 1000;
-                                    refreshGap = getString(R.string.option_1_sec);
-                                    break;
-
-                                case R.id.interval_15_sec:
-                                    elapsedTime = 15000;
-                                    refreshGap = getString(R.string.option_15_sec);
-                                    break;
-
-                                case R.id.interval_30_sec:
-                                    elapsedTime = 30000;
-                                    refreshGap = getString(R.string.option_30_sec);
-                                    break;
-
-                                case R.id.interval_1_min:
-                                    elapsedTime = 60000;
-                                    refreshGap = getString(R.string.option_1_min);
-                                    break;
-
-                                case R.id.interval_2_min:
-                                    elapsedTime = 120000;
-                                    refreshGap = getString(R.string.option_2_min);
-                                    break;
-
-                                case R.id.interval_5_min:
-                                    elapsedTime = 300000;
-                                    refreshGap = getString(R.string.option_5_min);
-                                    break;
-
-                                case R.id.interval_10_min:
-                                    elapsedTime = 600000;
-                                    refreshGap = getString(R.string.option_10_min);
-                                    break;
-
-                                case R.id.interval_15_min:
-                                    elapsedTime = 900000;
-                                    refreshGap = getString(R.string.option_15_min);
-                                    break;
+                            if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_1_sec) {
+                                elapsedTime = 1000;
+                                                                    refreshGap = getString(R.string.option_1_sec);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_15_sec) {
+                                elapsedTime = 15000;
+                                                                    refreshGap = getString(R.string.option_15_sec);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_30_sec) {
+                                elapsedTime = 30000;
+                                                                    refreshGap = getString(R.string.option_30_sec);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_1_min) {
+                                elapsedTime = 60000;
+                                                                    refreshGap = getString(R.string.option_1_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_2_min) {
+                                elapsedTime = 120000;
+                                                                    refreshGap = getString(R.string.option_2_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_5_min) {
+                                elapsedTime = 300000;
+                                                                    refreshGap = getString(R.string.option_5_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_10_min) {
+                                elapsedTime = 600000;
+                                                                    refreshGap = getString(R.string.option_10_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_15_min) {
+                                elapsedTime = 900000;
+                                                                    refreshGap = getString(R.string.option_15_min);
                             }
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit().putInt(NOTIFICATION_REFRESH_INTERVAL,
                                     elapsedTime).apply();
@@ -1055,14 +1029,10 @@ public class SetupFragment extends Fragment {
                         public void onClick(View view) {
                             int selectedIcon = iconGroup.getCheckedRadioButtonId();
                             String icon = "";
-                            switch (selectedIcon) {
-                                case R.id.icon_data_usage_percent:
-                                    icon = ICON_DATA_USAGE;
-                                    break;
-
-                                case R.id.icon_network_speed:
-                                    icon = ICON_NETWORK_SPEED;
-                                    break;
+                            if (selectedIcon == R.id.icon_data_usage_percent) {
+                                icon = ICON_DATA_USAGE;
+} else if (selectedIcon == R.id.icon_network_speed) {
+                                icon = ICON_NETWORK_SPEED;
                             }
 
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit()

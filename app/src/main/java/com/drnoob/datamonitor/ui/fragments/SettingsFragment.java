@@ -122,30 +122,22 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     public void onClick(View v) {
                         String theme;
                         String summary;
-                        switch (themeGroup.getCheckedRadioButtonId()) {
-                            case R.id.theme_light:
-                                // Light theme
-                                theme = "light";
-                                summary = getString(R.string.light_theme_summary);
-                                break;
-
-                            case R.id.theme_dark:
-                                // Dark theme
-                                theme = "dark";
-                                summary = getString(R.string.dark_theme_summary);
-                                break;
-
-                            case R.id.theme_system:
-                                // System theme
-                                theme = "system";
-                                summary = getString(R.string.system_theme_summary);
-                                break;
-
-                            default:
-                                // Set system theme as default
-                                theme = "system";
-                                summary = getString(R.string.system_theme_summary);
-                                break;
+                        if (themeGroup.getCheckedRadioButtonId() == R.id.theme_light) {
+                            // Light theme
+                                                            theme = "light";
+                                                            summary = getString(R.string.light_theme_summary);
+} else if (themeGroup.getCheckedRadioButtonId() == R.id.theme_dark) {
+                            // Dark theme
+                                                            theme = "dark";
+                                                            summary = getString(R.string.dark_theme_summary);
+} else if (themeGroup.getCheckedRadioButtonId() == R.id.theme_system) {
+                            // System theme
+                                                            theme = "system";
+                                                            summary = getString(R.string.system_theme_summary);
+} else {
+                            // Set system theme as default
+                                                            theme = "system";
+                                                            summary = getString(R.string.system_theme_summary);
                         }
                         PreferenceManager.getDefaultSharedPreferences(getContext())
                                 .edit()

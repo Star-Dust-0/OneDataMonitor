@@ -556,19 +556,15 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onOptionsItemSelected(@NonNull @NotNull MenuItem item) {
-        switch (item.getItemId()) {
-            case android.R.id.home:
-                if (value == DATA_USAGE_SYSTEM) {
-                    value = 0;
-                    finish();
-                }
-                break;
-
-            case R.id.toolbar_settings:
-                startActivity(new Intent(MainActivity.this, ContainerActivity.class)
-                        .putExtra(GENERAL_FRAGMENT_ID, BOTTOM_NAVBAR_ITEM_SETTINGS));
-//                startActivity(new Intent(MainActivity.this, MainActivity.class));
-                break;
+        if (item.getItemId() == android.R.id.home) {
+            if (value == DATA_USAGE_SYSTEM) {
+                                value = 0;
+                                finish();
+                            }
+} else if (item.getItemId() == R.id.toolbar_settings) {
+            startActivity(new Intent(MainActivity.this, ContainerActivity.class)
+                                    .putExtra(GENERAL_FRAGMENT_ID, BOTTOM_NAVBAR_ITEM_SETTINGS));
+            //                startActivity(new Intent(MainActivity.this, MainActivity.class));
         }
         return super.onOptionsItemSelected(item);
     }

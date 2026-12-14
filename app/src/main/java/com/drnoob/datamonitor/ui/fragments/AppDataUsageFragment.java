@@ -330,52 +330,32 @@ public class AppDataUsageFragment extends Fragment {
                     @SuppressLint("NonConstantResourceId")
                     @Override
                     public void onClick(View v) {
-                        switch (sessionGroup.getCheckedChipId()) {
-                            case R.id.session_yesterday:
-                                selectedSession = SESSION_YESTERDAY;
-                                break;
-
-                            case R.id.session_this_month:
-                                selectedSession = SESSION_THIS_MONTH;
-                                break;
-
-                            case R.id.session_last_month:
-                                selectedSession = SESSION_LAST_MONTH;
-                                break;
-
-                            case R.id.session_this_year:
-                                selectedSession = SESSION_THIS_YEAR;
-                                break;
-
-                            case R.id.session_all_time:
-                                selectedSession = SESSION_ALL_TIME;
-                                break;
-
-                            case R.id.session_current_plan:
-                                selectedSession = SESSION_CUSTOM;
-                                break;
-
-                            case R.id.session_custom:
-                                selectedSession = SESSION_CUSTOM_FILTER;
-                                break;
-
-                            case R.id.session_today:
-
-                            default:
-                                selectedSession = SESSION_TODAY;
-                                break;
+                        if (sessionGroup.getCheckedChipId() == R.id.session_yesterday) {
+                            selectedSession = SESSION_YESTERDAY;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_this_month) {
+                            selectedSession = SESSION_THIS_MONTH;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_last_month) {
+                            selectedSession = SESSION_LAST_MONTH;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_this_year) {
+                            selectedSession = SESSION_THIS_YEAR;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_all_time) {
+                            selectedSession = SESSION_ALL_TIME;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_current_plan) {
+                            selectedSession = SESSION_CUSTOM;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_custom) {
+                            selectedSession = SESSION_CUSTOM_FILTER;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_today) {
+                            
+} else {
+                            selectedSession = SESSION_TODAY;
                         }
 
-                        switch (typeGroup.getCheckedChipId()) {
-                            case R.id.type_wifi:
-                                selectedType = TYPE_WIFI;
-                                break;
-
-                            case R.id.type_mobile:
-
-                            default:
-                                selectedType = TYPE_MOBILE_DATA;
-                                break;
+                        if (typeGroup.getCheckedChipId() == R.id.type_wifi) {
+                            selectedType = TYPE_WIFI;
+} else if (typeGroup.getCheckedChipId() == R.id.type_mobile) {
+                            
+} else {
+                            selectedType = TYPE_MOBILE_DATA;
                         }
 
                         if (!MainActivity.isDataLoading()) {
