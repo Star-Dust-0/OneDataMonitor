@@ -899,114 +899,84 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
 
     private String[] getDataUsage(View view) {
         String mobile, wifi;
-        switch (view.getId()) {
-            case R.id.view_mon:
-                mobile = mMobileMon.getLabelText().toString();
-                wifi = mWifiMon.getLabelText().toString();
-                break;
-
-            case R.id.view_tue:
-                mobile = mMobileTue.getLabelText().toString();
-                wifi = mWifiTue.getLabelText().toString();
-                break;
-
-            case R.id.view_wed:
-                mobile = mMobileWed.getLabelText().toString();
-                wifi = mWifiWed.getLabelText().toString();
-                break;
-
-            case R.id.view_thurs:
-                mobile = mMobileThurs.getLabelText().toString();
-                wifi = mWifiThurs.getLabelText().toString();
-                break;
-
-            case R.id.view_fri:
-                mobile = mMobileFri.getLabelText().toString();
-                wifi = mWifiFri.getLabelText().toString();
-                break;
-
-            case R.id.view_sat:
-                mobile = mMobileSat.getLabelText().toString();
-                wifi = mWifiSat.getLabelText().toString();
-                break;
-
-            case R.id.view_sun:
-                mobile = mMobileSun.getLabelText().toString();
-                wifi = mWifiSun.getLabelText().toString();
-                break;
-
-            default:
-                mobile = getString(R.string.app_data_usage_placeholder);
-                wifi = getString(R.string.app_data_usage_placeholder);
+        if (view.getId() == R.id.view_mon) {
+            mobile = mMobileMon.getLabelText().toString();
+                            wifi = mWifiMon.getLabelText().toString();
+} else if (view.getId() == R.id.view_tue) {
+            mobile = mMobileTue.getLabelText().toString();
+                            wifi = mWifiTue.getLabelText().toString();
+} else if (view.getId() == R.id.view_wed) {
+            mobile = mMobileWed.getLabelText().toString();
+                            wifi = mWifiWed.getLabelText().toString();
+} else if (view.getId() == R.id.view_thurs) {
+            mobile = mMobileThurs.getLabelText().toString();
+                            wifi = mWifiThurs.getLabelText().toString();
+} else if (view.getId() == R.id.view_fri) {
+            mobile = mMobileFri.getLabelText().toString();
+                            wifi = mWifiFri.getLabelText().toString();
+} else if (view.getId() == R.id.view_sat) {
+            mobile = mMobileSat.getLabelText().toString();
+                            wifi = mWifiSat.getLabelText().toString();
+} else if (view.getId() == R.id.view_sun) {
+            mobile = mMobileSun.getLabelText().toString();
+                            wifi = mWifiSun.getLabelText().toString();
+} else {
+            mobile = getString(R.string.app_data_usage_placeholder);
+                            wifi = getString(R.string.app_data_usage_placeholder);
         }
         return new String[]{mobile, wifi};
     }
 
     private Float getTranslation(View view) {
         float translation;
-        switch (view.getId()) {
-            case R.id.view_mon:
-                if (mMobileMon.getProgress() > 90 || mWifiMon.getProgress() > 90) {
-                    translation = 230;
-                } else if (mMobileMon.getProgress() < 20 || mWifiMon.getProgress() > 20) {
-                    translation = 230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            case R.id.view_tue:
-                if (mMobileTue.getProgress() > 90 || mWifiTue.getProgress() > 90) {
-                    translation = 230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            case R.id.view_wed:
-                if (mMobileWed.getProgress() > 90 || mWifiWed.getProgress() > 90) {
-                    translation = -230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            case R.id.view_thurs:
-                if (mMobileThurs.getProgress() > 90 || mWifiThurs.getProgress() > 90) {
-                    translation = 230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            case R.id.view_fri:
-                if (mMobileFri.getProgress() > 90 || mWifiFri.getProgress() > 90) {
-                    translation = 230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            case R.id.view_sat:
-                if (mMobileSat.getProgress() > 90 || mWifiSat.getProgress() > 90) {
-                    translation = 230;
-                } else if (mMobileSat.getProgress() < 20 || mWifiSat.getProgress() > 20) {
-                    translation = -230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            case R.id.view_sun:
-                if (mMobileSun.getProgress() > 90 || mWifiSun.getProgress() > 90) {
-                    translation = 230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            default:
-                translation = 100;
+        if (view.getId() == R.id.view_mon) {
+            if (mMobileMon.getProgress() > 90 || mWifiMon.getProgress() > 90) {
+                                translation = 230;
+                            } else if (mMobileMon.getProgress() < 20 || mWifiMon.getProgress() > 20) {
+                                translation = 230;
+                            } else {
+                                translation = 100;
+                            }
+} else if (view.getId() == R.id.view_tue) {
+            if (mMobileTue.getProgress() > 90 || mWifiTue.getProgress() > 90) {
+                                translation = 230;
+                            } else {
+                                translation = 100;
+                            }
+} else if (view.getId() == R.id.view_wed) {
+            if (mMobileWed.getProgress() > 90 || mWifiWed.getProgress() > 90) {
+                                translation = -230;
+                            } else {
+                                translation = 100;
+                            }
+} else if (view.getId() == R.id.view_thurs) {
+            if (mMobileThurs.getProgress() > 90 || mWifiThurs.getProgress() > 90) {
+                                translation = 230;
+                            } else {
+                                translation = 100;
+                            }
+} else if (view.getId() == R.id.view_fri) {
+            if (mMobileFri.getProgress() > 90 || mWifiFri.getProgress() > 90) {
+                                translation = 230;
+                            } else {
+                                translation = 100;
+                            }
+} else if (view.getId() == R.id.view_sat) {
+            if (mMobileSat.getProgress() > 90 || mWifiSat.getProgress() > 90) {
+                                translation = 230;
+                            } else if (mMobileSat.getProgress() < 20 || mWifiSat.getProgress() > 20) {
+                                translation = -230;
+                            } else {
+                                translation = 100;
+                            }
+} else if (view.getId() == R.id.view_sun) {
+            if (mMobileSun.getProgress() > 90 || mWifiSun.getProgress() > 90) {
+                                translation = 230;
+                            } else {
+                                translation = 100;
+                            }
+} else {
+            translation = 100;
         }
         return translation;
     }
