@@ -138,6 +138,18 @@ def focused_package():
     return ""
 
 
+def shot_screen(name):
+    """A screen of our own app: if it slipped behind the launcher, bring it back first.
+
+    A dark-mode pass once captured the launcher for every screen; the frame is evidence of
+    nothing if it does not show the app."""
+    if focused_package() != PKG:
+        print("app not in front before", name, "- reopening", flush=True)
+        open_app()
+        time.sleep(1.5)
+    return shot(name)
+
+
 def shot(name):
     """Saves <name>.png, tagged with the theme in use and, when the frame is not our app,
     with the foreground package, so a frame is never labelled as a screen it does not show."""
@@ -327,7 +339,7 @@ def capture_pass():
             continue
         tap(w * 0.5, h * 0.86, 2.0)
     open_app()
-    shot("screen-home")
+    shot_screen("screen-home")
     activity_top(f"home-{MODE}")
     crash = dump_crash_log("startup")
     ours = PKG in crash
@@ -363,13 +375,13 @@ def capture_pass():
             if find_norm(marker):
                 break
             print("screen did not open:", name, "marker", marker, file=sys.stderr, flush=True)
-        shot(f"screen-{name}")
+        shot_screen(f"screen-{name}")
 
     # --- one app's detail sheet ------------------------------------------
     if tap_label("app usage", 2.6):
         tap(w * 0.5, h * 0.34, 2.8)
         dismiss_dialogs()
-        shot("screen-app-detail")
+        shot_screen("screen-app-detail")
         shell("input keyevent KEYCODE_BACK")
         time.sleep(1.2)
 
@@ -377,13 +389,13 @@ def capture_pass():
     go_home()
     open_app()
     if tap_label("settings", 2.4):
-        shot("screen-settings")
+        shot_screen("screen-settings")
         if tap_label("widget style", 2.6):
-            shot("screen-widget-style")
+            shot_screen("screen-widget-style")
             shell("input keyevent KEYCODE_BACK")
             time.sleep(1.4)
         if tap_label("updates", 2.6):
-            shot("screen-updates")
+            shot_screen("screen-updates")
             shell("input keyevent KEYCODE_BACK")
             time.sleep(1.4)
         shell("input keyevent KEYCODE_BACK")
