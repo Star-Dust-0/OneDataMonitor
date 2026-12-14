@@ -273,17 +273,43 @@ def tap_rect(rect, pause=1.8):
     return True
 
 
+def top_right_button():
+    """The app bar's overflow button: the topmost clickable node in the right-hand strip.
+
+    It carries no text and no content-desc on this app, so a label search never found it and
+    a fixed corner tap landed too high above it."""
+    shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
+    xml = adb("exec-out", "cat", "/sdcard/ui.xml").stdout or ""
+    w, h = size()
+    best = None
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return None
+    for node in root.iter("node"):
+        if node.get("clickable") != "true":
+            continue
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
+        if not m:
+            continue
+        x1, y1, x2, y2 = (int(v) for v in m.groups())
+        if x1 > w * 0.75 and y2 < h * 0.35 and (y2 - y1) < h * 0.15:
+            if best is None or y1 < best[1]:
+                best = (x1, y1, x2, y2)
+    return best
+
+
 def open_overflow():
     """Opens the top bar's overflow menu, where Settings now lives.
 
     Tapping the text "settings" never worked once Settings moved into the menu: the bar has
     no such label, so the whole settings branch was skipped without a word."""
-    rect = node_rect(lambda l: "more options" in l or "overflow" in l)
+    rect = node_rect(lambda l: "more options" in l or "overflow" in l) or top_right_button()
     if tap_rect(rect, 2.2):
         return True
-    print("overflow button not in the tree, tapping the top-right corner", flush=True)
+    print("no clickable node in the top-right strip, tapping there anyway", flush=True)
     w, h = size()
-    tap(w - 70, h * 0.12, 2.2)
+    tap(w - 70, h * 0.22, 2.2)
     return True
 
 
