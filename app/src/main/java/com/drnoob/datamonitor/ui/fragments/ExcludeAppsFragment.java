@@ -137,10 +137,10 @@ public class ExcludeAppsFragment extends Fragment {
             public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
                 if (menuItem.getItemId() == R.id.menu_delete) {
                     requireContext();
-                    new com.drnoob.datamonitor.ui.widget.OneUiDialog(
-                            requireContext(), getString(R.string.title_remove_apps))
+                    new com.drnoob.datamonitor.ui.widget.OneUiConfirmSheet(requireContext())
+                            .setTitle(getString(R.string.title_remove_apps))
                             .setNegative(getString(R.string.action_cancel), null)
-                            .setPositive(getString(R.string.action_ok), () -> {
+                            .setPositive(getString(R.string.action_delete), () -> {
                                 if (mLiveData != null && mLiveData.getSelectedAppsList().getValue() != null) {
                                     excludedAppsList.removeAll(mLiveData.getSelectedAppsList().getValue());
                                     saveAppsList();
