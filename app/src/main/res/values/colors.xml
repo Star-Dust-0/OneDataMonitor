@@ -96,6 +96,7 @@
     <color name="oneui_chip">#E6E6EB</color>
     <color name="oneui_scrim">#33000000</color>
     <color name="oneui_slider_track">#D3D3D6</color>
+    <color name="oneui_nav_surface">#F2FFFFFF</color>
     <color name="oneui_success">#3BB54A</color>
     <color name="oneui_icon_red">#F0544C</color>
     <color name="oneui_icon_orange">#F5822A</color>

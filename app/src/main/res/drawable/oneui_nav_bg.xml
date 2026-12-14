@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One UI 9 floating bottom bar: a translucent pill, no outline, blurred by the page under it. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/oneui_nav_bg" />
+    <solid android:color="@color/oneui_nav_surface" />
     <corners android:radius="32dp" />
 </shape>
