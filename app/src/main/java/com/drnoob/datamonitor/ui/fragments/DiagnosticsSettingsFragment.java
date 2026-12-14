@@ -66,6 +66,24 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
     Preference downloadServer, uploadServer;
 
     @Override
+    public void onViewCreated(android.view.View view, Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        String preview = com.drnoob.datamonitor.ui.widget.DebugPreview
+                .requested(getActivity());
+        if (preview != null) {
+            Preference preference = findPreference(preview);
+            if (preference != null) {
+                view.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        preference.performClick();
+                    }
+                });
+            }
+        }
+    }
+
+    @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.diagnostics_settings, rootKey);
 

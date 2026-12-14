@@ -40,6 +40,8 @@ import static com.drnoob.datamonitor.core.Values.DATA_USAGE_VALUE;
 import static com.drnoob.datamonitor.core.Values.DATA_USAGE_WARNING_CHANNEL_ID;
 import static com.drnoob.datamonitor.core.Values.DATA_USAGE_WARNING_CHANNEL_NAME;
 import static com.drnoob.datamonitor.core.Values.DISABLE_BATTERY_OPTIMISATION_FRAGMENT;
+import static com.drnoob.datamonitor.core.Values.DIAGNOSTICS_HISTORY_FRAGMENT;
+import static com.drnoob.datamonitor.core.Values.DIAGNOSTICS_SETTINGS_FRAGMENT;
 import static com.drnoob.datamonitor.core.Values.GENERAL_FRAGMENT_ID;
 import static com.drnoob.datamonitor.core.Values.NETWORK_SIGNAL_CHANNEL_ID;
 import static com.drnoob.datamonitor.core.Values.NETWORK_SIGNAL_CHANNEL_NAME;
@@ -293,6 +295,8 @@ public class MainActivity extends AppCompatActivity {
             e.printStackTrace();
         }
 
+
+        handleDebugPreview();
     }
 
     @Override
@@ -498,6 +502,30 @@ public class MainActivity extends AppCompatActivity {
                             .show();
                 }
             }
+        }
+    }
+
+    /**
+     * DEBUG only: `--es oneui_preview <name>` jumps straight to the screen that owns a sheet,
+     * so the screenshots script does not have to walk the UI or run a real diagnostics test.
+     */
+    private void handleDebugPreview() {
+        String preview = com.drnoob.datamonitor.ui.widget.DebugPreview.requested(this);
+        if (preview == null) {
+            return;
+        }
+        if (com.drnoob.datamonitor.ui.widget.DebugPreview.DOWNLOAD_SERVER.equals(preview)
+                || com.drnoob.datamonitor.ui.widget.DebugPreview.UPLOAD_SERVER.equals(preview)) {
+            startActivity(new Intent(this, ContainerActivity.class)
+                    .putExtra(GENERAL_FRAGMENT_ID, DIAGNOSTICS_SETTINGS_FRAGMENT)
+                    .putExtra(com.drnoob.datamonitor.ui.widget.DebugPreview.EXTRA, preview));
+        } else if (com.drnoob.datamonitor.ui.widget.DebugPreview.DATA_WARNING_TRIGGER.equals(preview)) {
+            // The trigger sheet lives in the Setup tab; open it so the sheet follows on its own.
+            binding.bottomNavigationView.setSelectedItemId(R.id.bottom_menu_setup);
+        } else if (com.drnoob.datamonitor.ui.widget.DebugPreview.HISTORY_SEED.equals(preview)) {
+            com.drnoob.datamonitor.ui.widget.DebugPreview.seedHistory(this);
+            startActivity(new Intent(this, ContainerActivity.class)
+                    .putExtra(GENERAL_FRAGMENT_ID, DIAGNOSTICS_HISTORY_FRAGMENT));
         }
     }
 
