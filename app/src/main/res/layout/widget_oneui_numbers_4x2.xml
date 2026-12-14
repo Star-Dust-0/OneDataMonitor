@@ -4,6 +4,8 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
     android:background="@drawable/widget_oneui_card_bg"
     android:orientation="vertical"
     android:padding="22dp">

@@ -19,7 +19,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(ROOT, "evidence")
 os.makedirs(OUT, exist_ok=True)
 
-LAUNCHER = "com.google.android.apps.nexuslauncher"
+DEFAULT_LAUNCHER = "com.google.android.apps.nexuslauncher"
+LAUNCHER = DEFAULT_LAUNCHER
 
 
 def adb(*args, text=True):
@@ -70,7 +71,18 @@ def dump_full_log(tag="startup"):
     print("full log", tag, len(data), "bytes", flush=True)
 
 
+def focused_package():
+    out = shell("dumpsys window 2>/dev/null | grep -m2 -E 'mCurrentFocus|mFocusedApp'")
+    m = re.findall(r"([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+", out)
+    return m[0] if m else ""
+
+
 def shot(name):
+    """Saves <name>.png, and appends the foreground package when it is not our app,
+    so a frame is never labelled as a screen it does not show."""
+    pkg = focused_package()
+    if pkg and pkg != PKG:
+        name = f"{name}--{pkg.split('.')[-1]}"
     path = os.path.join(OUT, f"{name}.png")
     data = subprocess.run(("adb", "exec-out", "screencap", "-p"), capture_output=True, check=False).stdout
     with open(path, "wb") as f:
@@ -141,6 +153,19 @@ def open_app():
 def go_home():
     shell("input keyevent KEYCODE_HOME")
     time.sleep(2)
+
+
+def resolve_launcher():
+    """The HOME app on this image, which is not the same package on every emulator."""
+    global LAUNCHER
+    out = shell("cmd package resolve-activity --brief -a android.intent.action.MAIN "
+                "-c android.intent.category.HOME")
+    for line in out.splitlines():
+        line = line.strip()
+        if "/" in line and not line.startswith("priority") and " " not in line:
+            LAUNCHER = line.split("/")[0]
+    print("launcher", LAUNCHER, flush=True)
+    return LAUNCHER
 
 
 def reset_launcher():
@@ -219,23 +244,33 @@ def main():
         shell("input keyevent KEYCODE_BACK")
         time.sleep(1.2)
 
-    # --- the eight widgets, one at a time ---------------------------------
+    # --- the eight widgets, placed on the home screen --------------------
+    resolve_launcher()
     widgets = [
-        ("widget-2x1-bar", "data plan bar (2\u00d71)"),
-        ("widget-2x2-bar", "data plan bar (2\u00d72)"),
-        ("widget-4x1-bar", "data plan bar (4\u00d71)"),
-        ("widget-4x2-bar", "data plan & chart (4\u00d72)"),
-        ("widget-2x1-numbers", "data numbers (2\u00d71)"),
-        ("widget-2x2-numbers", "data numbers (2\u00d72)"),
-        ("widget-4x1-numbers", "data numbers (4\u00d71)"),
-        ("widget-4x2-numbers", "data overview (4\u00d72)"),
+        ("2x1-bar", "data plan bar (2\u00d71)"),
+        ("2x2-bar", "data plan bar (2\u00d72)"),
+        ("4x1-bar", "data plan bar (4\u00d71)"),
+        ("4x2-bar", "data plan & chart (4\u00d72)"),
+        ("2x1-numbers", "data numbers (2\u00d71)"),
+        ("2x2-numbers", "data numbers (2\u00d72)"),
+        ("4x1-numbers", "data numbers (4\u00d71)"),
+        ("4x2-numbers", "data overview (4\u00d72)"),
     ]
-    for name, label in widgets:
+    # widget text that only appears once the widget is really on the home screen
+    placed_markers = ["mobile", "1.24 gb", "1.62 gb", "of 20 gb", "days left"]
+
+    def widget_on_home():
+        dump = " ".join(n[0] for n in nodes()).lower()
+        return sum(1 for m in placed_markers if m in dump) >= 2
+
+    for key, label in widgets:
         reset_launcher()
-        long_press(w * 0.5, h * 0.32)
+        go_home()
+        # long press a band of the default home screen that holds no icon
+        long_press(w * 0.5, h * 0.60)
         if not tap_label("widgets", 2.6):
-            print("widget picker did not open for", name, file=sys.stderr, flush=True)
-            shot(f"picker-{name}")
+            print("home-screen edit sheet did not open for", key, file=sys.stderr, flush=True)
+            shot(f"widget-{key}--no-picker")
             continue
         if not tap_label("onedatamonitor", 2.6):
             for _ in range(5):
@@ -254,13 +289,21 @@ def main():
                     break
         if not hit:
             print("widget preview not found:", label, file=sys.stderr, flush=True)
-            shot(f"picker-{name}")
+            shot(f"widget-{key}--picker-preview-missing")
             shell("input keyevent KEYCODE_BACK")
             continue
+        # the picker itself is evidence of the widget's new look even if the drag fails
+        shot(f"picker-{key}")
         long_press(hit[0], hit[1], 1400)
-        drag(hit[0], hit[1], w * 0.5, h * 0.26, 1400)
-        time.sleep(3.5)
-        shot(name)
+        shell(f"input swipe {hit[0]} {hit[1]} {int(w*0.5)} {int(h*0.30)} 2200")
+        time.sleep(3.0)
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(1.5)
+        if widget_on_home():
+            shot(f"home-widget-{key}")
+        else:
+            print("widget did not land on the home screen:", label, file=sys.stderr, flush=True)
+            shot(f"home-widget-{key}--not-placed")
 
     dump_crash_log("end")
     print("done", flush=True)
