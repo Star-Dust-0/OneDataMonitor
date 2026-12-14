@@ -98,7 +98,6 @@ import com.drnoob.datamonitor.utils.SmartDataAllocationService;
 import com.drnoob.datamonitor.utils.VibrationUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.snackbar.Snackbar;
-import com.skydoves.progressview.ProgressView;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -126,7 +125,7 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     private Long[] mobile, wifi;
     private Snackbar snackbar;
     private LinearLayout mMobileDataUsageToday, mWifiUsageToday;
-    private static ProgressView mMobileMon, mMobileTue, mMobileWed, mMobileThurs, mMobileFri, mMobileSat, mMobileSun,
+    private static android.view.View mMobileMon, mMobileTue, mMobileWed, mMobileThurs, mMobileFri, mMobileSat, mMobileSun,
             mWifiMon, mWifiTue, mWifiWed, mWifiThurs, mWifiFri, mWifiSat, mWifiSun;
     private LinearLayout mMonView, mTueView, mWedView, mThursView, mFriView, mSatView, mSunView;
     private static ConstraintLayout mOverview;
@@ -705,6 +704,57 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         }
     }
 
+    /** What a chart column shows: the fill percentage and the day's data volume. */
+    private static class ChartColumn {
+        final float progress;
+        final String label;
+
+        ChartColumn(float progress, String label) {
+            this.progress = progress;
+            this.label = label;
+        }
+    }
+
+    private static float getBarProgress(android.view.View bar) {
+        Object tag = bar.getTag();
+        return tag instanceof ChartColumn ? ((ChartColumn) tag).progress : 0f;
+    }
+
+    private static String getBarLabel(android.view.View bar) {
+        Object tag = bar.getTag();
+        return tag instanceof ChartColumn ? ((ChartColumn) tag).label : null;
+    }
+
+    /** A chart column: the bar fills the bottom of its day slot by the given percentage. */
+    private static void setChartBar(final android.view.View bar, final float progress, final String label) {
+        bar.setTag(new ChartColumn(progress, label));
+        final float pct = Math.max(0f, Math.min(100f, progress)) / 100f;
+        // The slot's height is only known after layout, so apply it then, and once more on the
+        // next frame if the first attempt lands before the chart has been measured.
+        final Runnable apply = new Runnable() {
+            @Override
+            public void run() {
+                android.view.View parent = (android.view.View) bar.getParent();
+                if (parent == null || parent.getHeight() <= 0) {
+                    return;
+                }
+                android.view.ViewGroup.LayoutParams lp = bar.getLayoutParams();
+                lp.height = Math.max(2, (int) (parent.getHeight() * pct));
+                bar.setLayoutParams(lp);
+            }
+        };
+        bar.post(new Runnable() {
+            @Override
+            public void run() {
+                apply.run();
+                android.view.View parent = (android.view.View) bar.getParent();
+                if (parent != null && parent.getHeight() <= 0) {
+                    bar.postOnAnimation(apply);
+                }
+            }
+        });
+    }
+
     private static void resetOverview() {
         mOverviewLoading.setAlpha(0.0f);
         mOverview.setAlpha(1.0f);
@@ -721,52 +771,38 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
             String wifi = formatData(wifiSent, wifiReceived)[2];
             switch (i) {
                 case 0:
-                    mMobileMon.setProgress((model.getTotalMobile() / 25) + 2);  // 500 MB is 20 in the progressBar, so divided by 25. Added 2 to fix margin issue
-                    mWifiMon.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileMon.setLabelText(data);
-                    mWifiMon.setLabelText(wifi);
+                    setChartBar(mMobileMon, (model.getTotalMobile() / 25) + 2, data);  // 500 MB is 20 in the progressBar, so divided by 25. Added 2 to fix margin issue
+                    setChartBar(mWifiMon, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
 
                 case 1:
-                    mMobileTue.setProgress((model.getTotalMobile() / 25) + 2);
-                    mWifiTue.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileTue.setLabelText(data);
-                    mWifiTue.setLabelText(wifi);
+                    setChartBar(mMobileTue, (model.getTotalMobile() / 25) + 2, data);
+                    setChartBar(mWifiTue, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
 
                 case 2:
-                    mMobileWed.setProgress((model.getTotalMobile() / 25) + 2);
-                    mWifiWed.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileWed.setLabelText(data);
-                    mWifiWed.setLabelText(wifi);
+                    setChartBar(mMobileWed, (model.getTotalMobile() / 25) + 2, data);
+                    setChartBar(mWifiWed, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
 
                 case 3:
-                    mMobileThurs.setProgress((model.getTotalMobile() / 25) + 2);
-                    mWifiThurs.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileThurs.setLabelText(data);
-                    mWifiThurs.setLabelText(wifi);
+                    setChartBar(mMobileThurs, (model.getTotalMobile() / 25) + 2, data);
+                    setChartBar(mWifiThurs, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
 
                 case 4:
-                    mMobileFri.setProgress((model.getTotalMobile() / 25) + 2);
-                    mWifiFri.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileFri.setLabelText(data);
-                    mWifiFri.setLabelText(wifi);
+                    setChartBar(mMobileFri, (model.getTotalMobile() / 25) + 2, data);
+                    setChartBar(mWifiFri, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
 
                 case 5:
-                    mMobileSat.setProgress((model.getTotalMobile() / 25) + 2);
-                    mWifiSat.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileSat.setLabelText(data);
-                    mWifiSat.setLabelText(wifi);
+                    setChartBar(mMobileSat, (model.getTotalMobile() / 25) + 2, data);
+                    setChartBar(mWifiSat, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
 
                 case 6:
-                    mMobileSun.setProgress((model.getTotalMobile() / 25) + 2);
-                    mWifiSun.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileSun.setLabelText(data);
-                    mWifiSun.setLabelText(wifi);
+                    setChartBar(mMobileSun, (model.getTotalMobile() / 25) + 2, data);
+                    setChartBar(mWifiSun, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
             }
         }
@@ -789,52 +825,38 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                 String wifi = formatData(wifiSent, wifiReceived)[2];
                 switch (i) {
                     case 0:
-                        mMobileMon.setProgress((model.getTotalMobile() / 25) + 2);  // 500 MB is 20 in the progressBar, so divided by 25. Added 2 to fix margin issue
-                        mWifiMon.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileMon.setLabelText(data);
-                        mWifiMon.setLabelText(wifi);
+                        setChartBar(mMobileMon, (model.getTotalMobile() / 25) + 2, data);  // 500 MB is 20 in the progressBar, so divided by 25. Added 2 to fix margin issue
+                        setChartBar(mWifiMon, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
 
                     case 1:
-                        mMobileTue.setProgress((model.getTotalMobile() / 25) + 2);
-                        mWifiTue.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileTue.setLabelText(data);
-                        mWifiTue.setLabelText(wifi);
+                        setChartBar(mMobileTue, (model.getTotalMobile() / 25) + 2, data);
+                        setChartBar(mWifiTue, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
 
                     case 2:
-                        mMobileWed.setProgress((model.getTotalMobile() / 25) + 2);
-                        mWifiWed.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileWed.setLabelText(data);
-                        mWifiWed.setLabelText(wifi);
+                        setChartBar(mMobileWed, (model.getTotalMobile() / 25) + 2, data);
+                        setChartBar(mWifiWed, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
 
                     case 3:
-                        mMobileThurs.setProgress((model.getTotalMobile() / 25) + 2);
-                        mWifiThurs.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileThurs.setLabelText(data);
-                        mWifiThurs.setLabelText(wifi);
+                        setChartBar(mMobileThurs, (model.getTotalMobile() / 25) + 2, data);
+                        setChartBar(mWifiThurs, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
 
                     case 4:
-                        mMobileFri.setProgress((model.getTotalMobile() / 25) + 2);
-                        mWifiFri.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileFri.setLabelText(data);
-                        mWifiFri.setLabelText(wifi);
+                        setChartBar(mMobileFri, (model.getTotalMobile() / 25) + 2, data);
+                        setChartBar(mWifiFri, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
 
                     case 5:
-                        mMobileSat.setProgress((model.getTotalMobile() / 25) + 2);
-                        mWifiSat.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileSat.setLabelText(data);
-                        mWifiSat.setLabelText(wifi);
+                        setChartBar(mMobileSat, (model.getTotalMobile() / 25) + 2, data);
+                        setChartBar(mWifiSat, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
 
                     case 6:
-                        mMobileSun.setProgress((model.getTotalMobile() / 25) + 2);
-                        mWifiSun.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileSun.setLabelText(data);
-                        mWifiSun.setLabelText(wifi);
+                        setChartBar(mMobileSun, (model.getTotalMobile() / 25) + 2, data);
+                        setChartBar(mWifiSun, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
                 }
             }
@@ -900,26 +922,26 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     private String[] getDataUsage(View view) {
         String mobile, wifi;
         if (view.getId() == R.id.view_mon) {
-            mobile = mMobileMon.getLabelText().toString();
-                            wifi = mWifiMon.getLabelText().toString();
+            mobile = getBarLabel(mMobileMon);
+                            wifi = getBarLabel(mWifiMon);
 } else if (view.getId() == R.id.view_tue) {
-            mobile = mMobileTue.getLabelText().toString();
-                            wifi = mWifiTue.getLabelText().toString();
+            mobile = getBarLabel(mMobileTue);
+                            wifi = getBarLabel(mWifiTue);
 } else if (view.getId() == R.id.view_wed) {
-            mobile = mMobileWed.getLabelText().toString();
-                            wifi = mWifiWed.getLabelText().toString();
+            mobile = getBarLabel(mMobileWed);
+                            wifi = getBarLabel(mWifiWed);
 } else if (view.getId() == R.id.view_thurs) {
-            mobile = mMobileThurs.getLabelText().toString();
-                            wifi = mWifiThurs.getLabelText().toString();
+            mobile = getBarLabel(mMobileThurs);
+                            wifi = getBarLabel(mWifiThurs);
 } else if (view.getId() == R.id.view_fri) {
-            mobile = mMobileFri.getLabelText().toString();
-                            wifi = mWifiFri.getLabelText().toString();
+            mobile = getBarLabel(mMobileFri);
+                            wifi = getBarLabel(mWifiFri);
 } else if (view.getId() == R.id.view_sat) {
-            mobile = mMobileSat.getLabelText().toString();
-                            wifi = mWifiSat.getLabelText().toString();
+            mobile = getBarLabel(mMobileSat);
+                            wifi = getBarLabel(mWifiSat);
 } else if (view.getId() == R.id.view_sun) {
-            mobile = mMobileSun.getLabelText().toString();
-                            wifi = mWifiSun.getLabelText().toString();
+            mobile = getBarLabel(mMobileSun);
+                            wifi = getBarLabel(mWifiSun);
 } else {
             mobile = getString(R.string.app_data_usage_placeholder);
                             wifi = getString(R.string.app_data_usage_placeholder);
@@ -930,47 +952,47 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     private Float getTranslation(View view) {
         float translation;
         if (view.getId() == R.id.view_mon) {
-            if (mMobileMon.getProgress() > 90 || mWifiMon.getProgress() > 90) {
+            if (getBarProgress(mMobileMon) > 90 || getBarProgress(mWifiMon) > 90) {
                                 translation = 230;
-                            } else if (mMobileMon.getProgress() < 20 || mWifiMon.getProgress() > 20) {
+                            } else if (getBarProgress(mMobileMon) < 20 || getBarProgress(mWifiMon) > 20) {
                                 translation = 230;
                             } else {
                                 translation = 100;
                             }
 } else if (view.getId() == R.id.view_tue) {
-            if (mMobileTue.getProgress() > 90 || mWifiTue.getProgress() > 90) {
+            if (getBarProgress(mMobileTue) > 90 || getBarProgress(mWifiTue) > 90) {
                                 translation = 230;
                             } else {
                                 translation = 100;
                             }
 } else if (view.getId() == R.id.view_wed) {
-            if (mMobileWed.getProgress() > 90 || mWifiWed.getProgress() > 90) {
+            if (getBarProgress(mMobileWed) > 90 || getBarProgress(mWifiWed) > 90) {
                                 translation = -230;
                             } else {
                                 translation = 100;
                             }
 } else if (view.getId() == R.id.view_thurs) {
-            if (mMobileThurs.getProgress() > 90 || mWifiThurs.getProgress() > 90) {
+            if (getBarProgress(mMobileThurs) > 90 || getBarProgress(mWifiThurs) > 90) {
                                 translation = 230;
                             } else {
                                 translation = 100;
                             }
 } else if (view.getId() == R.id.view_fri) {
-            if (mMobileFri.getProgress() > 90 || mWifiFri.getProgress() > 90) {
+            if (getBarProgress(mMobileFri) > 90 || getBarProgress(mWifiFri) > 90) {
                                 translation = 230;
                             } else {
                                 translation = 100;
                             }
 } else if (view.getId() == R.id.view_sat) {
-            if (mMobileSat.getProgress() > 90 || mWifiSat.getProgress() > 90) {
+            if (getBarProgress(mMobileSat) > 90 || getBarProgress(mWifiSat) > 90) {
                                 translation = 230;
-                            } else if (mMobileSat.getProgress() < 20 || mWifiSat.getProgress() > 20) {
+                            } else if (getBarProgress(mMobileSat) < 20 || getBarProgress(mWifiSat) > 20) {
                                 translation = -230;
                             } else {
                                 translation = 100;
                             }
 } else if (view.getId() == R.id.view_sun) {
-            if (mMobileSun.getProgress() > 90 || mWifiSun.getProgress() > 90) {
+            if (getBarProgress(mMobileSun) > 90 || getBarProgress(mWifiSun) > 90) {
                                 translation = 230;
                             } else {
                                 translation = 100;

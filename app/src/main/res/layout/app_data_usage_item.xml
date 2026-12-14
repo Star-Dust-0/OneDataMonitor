@@ -65,18 +65,15 @@
 
         </LinearLayout>
 
-        <com.skydoves.progressview.ProgressView
+        <ProgressBar
             android:id="@+id/progress"
+            style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="5dp"
             android:layout_marginTop="8dp"
-            app:progressView_animation="accelerateDecelerate"
-            app:progressView_autoAnimate="false"
-            app:progressView_colorBackground="@color/oneui_track_bg"
-            app:progressView_colorGradientEnd="@color/oneui_blue"
-            app:progressView_colorGradientStart="@color/oneui_blue"
-            app:progressView_orientation="horizontal"
-            app:progressView_radius="10dp" />
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/oneui_progress_rounded" />
 
     </LinearLayout>
 

@@ -8,20 +8,20 @@
     android:fitsSystemWindows="true"
     tools:context=".ui.activities.SetupActivity">
 
-    <com.skydoves.progressview.ProgressView
+    <ProgressBar
         android:id="@+id/setup_progress"
+        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="0dp"
         android:layout_height="4dp"
         android:layout_marginStart="24dp"
         android:layout_marginTop="16dp"
         android:layout_marginEnd="24dp"
+        android:max="100"
+        android:progress="0"
+        android:progressDrawable="@drawable/oneui_progress_rounded"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:progressView_animation="accelerateDecelerate"
-        app:progressView_colorBackground="@color/oneui_track_bg"
-        app:progressView_colorProgress="@color/primary"
-        app:progressView_radius="10dp" />
+        app:layout_constraintTop_toTopOf="parent" />
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/setup_toolbar"
