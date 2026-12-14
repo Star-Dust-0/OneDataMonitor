@@ -163,31 +163,10 @@
                     android:gravity="center"
                     android:orientation="horizontal">
 
-                    <com.google.android.material.tabs.TabLayout
+                    <com.drnoob.datamonitor.ui.widget.OneUiSegmented
                         android:id="@+id/data_type_switcher"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:background="@drawable/tab_base"
-                        app:tabBackground="@drawable/tabs_selector"
-                        app:tabGravity="fill"
-                        app:tabIndicatorColor="@android:color/transparent"
-                        app:tabIndicatorHeight="0dp"
-                        app:tabMode="fixed"
-                        app:tabRippleColor="@null"
-                        app:tabSelectedTextColor="@color/white"
-                        app:tabTextColor="@color/text_secondary">
-
-                        <com.google.android.material.tabs.TabItem
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/data_type_mb" />
-
-                        <com.google.android.material.tabs.TabItem
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/data_type_gb" />
-
-                    </com.google.android.material.tabs.TabLayout>
+                        android:layout_height="42dp" />
 
                 </LinearLayout>
 

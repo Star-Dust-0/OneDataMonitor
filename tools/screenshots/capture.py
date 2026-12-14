@@ -50,6 +50,24 @@ def size():
     return (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
 
 
+def dump_crash_log(tag="startup"):
+    """Writes the crash buffer to evidence/logcat-crash-<tag>.txt, and returns whether it was empty."""
+    data = subprocess.run(("adb", "logcat", "-b", "crash", "-d"), capture_output=True, text=True, check=False).stdout or ""
+    path = os.path.join(OUT, f"logcat-crash-{tag}.txt")
+    with open(path, "w") as f:
+        f.write(data)
+    print("crash log", tag, len(data), "bytes", flush=True)
+    return data.strip()
+
+
+def dump_full_log(tag="startup"):
+    data = subprocess.run(("adb", "logcat", "-d"), capture_output=True, text=True, check=False).stdout or ""
+    path = os.path.join(OUT, f"logcat-full-{tag}.txt")
+    with open(path, "w") as f:
+        f.write(data)
+    print("full log", tag, len(data), "bytes", flush=True)
+
+
 def shot(name):
     path = os.path.join(OUT, f"{name}.png")
     data = subprocess.run(("adb", "exec-out", "screencap", "-p"), capture_output=True, check=False).stdout
@@ -143,6 +161,13 @@ def main():
             tap(w * 0.5, h * 0.86, 2.0)
     open_app()
     shot("screen-home")
+    crash = dump_crash_log("startup")
+    if crash:
+        dump_full_log("startup")
+        print("APP CRASHED ON STARTUP - see evidence/logcat-crash-startup.txt", file=sys.stderr, flush=True)
+        shot("crash-on-startup")
+        # Nothing below is worth capturing when the app cannot open.
+        return
 
     # --- bottom navigation ------------------------------------------------
     tabs = [("home", "home"), ("setup", "setup"), ("app-usage", "apps"), ("diagnostics", "diagnostics")]
@@ -220,6 +245,7 @@ def main():
         time.sleep(3.5)
         shot(name)
 
+    dump_crash_log("end")
     print("done", flush=True)
 
 

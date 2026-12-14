@@ -49,6 +49,16 @@ jobs:
           disable-animations: false
           script: python3 -u tools/screenshots/capture.py
 
+      - name: Fail when the app did not open
+        if: always()
+        run: |
+          f=evidence/logcat-crash-startup.txt
+          if [ -s "$f" ]; then
+            echo "The app crashed on startup. Trace:"
+            cat "$f"
+            exit 1
+          fi
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

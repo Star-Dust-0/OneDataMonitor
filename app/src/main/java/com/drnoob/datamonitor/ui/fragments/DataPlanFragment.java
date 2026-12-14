@@ -278,27 +278,15 @@ public class DataPlanFragment extends Fragment {
             }
         });
 
-        binding.dataTypeSwitcher.selectTab(binding.dataTypeSwitcher.getTabAt(PreferenceManager
+        binding.dataTypeSwitcher.setOptions(getString(R.string.data_type_mb), getString(R.string.data_type_gb));
+        binding.dataTypeSwitcher.select(PreferenceManager
                 .getDefaultSharedPreferences(getContext())
-                .getInt(DATA_TYPE, 0)));
+                .getInt(DATA_TYPE, 0), false);
 
-        binding.dataTypeSwitcher.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override
-            public void onTabSelected(TabLayout.Tab tab) {
-                if (!PreferenceManager.getDefaultSharedPreferences(requireContext())
-                        .getBoolean("disable_haptics", false)) {
-                    VibrationUtils.hapticMinor(getContext());
-                }
-            }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-
-            }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-
+        binding.dataTypeSwitcher.setOnSelectListener(index -> {
+            if (!PreferenceManager.getDefaultSharedPreferences(requireContext())
+                    .getBoolean("disable_haptics", false)) {
+                VibrationUtils.hapticMinor(getContext());
             }
         });
 
@@ -404,17 +392,17 @@ public class DataPlanFragment extends Fragment {
                         }
                         Float dataLimit = Float.parseFloat(dataLimitText);
                         int dataType;
-                        if (binding.dataTypeSwitcher.getTabAt(0).isSelected()) {
+                        if (binding.dataTypeSwitcher.getSelected() == 0) {
                             if (dataLimit >= 1024) {
                                 dataType = 1;
                             } else {
                                 dataLimit = dataLimit;
-                                dataType = binding.dataTypeSwitcher.getSelectedTabPosition();
+                                dataType = binding.dataTypeSwitcher.getSelected();
                             }
                         }
                         else {
                             dataLimit = dataLimit * 1024f;
-                            dataType = binding.dataTypeSwitcher.getSelectedTabPosition();
+                            dataType = binding.dataTypeSwitcher.getSelected();
                         }
                         if (binding.dataReset.getCheckedRadioButtonId() == R.id.daily) {
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
