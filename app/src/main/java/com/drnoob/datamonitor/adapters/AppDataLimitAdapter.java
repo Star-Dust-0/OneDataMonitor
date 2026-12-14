@@ -39,7 +39,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.adapters.data.AppDataUsageModel;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.skydoves.progressview.ProgressView;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -120,7 +119,7 @@ public class AppDataLimitAdapter extends RecyclerView.Adapter<AppDataLimitAdapte
             holder.mDataUsage.setText(model.getDataLimit() + dataType);
             Float progress = currentDataUsage / totalDataUsage * 100;
             Log.e(TAG, "onBindViewHolder: " + progress );
-            holder.mProgress.setProgress(progress);
+            holder.mProgress.setProgress(progress.intValue());
 
 //            ItemTouchHelper.SimpleCallback simpleCallback = new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT |
 //                    ItemTouchHelper.RIGHT | ItemTouchHelper.UP | ItemTouchHelper.DOWN) {
@@ -159,7 +158,7 @@ public class AppDataLimitAdapter extends RecyclerView.Adapter<AppDataLimitAdapte
         private final ImageView mAppIcon;
         private final TextView mAppName;
         private final TextView mDataUsage;
-        private final ProgressView mProgress;
+        private final android.widget.ProgressBar mProgress;
 
         public AppDataLimitViewHolder(@NonNull @NotNull View itemView) {
             super(itemView);

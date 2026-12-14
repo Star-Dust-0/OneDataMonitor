@@ -102,7 +102,6 @@ public class SetupActivity extends AppCompatActivity {
             getWindow().setNavigationBarColor(bgColor);
         }
         binding.setupProgress.setSaveEnabled(true);
-        binding.setupProgress.setProgressFromPrevious(true);
 //        binding.appBar.setStatusBarForeground(MaterialShapeDrawable
 //                .createWithElevationOverlay(SetupActivity.this));
 

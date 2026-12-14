@@ -61,7 +61,6 @@ import com.drnoob.datamonitor.utils.NetworkStatsHelper;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
-import com.skydoves.progressview.ProgressView;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -468,7 +467,7 @@ public class AppDataUsageAdapter extends RecyclerView.Adapter<AppDataUsageAdapte
         private final ImageView mAppIcon;
         private final TextView mAppName;
         private final TextView mDataUsage;
-        private final ProgressView mProgress;
+        private final android.widget.ProgressBar mProgress;
 
         public AppDataUsageViewHolder(@NonNull View itemView) {
             super(itemView);
