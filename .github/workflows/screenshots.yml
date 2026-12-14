@@ -53,7 +53,9 @@ jobs:
         if: always()
         run: |
           f=evidence/logcat-crash-startup.txt
-          if [ -s "$f" ]; then
+          # Only this app's own crash blocks the run; the emulator image produces
+          # crashes from Google apps that have nothing to do with us.
+          if [ -s "$f" ] && grep -q "com.onedatamonitor.app" "$f"; then
             echo "The app crashed on startup. Trace:"
             cat "$f"
             exit 1
