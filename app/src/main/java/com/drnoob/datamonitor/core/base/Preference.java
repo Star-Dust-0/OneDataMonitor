@@ -62,17 +62,10 @@ public class Preference extends androidx.preference.Preference {
 
             TextView title = (TextView) holder.findViewById(android.R.id.title);
             TextView summary = (TextView) holder.findViewById(android.R.id.summary);
-            if (title != null) {
-                title.setSingleLine(false);
-                title.setTextColor(getContext().getResources().getColor(R.color.text_primary, getContext().getTheme()));
-                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-                title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-            }
+            // typography (sizes, colours, weights) belongs to the SESL list text appearances
             if (summary != null) {
                 summary.setMaxLines(2);
                 summary.setEllipsize(TextUtils.TruncateAt.END);
-                summary.setTextColor(getContext().getResources().getColor(R.color.text_secondary, getContext().getTheme()));
-                summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             }
 
             applyOneUiCardBackground(this, holder.itemView);
@@ -81,12 +74,11 @@ public class Preference extends androidx.preference.Preference {
 
     public static void applyOneUiCardBackground(androidx.preference.Preference pref, View itemView) {
         Context ctx = pref.getContext();
+        // Row geometry comes from the SESL preference layout itself: 56dp minimum height
+        // (sesl_list_preferred_item_height_small), 12dp text inset (sesl_list_item_padding_horizontal)
+        // and 14dp vertical padding (sesl_preference_item_padding_vertical). Padding the row here
+        // stacks on top of those and is what pushed our text 43dp in from the card edge.
         int hMargin = dpToPx(ctx, 10);
-        int hPad = dpToPx(ctx, 18);
-        int vPad = dpToPx(ctx, 12);
-
-        itemView.setMinimumHeight(dpToPx(ctx, 56));
-        itemView.setPadding(hPad, vPad, hPad, vPad);
         ViewGroup.LayoutParams lp = itemView.getLayoutParams();
         if (lp instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;

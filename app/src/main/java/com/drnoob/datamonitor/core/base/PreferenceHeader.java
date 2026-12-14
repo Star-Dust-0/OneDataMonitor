@@ -57,12 +57,8 @@ public class PreferenceHeader extends PreferenceCategory {
     public void onBindViewHolder(PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
         if (holder != null) {
-            TextView title = (TextView) holder.findViewById(android.R.id.title);
-//            title.setTextColor(getContext().getResources().getColor(R.color.text_primary, null));
-//            title.setTextSize(18);
-            RelativeLayout rootLayout = (RelativeLayout) title.getParent();
-            rootLayout.setPadding(30, 0, 0, 0);
-//            this.setIconSpaceReserved(false);
+            // the section header's inset and typography come from the SESL preference layout;
+            // a hard-coded 30px here was part of the 43dp text inset we measured
         }
     }
 }
