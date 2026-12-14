@@ -52,7 +52,7 @@ def size():
 
 def dump_crash_log(tag="startup"):
     """Writes the crash buffer to evidence/logcat-crash-<tag>.txt, and returns whether it was empty."""
-    data = subprocess.run(("adb", "logcat", "-b", "crash", "-d"), capture_output=True, text=True, check=False).stdout or ""
+    data = (subprocess.run(("adb", "logcat", "-b", "crash", "-d"), capture_output=True, check=False).stdout or b"").decode("utf-8", "replace")
     path = os.path.join(OUT, f"logcat-crash-{tag}.txt")
     with open(path, "w") as f:
         f.write(data)
@@ -61,7 +61,9 @@ def dump_crash_log(tag="startup"):
 
 
 def dump_full_log(tag="startup"):
-    data = subprocess.run(("adb", "logcat", "-d"), capture_output=True, text=True, check=False).stdout or ""
+    # Logcat is not guaranteed to be valid UTF-8; decode with replacement so the
+    # dump never dies on a stray byte.
+    data = (subprocess.run(("adb", "logcat", "-d"), capture_output=True, check=False).stdout or b"").decode("utf-8", "replace")
     path = os.path.join(OUT, f"logcat-full-{tag}.txt")
     with open(path, "w") as f:
         f.write(data)
@@ -124,6 +126,12 @@ def dismiss_dialogs():
         break
 
 
+def in_app():
+    """True when the app's own bottom bar is on screen, i.e. onboarding is behind us."""
+    labels = [l for l, _, _ in nodes()]
+    return any("diagnostic" in l for l in labels) and any("home" in l for l in labels)
+
+
 def open_app():
     shell(f"am start -n {LAUNCH}")
     time.sleep(5)
@@ -155,14 +163,23 @@ def main():
 
     # --- first launch -----------------------------------------------------
     open_app()
-    for i in range(1, 5):
+    for i in range(1, 9):
+        if in_app():
+            print("reached the app after", i - 1, "onboarding steps", flush=True)
+            break
         shot(f"onboarding-{i}")
-        if not tap_label("continue", 2.0) and not tap_label("next", 2.0) and not tap_label("grant", 2.0):
-            tap(w * 0.5, h * 0.86, 2.0)
+        dismiss_dialogs()
+        if tap_label("continue", 2.0) or tap_label("next", 2.0) or tap_label("grant", 2.0) \
+                or tap_label("allow", 2.0) or tap_label("skip", 1.6):
+            continue
+        tap(w * 0.5, h * 0.86, 2.0)
     open_app()
     shot("screen-home")
     crash = dump_crash_log("startup")
-    if crash:
+    ours = PKG in crash
+    if crash and not ours:
+        print("crash buffer has other apps' crashes only - ignoring", flush=True)
+    if crash and ours:
         dump_full_log("startup")
         print("APP CRASHED ON STARTUP - see evidence/logcat-crash-startup.txt", file=sys.stderr, flush=True)
         shot("crash-on-startup")
