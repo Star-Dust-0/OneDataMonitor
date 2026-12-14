@@ -1,18 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:android="http://schemas.android.com/apk/res/android">
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <!-- SESL's NavigationBarMenuView sends every item to the overflow unless the item asks to be
+         an action (MenuItemImpl.requiresOverflow() is !requiresActionButton() &&
+         !requestsActionButton()). Without showAsAction the bar collapsed to a single ⋮ More
+         button, so the four tabs were unreachable. -->
     <item android:id="@+id/bottom_menu_home"
         android:title="@string/home"
-        android:icon="@drawable/ic_home"/>
+        android:icon="@drawable/ic_home"
+        android:showAsAction="always"
+        app:showAsAction="always"/>
 
     <item android:id="@+id/bottom_menu_setup"
         android:title="@string/setup"
-        android:icon="@drawable/ic_setup"/>
+        android:icon="@drawable/ic_setup"
+        android:showAsAction="always"
+        app:showAsAction="always"/>
 
     <item android:id="@+id/bottom_menu_app_data_usage"
         android:title="@string/app_data_usage"
-        android:icon="@drawable/ic_app_data_usage"/>
+        android:icon="@drawable/ic_app_data_usage"
+        android:showAsAction="always"
+        app:showAsAction="always"/>
 
     <item android:id="@+id/bottom_menu_network_diagnostics"
         android:title="@string/network_diagnostics"
-        android:icon="@drawable/ic_diagnostics"/>
+        android:icon="@drawable/ic_diagnostics"
+        android:showAsAction="always"
+        app:showAsAction="always"/>
 </menu>
