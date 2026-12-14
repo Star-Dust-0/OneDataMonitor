@@ -89,6 +89,7 @@ public class SetupActivity extends AppCompatActivity {
         binding = ActivitySetupBinding.inflate(getLayoutInflater());
         setTheme(R.style.Theme_DataMonitor);
         setContentView(binding.getRoot());
+        com.drnoob.datamonitor.Common.applySystemBarInsets(this, binding.getRoot());
         setSupportActionBar(binding.setupToolbar);
         getSupportActionBar().setTitle(null);
         int bgColor = getResources().getColor(R.color.background, getTheme());

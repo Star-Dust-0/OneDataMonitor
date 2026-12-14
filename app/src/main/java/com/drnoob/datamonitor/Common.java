@@ -574,4 +574,19 @@ public class Common {
         }
     }
 
+
+    /**
+     * Android 15+ draws every app edge to edge and ignores statusBarColor, so the
+     * system bars' insets become padding on the activity's root instead. Without this
+     * the toolbar slides under the status bar and the bottom bar under the nav bar.
+     */
+    public static void applySystemBarInsets(android.app.Activity activity, android.view.View root) {
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            androidx.core.graphics.Insets bars = insets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            view.setPadding(0, bars.top, 0, bars.bottom);
+            return insets;
+        });
+    }
+
 }

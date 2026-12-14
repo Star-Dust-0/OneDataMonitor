@@ -113,6 +113,7 @@ public class ContainerActivity extends AppCompatActivity {
         fragmentID = getIntent().getIntExtra(GENERAL_FRAGMENT_ID, 0);
         binding = ActivityContainerBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.drnoob.datamonitor.Common.applySystemBarInsets(this, binding.getRoot());
         setSupportActionBar(binding.containerToolbar);
         getSupportActionBar().setTitle(null);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
