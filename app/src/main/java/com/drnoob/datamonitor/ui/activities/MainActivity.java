@@ -183,12 +183,7 @@ public class MainActivity extends AppCompatActivity {
                 }
                 // Android 15+ draws the app edge to edge and ignores the status bar colour
                 // calls above, so the bars' insets become padding on the root instead.
-                androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
-                    androidx.core.graphics.Insets bars = insets.getInsets(
-                            androidx.core.view.WindowInsetsCompat.Type.systemBars());
-                    view.setPadding(0, bars.top, 0, bars.bottom);
-                    return insets;
-                });
+                com.drnoob.datamonitor.Common.applySystemBarInsets(this, binding.getRoot());
                 binding.bottomNavigationView.setClipToOutline(true);
                 com.drnoob.datamonitor.utils.AppUpdater.init(this);
                 com.drnoob.datamonitor.utils.AppUpdater.autoCheck(this);

@@ -77,6 +77,7 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         MainActivity.setTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_widget_customization);
+        com.drnoob.datamonitor.Common.applySystemBarInsets(this, findViewById(android.R.id.content));
 
         int bgColor = getResources().getColor(R.color.background, getTheme());
         getWindow().setStatusBarColor(bgColor);
