@@ -345,29 +345,23 @@ public class Common {
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (!alarmManager.canScheduleExactAlarms()) {
-                new MaterialAlertDialogBuilder(context)
+                new com.drnoob.datamonitor.ui.widget.OneUiConfirmSheet(context)
                         .setTitle(context.getString(R.string.error_alarm_permission_denied))
-                        .setMessage(context.getString(R.string.error_alarm_permission_denied_feature_summary))
+                        .setBody(context.getString(R.string.error_alarm_permission_denied_feature_summary))
                         .setCancelable(false)
-                        .setPositiveButton(context.getString(R.string.action_grant), new DialogInterface.OnClickListener() {
+                        .setNegative(context.getString(R.string.action_cancel), null)
+                        .setPositive(context.getString(R.string.action_grant), new Runnable() {
                             @Override
-                            public void onClick(DialogInterface dialog, int which) {
+                            public void run() {
                                 Intent intent = new Intent();
                                 intent.setAction(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
                                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                dialog.dismiss();
                                 context.startActivity(intent);
                             }
                         })
-                        .setNegativeButton(context.getString(R.string.action_cancel), new DialogInterface.OnClickListener() {
+                        .setOnDismiss(new Runnable() {
                             @Override
-                            public void onClick(DialogInterface dialog, int which) {
-                                dialog.dismiss();
-                            }
-                        })
-                        .setOnDismissListener(new DialogInterface.OnDismissListener() {
-                            @Override
-                            public void onDismiss(DialogInterface dialog) {
+                            public void run() {
                                 PreferenceManager.getDefaultSharedPreferences(context).edit()
                                         .putBoolean(ALARM_PERMISSION_DENIED, true)
                                         .apply();
