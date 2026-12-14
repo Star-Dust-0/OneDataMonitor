@@ -562,4 +562,10 @@
     <string name="label_plan_details_title_custom">Custom plan active</string>
     <string name="buttercookie42">buttercookie42</string>
     <string name="buttercookie42_summary">Developer</string>
+    <string name="widget_actions_label">Actions</string>
+    <string name="widget_action_refresh_title">Refresh display</string>
+    <string name="widget_action_refresh_summary">Reads the latest usage into this widget</string>
+    <string name="widget_action_open_title">Open app</string>
+    <string name="widget_action_open_summary">Opens Data Manager</string>
+    <string name="widget_action_refreshed">Widget refreshed</string>
 </resources>

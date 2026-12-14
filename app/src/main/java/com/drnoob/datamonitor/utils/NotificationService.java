@@ -130,7 +130,7 @@ public class NotificationService extends Service {
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (mAlarmManager.canScheduleExactAlarms()) {
-                    mAlarmManager.setExact(AlarmManager.RTC, System.currentTimeMillis(), mUpdaterPendingIntent);
+                    com.drnoob.datamonitor.Common.setExactCompat(mAlarmManager, AlarmManager.RTC, System.currentTimeMillis(), mUpdaterPendingIntent);
                 }
                 else  {
                     Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted" );
@@ -138,7 +138,7 @@ public class NotificationService extends Service {
                 }
             }
             else {
-                mAlarmManager.setExact(AlarmManager.RTC, System.currentTimeMillis(), mUpdaterPendingIntent);
+                com.drnoob.datamonitor.Common.setExactCompat(mAlarmManager, AlarmManager.RTC, System.currentTimeMillis(), mUpdaterPendingIntent);
             }
         }
         else {
@@ -322,7 +322,7 @@ public class NotificationService extends Service {
                     .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExact(AlarmManager.RTC, System.currentTimeMillis() + elapsedTime, pi);
+                    com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC, System.currentTimeMillis() + elapsedTime, pi);
                 }
                 else  {
                     Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted" );
@@ -330,7 +330,7 @@ public class NotificationService extends Service {
                 }
             }
             else {
-                alarmManager.setExact(AlarmManager.RTC, System.currentTimeMillis() + elapsedTime, pi);
+                com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC, System.currentTimeMillis() + elapsedTime, pi);
             }
         }
     }

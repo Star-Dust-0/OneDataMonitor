@@ -255,13 +255,13 @@ public class Common {
         if (wakeupMillis > System.currentTimeMillis()) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
+                    com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
                 } else {
                     Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted");
                     postAlarmPermissionDeniedNotification(context);
                 }
             } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
+                com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
             }
             Log.d(TAG, "setRefreshAlarm: set");
         } else {
@@ -285,13 +285,13 @@ public class Common {
         if (wakeupMillis > System.currentTimeMillis()) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
+                    com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
                 } else {
                     Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted");
                     postAlarmPermissionDeniedNotification(context);
                 }
             } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
+                com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
             }
             Log.d(TAG, "setDataPlanNotification: set");
         } else {
@@ -538,4 +538,40 @@ public class Common {
 
         return output;
     }
+
+    /**
+     * Schedules an exact alarm, or the closest thing the app is still allowed to use.
+     * From Android 12 exact alarms need a user-granted permission, and calling setExact
+     * without it throws SecurityException. Revoking it used to crash the widget and
+     * notification refresh paths, so every exact alarm goes through here.
+     */
+    public static void setExactCompat(android.app.AlarmManager manager, int type, long triggerAt,
+                                      android.app.PendingIntent operation) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+                    && !manager.canScheduleExactAlarms()) {
+                manager.setAndAllowWhileIdle(type, triggerAt, operation);
+            } else {
+                manager.setExact(type, triggerAt, operation);
+            }
+        } catch (SecurityException e) {
+            manager.setAndAllowWhileIdle(type, triggerAt, operation);
+        }
+    }
+
+    /** [setExactCompat] for the while-idle variant. */
+    public static void setExactAndAllowWhileIdleCompat(android.app.AlarmManager manager, int type,
+                                                       long triggerAt, android.app.PendingIntent operation) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+                    && !manager.canScheduleExactAlarms()) {
+                manager.setAndAllowWhileIdle(type, triggerAt, operation);
+            } else {
+                manager.setExactAndAllowWhileIdle(type, triggerAt, operation);
+            }
+        } catch (SecurityException e) {
+            manager.setAndAllowWhileIdle(type, triggerAt, operation);
+        }
+    }
+
 }

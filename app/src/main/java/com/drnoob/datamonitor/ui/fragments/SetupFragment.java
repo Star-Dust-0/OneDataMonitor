@@ -1630,7 +1630,7 @@ public class SetupFragment extends Fragment {
                         PendingIntent pendingIntent = PendingIntent.getBroadcast(getContext(), 1000, intent, PendingIntent.FLAG_IMMUTABLE);
                         AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
                         if (isChecked) {
-                            alarmManager.setExactAndAllowWhileIdle(
+                            com.drnoob.datamonitor.Common.setExactAndAllowWhileIdleCompat(alarmManager, 
                                     AlarmManager.RTC_WAKEUP,
                                     System.currentTimeMillis(),
                                     pendingIntent

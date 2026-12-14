@@ -69,7 +69,7 @@ public class AppDataUsageMonitor extends Service {
         AlarmManager manager = (AlarmManager) getSystemService(ALARM_SERVICE);
         Intent intent = new Intent(this, AppDataMonitor.class);
         PendingIntent pendingIntent = PendingIntent.getBroadcast(this, 1, intent, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
-        manager.setExact(AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
+        com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
     }
 
     @Override
@@ -191,7 +191,7 @@ public class AppDataUsageMonitor extends Service {
             Intent intent = new Intent(context, AppDataUsageMonitor.AppDataMonitor.class);
             PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
             AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
-            manager.setExact(AlarmManager.RTC, System.currentTimeMillis() + 60000, pendingIntent);
+            com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis() + 60000, pendingIntent);
 
         }
 
@@ -199,7 +199,7 @@ public class AppDataUsageMonitor extends Service {
             Intent intent = new Intent(context, AppDataUsageMonitor.AppDataMonitor.class);
             PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
             AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
-            manager.setExact(AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
+            com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
         }
     }
 }
