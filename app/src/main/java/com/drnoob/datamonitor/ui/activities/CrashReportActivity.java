@@ -104,10 +104,10 @@ public class CrashReportActivity extends AppCompatActivity {
         binding.deviceInfoLogsContent.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                new MaterialAlertDialogBuilder(CrashReportActivity.this)
-                        .setTitle(R.string.title_device_info_contents)
-                        .setMessage(R.string.device_info_body)
-                        .setPositiveButton(R.string.action_ok, null)
+                new com.drnoob.datamonitor.ui.widget.OneUiConfirmSheet(CrashReportActivity.this)
+                        .setTitle(getString(R.string.title_device_info_contents))
+                        .setBody(getString(R.string.device_info_body))
+                        .setPositive(getString(R.string.action_ok), null)
                         .show();
             }
         });

@@ -27,6 +27,8 @@ public class OneUiConfirmSheet {
     private String negativeLabel;
     private Runnable onPositive;
     private Runnable onNegative;
+    private Runnable onDismiss;
+    private boolean cancelable = true;
 
     public OneUiConfirmSheet(Context context) {
         this.context = context;
@@ -53,6 +55,16 @@ public class OneUiConfirmSheet {
     public OneUiConfirmSheet setPositive(String label, @Nullable Runnable action) {
         this.positiveLabel = label;
         this.onPositive = action;
+        return this;
+    }
+
+    public OneUiConfirmSheet setCancelable(boolean cancelable) {
+        this.cancelable = cancelable;
+        return this;
+    }
+
+    public OneUiConfirmSheet setOnDismiss(@Nullable Runnable action) {
+        this.onDismiss = action;
         return this;
     }
 
@@ -108,6 +120,15 @@ public class OneUiConfirmSheet {
             confirm.setVisibility(View.GONE);
         }
 
+        dialog.setCancelable(cancelable);
+        if (onDismiss != null) {
+            dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(android.content.DialogInterface dialogInterface) {
+                    onDismiss.run();
+                }
+            });
+        }
         dialog.setContentView(root);
         dialog.show();
         return this;
