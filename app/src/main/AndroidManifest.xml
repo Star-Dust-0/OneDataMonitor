@@ -40,6 +40,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DataMonitor"
         android:usesCleartextTraffic="true">
+        <meta-data
+            android:name="theming-meta"
+            android:value="meta_998_sesl_app" />
         <activity
             android:name=".ui.activities.AppPickerActivity"
             android:exported="false"

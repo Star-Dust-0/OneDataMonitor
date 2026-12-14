@@ -1,6 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme - OneUI 9 Light -->
-    <style name="Theme.DataMonitor" parent="Theme.Material3.Light">
+    <style name="Theme.DataMonitor" parent="OneUITheme">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primary_variant</item>
         <item name="colorOnPrimary">@color/white</item>
