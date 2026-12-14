@@ -318,6 +318,7 @@ public class ContainerActivity extends AppCompatActivity {
                 });
             }
         });
+        registerBackCallback();
     }
 
     @Override
@@ -345,26 +346,35 @@ public class ContainerActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(@NonNull @NotNull MenuItem item) {
         switch (item.getItemId()) {
             case android.R.id.home:
-                onBackPressed();
+                getOnBackPressedDispatcher().onBackPressed();
                 break;
         }
         return super.onOptionsItemSelected(item);
     }
 
-    @Override
-    public void onBackPressed() {
-        if (isAppSelectionView) {
-            List<AppModel> appModelList = new ArrayList<>();
-            mLiveData.setIsAppSelectionView(false);
-            mLiveData.setSelectedAppsList(appModelList);
-        }
-        else if (isResultsSelectionView) {
-            List<DiagnosticsHistoryModel> modelList = new ArrayList<>();
-            mLiveData.setIsResultSelectionView(false);
-            mLiveData.setSelectedResults(modelList);
-        }
-        else {
-            super.onBackPressed();
-        }
+    /**
+     * Back goes through the dispatcher so it keeps working with Android 16's predictive
+     * back, where the system no longer calls Activity.onBackPressed() directly.
+     */
+    private void registerBackCallback() {
+        getOnBackPressedDispatcher().addCallback(this,
+                new androidx.activity.OnBackPressedCallback(true) {
+                    @Override
+                    public void handleOnBackPressed() {
+                        if (isAppSelectionView) {
+                            List<AppModel> appModelList = new ArrayList<>();
+                            mLiveData.setIsAppSelectionView(false);
+                            mLiveData.setSelectedAppsList(appModelList);
+                        } else if (isResultsSelectionView) {
+                            List<DiagnosticsHistoryModel> modelList = new ArrayList<>();
+                            mLiveData.setIsResultSelectionView(false);
+                            mLiveData.setSelectedResults(modelList);
+                        } else {
+                            setEnabled(false);
+                            getOnBackPressedDispatcher().onBackPressed();
+                            setEnabled(true);
+                        }
+                    }
+                });
     }
 }

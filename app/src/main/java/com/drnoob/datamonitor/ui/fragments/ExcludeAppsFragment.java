@@ -160,7 +160,7 @@ public class ExcludeAppsFragment extends Fragment {
                                         }
                                     }
                                     dialogInterface.dismiss();
-                                    getActivity().onBackPressed();
+                                    getActivity().getOnBackPressedDispatcher().onBackPressed();
                                 }
                             })
                             .setNegativeButton(R.string.action_cancel, new DialogInterface.OnClickListener() {
