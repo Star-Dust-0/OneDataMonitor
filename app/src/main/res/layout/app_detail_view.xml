@@ -45,6 +45,7 @@
 
                 <TextView
                     android:id="@+id/name"
+                    android:fontFamily="sec"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
@@ -56,6 +57,7 @@
 
                 <TextView
                     android:id="@+id/app_combined_total"
+                    android:fontFamily="sec"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
@@ -80,13 +82,14 @@
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/oneui_card_bg"
-                android:backgroundTint="@color/background"
+                android:backgroundTint="@color/oneui_card"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="16dp">
 
                 <TextView
                     android:id="@+id/data_sent"
+                    android:fontFamily="sec"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/app_data_usage_placeholder"
@@ -110,13 +113,14 @@
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/oneui_card_bg"
-                android:backgroundTint="@color/background"
+                android:backgroundTint="@color/oneui_card"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="16dp">
 
                 <TextView
                     android:id="@+id/data_received"
+                    android:fontFamily="sec"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/app_data_usage_placeholder"
@@ -146,43 +150,47 @@
 
         <TextView
             android:id="@+id/app_package"
+            android:fontFamily="sec"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
             android:text="@string/app_label_package_name"
             android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:textSize="15.5sp" />
 
         <TextView
             android:id="@+id/app_uid"
+            android:fontFamily="sec"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
             android:text="@string/app_label_uid"
             android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:textSize="15.5sp" />
 
         <TextView
             android:id="@+id/app_screen_time"
+            android:fontFamily="sec"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
             android:text="@string/app_label_screen_time"
             android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:textSize="15.5sp" />
 
         <TextView
             android:id="@+id/app_background_time"
+            android:fontFamily="sec"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
             android:text="@string/app_label_background_time"
             android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:textSize="15.5sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/app_open_settings"
