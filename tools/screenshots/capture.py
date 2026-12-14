@@ -195,6 +195,36 @@ def find(fragment):
     return None
 
 
+def bottom_bar_rect():
+    """The bottom navigation bar's on-screen rect, read from the uiautomator dump."""
+    shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
+    xml = adb("exec-out", "cat", "/sdcard/ui.xml").stdout or ""
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return None
+    for node in root.iter("node"):
+        if (node.get("resource-id") or "").endswith("bottomNavigationView"):
+            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
+            if m:
+                return tuple(int(v) for v in m.groups())
+    return None
+
+
+def tap_bottom_tab(index, count=4, pause=2.6):
+    """Taps the index-th slot of the real bar, measured from its bounds.
+
+    A fixed fraction of the screen height misses the bar entirely: on the Pixel 6 profile
+    0.885 of the height lands above it, on the page, which is how four different tabs used
+    to produce the same screenshot."""
+    rect = bottom_bar_rect()
+    if not rect:
+        return False
+    x1, y1, x2, y2 = rect
+    tap(x1 + (x2 - x1) * (index + 0.5) / count, (y1 + y2) / 2.0, pause)
+    return True
+
+
 def tap_label(fragment, pause=1.6):
     hit = find(fragment)
     if hit:
@@ -315,18 +345,16 @@ def capture_pass():
     tabs = [
         ("home", "home", "usage"),
         ("setup", "setup", "setup"),
-        ("app-usage", "apps", "filter"),
+        ("app-usage", "app usage", "filter"),
         ("diagnostics", "diagnostics", "current connection"),
     ]
     for i, (name, label, marker) in enumerate(tabs):
         for attempt in range(3):
-            if attempt == 0:
-                tapped = tap_label(label, 2.6)
-                if not tapped:
-                    # the bar is icon only: four equal slots along the bottom
-                    tap(w * (0.14 + i * 0.24), h * 0.885, 2.6)
+            # the label first, then the slot measured from the bar itself
+            if attempt == 0 and tap_label(label, 2.6):
+                pass
             else:
-                tap(w * (0.14 + i * 0.24), h * 0.885, 2.6)
+                tap_bottom_tab(i)
             dismiss_dialogs()
             for _ in range(4):
                 if find_norm(marker):
