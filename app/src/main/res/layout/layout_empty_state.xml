@@ -16,7 +16,7 @@
         android:background="@drawable/oneui_empty_circle"
         android:contentDescription="@null"
         android:padding="22dp"
-        android:src="@drawable/ic_sad"
+        android:src="@drawable/ic_app_data_usage"
         app:tint="@color/primary" />
 
     <TextView
