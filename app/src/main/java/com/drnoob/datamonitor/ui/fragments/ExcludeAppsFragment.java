@@ -137,37 +137,27 @@ public class ExcludeAppsFragment extends Fragment {
             public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
                 if (menuItem.getItemId() == R.id.menu_delete) {
                     requireContext();
-                    new MaterialAlertDialogBuilder(requireContext())
-                            .setTitle(R.string.title_remove_apps)
-                            .setPositiveButton(R.string.action_ok, new DialogInterface.OnClickListener() {
-                                @Override
-                                public void onClick(DialogInterface dialogInterface, int i) {
-                                    if (mLiveData != null && mLiveData.getSelectedAppsList().getValue() != null) {
-                                        excludedAppsList.removeAll(mLiveData.getSelectedAppsList().getValue());
-                                        saveAppsList();
-                                        mAdapter.notifyDataSetChanged();
+                    new com.drnoob.datamonitor.ui.widget.OneUiDialog(
+                            requireContext(), getString(R.string.title_remove_apps))
+                            .setNegative(getString(R.string.action_cancel), null)
+                            .setPositive(getString(R.string.action_ok), () -> {
+                                if (mLiveData != null && mLiveData.getSelectedAppsList().getValue() != null) {
+                                    excludedAppsList.removeAll(mLiveData.getSelectedAppsList().getValue());
+                                    saveAppsList();
+                                    mAdapter.notifyDataSetChanged();
 
-                                        if (excludedAppsList.isEmpty()) {
-                                            binding.emptyListBanner.setVisibility(View.VISIBLE);
-                                        }
-
-                                        for (AppModel app : mLiveData.getSelectedAppsList().getValue()) {
-                                            requireContext();
-                                            SharedPreferences.getExcludeAppsPrefs(requireContext())
-                                                    .edit()
-                                                    .remove(app.getPackageName())
-                                                    .apply();
-                                        }
+                                    if (excludedAppsList.isEmpty()) {
+                                        binding.emptyListBanner.setVisibility(View.VISIBLE);
                                     }
-                                    dialogInterface.dismiss();
-                                    getActivity().getOnBackPressedDispatcher().onBackPressed();
+
+                                    for (AppModel app : mLiveData.getSelectedAppsList().getValue()) {
+                                        SharedPreferences.getExcludeAppsPrefs(requireContext())
+                                                .edit()
+                                                .remove(app.getPackageName())
+                                                .apply();
+                                    }
                                 }
-                            })
-                            .setNegativeButton(R.string.action_cancel, new DialogInterface.OnClickListener() {
-                                @Override
-                                public void onClick(DialogInterface dialogInterface, int i) {
-                                    dialogInterface.cancel();
-                                }
+                                getActivity().getOnBackPressedDispatcher().onBackPressed();
                             })
                             .show();
                 }
