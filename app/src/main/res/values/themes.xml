@@ -157,7 +157,9 @@
         <item name="android:windowTranslucentNavigation">true</item>
     </style>
 
-    <style name="Theme.DataMonitor.RoundImageView">
+    <!-- parent="" on purpose: a dotted name inherits its prefix implicitly, and this
+         overlay must not pick up the whole app theme. -->
+    <style name="Theme.DataMonitor.RoundImageView" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
     </style>
