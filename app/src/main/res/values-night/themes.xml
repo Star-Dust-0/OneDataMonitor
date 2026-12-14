@@ -36,7 +36,6 @@
         <item name="android:overScrollMode">never</item>
         <item name="snackbarStyle">@style/Theme.SnackBar</item>
         <item name="snackbarTextViewStyle">@style/Theme.SnackBar.Text</item>
-        <item name="materialButtonStyle">@style/Theme.DataMonitor.MaterialButton</item>
         <item name="homeAsUpIndicator">@drawable/ic_arrow_back</item>
     </style>
 
