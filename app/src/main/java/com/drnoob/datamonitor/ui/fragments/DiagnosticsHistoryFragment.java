@@ -45,7 +45,7 @@ import com.drnoob.datamonitor.adapters.data.LiveData;
 import com.drnoob.datamonitor.databinding.FragmentDiagnosticsHistoryBinding;
 import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.common.reflect.TypeToken;
+import com.google.gson.reflect.TypeToken;
 import com.google.gson.Gson;
 
 import java.lang.reflect.Type;
@@ -63,7 +63,7 @@ public class DiagnosticsHistoryFragment extends Fragment {
     private List<DiagnosticsHistoryModel> mList;
     private LiveData mLiveData;
     private Gson gson = new Gson();
-    private Type type = new TypeToken<List<DiagnosticsHistoryModel>>() {}.getType();
+    private Type type = TypeToken.getParameterized(List.class, DiagnosticsHistoryModel.class).getType();
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {

@@ -110,7 +110,7 @@ public class AppDataLimitFragment extends Fragment {
     TextView mEmptyList;
     ExtendedFloatingActionButton mAddApp;
     LoadAppsData loadAppsData = new LoadAppsData();
-    Type type = new TypeToken<List<AppDataUsageModel>>() {}.getType();
+    Type type = TypeToken.getParameterized(List.class, AppDataUsageModel.class).getType();
 
     @Override
     public void onCreate(@Nullable @org.jetbrains.annotations.Nullable Bundle savedInstanceState) {

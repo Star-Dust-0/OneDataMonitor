@@ -104,7 +104,7 @@ public class AppDataUsageMonitor extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
-            Type type = new TypeToken<List<AppDataUsageModel>>() {}.getType();
+            Type type = TypeToken.getParameterized(List.class, AppDataUsageModel.class).getType();
             AppDataUsageModel model = null;
             Gson gson = new Gson();
             String s = SharedPreferences.getAppDataLimitPrefs(context).getString("monitor_apps_list", null);

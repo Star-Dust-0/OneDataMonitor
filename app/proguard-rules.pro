@@ -22,3 +22,14 @@
 
 -keep class io.ipinfo.api.** { *; }
 -keepattributes SourceFile,LineNumberTable
+# Guava's TypeToken reads the generic signature of its anonymous subclasses at
+# runtime. R8 full mode (the AGP 8 default) strips Signature attributes, which
+# made TypeToken throw "isn't parameterized" inside a static initialiser and
+# killed HomeFragment before it drew. The call sites no longer subclass TypeToken,
+# and these rules keep the attribute for anything else that reflects on generics.
+-keepattributes Signature
+-keep class com.google.common.reflect.TypeToken { *; }
+-keep,allowobfuscation class * extends com.google.common.reflect.TypeToken
+
+# Gson maps JSON keys to field names, so the models' fields must keep their names.
+-keep class com.drnoob.datamonitor.adapters.data.** { *; }
