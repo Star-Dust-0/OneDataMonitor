@@ -161,6 +161,19 @@ public class SetupFragment extends Fragment {
             if (getListView() != null) {
                 getListView().setClipToPadding(false);
             }
+            String preview = com.drnoob.datamonitor.ui.widget.DebugPreview.requested(getActivity());
+            if (com.drnoob.datamonitor.ui.widget.DebugPreview.DATA_WARNING_TRIGGER.equals(preview)) {
+                final androidx.preference.Preference trigger =
+                        findPreference("data_warning_trigger_level");
+                if (trigger != null) {
+                    getListView().post(new Runnable() {
+                        @Override
+                        public void run() {
+                            trigger.performClick();
+                        }
+                    });
+                }
+            }
             dataPlanLauncher = registerForActivityResult(
                     new ActivityResultContracts.StartActivityForResult(), new ActivityResultCallback<ActivityResult>() {
                         @Override
