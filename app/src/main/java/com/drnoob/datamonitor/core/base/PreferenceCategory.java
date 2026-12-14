@@ -60,7 +60,7 @@ public class PreferenceCategory extends androidx.preference.PreferenceCategory {
             TextView title = (TextView) holder.findViewById(android.R.id.title);
             if (title != null) {
                 title.setTextColor(getContext().getResources().getColor(R.color.text_secondary, getContext().getTheme()));
-                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
                 title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
             }
         }

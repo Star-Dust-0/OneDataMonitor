@@ -61,7 +61,7 @@
     <color name="arrow_back">@color/text_primary</color>
 
     <!-- OneUI 9 Dark Semantic Tokens -->
-    <color name="oneui_card_bg">#1D1D21</color>
+    <color name="oneui_card_bg">#CC1D1D21</color>
     <color name="oneui_divider">#1AFFFFFF</color>
     <color name="oneui_nav_bg">#1D1D21</color>
     <color name="oneui_nav_border">#2A2A2D</color>
@@ -84,12 +84,12 @@
     <color name="oneui_widget_track">#2E2E32</color>
 
     <!-- One UI 9 design tokens, dark -->
-    <color name="oneui_card">#1D1D21</color>
+    <color name="oneui_card">#CC1D1D21</color>
     <color name="oneui_tonal">#2A2A2D</color>
     <color name="oneui_accent_container">#16264A</color>
     <color name="oneui_popup">#262626</color>
-    <color name="oneui_popup_base">#282828</color>
-    <color name="oneui_field">#313131</color>
+    <color name="oneui_popup_base">#262626</color>
+    <color name="oneui_field">#2A2A2D</color>
     <color name="oneui_row_press">#1FFFFFFF</color>
     <color name="oneui_chip">#222222</color>
     <color name="oneui_scrim">#66000000</color>
@@ -97,4 +97,12 @@
     <color name="oneui_nav_surface">#F21D1D21</color>
     <color name="oneui_success">#4CD964</color>
     <color name="oneui_icon_gray">#8A8A90</color>
+    <color name="oneui_switch_track_off">#5A5A5E</color>
+    <color name="oneui_switch_knob">#F2F2F5</color>
+    <color name="oneui_switch_knob_stroke">#33000000</color>
+    <color name="oneui_nav_pill">#24FFFFFF</color>
+    <color name="oneui_row_icon_circle">#16264A</color>
+    <color name="oneui_menu_surface">#2A2A2E</color>
+    <color name="oneui_button_primary">#3679FD</color>
+    <color name="oneui_button_secondary">#2A2A2D</color>
 </resources>

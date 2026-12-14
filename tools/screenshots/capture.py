@@ -21,6 +21,7 @@ os.makedirs(OUT, exist_ok=True)
 
 DEFAULT_LAUNCHER = "com.google.android.apps.nexuslauncher"
 LAUNCHER = DEFAULT_LAUNCHER
+MODE = "light"
 
 
 def adb(*args, text=True):
@@ -78,8 +79,9 @@ def focused_package():
 
 
 def shot(name):
-    """Saves <name>.png, and appends the foreground package when it is not our app,
-    so a frame is never labelled as a screen it does not show."""
+    """Saves <name>.png, tagged with the theme in use and, when the frame is not our app,
+    with the foreground package, so a frame is never labelled as a screen it does not show."""
+    name = f"{name}-{MODE}"
     pkg = focused_package()
     if pkg and pkg != PKG:
         name = f"{name}--{pkg.split('.')[-1]}"
@@ -109,6 +111,18 @@ def nodes():
         x1, y1, x2, y2 = map(int, m.groups())
         found.append((label.strip().lower(), (x1 + x2) // 2, (y1 + y2) // 2))
     return found
+
+
+def norm(text):
+    return re.sub(r"[\s\u00d7x]+", "", text.lower())
+
+
+def find_norm(fragment):
+    want = norm(fragment)
+    for label, x, y in nodes():
+        if want in norm(label):
+            return x, y
+    return None
 
 
 def find(fragment):
@@ -176,7 +190,7 @@ def reset_launcher():
     time.sleep(2)
 
 
-def main():
+def capture_pass():
     print(adb("devices").stdout, flush=True)
     adb("install", "-r", APK)
     shell(f"appops set {PKG} GET_USAGE_STATS allow")
@@ -212,12 +226,30 @@ def main():
         return
 
     # --- bottom navigation ------------------------------------------------
-    tabs = [("home", "home"), ("setup", "setup"), ("app-usage", "apps"), ("diagnostics", "diagnostics")]
-    for i, (name, label) in enumerate(tabs):
-        if not tap_label(label, 2.6):
-            # the bar is icon only: four equal slots along the bottom
-            tap(w * (0.14 + i * 0.24), h * 0.885, 2.6)
-        dismiss_dialogs()
+    # (file name, bottom-bar label, text only that screen shows)
+    tabs = [
+        ("home", "home", "usage"),
+        ("setup", "setup", "setup"),
+        ("app-usage", "apps", "filter"),
+        ("diagnostics", "diagnostics", "current connection"),
+    ]
+    for i, (name, label, marker) in enumerate(tabs):
+        for attempt in range(3):
+            if attempt == 0:
+                tapped = tap_label(label, 2.6)
+                if not tapped:
+                    # the bar is icon only: four equal slots along the bottom
+                    tap(w * (0.14 + i * 0.24), h * 0.885, 2.6)
+            else:
+                tap(w * (0.14 + i * 0.24), h * 0.885, 2.6)
+            dismiss_dialogs()
+            for _ in range(4):
+                if find_norm(marker):
+                    break
+                time.sleep(0.8)
+            if find_norm(marker):
+                break
+            print("screen did not open:", name, "marker", marker, file=sys.stderr, flush=True)
         shot(f"screen-{name}")
 
     # --- one app's detail sheet ------------------------------------------
@@ -279,12 +311,20 @@ def main():
                 if tap_label("onedatamonitor", 2.6):
                     break
         time.sleep(1.5)
-        hit = find(label)
+        hit = find_norm(label)
         if not hit:
             for _ in range(3):
                 shell(f"input swipe {int(w*0.5)} {int(h*0.75)} {int(w*0.5)} {int(h*0.40)} 300")
                 time.sleep(1.0)
-                hit = find(label)
+                hit = find_norm(label)
+                if hit:
+                    break
+        if not hit:
+            # Launcher3 puts one app's widgets in a horizontal strip
+            for _ in range(4):
+                shell(f"input swipe {int(w*0.85)} {int(h*0.45)} {int(w*0.15)} {int(h*0.45)} 400")
+                time.sleep(1.0)
+                hit = find_norm(label)
                 if hit:
                     break
         if not hit:
@@ -307,6 +347,16 @@ def main():
 
     dump_crash_log("end")
     print("done", flush=True)
+
+
+def main():
+    # One pass per theme: every screen is captured light and dark.
+    for mode, night in (("light", "no"), ("dark", "yes")):
+        globals()["MODE"] = mode
+        shell(f"cmd uimode night {night}")
+        time.sleep(4)
+        print("theme", mode, flush=True)
+        capture_pass()
 
 
 if __name__ == "__main__":

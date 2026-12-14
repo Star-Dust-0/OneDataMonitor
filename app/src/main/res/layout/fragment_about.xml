@@ -51,6 +51,15 @@
             android:textSize="14sp" />
 
         <TextView
+            android:id="@+id/app_package"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/app_package_placeholder"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+
+        <TextView
             android:id="@+id/check_for_update"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

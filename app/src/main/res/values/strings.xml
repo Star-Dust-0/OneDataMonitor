@@ -569,4 +569,7 @@
     <string name="widget_action_open_title">Open app</string>
     <string name="widget_action_open_summary">Opens Data Manager</string>
     <string name="widget_action_refreshed">Widget refreshed</string>
+    <string name="current_connection_value">Unknown</string>
+    <string name="more">More</string>
+    <string name="app_package_placeholder">com.onedatamonitor.app</string>
 </resources>

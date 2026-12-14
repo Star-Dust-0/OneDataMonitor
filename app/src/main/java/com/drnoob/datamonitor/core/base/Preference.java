@@ -56,8 +56,9 @@ public class Preference extends androidx.preference.Preference {
     public void onBindViewHolder(PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
         if (holder != null) {
+        OneUiRow.tintIcon(getContext(), holder);
             holder.setDividerAllowedAbove(false);
-            holder.setDividerAllowedBelow(false);
+            holder.setDividerAllowedBelow(true);
 
             TextView title = (TextView) holder.findViewById(android.R.id.title);
             TextView summary = (TextView) holder.findViewById(android.R.id.summary);
@@ -82,8 +83,9 @@ public class Preference extends androidx.preference.Preference {
         Context ctx = pref.getContext();
         int hMargin = dpToPx(ctx, 10);
         int hPad = dpToPx(ctx, 18);
-        int vPad = dpToPx(ctx, 15);
+        int vPad = dpToPx(ctx, 12);
 
+        itemView.setMinimumHeight(dpToPx(ctx, 56));
         itemView.setPadding(hPad, vPad, hPad, vPad);
         ViewGroup.LayoutParams lp = itemView.getLayoutParams();
         if (lp instanceof ViewGroup.MarginLayoutParams) {
