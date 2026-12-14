@@ -32,7 +32,6 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
@@ -45,7 +44,6 @@ import com.drnoob.datamonitor.adapters.data.DiagnosticsHistoryModel;
 import com.drnoob.datamonitor.adapters.data.LiveData;
 import com.drnoob.datamonitor.databinding.FragmentDiagnosticsHistoryBinding;
 import com.drnoob.datamonitor.utils.SharedPreferences;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.Gson;
 
@@ -95,42 +93,23 @@ public class DiagnosticsHistoryFragment extends Fragment {
             public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
                 if (menuItem.getItemId() == R.id.menu_delete) {
                     requireContext();
-                    BottomSheetDialog dialog = new BottomSheetDialog(requireContext(), R.style.BottomSheet);
-                    View dialogView = LayoutInflater.from(getContext())
-                            .inflate(R.layout.layout_confirm_sheet, null);
+                    new com.drnoob.datamonitor.ui.widget.OneUiConfirmSheet(requireContext())
+                            .setTitle(getString(R.string.title_delete_results))
+                            .setNegative(getString(R.string.action_cancel), null)
+                            .setPositive(getString(R.string.action_delete), new Runnable() {
+                                @Override
+                                public void run() {
+                                    mList.removeAll(mLiveData.getSelectedResults().getValue());
+                                    mAdapter.notifyDataSetChanged();
+                                    String jsonData = gson.toJson(mList, type);
+                                    SharedPreferences.getDiagnosticsHistoryPrefs(requireContext()).edit()
+                                                    .putString(DIAGNOSTICS_HISTORY_LIST, jsonData)
+                                                    .apply();
 
-                    android.widget.TextView title = dialogView.findViewById(R.id.confirm_title);
-                    title.setText(R.string.title_delete_results);
-
-                    ConstraintLayout footer = dialogView.findViewById(R.id.footer);
-                    android.widget.TextView cancel = footer.findViewById(R.id.cancel);
-                    android.widget.TextView delete = footer.findViewById(R.id.ok);
-                    delete.setText(R.string.action_delete);
-
-                    cancel.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            dialog.cancel();
-                        }
-                    });
-
-                    delete.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            mList.removeAll(mLiveData.getSelectedResults().getValue());
-                            mAdapter.notifyDataSetChanged();
-                            String jsonData = gson.toJson(mList, type);
-                            SharedPreferences.getDiagnosticsHistoryPrefs(requireContext()).edit()
-                                            .putString(DIAGNOSTICS_HISTORY_LIST, jsonData)
-                                            .apply();
-
-                            dialog.dismiss();
-                            getActivity().getOnBackPressedDispatcher().onBackPressed();
-                        }
-                    });
-
-                    dialog.setContentView(dialogView);
-                    dialog.show();
+                                    getActivity().getOnBackPressedDispatcher().onBackPressed();
+                                }
+                            })
+                            .show();
                 }
                 if (menuItem.getItemId() == R.id.menu_select_all) {
                     if (mLiveData.getSelectedResults().getValue() != null) {
