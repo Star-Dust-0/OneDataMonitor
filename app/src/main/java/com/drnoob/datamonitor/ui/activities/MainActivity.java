@@ -378,6 +378,23 @@ public class MainActivity extends AppCompatActivity {
             }
             return false;
         });
+        // One UI puts the large title on the app bar row itself: left aligned at the SESL
+        // title inset (sesl_appbar_extended_title_padding, 24dp), with the bar only as tall
+        // as that row. Left as shipped, the SESL app bar expands to 38% of the window and
+        // centres the title inside it, which is the dead space above the first card.
+        android.widget.LinearLayout titleParent = binding.mainRoot.findViewById(
+                com.google.android.material.R.id.collapsing_appbar_title_layout_parent);
+        if (titleParent != null) {
+            titleParent.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        }
+        android.widget.TextView extendedTitle = binding.mainRoot.findViewById(
+                com.google.android.material.R.id.collapsing_appbar_extended_title);
+        if (extendedTitle != null) {
+            extendedTitle.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            extendedTitle.setPadding(dp(24), extendedTitle.getPaddingTop(),
+                    dp(64), extendedTitle.getPaddingBottom());
+        }
+        binding.mainRoot.getAppBarLayout().seslSetCustomHeight(dp(72));
     }
 
     private void setScreenTitle(CharSequence title) {
