@@ -29,6 +29,9 @@ android {
         debug {
             minifyEnabled true
             shrinkResources false
+            // without this the debug APK is minified with the AGP defaults only, so every rule in
+            // proguard-rules.pro (Room, androidx.startup, Gson) was silently ignored
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     externalNativeBuild {
