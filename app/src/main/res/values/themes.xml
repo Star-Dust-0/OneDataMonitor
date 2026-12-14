@@ -41,6 +41,16 @@
         <item name="homeAsUpIndicator">@drawable/ic_arrow_back</item>
         <item name="textInputStyle">@style/OneUiTextInput</item>
         <item name="chipStyle">@style/OneUiChip</item>
+        <!-- One UI switches. Left to the Material3 theme, the switch drew the SESL thumb
+             through Material3's tint lists, and colorOnSurface painted it black. -->
+        <item name="switchStyle">@style/OneUiSwitchCompat</item>
+    </style>
+
+    <style name="OneUiSwitchCompat" parent="Widget.AppCompat.CompoundButton.Switch">
+        <item name="android:thumb">@drawable/sesl_switch_thumb_selector_light</item>
+        <item name="android:track">@drawable/sesl_switch_track_selector</item>
+        <item name="thumbTint">@null</item>
+        <item name="trackTint">@null</item>
     </style>
 
     <style name="Theme.DataMonitor.ToolbarTitle" parent="TextAppearance.Material3.HeadlineSmall">
