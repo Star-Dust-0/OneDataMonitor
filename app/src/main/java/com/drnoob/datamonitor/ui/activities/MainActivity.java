@@ -217,14 +217,12 @@ public class MainActivity extends AppCompatActivity {
                     if (current != null && current.getId() == id) {
                         return true;
                     }
+                    // No horizontal slide between tabs: the One UI reference switches pages
+                    // without a sideways transition.
                     androidx.navigation.NavOptions options = new androidx.navigation.NavOptions.Builder()
                             .setLaunchSingleTop(true)
                             .setRestoreState(true)
                             .setPopUpTo(controller.getGraph().getStartDestinationId(), false)
-                            .setEnterAnim(R.anim.oneui_nav_enter)
-                            .setExitAnim(R.anim.oneui_nav_exit)
-                            .setPopEnterAnim(R.anim.oneui_nav_pop_enter)
-                            .setPopExitAnim(R.anim.oneui_nav_pop_exit)
                             .build();
                     try {
                         controller.navigate(id, null, options);
@@ -378,23 +376,14 @@ public class MainActivity extends AppCompatActivity {
             }
             return false;
         });
-        // One UI puts the large title on the app bar row itself: left aligned at the SESL
-        // title inset (sesl_appbar_extended_title_padding, 24dp), with the bar only as tall
-        // as that row. Left as shipped, the SESL app bar expands to 38% of the window and
-        // centres the title inside it, which is the dead space above the first card.
-        android.widget.LinearLayout titleParent = binding.mainRoot.findViewById(
-                com.google.android.material.R.id.collapsing_appbar_title_layout_parent);
-        if (titleParent != null) {
-            titleParent.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        }
-        android.widget.TextView extendedTitle = binding.mainRoot.findViewById(
-                com.google.android.material.R.id.collapsing_appbar_extended_title);
-        if (extendedTitle != null) {
-            extendedTitle.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            extendedTitle.setPadding(dp(24), extendedTitle.getPaddingTop(),
-                    dp(64), extendedTitle.getPaddingBottom());
-        }
-        binding.mainRoot.getAppBarLayout().seslSetCustomHeight(dp(72));
+        // The SESL app bar sizes an expandable bar from a proportion of the window height
+        // (AppBarLayout.calculateInternalHeight: windowHeight * proportion). Left at the 0.38
+        // the SESL theme ships, the bar is 320dp on this screen, and that is the dead space
+        // under the large title. The One UI reference puts the first card at about a quarter
+        // of the screen, so the bar takes 0.23 of the window: the title stays centred and the
+        // collapse, the fade of the large title and the fade-in of the toolbar title all stay
+        // SESL's own behaviour.
+        binding.mainRoot.getAppBarLayout().seslSetCustomHeightProportion(true, 0.23f);
     }
 
     private void setScreenTitle(CharSequence title) {
