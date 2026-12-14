@@ -180,21 +180,15 @@ public class MainActivity extends AppCompatActivity {
                 binding = ActivityMainBinding.inflate(getLayoutInflater());
                 setTheme(R.style.Theme_DataMonitor);
                 setContentView(binding.getRoot());
-                setSupportActionBar(binding.mainToolbar);
-                if (getSupportActionBar() != null) {
-                    // the collapsing large title owns the title, the toolbar only holds actions
-                    getSupportActionBar().setDisplayShowTitleEnabled(false);
-                }
+                // ToolbarLayout installs its toolbar as the support action bar itself, and it
+                // applies the system bar insets to its own app bar, content and footer.
                 setupTopBar();
                 int bgColor = getResources().getColor(R.color.background, getTheme());
-                binding.mainToolbar.setBackgroundColor(bgColor);
+                binding.mainRoot.getAppBarLayout().setBackgroundColor(bgColor);
                 getWindow().setStatusBarColor(bgColor);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                     getWindow().setNavigationBarColor(bgColor);
                 }
-                // Android 15+ draws the app edge to edge and ignores the status bar colour
-                // calls above, so the bars' insets become padding on the root instead.
-                com.drnoob.datamonitor.Common.applySystemBarInsets(this, binding.getRoot());
                 binding.bottomNavigationView.setClipToOutline(true);
                 com.drnoob.datamonitor.utils.AppUpdater.init(this);
                 com.drnoob.datamonitor.utils.AppUpdater.autoCheck(this);
@@ -260,8 +254,7 @@ public class MainActivity extends AppCompatActivity {
                     binding.bottomNavigationView.setVisibility(View.GONE);
                     binding.bottomNavigationView.setSelectedItemId(R.id.bottom_menu_app_data_usage);
                     setScreenTitle(getString(R.string.system_data_usage));
-                    getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-                    getSupportActionBar().setHomeAsUpIndicator(R.drawable.ic_arrow);
+                    binding.mainRoot.setShowNavigationButtonAsBack(true);
                     controller.navigate(R.id.system_data_usage);  // >> working
                 }
                 if (value != DATA_USAGE_SYSTEM) {
@@ -373,57 +366,49 @@ public class MainActivity extends AppCompatActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    /** The large title, and the action pill that gathers itself as the page scrolls. */
+    /** The ⋮ button the app bar carries, and the One UI grid menu behind it. */
     private void setupTopBar() {
-        if (binding.collapsingToolbar == null || binding.appBar == null || binding.actionPill == null) {
+        if (binding.mainRoot == null) {
             return;
         }
-        binding.actionPill.setAlpha(0f);
-        binding.actionPill.setClickable(false);
-        binding.appBar.addOnOffsetChangedListener((bar, verticalOffset) -> {
-            int range = bar.getTotalScrollRange();
-            float shown = range == 0 ? 1f : Math.min(1f, (-verticalOffset / (float) range) * 2f);
-            binding.actionPill.setAlpha(shown);
-            binding.actionPill.setClickable(shown > 0.4f);
+        binding.mainRoot.getToolbar().setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.toolbar_more) {
+                showOverflowMenu(binding.mainRoot.getToolbar());
+                return true;
+            }
+            return false;
         });
-        if (binding.actionOverflow != null) {
-            binding.actionOverflow.setOnClickListener(this::showOverflowMenu);
-        }
     }
 
     private void setScreenTitle(CharSequence title) {
-        if (binding != null && binding.collapsingToolbar != null) {
-            binding.collapsingToolbar.setTitle(title);
-            if (binding.mainToolbar != null) {
-                // CollapsingToolbarLayout draws the title itself, so the bar carries it for
-                // screen readers and for the capture script's title check.
-                binding.mainToolbar.setContentDescription(title);
-            }
+        if (binding != null && binding.mainRoot != null) {
+            binding.mainRoot.setTitle(title);
+            // the app bar draws the title, the toolbar carries it for screen readers
+            binding.mainRoot.getToolbar().setContentDescription(title);
         } else if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle(title);
         }
     }
 
-    /** One UI popup: rounded surface, dotted divider, Settings and a real About screen. */
+    /** One UI grid menu behind the ⋮ button: Settings and a real About screen. */
     private void showOverflowMenu(View anchor) {
-        View content = getLayoutInflater().inflate(R.layout.layout_oneui_menu, null);
-        PopupWindow popup = new PopupWindow(content, dp(228), ViewGroup.LayoutParams.WRAP_CONTENT, true);
-        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        popup.setElevation(dp(12));
-        popup.setOutsideTouchable(true);
-
-        content.findViewById(R.id.menu_settings).setOnClickListener(v -> {
-            popup.dismiss();
-            startActivity(new Intent(MainActivity.this, ContainerActivity.class)
-                    .putExtra(GENERAL_FRAGMENT_ID, BOTTOM_NAVBAR_ITEM_SETTINGS));
+        dev.oneuiproject.oneui.dialog.GridMenuDialog dialog =
+                new dev.oneuiproject.oneui.dialog.GridMenuDialog(this);
+        dialog.inflateMenu(R.menu.oneui_grid_menu);
+        dialog.setAnchor(anchor);
+        dialog.setOnItemClickListener(item -> {
+            if (item.itemId == R.id.menu_settings) {
+                startActivity(new Intent(MainActivity.this, ContainerActivity.class)
+                        .putExtra(GENERAL_FRAGMENT_ID, BOTTOM_NAVBAR_ITEM_SETTINGS));
+                return true;
+            } else if (item.itemId == R.id.menu_about) {
+                startActivity(new Intent(MainActivity.this, ContainerActivity.class)
+                        .putExtra(GENERAL_FRAGMENT_ID, ABOUT_FRAGMENT));
+                return true;
+            }
+            return false;
         });
-        content.findViewById(R.id.menu_about).setOnClickListener(v -> {
-            popup.dismiss();
-            startActivity(new Intent(MainActivity.this, ContainerActivity.class)
-                    .putExtra(GENERAL_FRAGMENT_ID, ABOUT_FRAGMENT));
-        });
-
-        popup.showAtLocation(anchor, Gravity.TOP | Gravity.END, dp(10), dp(54));
+        dialog.show();
     }
 
     private void changeBanner(NavDestination navDestination) {
@@ -550,8 +535,10 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        // no bare settings gear: the actions live in the glass pill, the menu is in the overflow
-        return super.onCreateOptionsMenu(menu);
+        // the app bar carries one action: the ⋮ that opens the grid menu. Inflating it here
+        // rather than on the toolbar directly keeps it when the action bar re-creates the menu.
+        getMenuInflater().inflate(R.menu.toolbar_more_menu, menu);
+        return true;
     }
 
     @Override
