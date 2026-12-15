@@ -386,7 +386,14 @@ def dismiss_sheets():
     handle - so it sat over the content in every frame and swallowed the taps on the bottom bar,
     which is why four tabs produced one picture."""
     for _ in range(3):
-        labels = [label for label, _, _ in nodes()]
+        items = nodes()
+        labels = [label for label, _, _ in items]
+        battery = any(label in ("battery optimisation", "battery optimization") for label in labels)
+        battery_cancel = next(((x, y) for label, x, y in items if label == "cancel"), None)
+        if battery and battery_cancel:
+            print("closing the emulator battery optimisation sheet with Cancel", flush=True)
+            tap(*battery_cancel, pause=1.2)
+            continue
         if not any("drag handle" in label for label in labels):
             return True
         print("a sheet is covering the app, closing it", flush=True)
@@ -435,12 +442,20 @@ def open_app(tries=3):
         print("normal launch", attempt, start.returncode, start.stdout.strip(), start.stderr.strip(), flush=True)
         for elapsed in range(11):
             windows = shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -8").strip()
-            focus = next((line for line in windows.splitlines() if "mCurrentFocus" in line), "")
+            focuses = [line for line in windows.splitlines() if "mCurrentFocus" in line]
             print(f"startup {MODE} attempt {attempt} +{elapsed}s: {windows}", flush=True)
-            if PKG in focus:
+            launcher_anr = next((entry for entry in focuses if re.search(
+                r"Application Not Responding: (com\.google\.android\.apps\.nexuslauncher|com\.android\.launcher3)\b",
+                entry)), None)
+            if launcher_anr:
+                close = next(((x, y) for label, x, y in nodes() if label == "close app"), None)
+                if close:
+                    print("closing ANR for the emulator launcher, not OneDataMonitor", flush=True)
+                    tap(*close, pause=1.0)
+            elif any(f"{PKG}/" in focus for focus in focuses):
                 startup_trace(f"attempt {attempt} app in foreground")
                 return True
-            if "permissioncontroller" in focus:
+            elif any("permissioncontroller" in focus for focus in focuses):
                 dismiss_dialogs()
             if elapsed < 10:
                 time.sleep(1)
@@ -691,6 +706,8 @@ def capture_pass():
         note_missing(f"app in {MODE} foreground after 3 launch attempts")
         shot("home-precondition-missing")
         return
+    if PKG in focus_line():
+        dismiss_sheets()
     onboarding_done = walk_onboarding()
     if not onboarding_done:
         note_missing("the app's own screens (still on the setup screens after 8 steps)")
