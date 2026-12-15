@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI 9 sheet: rounded only at the top, 28 dp, like Samsung's own. -->
+<!-- One UI 9 sheet: rounded only at the top, 26 dp (sesl_dialog_background_corner_radius). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/oneui_popup" />
-    <corners android:topLeftRadius="28dp" android:topRightRadius="28dp" />
+    <corners android:topLeftRadius="26dp" android:topRightRadius="26dp" />
 </shape>

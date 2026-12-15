@@ -102,13 +102,12 @@
         <item name="android:windowIsFloating">true</item>
     </style>
 
-    <style name="BottomSheet" parent="Theme.Design.Light.BottomSheetDialog">
-        <item name="android:colorBackground">@android:color/transparent</item>
-        <item name="android:windowIsFloating">false</item>
+    <!-- Every dialog in the app is built as new BottomSheetDialog(context, R.style.BottomSheet), which
+         bypasses bottomSheetDialogTheme, so this style has to be the library's own sheet theme:
+         skip-collapsed behaviour, the One UI enter/exit animation, the 0.65 dim and the nav bar insets
+         all live in OneUI.BottomSheetDialog, not in Theme.Design.BottomSheetDialog. -->
+    <style name="BottomSheet" parent="@style/OneUI.BottomSheetDialog.Light">
         <item name="android:windowSoftInputMode">adjustResize</item>
-        <!-- One UI sheets sit on a dimmed screen behind an opaque card. -->
-        <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:backgroundDimAmount">0.32</item>
     </style>
 
     <style name="Theme.License" parent="Theme.MaterialComponents.DayNight">
