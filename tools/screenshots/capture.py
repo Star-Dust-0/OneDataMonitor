@@ -2077,11 +2077,7 @@ def e72_fields_pass(w, h):
     # 2. The exclude screen's loading frames, reached from Home where the row actually is.
     if goto_home_tab(w, h):
         exclude_spinner_pass(w, h)
-    # 3. The About screen's repo link, and whether the contributors list still offers Wall of Thanks.
-    if goto_home_tab(w, h):
-        links_pass(w, h)
-    test_hidden_surfaces(('contributors',))
-    # 4. SetupFragment's toast, the Home progress bars and the Home title.
+    # 3. SetupFragment's toast, the Home progress bars and the Home title.
     if goto_home_tab(w, h):
         plan_save_toast(w, h)
         home_progress_pass(w, h)
@@ -2091,8 +2087,13 @@ def e72_fields_pass(w, h):
     capture_crash_report()
     capture_server_sheets()
     test_hidden_surfaces(('custom_session',))
-    # 4. The Wall of Thanks skeleton, with the network actually cut.
+    # 4. The Wall of Thanks screen with the network cut (it shows the error state, not a skeleton).
     wall_skeleton_pass()
+    # 5. Last, because the repo row hands the screen to the browser and everything after it
+    #    would be looking at Chrome: the About link, and the contributors list.
+    if goto_home_tab(w, h):
+        links_pass(w, h)
+    test_hidden_surfaces(('contributors',))
 
 
 def ensure_main_screen():
