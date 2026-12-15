@@ -2190,6 +2190,32 @@ def goto_home_tab(w, h):
     return True
 
 
+def bottom_pass(w, h):
+    """E107: the floating bottom bar. Home scrolled to the very bottom (the last card has to sit
+    above the bar with no empty band under it), then the bar again with another tab selected so
+    the capsule can be measured away from the Home tab."""
+    go_home()
+    if not open_app():
+        note_missing('the app before the bottom pass')
+        return
+    time.sleep(1.5)
+    # The scroll is measured against the frame, not guessed: drag until the content stops moving.
+    previous = None
+    for _ in range(6):
+        before = fresh_ui_xml()
+        shell(f'input swipe {int(w * .5)} {int(h * .80)} {int(w * .5)} {int(h * .25)} 300')
+        time.sleep(1.0)
+        if fresh_ui_xml() == before:
+            break
+        previous = before
+    shot_screen('screen-bottom-home')
+    if tap_bottom_tab(2):
+        time.sleep(1.5)
+        shot_screen('screen-bottom-bar-app-usage')
+        tap_bottom_tab(0)
+        time.sleep(1.0)
+
+
 def about_pass(w, h):
     """The About rebuild: light gets Settings, About, Contributors and Crash Report; dark gets
     About alone, which is the only screen the redesign changed in that theme."""
@@ -2359,6 +2385,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_BOTTOM_PASS') == '1':
+        bottom_pass(w, h)
         return
     if os.environ.get('CAPTURE_ABOUT_PASS') == '1':
         about_pass(w, h)

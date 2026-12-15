@@ -51,6 +51,7 @@ on:
           - icon_check
           - widget_fill
           - about_pass
+          - bottom_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -267,6 +268,7 @@ jobs:
           CAPTURE_ICON_CHECK: ${{ inputs.capture_target == 'icon_check' && '1' || '0' }}
           CAPTURE_WIDGET_FILL: ${{ inputs.capture_target == 'widget_fill' && '1' || '0' }}
           CAPTURE_ABOUT_PASS: ${{ inputs.capture_target == 'about_pass' && '1' || '0' }}
+          CAPTURE_BOTTOM_PASS: ${{ inputs.capture_target == 'bottom_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -362,6 +364,13 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'bottom_pass' ]]; then
+            for f in evidence/screen-bottom-home-light*.png \
+                     evidence/screen-bottom-home-dark*.png \
+                     evidence/screen-bottom-bar-app-usage-light*.png \
+                     evidence/screen-bottom-bar-app-usage-dark*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
           elif [[ "$TARGET" == 'about_pass' ]]; then
             for f in evidence/screen-final-about-light*.png \
