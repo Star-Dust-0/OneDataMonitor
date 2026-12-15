@@ -171,6 +171,10 @@ jobs:
           cp app/build/outputs/apk/debug/*.apk evidence/ 2>/dev/null || true
           cp app/build/outputs/mapping/debug/mapping.txt evidence/mapping-debug.txt 2>/dev/null || true
 
+      - name: Build separate test instrumentation for the hidden Wall of Thanks
+        if: inputs.capture_target == 'e44_surfaces'
+        run: bash tools/screenshots/build_surface_preview.sh
+
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
