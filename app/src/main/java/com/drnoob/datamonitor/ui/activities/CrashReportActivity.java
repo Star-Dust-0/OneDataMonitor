@@ -51,7 +51,6 @@ import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.databinding.ActivityCrashReportBinding;
 import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.elevation.SurfaceColors;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
@@ -84,11 +83,8 @@ public class CrashReportActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityCrashReportBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        setSupportActionBar(binding.toolbar);
-        binding.toolbar.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(this));
-        getWindow().setStatusBarColor(SurfaceColors.SURFACE_2.getColor(this));
-        getSupportActionBar().setTitle(R.string.crash_report_title);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        int bgColor = getResources().getColor(R.color.background, getTheme());
+        getWindow().setStatusBarColor(bgColor);
 //        getSupportActionBar().setHomeAsUpIndicator(getDrawable(R.drawable.ic_arrow));
 
         /*
