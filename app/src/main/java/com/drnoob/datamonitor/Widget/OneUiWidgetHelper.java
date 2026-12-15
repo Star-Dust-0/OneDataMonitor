@@ -27,6 +27,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import androidx.preference.PreferenceManager;
@@ -286,8 +287,12 @@ public final class OneUiWidgetHelper {
             case STYLE_BAR_4X2:
                 views.setTextViewText(R.id.widget_cycle_header, context.getString(R.string.title_data_usage) + " · " + s.cycleLabel);
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
-                views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : s.cycleLabel);
-                views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : "0%");
+                // Without a plan there is no limit to name and the cycle label is already in the
+                // header, so the footer would only repeat it.
+                views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : "");
+                views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : "");
+                views.setViewVisibility(R.id.widget_plan_limit, s.hasPlan ? View.VISIBLE : View.GONE);
+                views.setViewVisibility(R.id.widget_percent, s.hasPlan ? View.VISIBLE : View.GONE);
                 views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
                 views.setTextViewText(R.id.widget_mobile_legend, "Mobile " + s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_legend, "Wi-Fi " + s.wifiText);
