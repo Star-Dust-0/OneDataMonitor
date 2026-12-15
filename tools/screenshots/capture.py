@@ -5,6 +5,7 @@ Every file in evidence/ is an adb screencap of the app running on the emulator;
 nothing is drawn, mocked or retouched. Put this file at tools/screenshots/capture.py
 on the branch, next to .github/workflows/screenshots.yml, and push the branch.
 """
+import json
 import os
 import re
 import subprocess
@@ -1554,6 +1555,11 @@ def capture_limit_picker():
         dump_ui(raw_frame('app-limit-add-sheet-not-reached'))
         return
     dump_ui(raw_frame('screen-app-limit-mb-gb-diagnostic'))
+    if os.environ.get('CAPTURE_E72_FIELDS') == '1':
+        probe_nodes('limit-add-sheet', 'screen-app-limit-mb-gb-diagnostic', (
+            ('data-limit-field', lambda nd: (nd.get('resource-id') or '').endswith('/data_limit')),
+            ('unit-switcher', lambda nd: (nd.get('resource-id') or '').endswith('/data_type_switcher')),
+        ))
     picker = package_row('app_picker')
     text = exact_label('Select an app')
     clicked = False
@@ -1566,10 +1572,21 @@ def capture_limit_picker():
         for _ in range(4):
             if package_row('app_type_switcher'):
                 dump_ui(raw_frame('screen-app-limit-app-picker-user-diagnostic'))
+                if os.environ.get('CAPTURE_E72_FIELDS') == '1':
+                    probe_nodes('app-picker-user', 'screen-app-limit-app-picker-user-diagnostic', (
+                        ('search-box', lambda nd: (nd.get('resource-id') or '').endswith('/search_app')),
+                        ('user-tab', lambda nd: (nd.get('text') or '').strip() == 'User apps'),
+                        ('system-tab', lambda nd: (nd.get('text') or '').strip() == 'System apps'),
+                    ))
                 target = exact_label('System apps')
                 if target:
                     tap(*target,pause=.75)
                     dump_ui(raw_frame('screen-app-limit-app-picker-system-diagnostic'))
+                    if os.environ.get('CAPTURE_E72_FIELDS') == '1':
+                        probe_nodes('app-picker-system', 'screen-app-limit-app-picker-system-diagnostic', (
+                            ('system-tab', lambda nd: (nd.get('text') or '').strip() == 'System apps'),
+                            ('user-tab', lambda nd: (nd.get('text') or '').strip() == 'User apps'),
+                        ))
                     return
                 dump_ui(raw_frame('app-limit-system-tab-not-reached'))
                 return
@@ -1591,9 +1608,18 @@ def run_hidden_surface(page):
                 if page == 'donate' and 'ContainerActivity' in focus_line() and exact_label('Donate'):
                     shot('screen-donate')
                     break
-                if page == 'wall' and 'WallOfThanksActivity' in focus_line() and package_row('donate'):
-                    shot('screen-wall-of-thanks-donate-diagnostic')
-                    break
+                if page == 'wall' and 'WallOfThanksActivity' in focus_line():
+                    has_row = bool(package_row('donate'))
+                    if has_row:
+                        shot('screen-wall-of-thanks-donate-diagnostic')
+                    if os.environ.get('CAPTURE_E72_FIELDS') == '1':
+                        # The skeleton rows are the point of this pass: shoot them early and
+                        # again after two seconds, before a timeout replaces them.
+                        frame('screen-wall-of-thanks-skeleton')
+                        time.sleep(2.0)
+                        frame('screen-wall-of-thanks-skeleton-later')
+                    if has_row or os.environ.get('CAPTURE_E72_FIELDS') == '1':
+                        break
                 if page == 'contributors' and 'ContainerActivity' in focus_line() and exact_label('App Contributors'):
                     shot('screen-app-contributors-oneui-bar-diagnostic')
                     w,h = size()
@@ -1606,6 +1632,8 @@ def run_hidden_surface(page):
                     if capture_fragment('screen-app-data-limit-diagnostic','App data limit',require_toolbar_add=True):
                         capture_app_limit_flow()
                         capture_limit_picker()
+                        if os.environ.get('CAPTURE_E72_FIELDS') == '1':
+                            undo_sheet_flow()
                     break
                 if proc.poll() is not None:
                     break
@@ -1650,10 +1678,228 @@ def capture_crash_report():
         row = package_row('device_info_logs_row')
         if row and tap_rect(row[0],.6):
             shot('screen-crash-report-checkbox-first-tap-diagnostic')
+            if os.environ.get('CAPTURE_E72_FIELDS') == '1':
+                probe_nodes('crash-report', 'screen-crash-report-checkbox-first-tap-diagnostic', (
+                    ('checkbox-checked', lambda nd: nd.get('checkable') == 'true' and nd.get('checked') == 'true'),
+                ))
             row = package_row('device_info_logs_row')
             if row and tap_rect(row[0],.6):
                 shot('screen-crash-report-checkbox-second-tap-diagnostic')
         system_back()
+
+
+def probe_nodes(name, frame_name, preds):
+    """Records where the views a colour measurement needs actually are on screen.
+
+    The colour itself is read from the PNG afterwards, so a probe is only the rectangle to
+    read plus what the view says about itself; nothing here guesses a colour."""
+    try:
+        root = ET.fromstring(fresh_ui_xml())
+    except ET.ParseError:
+        print('probe', name, 'no ui dump', flush=True)
+        return []
+    found = []
+    for label, pred in preds:
+        for node in root.iter('node'):
+            try:
+                if not pred(node):
+                    continue
+            except Exception:
+                continue
+            m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get('bounds', ''))
+            if not m:
+                continue
+            found.append({'probe': label,
+                          'frame': frame_name if frame_name.endswith('-' + MODE) else f'{frame_name}-{MODE}',
+                          'bounds': list(map(int, m.groups())),
+                          'text': node.get('text', ''),
+                          'resource': node.get('resource-id', ''),
+                          'class': node.get('class', ''),
+                          'checked': node.get('checked'),
+                          'clickable': node.get('clickable')})
+    path = os.path.join(OUT, f'probes-{MODE}.jsonl')
+    with open(path, 'a') as f:
+        for item in found:
+            f.write(json.dumps(item) + '\n')
+    print('probes', name, found, flush=True)
+    return found
+
+
+def capture_toast(name):
+    """A frame and the two system dumps that name a toast, taken while it is still up."""
+    time.sleep(.4)
+    frame('screen-toast-' + name)
+    with open(os.path.join(OUT, f'toast-{name}-{MODE}.txt'), 'w') as f:
+        f.write('===== dumpsys window windows\n')
+        f.write(shell('dumpsys window windows'))
+        f.write('\n===== dumpsys notification --noredact\n')
+        f.write(shell('dumpsys notification --noredact'))
+    print('toast probe taken for', name, flush=True)
+
+
+def plan_save_toast(w, h):
+    """SetupFragment's toast: Save on the data plan screen fires "Data plan saved"."""
+    if not tap_bottom_tab(1):
+        note_missing('the plan tab before the toast')
+        return
+    plan = wait_for_row('Add data plan', w, h) or wait_for_row('Edit data plan', w, h, 2)
+    if not plan or not tap(*plan, pause=2):
+        note_missing('the data plan entry before the toast')
+        return
+    field = package_row('data_limit')
+    if field and tap_rect(field[0], .8):
+        shell('input keyevent KEYCODE_MOVE_END ' + ' '.join(['KEYCODE_DEL'] * 12))
+        shell('input text 5')
+        system_back()
+        gb = exact_label('GB')
+        if gb:
+            tap(*gb, pause=.5)
+    save = package_row('menu_save') or package_row('toolbar_save')
+    if not save:
+        note_missing('the Save action on the data plan screen')
+        return
+    tap_rect(save[0], 0)
+    capture_toast('setup-plan-saved')
+
+
+def undo_sheet_flow():
+    """E73: the swipe Undo sheet with both endings, witnessed by the app's own prefs file.
+
+    One swipe, then Undo: the row has to come back and stay saved. A second swipe, then the
+    sheet swiped away: that is the old onDismissed path, so the removal has to commit."""
+    log = []
+    try:
+        for _ in range(3):
+            if package_row('app_name'):
+                break
+            system_back()
+            time.sleep(1.0)
+        if not package_row('app_name') and not tap_up():
+            note_missing('the app limit list before the swipe')
+            return
+        time.sleep(1.0)
+        if package_row('delete'):
+            row = package_row('app_name')
+            if row:
+                tap_rect(row[0], .9)
+                time.sleep(.8)
+        log.append(('delete bar visible before the swipe', bool(package_row('delete'))))
+        log.append(('prefs file', shell(f'run-as {PKG} ls shared_prefs')))
+        before = shell(f'run-as {PKG} cat shared_prefs/app_data_limit_prefs.xml')
+        log.append(('prefs-before', before))
+        rows_before = [l for l, _, _ in nodes()]
+        log.append(('rows-before', rows_before))
+
+        def swipe_row():
+            row = package_row('app_name')
+            if not row:
+                note_missing('a limit row to swipe')
+                return False
+            x1, y1, x2, y2 = row[0]
+            cy = (y1 + y2) // 2
+            shell(f'input swipe {x1 + int((x2 - x1) * .85)} {cy} {x1 + int((x2 - x1) * .1)} {cy} 300')
+            time.sleep(1.5)
+            return True
+
+        if not swipe_row():
+            return
+        n = frame('screen-undo-sheet')
+        probe_nodes('undo-sheet', n, (
+            ('undo-message', lambda nd: (nd.get('resource-id') or '').endswith('/undo_message')),
+            ('undo-action', lambda nd: (nd.get('resource-id') or '').endswith('/undo_action')),
+        ))
+        log.append(('undo sheet labels', [l for l, _, _ in nodes()]))
+        undo = package_row('undo_action')
+        if not undo:
+            note_missing('the Undo action in the swipe sheet')
+            log.append(('undo action', 'not in the tree'))
+        else:
+            tap_rect(undo[0], 1.8)
+            frame('screen-undo-restored')
+            log.append(('prefs-after-undo', shell(f'run-as {PKG} cat shared_prefs/app_data_limit_prefs.xml')))
+            log.append(('rows-after-undo', [l for l, _, _ in nodes()]))
+        # Second swipe, this time the sheet is dismissed instead of undone.
+        if swipe_row():
+            frame('screen-undo-sheet-second')
+            w, h = size()
+            shell(f'input swipe {w // 2} {int(h * .70)} {w // 2} {int(h * .99)} 300')
+            time.sleep(2.0)
+            frame('screen-undo-committed')
+            log.append(('prefs-after-dismiss', shell(f'run-as {PKG} cat shared_prefs/app_data_limit_prefs.xml')))
+            log.append(('rows-after-dismiss', [l for l, _, _ in nodes()]))
+    except Exception as exc:
+        log.append(('exception', repr(exc)))
+        print('Undo flow failed:', repr(exc), flush=True)
+    finally:
+        with open(os.path.join(OUT, f'undo-flow-{MODE}.txt'), 'w') as f:
+            for tag, value in log:
+                f.write('== %s\n%r\n\n' % (tag, value))
+        print('undo flow written', flush=True)
+
+
+def wall_skeleton_pass():
+    """The Wall of Thanks with the network cut, so the placeholder rows stay up.
+
+    The skeleton only exists while the donor list cannot load, so the network is taken away
+    first, the page opened, and the network put back afterwards."""
+    shell('cmd connectivity airplane-mode enable')
+    shell('settings put global airplane_mode_on 1')
+    shell('svc wifi disable')
+    shell('svc data disable')
+    time.sleep(3)
+    with open(os.path.join(OUT, f'network-off-{MODE}.txt'), 'w') as f:
+        f.write(shell('settings get global airplane_mode_on'))
+        f.write(shell('dumpsys connectivity | head -30'))
+        f.write(shell('dumpsys wifi | head -15'))
+    try:
+        test_hidden_surfaces(('wall',))
+    finally:
+        shell('cmd connectivity airplane-mode disable')
+        shell('settings put global airplane_mode_on 0')
+        shell('svc wifi enable')
+        shell('svc data enable')
+        time.sleep(3)
+        with open(os.path.join(OUT, f'network-back-{MODE}.txt'), 'w') as f:
+            f.write(shell('settings get global airplane_mode_on'))
+
+
+def e72_fields_pass(w, h):
+    """E72/E72b/E73: the accent, the two One UI fields, the toast behaviour and the probes
+    their colours are measured from afterwards."""
+    with open(os.path.join(OUT, f'uimode-{MODE}.txt'), 'w') as f:
+        f.write(shell('cmd uimode night'))
+        f.write(shell('dumpsys uimode'))
+    with open(os.path.join(OUT, f'display-{MODE}.txt'), 'w') as f:
+        f.write(shell('wm size'))
+        f.write(shell('wm density'))
+    # 1. The settings list with a switch in the ON state: that track is the accent.
+    if open_app():
+        open_overflow()
+        if tap_label('settings', 2.6):
+            for label in ('save results', 'disable haptics'):
+                if set_preference_switch(label, True, w, h):
+                    print('switch on:', label, flush=True)
+                    break
+                note_missing('the %s switch' % label)
+            n = raw_frame('screen-settings-switch-on')
+            dump_ui(n)
+            probe_nodes('settings', n, (
+                ('switch-on', lambda nd: nd.get('checkable') == 'true' and nd.get('checked') == 'true'),
+                ('row-title', lambda nd: (nd.get('text') or '').strip().casefold() in ('save results', 'disable haptics')),
+            ))
+            shot_screen('screen-settings')
+        else:
+            note_missing('the settings row in the overflow menu')
+    # 2. SetupFragment's toast, then DonateFragment's, both on the main screens.
+    if open_app():
+        plan_save_toast(w, h)
+    # 3. The two restyled fields, the picker's selected pill, and the swipe Undo sheet.
+    test_hidden_surfaces(('limit',))
+    capture_crash_report()
+    capture_server_sheets()
+    test_hidden_surfaces(('custom_session',))
+    # 4. The Wall of Thanks skeleton, with the network actually cut.
+    wall_skeleton_pass()
 
 
 def capture_pass():
@@ -1711,6 +1957,9 @@ def capture_pass():
         if os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
+        return
+    if os.environ.get('CAPTURE_E72_FIELDS') == '1':
+        e72_fields_pass(w, h)
         return
     if os.environ.get('CAPTURE_SHEETS_PASS') == '1':
         with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
