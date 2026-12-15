@@ -38,7 +38,6 @@
         </com.drnoob.datamonitor.core.base.PreferenceCategory>
 
         <com.drnoob.datamonitor.core.base.PreferenceCategory
-            android:title="@string/license"
             app:iconSpaceReserved="false"
             app:allowDividerAbove="false"
             app:allowDividerBelow="false">
