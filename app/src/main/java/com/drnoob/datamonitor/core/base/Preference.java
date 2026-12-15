@@ -83,7 +83,14 @@ public class Preference extends androidx.preference.Preference {
      */
     public static void applyOneUiCardBackground(androidx.preference.Preference pref, View itemView) {
         Context ctx = pref.getContext();
-        itemView.setBackgroundColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.oneui_card));
+        // The card is drawn here, not by the library. The library's own rounding stopped taking
+        // effect on this list (the Appearance card came back square while the same code was round
+        // on E129), and this file can prove its own corner instead of depending on that path:
+        // one GradientDrawable in the card colour, with radius_card on the corners the row's
+        // position in its group asks for. radius_card is 26dp, the One UI card corner.
+        android.graphics.drawable.GradientDrawable card = new android.graphics.drawable.GradientDrawable();
+        card.setColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.oneui_card));
+        float radius = ctx.getResources().getDimension(R.dimen.radius_card);
 
         // No margin of ours: the preference list already insets its rows by 10dp, and a
         // second 10dp on top of it put the card edge at 20dp and the row text at 37.7dp.
@@ -114,6 +121,25 @@ public class Preference extends androidx.preference.Preference {
                 }
             }
         }
+        float[] radii = new float[8];
+        if ((corners & androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_TOP_LEFT) != 0) {
+            radii[0] = radius;
+            radii[1] = radius;
+        }
+        if ((corners & androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_TOP_RIGHT) != 0) {
+            radii[2] = radius;
+            radii[3] = radius;
+        }
+        if ((corners & androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_BOTTOM_RIGHT) != 0) {
+            radii[4] = radius;
+            radii[5] = radius;
+        }
+        if ((corners & androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_BOTTOM_LEFT) != 0) {
+            radii[6] = radius;
+            radii[7] = radius;
+        }
+        card.setCornerRadii(radii);
+        itemView.setBackground(card);
         pref.seslSetRoundedBg(corners);
     }
 
