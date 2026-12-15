@@ -2155,6 +2155,29 @@ def capture_pass():
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
         return
+    if os.environ.get('CAPTURE_APP_STATE') == '1':
+        # A diagnostic pass: what is actually on screen after a plain launch, in the app's own words.
+        grant_setup_permissions()
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        started = open_app()
+        time.sleep(3)
+        with open(os.path.join(OUT, f'app-state-{MODE}.txt'), 'w') as f:
+            f.write('open_app: %r\n' % started)
+            f.write('focus: %s\n' % focus_line())
+            f.write('bottom bar rect: %r\n' % (bottom_bar_rect(),))
+            f.write('in_app: %r\n' % in_app())
+            f.write('labels: %r\n' % [l for l, _, _ in nodes()])
+        shot('app-state-after-launch')
+        walk_onboarding()
+        time.sleep(2)
+        with open(os.path.join(OUT, f'app-state-{MODE}.txt'), 'a') as f:
+            f.write('\n--- after walk_onboarding\n')
+            f.write('focus: %s\n' % focus_line())
+            f.write('bottom bar rect: %r\n' % (bottom_bar_rect(),))
+            f.write('labels: %r\n' % [l for l, _, _ in nodes()])
+        shot('app-state-after-walk')
+        return
     if os.environ.get('CAPTURE_WIDGETS_MISSING') == '1':
         with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
             f.write(shell('cmd uimode night'))

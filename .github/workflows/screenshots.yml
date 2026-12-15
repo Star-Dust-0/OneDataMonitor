@@ -46,6 +46,7 @@ on:
           - sheets_pass
           - e72_fields
           - widgets_missing
+          - app_state
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -257,6 +258,7 @@ jobs:
           CAPTURE_SHEETS_PASS: ${{ inputs.capture_target == 'sheets_pass' && '1' || '0' }}
           CAPTURE_E72_FIELDS: ${{ inputs.capture_target == 'e72_fields' && '1' || '0' }}
           CAPTURE_WIDGETS_MISSING: ${{ inputs.capture_target == 'widgets_missing' && '1' || '0' }}
+          CAPTURE_APP_STATE: ${{ inputs.capture_target == 'app_state' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
