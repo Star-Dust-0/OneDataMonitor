@@ -47,8 +47,13 @@ public abstract class OneUiPreferenceFragment extends PreferenceFragmentCompat {
             // supplies ?android:attr/listDivider), and that one draws the line at its own inset -
             // 25.9dp on the Setup tab, about 2dp inside the row text. Drop it and use RowDivider,
             // which places the line at the row's text start instead. Keeping both would draw two.
-            while (getListView().getItemDecorationCount() > 0) {
-                getListView().removeItemDecorationAt(0);
+            for (int i = getListView().getItemDecorationCount() - 1; i >= 0; i--) {
+                RecyclerView.ItemDecoration decoration = getListView().getItemDecorationAt(i);
+                // Only the library's divider. Anything else the fragment installed stays: taking
+                // the whole list apart took the card corners with it.
+                if (decoration.getClass().getName().contains("Divider")) {
+                    getListView().removeItemDecorationAt(i);
+                }
             }
             getListView().addItemDecoration(new RowDivider(getListView()));
         }
@@ -72,6 +77,17 @@ public abstract class OneUiPreferenceFragment extends PreferenceFragmentCompat {
                     .obtainStyledAttributes(new int[]{android.R.attr.listDivider});
             divider = a.getDrawable(0);
             a.recycle();
+        }
+
+        private static int xInRow(View row, View view) {
+            int x = 0;
+            View current = view;
+            while (current != null && current != row) {
+                x += current.getLeft();
+                android.view.ViewParent parent = current.getParent();
+                current = parent instanceof View ? (View) parent : null;
+            }
+            return x;
         }
 
         @Override
@@ -106,10 +122,14 @@ public abstract class OneUiPreferenceFragment extends PreferenceFragmentCompat {
                         continue;
                     }
                 }
+                // The divider starts where the row's text starts, measured from the title view
+                // itself rather than rebuilt from padding + icon frame: that sum came out 6.1dp
+                // to the right of the text on every screen, so one of its terms is not what the
+                // text actually starts at.
                 int start = row.getPaddingStart();
-                View iconFrame = row.findViewById(androidx.preference.R.id.icon_frame);
-                if (iconFrame != null && iconFrame.getVisibility() == View.VISIBLE) {
-                    start += iconFrame.getWidth();
+                View title = row.findViewById(android.R.id.title);
+                if (title != null) {
+                    start = xInRow(row, title);
                 }
                 int end = row.getWidth() - row.getPaddingEnd();
                 int bottom = row.getBottom();
