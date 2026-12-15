@@ -389,38 +389,38 @@ def wait_ready():
         time.sleep(2)
     shell("input keyevent 224")   # wake
     shell("wm dismiss-keyguard")
-    shell("input keyevent 82")    # unlock
     time.sleep(2)
     print("booted, focus", focus_line(), flush=True)
 
 
 def startup_trace(point):
     focused = shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -8").strip()
-    resumed = shell("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -8").strip()
-    print(f"startup {MODE} {point}: {focused} | {resumed}", flush=True)
+    resumed = shell("dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | head -5").strip()
+    print(f"startup {MODE} {point}:\n{focused or '(no focused window)'}\n"
+          f"{resumed or '(no resumed activity)'}", flush=True)
+    return focused
 
 
 def open_app(tries=3):
-    # If MainActivity is already in front, do not relaunch or send generic dialog taps.
     if PKG in focus_line() and "MainActivity" in focus_line():
         return True
-    for attempt in range(tries):
-        flags = "-W" if attempt == 0 else "-S -W"
-        start = adb("shell", f"am start {flags} -n {LAUNCH}")
-        print("normal launch", attempt + 1, start.returncode, start.stdout.strip(), start.stderr.strip(), flush=True)
-        startup_trace("after am start")
-        time.sleep(1)
-        startup_trace("before any UI input")
-        if PKG in focus_line() and "MainActivity" in focus_line():
-            return True
-        if focused_package() == PKG:
-            return True  # the onboarding walk owns any inputs on SetupActivity
-        # System permission dialogs are expected, but never tap arbitrary launcher or app text.
-        if "permissioncontroller" in focus_line():
-            dismiss_dialogs()
-            if focused_package() == PKG:
+    for attempt in range(1, tries + 1):
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+        start = adb("shell", f"am start -n {LAUNCH}")
+        print("normal launch", attempt, start.returncode, start.stdout.strip(), start.stderr.strip(), flush=True)
+        for elapsed in range(11):
+            windows = shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -8").strip()
+            focus = next((line for line in windows.splitlines() if "mCurrentFocus" in line), "")
+            print(f"startup {MODE} attempt {attempt} +{elapsed}s: {windows}", flush=True)
+            if PKG in focus:
+                startup_trace(f"attempt {attempt} app in foreground")
                 return True
-        print("app not in front, attempt", attempt + 1, "focus", focus_line(), flush=True)
+            if "permissioncontroller" in focus:
+                dismiss_dialogs()
+            if elapsed < 10:
+                time.sleep(1)
+        startup_trace(f"attempt {attempt} timed out")
     return False
 
 
@@ -653,7 +653,12 @@ def capture_pass():
     # --- first launch -----------------------------------------------------
     # The walk runs before anything is captured: a run that starts on the setup screens
     # photographs onboarding and its "home" frame has three labels.
-    open_app()
+    if not open_app():
+        report_app_crashes(f"startup-{MODE}")
+        startup_trace("normal launch failed")
+        note_missing(f"app in {MODE} foreground after 3 launch attempts")
+        shot("home-precondition-missing")
+        return
     onboarding_done = walk_onboarding()
     if not onboarding_done:
         note_missing("the app's own screens (still on the setup screens after 8 steps)")
@@ -663,7 +668,6 @@ def capture_pass():
         shot("crash-on-startup")
         # Retry once after preserving the first failure. Start the next theme even if this fails.
         adb("logcat", "-b", "crash", "-c")
-        shell(f"am start -S -W -n {LAUNCH}")
         reopened = open_app()
         crashed_again = report_app_crashes(f"restart-{MODE}")
         if not reopened or crashed_again:
@@ -676,10 +680,7 @@ def capture_pass():
     if folded_home or os.environ.get("CAPTURE_CHART", "1") != "0":
         if not home_ready():
             print("Home not verified after startup; retrying the normal launcher once", flush=True)
-            retry = adb("shell", f"am start -S -W -n {LAUNCH}")
-            print("normal launcher restart:", retry.returncode, retry.stdout, retry.stderr, flush=True)
-            time.sleep(5)
-            if not home_ready():
+            if open_app(tries=1) and not home_ready():
                 walk_onboarding(max_steps=5)
         if not home_ready():
             note_missing(f"Home in {MODE} (could not verify the main screen after retry)")
