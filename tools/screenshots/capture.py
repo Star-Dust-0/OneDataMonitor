@@ -947,7 +947,8 @@ def change_plan(w, h, amount):
     if monthly:
         tap(*monthly, pause=.5)
     shot(f'plan-value-{amount}')
-    save = package_row('toolbar_save')
+    save = package_row('menu_save') or package_row('toolbar_save')
+    print('Plan Save toolbar target:', save, flush=True)
     if not save or not tap_rect(save[0], 2.5) or package_row('data_limit'):
         shot(f'plan-save-unverified-{amount}')
         return False
@@ -1197,6 +1198,7 @@ def e44_surfaces(w, h, final=False):
         if not in_app():
             open_app()
     if tap_bottom_tab(2) and app_usage_body_ready():
+        shot('screen-app-usage-progress')
         filt = package_row('filter_app_usage')
         if filt and tap_rect(filt[0], 1.3) and package_row('session_custom'):
             n = raw_frame('screen-app-usage-filter')
@@ -1206,6 +1208,10 @@ def e44_surfaces(w, h, final=False):
                 apply_btn = package_row('apply_filter')
                 if apply_btn:
                     shot('screen-custom-session')
+                    reset = package_row('menu_reset')
+                    print('Custom session Reset toolbar target:',reset,flush=True)
+                    if reset and tap_rect(reset[0],.7):
+                        shot('screen-custom-session-after-reset')
                     tap_rect(apply_btn[0], .30)
                     n = raw_frame('screen-snackbar-invalid-session')
                     dump_ui(n)
@@ -1214,6 +1220,8 @@ def e44_surfaces(w, h, final=False):
             shot('app-usage-filter-not-reached')
     else:
         shot('app-usage-body-not-reached')
+    if final and (home_ready() or tap_bottom_tab(0)) and home_ready():
+        shot('screen-home-hero-progress')
     if MODE == 'light':
         if not in_app():
             open_app()
