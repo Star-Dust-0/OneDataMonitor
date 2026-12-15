@@ -69,19 +69,12 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textView8">
 
-        <com.google.android.material.tabs.TabLayout
+        <dev.oneuiproject.oneui.widget.RoundedTabLayout
             android:id="@+id/app_type_switcher"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/tab_base"
-            app:tabBackground="@drawable/tabs_selector"
             app:tabGravity="fill"
-            app:tabIndicatorColor="@android:color/transparent"
-            app:tabIndicatorHeight="0dp"
-            app:tabMode="fixed"
-            app:tabRippleColor="@null"
-            app:tabSelectedTextColor="@color/white"
-            app:tabTextColor="@color/text_secondary">
+            app:tabMode="fixed">
 
             <com.google.android.material.tabs.TabItem
                 android:id="@+id/app_type_user"
@@ -95,7 +88,7 @@
                 android:layout_height="wrap_content"
                 android:text="System apps" />
 
-        </com.google.android.material.tabs.TabLayout>
+        </dev.oneuiproject.oneui.widget.RoundedTabLayout>
 
     </LinearLayout>
 
