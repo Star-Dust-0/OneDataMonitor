@@ -1231,6 +1231,24 @@ def grab_widget_host_evidence(stamp, start_pids, key=""):
         f.write(all_logs.stdout or b'')
 
 
+def open_widget_picker(w, h, tries=8):
+    """Opens the launcher's widget picker, retrying: after a placement the launcher can be left
+    in edit mode, where the long press does not bring the picker up at all."""
+    spots = (.60, .48, .33, .72, .40, .55, .66, .45)
+    for attempt in range(tries):
+        system_back()
+        time.sleep(.7)
+        go_home()
+        time.sleep(1.2)
+        long_press(w * .5, h * spots[attempt % len(spots)], 1300)
+        if tap_label('widgets', 2.2) or tap_label('widgets', 1.4):
+            print('widget picker opened on attempt', attempt + 1, flush=True)
+            return True
+        print('widget picker did not open on attempt', attempt + 1, flush=True)
+        time.sleep(.6)
+    return False
+
+
 def widget_inventory_and_update(w, h, diagnostic=False, widget_label=None, key="", set_test_plan=True, inventory_all=False):
     labels = ('data plan bar (2×1)', 'data plan bar (2×2)', 'data plan bar (4×1)',
               'data plan & chart (4×2)', 'data numbers (2×1)', 'data numbers (2×2)',
@@ -1247,12 +1265,7 @@ def widget_inventory_and_update(w, h, diagnostic=False, widget_label=None, key="
     picker_stamp = shell("date '+%m-%d %H:%M:%S.000'").strip() if diagnostic else ""
     picker_pids = shell(f"pidof {LAUNCHER}").split() if diagnostic else []
     wanted_label = widget_label or labels[3]
-    for fy in (.60, .48, .33):
-        long_press(w*.5, h*fy)
-        if tap_label('widgets', 2.2):
-            break
-        system_back()
-    else:
+    if not open_widget_picker(w, h):
         shot('widget-picker-not-reached')
         return
     group = wait_for_row('OneDataMonitor', w, h)
@@ -2058,6 +2071,18 @@ def capture_pass():
         if os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
+        return
+    if os.environ.get('CAPTURE_WIDGETS_MISSING') == '1':
+        with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
+            f.write(shell('cmd uimode night'))
+            f.write(shell('dumpsys uimode'))
+        if MODE == 'light':
+            if open_app():
+                change_plan(w,h,5)
+            for key, label in (('all-2x2-bar', 'data plan bar (2\u00d72)'),
+                               ('all-4x2-chart', 'data plan & chart (4\u00d72)')):
+                reset_launcher()
+                widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
         return
     if os.environ.get('CAPTURE_E72_FIELDS') == '1':
         e72_fields_pass(w, h)
