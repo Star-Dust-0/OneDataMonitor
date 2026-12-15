@@ -119,4 +119,12 @@
     <color name="oneui_chart_mobile_end">#0DC5FF</color>
     <color name="oneui_chart_wifi_start">#00FF38</color>
     <color name="oneui_chart_wifi_end">#66DAFF</color>
+
+    <!-- The SESL fragment library paints its own page colours (sesl_fragment_fgcolor on the window,
+         sesl_fragment_bgcolor on the fragment view). Its light fgcolor is #F1F1F3, which is why a
+         preference list nested inside a page of another colour left a hard-edged #F1F1F3 band:
+         the Crash Report "Send report via" section, 185dp tall. Pointing both at @color/background
+         gives one page colour everywhere, in both themes, from the library's own code path. -->
+    <color name="sesl_fragment_fgcolor">@color/background</color>
+    <color name="sesl_fragment_bgcolor">@color/background</color>
 </resources>
