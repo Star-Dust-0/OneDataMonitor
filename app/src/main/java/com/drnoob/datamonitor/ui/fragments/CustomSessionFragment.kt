@@ -25,6 +25,11 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
+import androidx.core.view.MenuProvider
+import androidx.lifecycle.Lifecycle
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -85,11 +90,21 @@ class CustomSessionFragment: Fragment() {
     @SuppressLint("SimpleDateFormat")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val baseActivity = (activity as AppCompatActivity)
-        baseActivity.setSupportActionBar(binding.containerToolbar)
-        baseActivity.supportActionBar?.title = context?.getString(R.string.add_custom_session)
-        baseActivity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        binding.containerToolbar.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(requireContext()))
+        // The screen draws its own One UI bar, so reset is a bar item rather than the text button
+        // the bar used to carry.
+        requireActivity().addMenuProvider(object : MenuProvider {
+            override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+                menuInflater.inflate(R.menu.custom_session_menu, menu)
+            }
+
+            override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+                if (menuItem.itemId == R.id.menu_reset) {
+                    resetSession()
+                    return true
+                }
+                return false
+            }
+        }, viewLifecycleOwner, Lifecycle.State.RESUMED)
 
         val date = Date()
         val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(date.time).lowercase()
@@ -109,30 +124,6 @@ class CustomSessionFragment: Fragment() {
         }
 
 
-        binding.toolbarReset.setOnClickListener {
-            isTimeSet = false
-            AppDataUsageFragment.shouldShowTime = false
-            filterDate = null
-
-            startHour = 0
-            startMinute = 0
-            endHour = 23
-            endMinute = 59
-
-            binding.selectedDate.visibility = View.GONE
-            binding.timeSelectionView.visibility = View.GONE
-            binding.addTime.visibility = View.VISIBLE
-
-            startDateMillis = 0
-            endDateMillis = 0
-
-            AppDataUsageFragment.customFilter.postValue(null)
-            AppDataUsageFragment.customFilterDateMillis.postValue(null)
-            AppDataUsageFragment.customFilterTime.postValue(null)
-            AppDataUsageFragment.customFilterDate.postValue(null)
-
-            updateTime()
-        }
 
         binding.dateSelectionView.setOnClickListener {
             val datePicker = MaterialDatePicker.Builder.dateRangePicker().build()
@@ -301,4 +292,30 @@ class CustomSessionFragment: Fragment() {
 
         dialog.show()
     }
+    /** The bar's reset action: the code the toolbar button used to run. */
+    private fun resetSession() {
+            isTimeSet = false
+            AppDataUsageFragment.shouldShowTime = false
+            filterDate = null
+
+            startHour = 0
+            startMinute = 0
+            endHour = 23
+            endMinute = 59
+
+            binding.selectedDate.visibility = View.GONE
+            binding.timeSelectionView.visibility = View.GONE
+            binding.addTime.visibility = View.VISIBLE
+
+            startDateMillis = 0
+            endDateMillis = 0
+
+            AppDataUsageFragment.customFilter.postValue(null)
+            AppDataUsageFragment.customFilterDateMillis.postValue(null)
+            AppDataUsageFragment.customFilterTime.postValue(null)
+            AppDataUsageFragment.customFilterDate.postValue(null)
+
+            updateTime()
+    }
+
 }
