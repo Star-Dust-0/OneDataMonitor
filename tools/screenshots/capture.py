@@ -542,46 +542,41 @@ def capture_pass():
         return
 
     # --- the home chart, fully in frame ----------------------------------
-    # One run, one job: CAPTURE_CHART=0 leaves the chart out of a tab run.
+    # One run, one job: CAPTURE_CHART=0 leaves the chart out but keeps the tab walk.
     if os.environ.get("CAPTURE_CHART", "1") == "0":
         print("chart pass skipped: CAPTURE_CHART=0", flush=True)
-        dump_crash_log("end")
-        dump_full_log(MODE)
-        dump_warnings(MODE)
-        activity_top(f"end-{MODE}")
-        print("done", flush=True)
-        return
+    else:
 
-    shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
-    time.sleep(2.0)
-    dismiss_sheets()
-    shot_screen("screen-home-chart")
+        shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
+        time.sleep(2.0)
+        dismiss_sheets()
+        shot_screen("screen-home-chart")
 
-    # --- the same chart with seeded data ---------------------------------
-    # The seed is read in HomeFragment.onCreateView, so the app has to be restarted with the
-    # extra; starting it while it is already running changes nothing.
-    shell(f"am force-stop {PKG}")
-    time.sleep(1.5)
-    shell(f"am start -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
-          f"--es oneui_preview chart_seed")
-    time.sleep(5)
-    dismiss_sheets()
-    shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
-    time.sleep(2)
-    shot_screen("screen-home-chart-seeded")
-    full_chart = (subprocess.run(("adb", "logcat", "-d"), capture_output=True, check=False).stdout
-                  or b"").decode("utf-8", "replace")
-    seed_log = "\n".join(line for line in full_chart.splitlines() if "ChartSeed" in line)
-    with open(os.path.join(OUT, f"logcat-chartseed-{MODE}.txt"), "w") as f:
-        f.write(seed_log)
-    print("chart seed log", MODE, len(seed_log), "bytes", flush=True)
-    for line in seed_log.splitlines()[:40]:
-        print("  seed:", line, flush=True)
-    shell(f"am force-stop {PKG}")
-    time.sleep(1.2)
-    shell(f"am start -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
-          f"--es oneui_preview chart_seed_clear")
-    time.sleep(2)
+        # --- the same chart with seeded data ---------------------------------
+        # The seed is read in HomeFragment.onCreateView, so the app has to be restarted with the
+        # extra; starting it while it is already running changes nothing.
+        shell(f"am force-stop {PKG}")
+        time.sleep(1.5)
+        shell(f"am start -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
+              f"--es oneui_preview chart_seed")
+        time.sleep(5)
+        dismiss_sheets()
+        shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
+        time.sleep(2)
+        shot_screen("screen-home-chart-seeded")
+        full_chart = (subprocess.run(("adb", "logcat", "-d"), capture_output=True, check=False).stdout
+                      or b"").decode("utf-8", "replace")
+        seed_log = "\n".join(line for line in full_chart.splitlines() if "ChartSeed" in line)
+        with open(os.path.join(OUT, f"logcat-chartseed-{MODE}.txt"), "w") as f:
+            f.write(seed_log)
+        print("chart seed log", MODE, len(seed_log), "bytes", flush=True)
+        for line in seed_log.splitlines()[:40]:
+            print("  seed:", line, flush=True)
+        shell(f"am force-stop {PKG}")
+        time.sleep(1.2)
+        shell(f"am start -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
+              f"--es oneui_preview chart_seed_clear")
+        time.sleep(2)
 
     # --- bottom navigation ------------------------------------------------
     # A chart run does not need the tab walk.
