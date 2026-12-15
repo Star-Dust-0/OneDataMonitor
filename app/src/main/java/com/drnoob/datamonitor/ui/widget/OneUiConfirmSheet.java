@@ -120,6 +120,9 @@ public class OneUiConfirmSheet {
         TextView cancel = footer.findViewById(R.id.cancel);
         TextView confirm = footer.findViewById(R.id.ok);
 
+        boolean hasFooter = negativeLabel != null || positiveLabel != null;
+        footer.setVisibility(hasFooter ? View.VISIBLE : View.GONE);
+
         if (negativeLabel != null) {
             cancel.setText(negativeLabel);
             cancel.setVisibility(View.VISIBLE);
@@ -152,7 +155,9 @@ public class OneUiConfirmSheet {
             confirm.setVisibility(View.GONE);
         }
 
-        dialog.setCancelable(cancelable);
+        // A sheet with no action row and no footer would trap the user: always let it close.
+        boolean nothingToTap = !hasFooter && optionLabels.isEmpty();
+        dialog.setCancelable(cancelable || nothingToTap);
         if (onDismiss != null) {
             dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
                 @Override
