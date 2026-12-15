@@ -97,25 +97,46 @@
 
     </FrameLayout>
 
-    <TextView
+    <LinearLayout
         android:id="@+id/app_data_limit_empty_list"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/margin_small"
-        android:layout_marginEnd="@dimen/margin_small"
-        android:layout_marginBottom="@dimen/margin_mid_large"
-        android:background="@drawable/banner_background"
-        android:backgroundTint="@color/warning_banner_bg"
-        android:drawableStart="@drawable/ic_info"
-        android:drawablePadding="@dimen/margin_mid_large"
-        android:drawableTint="@color/warning"
-        android:elevation="@dimen/elevation_default"
-        android:gravity="center_vertical"
-        android:padding="@dimen/margin_medium"
-        android:text="No apps added. Use the + action in the bar to add an application."
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/margin_large"
+        android:paddingEnd="@dimen/margin_large"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_info"
+            app:tint="@color/text_secondary" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_large"
+            android:gravity="center"
+            android:text="@string/label_no_app_data_limit"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_mid_large"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            android:gravity="center"
+            android:text="@string/label_no_app_data_limit_body"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/text_small" />
+
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
