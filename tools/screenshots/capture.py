@@ -2205,9 +2205,13 @@ def smoke_pass(w, h):
 
     def step(name, action):
         try:
+            # A force-stop between steps: the Crash Report activity otherwise stays in the task
+            # and every later "open the app" lands back on it.
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.0)
             go_home()
             open_app()
-            time.sleep(1.2)
+            time.sleep(1.5)
             action()
         except Exception as exc:
             report.append((name, 'EXCEPTION', 0, [repr(exc)], False))
