@@ -182,6 +182,9 @@ public class MainActivity extends AppCompatActivity {
         try {
             if (isUsageAccessGranted(MainActivity.this)) {
 
+                // The overview reads the debug chart seed while it inflates, so the seed has to be
+                // in place before the content view is set.
+                com.drnoob.datamonitor.ui.widget.DebugPreview.applyChartSeedFromIntent(MainActivity.this);
                 binding = ActivityMainBinding.inflate(getLayoutInflater());
                 setTheme(R.style.Theme_DataMonitor);
                 setContentView(binding.getRoot());
@@ -324,6 +327,14 @@ public class MainActivity extends AppCompatActivity {
 
 
         handleDebugPreview();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        // A debug seed that arrives while the app is already open has to reach the overview too.
+        com.drnoob.datamonitor.ui.widget.DebugPreview.applyChartSeedFromIntent(this);
     }
 
     @Override
