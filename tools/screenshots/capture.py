@@ -1208,6 +1208,10 @@ def e44_surfaces(w, h, final=False):
         if not in_app():
             open_app()
         widget_inventory_and_update(w, h)
+    elif final:
+        if not in_app():
+            open_app()
+        change_plan(w,h,13)
     if final:
         capture_widget_toast()
     # Use the actual installed app code from a separately signed test harness. This is not
@@ -1233,7 +1237,21 @@ def run_hidden_surface(page):
                     shot('screen-wall-of-thanks-donate-diagnostic')
                     break
                 if page == 'limit' and 'ContainerActivity' in focus_line() and exact_label('App data limit'):
-                    capture_fragment('screen-app-data-limit-diagnostic','App data limit',require_toolbar_add=True)
+                    if capture_fragment('screen-app-data-limit-diagnostic','App data limit',require_toolbar_add=True):
+                        add = package_row('menu_add_app')
+                        if add and tap_rect(add[0],.8) and package_row('data_type_switcher'):
+                            dump_ui(raw_frame('screen-app-limit-mb-gb-diagnostic'))
+                            gb = exact_label('GB')
+                            if gb:
+                                tap(*gb,pause=.4)
+                                dump_ui(raw_frame('screen-app-limit-gb-selected-diagnostic'))
+                            picker = package_row('app_picker')
+                            if picker and tap_rect(picker[0],1.5) and package_row('app_type_switcher'):
+                                dump_ui(raw_frame('screen-app-limit-app-picker-diagnostic'))
+                                system = exact_label('System apps')
+                                if system:
+                                    tap(*system,pause=.7)
+                                    dump_ui(raw_frame('screen-app-limit-picker-system-diagnostic'))
                     break
                 if proc.poll() is not None:
                     break
