@@ -370,7 +370,8 @@ jobs:
           elif [[ "$TARGET" == 'plan_pass' ]]; then
             for f in evidence/screen-plan-page-dark*.png \
                      evidence/screen-plan-keyboard-dark*.png \
-                     evidence/screen-plan-monthly-dark*.png; do
+                     evidence/screen-plan-monthly-dark*.png \
+                     evidence/screen-plan-pressed-dark*.png; do
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
           elif [[ "$TARGET" == 'bottom_pass' ]]; then
@@ -382,7 +383,9 @@ jobs:
                      evidence/screen-bottom-about-dark*.png \
                      evidence/screen-bottom-sheet-light*.png \
                      evidence/screen-bottom-sheet-dark*.png \
-                     evidence/screen-bottom-popup-dark*.png; do
+                     evidence/screen-bottom-popup-dark*.png \
+                     evidence/screen-bottom-settings-light*.png \
+                     evidence/screen-bottom-settings-dark*.png; do
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
           elif [[ "$TARGET" == 'about_pass' ]]; then
