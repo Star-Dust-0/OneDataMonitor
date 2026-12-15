@@ -1946,6 +1946,47 @@ def home_title_pass(w, h):
     time.sleep(1.2)
 
 
+def record_widget_card(key, frame_name):
+    """Records the widget's own rectangle on Home, from the launcher's host view, so the card
+    can be cropped out of the frame instead of shipping a whole screenshot."""
+    try:
+        root = ET.fromstring(fresh_ui_xml())
+    except ET.ParseError:
+        print('no ui dump for', frame_name, flush=True)
+        return
+    density = 2.625
+    m = re.search(r'Physical density:\s*(\d+)', shell('wm density'))
+    if m:
+        density = int(m.group(1)) / 160.0
+    for n in root.iter('node'):
+        if not n.get('class', '').endswith('LauncherAppWidgetHostView'):
+            continue
+        b = re.findall(r'\d+', n.get('bounds', ''))
+        if len(b) != 4:
+            continue
+        x1, y1, x2, y2 = map(int, b)
+        entry = {'key': key, 'frame': frame_name, 'label': n.get('content-desc', ''),
+                 'bounds': [x1, y1, x2, y2], 'density': density,
+                 'width_dp': round((x2 - x1) / density, 1),
+                 'height_dp': round((y2 - y1) / density, 1)}
+        with open(os.path.join(OUT, f'widget-cards-{MODE}.jsonl'), 'a') as f:
+            f.write(json.dumps(entry) + '\n')
+        print('widget card', entry, flush=True)
+        return
+    print('no widget host view in', frame_name, flush=True)
+
+
+def widget_gallery_pass(w, h):
+    """Every widget provider once, on Home alone, in this theme, with its own rectangle recorded."""
+    if open_app():
+        change_plan(w, h, 5)
+    for key, label in ALL_WIDGETS:
+        reset_launcher()
+        widget_inventory_and_update(w, h, diagnostic=True, widget_label=label, key=key, set_test_plan=False)
+        frame_name = f'{key}-widget-plan-before-{MODE}'
+        record_widget_card(key, frame_name)
+
+
 def links_pass(w, h):
     """E87: the About screen's links. The URL that actually opens is read from logcat, because
     the label can say one thing and the intent another."""
@@ -2165,6 +2206,12 @@ def capture_pass():
         if os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
+        return
+    if os.environ.get('CAPTURE_WIDGET_GALLERY') == '1':
+        with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
+            f.write(shell('cmd uimode night'))
+            f.write(shell('dumpsys uimode'))
+        widget_gallery_pass(w, h)
         return
     if os.environ.get('CAPTURE_APP_STATE') == '1':
         # A diagnostic pass: what is actually on screen after a plain launch, in the app's own words.
