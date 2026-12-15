@@ -38,7 +38,7 @@ public class OneUiSegmented extends LinearLayout {
 
     public OneUiSegmented(Context c, @Nullable AttributeSet a) {
         super(c, a);
-        setOrientation(VERTICAL);
+        setOrientation(HORIZONTAL);
         setBackground(ContextCompat.getDrawable(c, R.drawable.oneui_segmented_track));
         float d = getResources().getDisplayMetrics().density;
         int pad = (int) (3 * d);
