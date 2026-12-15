@@ -63,7 +63,6 @@ import android.widget.Toast;
 public class AboutFragment extends Fragment {
     private static final String TAG = AboutFragment.class.getSimpleName();
     private TextView mAppVersion;
-    private TextView mCheckForUpdate;
     private boolean isUpdateAvailable = false;
     private com.google.android.material.bottomsheet.BottomSheetDialog updateCheckDialog;
 
@@ -83,7 +82,6 @@ public class AboutFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_about, container, false);
 
         mAppVersion = view.findViewById(R.id.app_version);
-        mCheckForUpdate = view.findViewById(R.id.check_for_update);
 
         mAppVersion.setText("Version " + BuildConfig.VERSION_NAME);
         android.widget.TextView appPackage = view.findViewById(R.id.app_package);
@@ -102,62 +100,47 @@ public class AboutFragment extends Fragment {
             int newVersion = Integer.parseInt(storedVersionName.replace(".", ""));
             if (newVersion > currentVersion) {
                 isUpdateAvailable = true;
-                mCheckForUpdate.setText(R.string.label_update_available);
+                mAppVersion.setText("Version " + BuildConfig.VERSION_NAME + " · "
+                        + getString(R.string.label_update_available));
             }
         } catch (Exception ignored) {
         }
 
-        String md5 = KeyUtils.get(getContext(), "MD5");
-        if (md5.equalsIgnoreCase(MD5_F_DROID)) {
-            // F-Droid build
-            mCheckForUpdate.setVisibility(View.GONE);
-        }
-        else {
-            mCheckForUpdate.setVisibility(View.VISIBLE);
-        }
+        return view;
+    }
 
-        mCheckForUpdate.setOnClickListener(new View.OnClickListener() {
+    /**
+     * The "Check for updates" row's action. Called by the preference fragment below the header.
+     */
+    public void onCheckForUpdates() {
+        if (isUpdateAvailable) {
+            downloadUpdate();
+            return;
+        }
+        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_update_check_dialog, null);
+        dialogView.findViewById(R.id.view_update_available).setVisibility(View.GONE);
+        // While the check runs there is nothing to confirm, so the footer stays hidden.
+        dialogView.findViewById(R.id.footer).setVisibility(View.GONE);
+
+        updateCheckDialog = new com.google.android.material.bottomsheet.BottomSheetDialog(
+                getContext(), R.style.BottomSheet);
+        updateCheckDialog.setContentView(dialogView);
+        updateCheckDialog.show();
+
+        final CheckForUpdate checkForUpdate = new CheckForUpdate();
+        checkForUpdate.execute();
+
+        updateCheckDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override
-            public void onClick(View view) {
-                if (isUpdateAvailable) {
-                    downloadUpdate();
+            public void onDismiss(DialogInterface dialogInterface) {
+                try {
+                    checkForUpdate.cancel(true);
                 }
-                else {
-                    View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_update_check_dialog, null);
-                    LinearLayout updateAvailableView = dialogView.findViewById(R.id.view_update_available);
-
-                    updateAvailableView.setVisibility(View.GONE);
-                    // While the check runs there is nothing to confirm, so the footer stays hidden.
-                    dialogView.findViewById(R.id.footer).setVisibility(View.GONE);
-
-                    updateCheckDialog = new com.google.android.material.bottomsheet.BottomSheetDialog(
-                            getContext(), R.style.BottomSheet);
-                    updateCheckDialog.setContentView(dialogView);
-                    updateCheckDialog.show();
-
-                    CheckForUpdate checkForUpdate = new CheckForUpdate();
-                    checkForUpdate.execute();
-
-                    updateCheckDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-                        @Override
-                        public void onDismiss(DialogInterface dialogInterface) {
-                            try {
-                                checkForUpdate.cancel(true);
-                            }
-                            catch (Exception e) {
-                                e.printStackTrace();
-                            }
-
-                            if (isUpdateAvailable) {
-                                mCheckForUpdate.setText(R.string.label_update_available);
-                            }
-                        }
-                    });
+                catch (Exception e) {
+                    e.printStackTrace();
                 }
             }
         });
-
-        return view;
     }
 
     private void downloadUpdate() {
@@ -292,6 +275,28 @@ public class AboutFragment extends Fragment {
                     return false;
                 }
             });
+
+            // The update check is the header's action, so the row hands the click back to the
+            // fragment that owns it. An F-Droid build has no update to check.
+            Preference update = (Preference) findPreference("check_for_update");
+            if (update != null) {
+                String md5 = KeyUtils.get(getContext(), "MD5");
+                if (md5 != null && md5.equalsIgnoreCase(MD5_F_DROID)) {
+                    update.setVisible(false);
+                }
+                else {
+                    update.setSummary("Version " + BuildConfig.VERSION_NAME);
+                    update.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
+                        @Override
+                        public boolean onPreferenceClick(androidx.preference.Preference preference) {
+                            if (getParentFragment() instanceof AboutFragment) {
+                                ((AboutFragment) getParentFragment()).onCheckForUpdates();
+                            }
+                            return false;
+                        }
+                    });
+                }
+            }
         }
     }
 }
