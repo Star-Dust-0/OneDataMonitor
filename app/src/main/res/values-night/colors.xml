@@ -75,7 +75,7 @@
     <color name="oneui_mobile_icon">#E85B48</color>
     <color name="oneui_wifi_tint">#173621</color>
     <color name="oneui_wifi_icon">#34D058</color>
-    <color name="oneui_track_bg">#2E2E30</color>
+    <color name="oneui_track_bg">#73C9C9CC</color>
     <color name="oneui_action_circle_bg">#242426</color>
     <color name="oneui_widget_bg">#F209090B</color>
     <color name="oneui_widget_stroke">#1AFFFFFF</color>
