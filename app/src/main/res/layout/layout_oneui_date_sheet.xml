@@ -9,10 +9,6 @@
     android:orientation="vertical"
     android:paddingBottom="@dimen/margin_medium">
 
-    <com.google.android.material.bottomsheet.BottomSheetDragHandleView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
-
     <TextView
         android:id="@+id/date_sheet_title"
         android:layout_width="match_parent"
