@@ -54,7 +54,7 @@ public class SwitchPreferenceCompat extends androidx.preference.SwitchPreference
     @Override
     public void onBindViewHolder(PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
-        OneUiRow.tintIcon(getContext(), holder);
+        OneUiRow.tintIcon(getContext(), holder, getKey());
         if (holder != null) {
             holder.setDividerAllowedAbove(false);
             holder.setDividerAllowedBelow(false);
