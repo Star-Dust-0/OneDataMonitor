@@ -110,8 +110,14 @@ public class SetupActivity extends AppCompatActivity {
         dev.oneuiproject.oneui.utils.EdgeToEdge.apply(this,
                 dev.oneuiproject.oneui.utils.EdgeToEdge.defaultSystemBarsDarkMode(this));
         com.drnoob.datamonitor.Common.applySystemBarInsets(this, binding.getRoot());
-        setSupportActionBar(binding.setupToolbar);
-        getSupportActionBar().setTitle(null);
+        // The bar draws itself; its navigation button is the back-to-previous-step control, which
+        // the wizard hides on the first step below.
+        binding.screenRoot.setShowNavigationButton(true);
+        binding.screenRoot.setNavigationButtonIcon(getDrawable(R.drawable.ic_arrow_back));
+        binding.screenRoot.setNavigationButtonTooltip(
+                getString(androidx.appcompat.R.string.abc_action_bar_up_description));
+        binding.screenRoot.setNavigationButtonOnClickListener(
+                v -> getOnBackPressedDispatcher().onBackPressed());
         int bgColor = getResources().getColor(R.color.background, getTheme());
         getWindow().setStatusBarColor(bgColor);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -127,27 +133,27 @@ public class SetupActivity extends AppCompatActivity {
                 super.onFragmentStarted(fm, f);
                 if (f instanceof SetupWelcomeFragment) {
                     binding.setupProgress.setProgress(25);
-                    getSupportActionBar().setDisplayHomeAsUpEnabled(false);
+                    binding.screenRoot.setShowNavigationButton(false);
                 }
                 else if (f instanceof DisableBatteryOptimisationFragment) {
                     binding.setupProgress.setProgress(60);
-                    getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+                    binding.screenRoot.setShowNavigationButton(true);
                 }
                 else {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                         if (f instanceof RequestUsagePermissionFragment) {
                             binding.setupProgress.setProgress(80);
-                            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+                            binding.screenRoot.setShowNavigationButton(true);
                         }
                         else if (f instanceof RequestPhoneStatePermissionFragment) {
                             binding.setupProgress.setProgress(100);
-                            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+                            binding.screenRoot.setShowNavigationButton(true);
                         }
                     }
                     else {
                         if (f instanceof RequestUsagePermissionFragment) {
                             binding.setupProgress.setProgress(100);
-                            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+                            binding.screenRoot.setShowNavigationButton(true);
                         }
                     }
                 }
