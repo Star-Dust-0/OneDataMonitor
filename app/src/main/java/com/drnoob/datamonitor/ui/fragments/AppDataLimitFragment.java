@@ -113,7 +113,7 @@ public class AppDataLimitFragment extends Fragment {
     AppDataLimitAdapter adapter;
     AppDataLimitAdapter searchAdapter;
     RecyclerView mListView;
-    TextView mEmptyList;
+    View mEmptyList;
     /** The add action now lives in the bar; this is the click the menu item replays. */
     private View.OnClickListener mAddAppClickListener;
     LoadAppsData loadAppsData = new LoadAppsData();
