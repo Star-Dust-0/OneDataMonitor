@@ -34,6 +34,7 @@ on:
           - subpage_chrome
           - e44_surfaces
           - e46_final
+          - build_only
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -150,7 +151,7 @@ jobs:
             cd "$src"
             echo "sdk.dir=$ANDROID_HOME" > local.properties
             clean=()
-            if [[ '${{ inputs.capture_target }}' == e44_surfaces || '${{ inputs.capture_target }}' == e46_final ]]; then clean=(clean); fi
+            if [[ '${{ inputs.capture_target }}' == e44_surfaces || '${{ inputs.capture_target }}' == e46_final || '${{ inputs.capture_target }}' == build_only ]]; then clean=(clean); fi
             ./gradlew "${clean[@]}" :app:assembleDebug --no-daemon --console=plain
           )
           cp "$src"/app/build/outputs/apk/debug/*.apk app-debug.apk
@@ -162,7 +163,7 @@ jobs:
           cat evidence/apk-sha256.txt
 
       - name: Collect build diagnostics
-        if: always() && inputs.baseline_sha == '' && inputs.capture_target != 'app_usage_bisect' && inputs.capture_target != 'e41_fab'
+        if: always() && inputs.baseline_sha == '' && inputs.capture_target != 'app_usage_bisect' && inputs.capture_target != 'e41_fab' && inputs.capture_target != 'build_only'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -178,12 +179,14 @@ jobs:
         run: bash tools/screenshots/build_surface_preview.sh
 
       - name: Enable emulator acceleration
+        if: inputs.capture_target != 'build_only'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
       - uses: reactivecircus/android-emulator-runner@v2
+        if: inputs.capture_target != 'build_only'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -240,7 +243,7 @@ jobs:
           fi
 
       - name: Check focused screen evidence
-        if: always() && inputs.baseline_sha == '' && github.event_name == 'workflow_dispatch'
+        if: always() && inputs.baseline_sha == '' && github.event_name == 'workflow_dispatch' && inputs.capture_target != 'build_only'
         env:
           TARGET: ${{ inputs.capture_target }}
         run: |
@@ -302,7 +305,7 @@ jobs:
           fi
 
       - name: Report screens that came out empty
-        if: always() && inputs.capture_target != 'app_usage_bisect'
+        if: always() && inputs.capture_target != 'app_usage_bisect' && inputs.capture_target != 'build_only'
         # A capture can succeed while the screen in it is blank. Every frame is saved with
         # its uiautomator tree (evidence/ui-<frame>.txt); this fails the run when a whole
         # theme produced no text at all.
