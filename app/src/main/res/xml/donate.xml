@@ -13,8 +13,7 @@
                 app:summary="@string/paypal_summary"
                 android:key="paypal"
                 android:icon="@drawable/ic_paypal"
-                app:widgetLayout="@layout/preference_right_arrow"
-            app:iconSpaceReserved="false">
+                app:widgetLayout="@layout/preference_right_arrow">
 
                 <intent
                     android:action="android.intent.action.VIEW"
@@ -27,8 +26,7 @@
                 app:summary="@string/buymeacoffee_summary"
                 android:key="buymeacoffee"
                 android:icon="@drawable/ic_buymeacoffee"
-                app:widgetLayout="@layout/preference_right_arrow"
-            app:iconSpaceReserved="false">
+                app:widgetLayout="@layout/preference_right_arrow">
 
                 <intent
                     android:action="android.intent.action.VIEW"
@@ -41,8 +39,7 @@
                 app:summary="@string/upi_summary"
                 android:key="bhim"
                 android:icon="@drawable/ic_bhim"
-                app:widgetLayout="@layout/preference_right_arrow"
-            app:iconSpaceReserved="false"/>
+                app:widgetLayout="@layout/preference_right_arrow"/>
 
         </com.drnoob.datamonitor.core.base.PreferenceCategory>
 
@@ -57,32 +54,28 @@
                 android:icon="@drawable/ic_bitcoin"
                 android:key="bitcoin"
                 app:summary="@string/btc_address"
-                app:widgetLayout="@layout/preference_right_arrow"
-            app:iconSpaceReserved="false"/>
+                app:widgetLayout="@layout/preference_right_arrow"/>
 
             <com.drnoob.datamonitor.core.base.Preference
                 android:title="Ethereum"
                 android:icon="@drawable/ic_ethereum"
                 android:key="ethereum"
                 app:summary="@string/eth_address"
-                app:widgetLayout="@layout/preference_right_arrow"
-            app:iconSpaceReserved="false"/>
+                app:widgetLayout="@layout/preference_right_arrow"/>
 
             <com.drnoob.datamonitor.core.base.Preference
                 android:title="Litecoin"
                 android:icon="@drawable/ic_litecoin"
                 android:key="litecoin"
                 app:summary="@string/ltc_address"
-                app:widgetLayout="@layout/preference_right_arrow"
-            app:iconSpaceReserved="false"/>
+                app:widgetLayout="@layout/preference_right_arrow"/>
 
             <com.drnoob.datamonitor.core.base.Preference
                 android:title="Monero"
                 android:icon="@drawable/ic_monero"
                 android:key="monero"
                 app:summary="@string/xmr_address"
-                app:widgetLayout="@layout/preference_right_arrow"
-            app:iconSpaceReserved="false"/>
+                app:widgetLayout="@layout/preference_right_arrow"/>
 
         </com.drnoob.datamonitor.core.base.PreferenceCategory>
 
