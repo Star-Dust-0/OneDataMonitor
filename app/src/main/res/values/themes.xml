@@ -35,6 +35,13 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:fontFamily">sec</item>
+        <!-- One UI bar actions are plain text in the accent colour, not Material's near-white. -->
+        <item name="actionMenuTextColor">?attr/colorPrimary</item>
+        <!-- One UI's list row height. The SESL theme sets listPreferredItemHeight to
+             sesl_list_preferred_item_height = 58.5dp; Material's default is 64dp, which is the
+             5.5dp each radio row was carrying on top of what the library's RadioItemView expects. -->
+        <item name="listPreferredItemHeight">58.5dp</item>
+
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
         <item name="android:overScrollMode">never</item>
