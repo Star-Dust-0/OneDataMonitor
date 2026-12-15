@@ -53,6 +53,7 @@
     <style name="Theme.SnackBar" parent="Widget.MaterialComponents.Snackbar">
         <item name="android:layout_margin">16dp</item>
         <item name="backgroundTint">@color/surface</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.DataMonitor.Snackbar</item>
     </style>
 
     <style name="Theme.SnackBar.Text" parent="Widget.MaterialComponents.Snackbar.TextView">
