@@ -56,7 +56,7 @@ public class Preference extends androidx.preference.Preference {
     public void onBindViewHolder(PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
         if (holder != null) {
-        OneUiRow.tintIcon(getContext(), holder);
+        OneUiRow.tintIcon(getContext(), holder, getKey());
             holder.setDividerAllowedAbove(false);
             holder.setDividerAllowedBelow(true);
 
