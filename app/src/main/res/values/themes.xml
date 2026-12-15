@@ -132,6 +132,13 @@
     <style name="Theme.SnackBar" parent="Widget.MaterialComponents.Snackbar">
         <item name="android:layout_margin">16dp</item>
         <item name="backgroundTint">@color/on_background</item>
+        <!-- One UI's snackbar is the same rounded card as the rest of the surface. -->
+        <item name="shapeAppearance">@style/ShapeAppearance.DataMonitor.Snackbar</item>
+    </style>
+
+    <style name="ShapeAppearance.DataMonitor.Snackbar" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">26dp</item>
     </style>
 
     <style name="Theme.SnackBar.Text" parent="Widget.MaterialComponents.Snackbar.TextView">

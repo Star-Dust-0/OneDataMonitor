@@ -162,6 +162,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/apply_filter"
+        style="@style/Theme.DataMonitor.MaterialButton"
         android:layout_width="0dp"
         android:layout_height="@dimen/button_default"
         android:text="@string/action_apply_filter"

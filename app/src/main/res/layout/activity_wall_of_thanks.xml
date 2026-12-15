@@ -124,15 +124,12 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/donate"
+        style="@style/Theme.DataMonitor.MaterialButton"
         android:layout_width="0dp"
         android:layout_height="@dimen/button_default"
         android:layout_marginBottom="@dimen/margin_large"
         android:text="@string/donate"
         android:clickable="true"
-        app:backgroundTint="@color/white"
-        app:rippleColor="?android:colorControlHighlight"
-        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-        android:textColor="#3a7bd5"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/guideline8"
         app:layout_constraintStart_toStartOf="@+id/guideline7" />
