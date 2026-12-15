@@ -566,7 +566,8 @@ def capture_pass():
         shot_screen("screen-home-chart-seeded")
         full_chart = (subprocess.run(("adb", "logcat", "-d"), capture_output=True, check=False).stdout
                       or b"").decode("utf-8", "replace")
-        seed_log = "\n".join(line for line in full_chart.splitlines() if "ChartSeed" in line)
+        seed_log = "\n".join(line for line in full_chart.splitlines()
+                         if re.search(r"ChartSeed|MainActivityNav|NavOwner", line, re.IGNORECASE))
         with open(os.path.join(OUT, f"logcat-chartseed-{MODE}.txt"), "w") as f:
             f.write(seed_log)
         print("chart seed log", MODE, len(seed_log), "bytes", flush=True)
@@ -619,6 +620,11 @@ def capture_pass():
         texts = screen_texts()
         print("screen", name, "first texts:", " | ".join(texts[:5]), flush=True)
         shot_screen(f"screen-{name}")
+        if name == "app-usage":
+            # the folded app bar and the list under it only show once the page is scrolled
+            shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.40)} 400")
+            time.sleep(2.0)
+            shot_screen("screen-app-usage-scrolled")
 
     # back to Setup, to prove the bar still navigates after a full round
     if tap_bottom_tab(1):
@@ -630,7 +636,10 @@ def capture_pass():
     # --- what the navigation actually did --------------------------------
     full = (subprocess.run(("adb", "logcat", "-d"), capture_output=True, check=False).stdout
             or b"").decode("utf-8", "replace")
-    nav = "\n".join(line for line in full.splitlines() if "MainActivityNav" in line)
+    # Any tag the app logs under, not just one: a filter on a single tag hides the lines that
+    # name the owner of a view.
+    nav = "\n".join(line for line in full.splitlines()
+                     if re.search(r"MainActivityNav|NavOwner|ChartSeed", line, re.IGNORECASE))
     with open(os.path.join(OUT, f"logcat-nav-{MODE}.txt"), "w") as f:
         f.write(nav)
     print("nav log", MODE, len(nav), "bytes", flush=True)
