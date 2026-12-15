@@ -409,7 +409,8 @@ public class SetupFragment extends Fragment {
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
                     BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_refresh_interval, null);
-                    RadioGroup intervalGroup = dialogView.findViewById(R.id.refresh_interval_group);
+                    dev.oneuiproject.oneui.widget.RadioItemViewGroup intervalGroup =
+                            dialogView.findViewById(R.id.refresh_interval_group);
                     ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                     TextView cancel = footer.findViewById(R.id.cancel);
                     TextView ok = footer.findViewById(R.id.ok);
@@ -608,7 +609,8 @@ public class SetupFragment extends Fragment {
 
                     BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_notification_refresh_interval, null);
-                    RadioGroup intervalGroup = dialogView.findViewById(R.id.refresh_interval_group);
+                    dev.oneuiproject.oneui.widget.RadioItemViewGroup intervalGroup =
+                            dialogView.findViewById(R.id.refresh_interval_group);
                     ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                     TextView cancel = footer.findViewById(R.id.cancel);
                     TextView ok = footer.findViewById(R.id.ok);
@@ -989,7 +991,8 @@ public class SetupFragment extends Fragment {
                     BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
                     View dialogView = LayoutInflater.from(getContext())
                             .inflate(R.layout.layout_combined_notification_icon, null);
-                    RadioGroup iconGroup = dialogView.findViewById(R.id.combined_notification_icon_group);
+                    dev.oneuiproject.oneui.widget.RadioItemViewGroup iconGroup =
+                            dialogView.findViewById(R.id.combined_notification_icon_group);
                     ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                     TextView cancel = footer.findViewById(R.id.cancel);
                     TextView ok = footer.findViewById(R.id.ok);
