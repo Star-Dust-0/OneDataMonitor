@@ -56,6 +56,7 @@ on:
           - widget_tap
           - widget_page
           - bar_pass
+          - smoke
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -277,6 +278,7 @@ jobs:
           CAPTURE_WIDGET_TAP: ${{ inputs.capture_target == 'widget_tap' && '1' || '0' }}
           CAPTURE_WIDGET_PAGE: ${{ inputs.capture_target == 'widget_page' && '1' || '0' }}
           CAPTURE_BAR_PASS: ${{ inputs.capture_target == 'bar_pass' && '1' || '0' }}
+          CAPTURE_SMOKE: ${{ inputs.capture_target == 'smoke' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -372,6 +374,10 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'smoke' ]]; then
+            for f in evidence/smoke-report.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
           elif [[ "$TARGET" == 'bar_pass' ]]; then
             for f in evidence/screen-bar-app-usage-light*.png \

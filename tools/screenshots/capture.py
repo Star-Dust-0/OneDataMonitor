@@ -2190,6 +2190,82 @@ def goto_home_tab(w, h):
     return True
 
 
+def smoke_pass(w, h):
+    """E128: the theme parent changed, so every screen is opened once and recorded before any
+    capture: what is in front, how many labels it has, and whether the app logged a crash."""
+    report = []
+    if MODE != 'light':
+        return
+
+    def record(name):
+        labels = [l for l, _, _ in nodes()]
+        crash = report_app_crashes(f'smoke-{name}')
+        report.append((name, focus_line().strip()[:120], len(labels), labels[:8], bool(crash)))
+        print('smoke', name, 'labels', len(labels), 'crash', bool(crash), flush=True)
+
+    def step(name, action):
+        try:
+            go_home()
+            open_app()
+            time.sleep(1.2)
+            action()
+        except Exception as exc:
+            report.append((name, 'EXCEPTION', 0, [repr(exc)], False))
+            print('smoke', name, 'exception', repr(exc), flush=True)
+            return
+        record(name)
+
+    step('home', lambda: time.sleep(.8))
+    step('setup', lambda: tap_bottom_tab(1))
+    step('app-usage', lambda: tap_bottom_tab(2))
+    step('diagnostics', lambda: tap_bottom_tab(3))
+    step('overflow', lambda: (open_overflow(), time.sleep(1.0)))
+    step('settings', lambda: (open_overflow(), time.sleep(.8), tap_label('settings', 2.6)))
+    step('about', lambda: (open_overflow(), time.sleep(.8), tap_label('settings', 2.6),
+                           time.sleep(1.0), tap_label('about', 2.6)))
+    step('crash-report', lambda: (adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity '
+                                                '--es datamonitor.crashReport CI_preview'), time.sleep(2.0)))
+    step('add-data-plan', lambda: (tap_bottom_tab(1), time.sleep(1.2),
+                                   tap(*wait_for_row('Add data plan', w, h)) if wait_for_row('Add data plan', w, h) else None,
+                                   time.sleep(1.8)))
+    step('app-limit-picker', lambda: (tap_bottom_tab(2), time.sleep(1.2),
+                                      tap_label('app data limit', 2.0) or tap_label('data limit', 2.0),
+                                      time.sleep(1.4),
+                                      tap_label('add application', 2.0) or tap_label('add an application', 2.0),
+                                      time.sleep(1.8)))
+    step('exclude-delete-sheet', lambda: (open_overflow(), time.sleep(.8), tap_label('settings', 2.6),
+                                          time.sleep(1.0), tap_label('exclude', 2.6), time.sleep(1.2),
+                                          long_press(w * .5, h * .32), time.sleep(1.0),
+                                          tap_label('delete', 2.4), time.sleep(1.6)))
+    # The widget config page needs a placed widget, so it is last: placing one leaves the launcher.
+    def widget_config():
+        reset_launcher()
+        widget_inventory_and_update(w, h, diagnostic=True, widget_label='data plan bar (2\u00d71)',
+                                    key='smoke-widget', set_test_plan=False)
+        bound = []
+        pending = None
+        for line in shell('dumpsys appwidget').splitlines():
+            m = re.match(r'\s*\[\d+\] id=(\d+)', line)
+            if m:
+                pending = m.group(1)
+                continue
+            if pending and 'provider=' in line:
+                if 'onedatamonitor' in line.lower():
+                    bound.append(pending)
+                pending = None
+        if bound:
+            adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity '
+                        f'--ei appWidgetId {bound[-1]}')
+            time.sleep(2.5)
+    step('widget-config', widget_config)
+
+    with open(os.path.join(OUT, 'smoke-report.txt'), 'w') as f:
+        for name, focus, count, labels, crash in report:
+            f.write('== %s\nfocus=%s\nlabels=%d crash=%s\nfirst=%r\n\n'
+                    % (name, focus, count, crash, labels))
+    print('smoke report written', flush=True)
+
+
 def bar_pass(w, h):
     """E125: the bottom bar with a non-Home tab selected, plus the bar's own rectangle so the
     frame can be cropped tight to it instead of shipping the whole screen."""
@@ -2613,6 +2689,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_SMOKE') == '1':
+        smoke_pass(w, h)
         return
     if os.environ.get('CAPTURE_BAR_PASS') == '1':
         bar_pass(w, h)
