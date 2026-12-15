@@ -2719,9 +2719,14 @@ def sheet_gap():
     if not sheet or not title:
         return {'sheet': sheet, 'title': title, 'gap': 'not measured'}
     gap_px = title[1] - sheet[1]
+    body = rows.get('confirm_body')
+    footer = rows.get('footer')
     return {'sheet_bounds': sheet, 'title_bounds': title,
             'gap_px': gap_px, 'gap_dp': round(gap_px * scale, 1),
-            'title_top_from_screen_dp': round(title[1] * scale, 1)}
+            'title_top_from_screen_dp': round(title[1] * scale, 1),
+            'sheet_height_dp': round((sheet[3] - sheet[1]) * scale, 1),
+            'body_bounds': body, 'footer_bounds': footer,
+            'title_to_body_dp': round((body[1] - title[3]) * scale, 1) if body else None}
 
 
 def e134_pass(w, h):
@@ -2795,9 +2800,15 @@ def e134_pass(w, h):
                     picked = exact_label('monthly') or exact_label('daily') or exact_label('custom')
                     if picked:
                         tap(*picked, pause=1.6)
-                        note('reset sheet after picking an option')
+                        current = note('reset sheet after picking an option')
+                        if any('reset counter' in l for l in current):
+                            note('reset sheet', 'still open after tapping the option; closing it')
+                            system_back()
+                            time.sleep(1.0)
                     else:
                         note('reset sheet', 'no option row inside the reset sheet')
+                        system_back()
+                        time.sleep(1.0)
                 else:
                     note('reset sheet', 'no reset row on the plan page')
                 start = package_row('custom_start_date')
@@ -2817,16 +2828,18 @@ def e134_pass(w, h):
         print('e134 plan page exception', repr(exc), flush=True)
 
     # 3. The app data limit list with a plan set, one limit added, and the swipe Undo sheet.
+    #    The "App data usage alert" preference is app:isPreferenceVisible="false" in
+    #    setup_preference.xml, so the list is opened the way the app opens it: ContainerActivity
+    #    with the app data limit fragment id.
     try:
-        if not restart() or not setup_tab():
-            note('limit list', 'the Setup tab was not reached')
+        if not restart():
+            note('limit list', 'the app was not reached')
         else:
-            row = find_row('App data usage alert', w, h)
-            if not row:
-                note('limit list', 'the App data usage alert row was not found')
-            else:
-                tap(*row, pause=2.4)
-                time.sleep(1.6)
+            adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity '
+                        '--ei GENERAL_FRAGMENT_ID 170')
+            time.sleep(2.4)
+            note('limit list focus', focus_line().strip()[:120])
+            if True:
                 shot_screen('screen-e134-limit-list')
                 note('limit list')
                 add = package_row('menu_add_app')
@@ -2941,6 +2954,9 @@ def e134_pass(w, h):
                                     note('selection', 'the Delete action could not be tapped')
                                 else:
                                     tap(*hit, pause=2.4)
+                                    # The sheet slides up; a frame taken on the tap catches it
+                                    # half way and the gap would be measured on the animation.
+                                    time.sleep(2.0)
                                     frame('screen-e134-confirm-sheet')
                                     # The first row's top gap, from the view tree: the drag handle
                                     # used to sit here at zero height, so this number says whether
