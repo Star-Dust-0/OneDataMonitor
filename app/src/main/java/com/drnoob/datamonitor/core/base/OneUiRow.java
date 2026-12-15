@@ -5,11 +5,12 @@
 package com.drnoob.datamonitor.core.base;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.VectorDrawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -25,16 +26,17 @@ public final class OneUiRow {
     }
 
     /**
-     * The One UI settings icon: a coloured circle with a white glyph inside it. Measured from the
-     * One UI settings screenshot: the circle is 28dp across and the glyph inside it is 13dp.
+     * The One UI settings icon: a coloured circle with a white glyph inside it, measured from the
+     * One UI settings screenshot. The circle is 28dp across and the white glyph inside it is
+     * 13-15dp, so 14dp, centred with about 7dp of circle around it.
      */
     private static final int CIRCLE_DP = 28;
-    private static final int GLYPH_DP = 13;
+    private static final int GLYPH_DP = 14;
 
     /**
-     * One icon treatment for every row: the row keeps the space its icon had, and the glyph it
-     * already shipped with is drawn white on a One UI coloured circle. Where a row has no glyph
-     * of its own the circle is drawn on its own rather than leaving a hole in the list.
+     * One icon treatment for every row: the glyph the row already shipped with is drawn white,
+     * clipped inside a One UI coloured circle. A row with no glyph, or with a bitmap (the
+     * contributor avatars), keeps the old behaviour and shows no icon at all.
      */
     public static void tintIcon(Context context, PreferenceViewHolder holder, String key) {
         if (holder == null) {
@@ -46,15 +48,6 @@ public final class OneUiRow {
         }
         ImageView icon = (ImageView) view;
 
-        float density = context.getResources().getDisplayMetrics().density;
-        int circle = Math.round(CIRCLE_DP * density);
-        int glyph = Math.round(GLYPH_DP * density);
-        int inset = Math.max(0, (circle - glyph) / 2);
-
-        GradientDrawable disc = new GradientDrawable();
-        disc.setShape(GradientDrawable.OVAL);
-        disc.setColor(colourFor(context, key));
-
         Drawable source = icon.getDrawable();
         // Only vector glyphs get the One UI treatment. A row with no glyph, or with a bitmap
         // (the contributor avatars), keeps the old behaviour: hidden, never an empty circle and
@@ -63,22 +56,48 @@ public final class OneUiRow {
             icon.setVisibility(View.GONE);
             return;
         }
+
+        float density = context.getResources().getDisplayMetrics().density;
+        int circle = Math.round(CIRCLE_DP * density);
+        int glyph = Math.round(GLYPH_DP * density);
+        int inset = (circle - glyph) / 2;
+
+        // The circle and the glyph go into one bitmap, so the glyph is clipped to the circle by
+        // construction. A layer list let the glyph keep its own intrinsic size and spill over the
+        // edge of the circle.
+        Bitmap disc = Bitmap.createBitmap(circle, circle, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(disc);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(colourFor(context, key));
+        canvas.drawCircle(circle / 2f, circle / 2f, circle / 2f, paint);
+
         Drawable shape = source.mutate();
         shape.setTint(Color.WHITE);
-        LayerDrawable layer = new LayerDrawable(new Drawable[]{disc, shape});
-        layer.setLayerSize(0, circle, circle);
-        layer.setLayerInset(1, inset, inset, inset, inset);
+        shape.setBounds(inset, inset, circle - inset, circle - inset);
+        shape.draw(canvas);
 
-        icon.setImageDrawable(layer);
+        icon.setImageBitmap(disc);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         icon.setPadding(0, 0, 0, 0);
-        ViewGroup.LayoutParams params = icon.getLayoutParams();
-        if (params != null && (params.width != circle || params.height != circle)) {
-            params.width = circle;
-            params.height = circle;
-            icon.setLayoutParams(params);
+        // The row reserves its own square for the icon, and it was not 28dp: the circle came out at
+        // 18.3dp on a plain row and 24dp on a switch row. Both the view and the slot it sits in take
+        // the reference size.
+        sizeTo(icon, circle);
+        if (icon.getParent() instanceof View) {
+            sizeTo((View) icon.getParent(), circle);
         }
         icon.setVisibility(View.VISIBLE);
+    }
+
+    private static void sizeTo(View view, int size) {
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        if (params != null && (params.width != size || params.height != size)) {
+            params.width = size;
+            params.height = size;
+            view.setLayoutParams(params);
+        }
+        view.setMinimumWidth(size);
+        view.setMinimumHeight(size);
     }
 
     /**
