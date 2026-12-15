@@ -3,6 +3,9 @@
  */
 package com.drnoob.datamonitor.core.base;
 
+import android.content.res.TypedArray;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.View;
 
@@ -10,6 +13,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.PreferenceViewHolder;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.drnoob.datamonitor.R;
 
@@ -22,6 +27,12 @@ import com.drnoob.datamonitor.R;
  * "Send report via" section read as a lighter rectangle from y 1334 to y 1820. Pointing the list
  * at @color/background gives every preference screen the same background as the page in both
  * themes, and leaves screens that are not preference lists alone.
+ *
+ * <p>The same host draws the divider between preference rows. The SESL list only draws dividers
+ * when the theme hands it an {@code android:divider}, and neither the app theme nor the One UI
+ * design library sets one, so the Settings screens had no dividers at all. {@link RowDivider}
+ * below reads the library's own list divider (so the colour stays the library's, not ours) and
+ * places it where the rule says: at the row's text start, between rows only.
  */
 public abstract class OneUiPreferenceFragment extends PreferenceFragmentCompat {
 
@@ -32,6 +43,76 @@ public abstract class OneUiPreferenceFragment extends PreferenceFragmentCompat {
         view.setBackgroundColor(page);
         if (getListView() != null) {
             getListView().setBackgroundColor(page);
+            // If a theme ever supplies android:divider the library installs its own decoration and
+            // this one would draw a second line under it.
+            if (getListView().getItemDecorationCount() == 0) {
+                getListView().addItemDecoration(new RowDivider(getListView()));
+            }
+        }
+    }
+
+    /**
+     * Draws the row divider under every row that is followed by another row.
+     *
+     * <p>The inset is read from the row itself rather than from a number: the row's own start
+     * padding, plus the icon frame when that row shows an icon. A row without an icon therefore
+     * starts its divider at the card padding, and a row with an icon starts it after the icon,
+     * which is where its text starts in both cases. Change an icon size or a row padding and the
+     * divider follows without touching this class.
+     */
+    private static class RowDivider extends RecyclerView.ItemDecoration {
+
+        private final Drawable divider;
+
+        RowDivider(View listView) {
+            TypedArray a = listView.getContext()
+                    .obtainStyledAttributes(new int[]{android.R.attr.listDivider});
+            divider = a.getDrawable(0);
+            a.recycle();
+        }
+
+        @Override
+        public void onDrawOver(@NonNull Canvas canvas, @NonNull RecyclerView parent,
+                               @NonNull RecyclerView.State state) {
+            if (divider == null) {
+                return;
+            }
+            int itemCount = state.getItemCount();
+            int childCount = parent.getChildCount();
+            int height = Math.max(1, divider.getIntrinsicHeight());
+            for (int i = 0; i < childCount; i++) {
+                View row = parent.getChildAt(i);
+                int position = parent.getChildAdapterPosition(row);
+                if (position == RecyclerView.NO_POSITION || position >= itemCount - 1) {
+                    // Never after the last row of the list.
+                    continue;
+                }
+                RecyclerView.ViewHolder holder = parent.getChildViewHolder(row);
+                if (!(holder instanceof PreferenceViewHolder)) {
+                    continue;
+                }
+                if (!((PreferenceViewHolder) holder).isDividerAllowedBelow()) {
+                    // A category header turns this off; the app's preference XML sets it.
+                    continue;
+                }
+                if (i + 1 < childCount) {
+                    RecyclerView.ViewHolder nextHolder =
+                            parent.getChildViewHolder(parent.getChildAt(i + 1));
+                    if (nextHolder instanceof PreferenceViewHolder
+                            && !((PreferenceViewHolder) nextHolder).isDividerAllowedAbove()) {
+                        continue;
+                    }
+                }
+                int start = row.getPaddingStart();
+                View iconFrame = row.findViewById(androidx.preference.R.id.icon_frame);
+                if (iconFrame != null && iconFrame.getVisibility() == View.VISIBLE) {
+                    start += iconFrame.getWidth();
+                }
+                int end = row.getWidth() - row.getPaddingEnd();
+                int bottom = row.getBottom();
+                divider.setBounds(start, bottom, end, bottom + height);
+                divider.draw(canvas);
+            }
         }
     }
 }
