@@ -2205,7 +2205,19 @@ def widget_tap_pass(w, h):
     widget_inventory_and_update(w, h, diagnostic=True, widget_label='data plan bar (2\u00d71)',
                                 key='tap-open', set_test_plan=False)
     time.sleep(1.5)
-    bound = re.findall(r'appWidgetId=(\d+)', shell('dumpsys appwidget'))
+    # dumpsys appwidget lists instances as "[0] id=3" followed by a provider line, so the id is
+    # only ours when the provider line right after it names our package.
+    bound = []
+    pending = None
+    for line in shell('dumpsys appwidget').splitlines():
+        m = re.match(r'\s*\[\d+\] id=(\d+)', line)
+        if m:
+            pending = m.group(1)
+            continue
+        if pending and 'provider=' in line:
+            if 'onedatamonitor' in line.lower():
+                bound.append(pending)
+            pending = None
     log.append(('bound widget ids', bound))
     if not bound:
         note_missing('a bound widget id for the tap test')
