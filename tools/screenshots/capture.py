@@ -2206,7 +2206,8 @@ def exclude_pass(w, h):
         note_missing('the setup tab for the exclude pass')
         return
     time.sleep(1.2)
-    if not (tap_label('exclude apps', 2.6) or tap_label('exclude', 2.4)):
+    row = wait_for_row('Exclude apps', w, h, 12)
+    if not row or not tap(*row, pause=2.6):
         note_missing('the Exclude apps row')
         return
     time.sleep(1.6)
@@ -2355,6 +2356,266 @@ def final_pass(w, h):
     else:
         note_missing('a bound widget id for the final pass')
     print('final pass done', flush=True)
+
+
+def read_app_prefs(name='user_prefs'):
+    """The app's own preferences file, read as the app's uid (the debug build allows run-as)."""
+    return adb('shell', 'run-as', PKG, 'cat', f'shared_prefs/{name}.xml').stdout or ''
+
+
+def write_app_prefs(text, name='user_prefs'):
+    """Puts a preferences file back as the app's uid, the way the app itself writes it."""
+    cmd = f"run-as {PKG} sh -c 'cat > /data/data/{PKG}/shared_prefs/{name}.xml'"
+    return subprocess.run(('adb', 'shell', cmd), input=text.encode('utf-8'),
+                          capture_output=True, check=False)
+
+
+def e130_pass(w, h):
+    """E130/E131: the page inset is now one 10dp token, so the pages whose layout files changed
+    are opened, recorded and captured in both themes.
+
+    Every phase is independent: a screen that cannot be reached is reported and the rest of the
+    run still happens, so one miss never costs the whole capture set."""
+    report = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.0)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def record(name, note=''):
+        crash = report_app_crashes(f'e130-{name}')
+        current = labels()
+        report.append((name, focus_line().strip()[:140], len(current), current[:10], bool(crash), note))
+        print('e130', name, 'labels', len(current), 'crash', bool(crash), flush=True)
+
+    def step(name, action):
+        try:
+            note = action() or ''
+        except Exception as exc:
+            report.append((name, 'EXCEPTION', 0, [repr(exc)], False, ''))
+            print('e130', name, 'exception', repr(exc), flush=True)
+            return
+        record(name, note)
+
+    def home():
+        if not restart():
+            note_missing('the app before the Home frame')
+        shot_screen('screen-e130-home')
+
+    def settings():
+        if not restart():
+            note_missing('the app before the Settings frame')
+            return 'not reached'
+        open_overflow()
+        time.sleep(1.0)
+        if not tap_label('settings', 2.6):
+            note_missing('the Settings row in the overflow menu')
+            return 'not reached'
+        time.sleep(1.2)
+        shot_screen('screen-e130-settings')
+
+    def limit_list():
+        """Setup -> App data usage alert: the app data limit page, then one limit so the card
+        carries a row instead of an empty surface."""
+        if not restart():
+            note_missing('the app before the app data limit page')
+            return 'not reached'
+        if not tap_bottom_tab(1):
+            note_missing('the Setup tab for the app data limit page')
+            return 'not reached'
+        time.sleep(1.2)
+        row = wait_for_row('App data usage alert', w, h, 10)
+        if not row:
+            note_missing('the App data usage alert row on the Setup tab')
+            return 'not reached'
+        tap(*row, pause=2.2)
+        time.sleep(1.6)
+        shot_screen('screen-e130-limit-list')
+        print('limit list labels:', labels(), flush=True)
+        add = package_row('menu_add_app')
+        if not add:
+            note_missing('the add action on the app data limit page')
+            return 'list page only'
+        tap_rect(add[0], 1.4)
+        time.sleep(1.4)
+        target = exact_label('select an app')
+        if target:
+            tap(*target, pause=1.8)
+        else:
+            picker_row = package_row('app_picker')
+            if not picker_row:
+                note_missing('the app picker row in the add sheet')
+                return 'list page only'
+            tap_rect(picker_row[0], 1.8)
+        for _ in range(8):
+            if package_row('app_name'):
+                break
+            time.sleep(.8)
+        frame('screen-e130-limit-picker')
+        picked = package_row('app_name')
+        if not picked or not tap_rect(picked[0], 1.4):
+            note_missing('an app row in the limit picker')
+            return 'list page only'
+        time.sleep(1.2)
+        field = package_row('data_limit')
+        if field and tap_rect(field[0], .9):
+            shell('input keyevent KEYCODE_MOVE_END ' + ' '.join(['KEYCODE_DEL'] * 6))
+            shell('input text 1')
+            system_back()
+        ok = package_row('ok')
+        if not ok or not tap_rect(ok[0], 2.0):
+            note_missing('the OK action in the add sheet')
+            return 'list page only'
+        time.sleep(1.6)
+        shot_screen('screen-e130-limit-list-row')
+        print('limit list with a row:', labels(), flush=True)
+
+    def exclude_flow():
+        """Setup -> Exclude apps -> + -> pick an app -> long-press the row -> Delete.
+
+        Delete only exists in selection mode with an app in the list, and the confirm sheet the
+        parent wants is whatever that Delete raises."""
+        if not restart():
+            note_missing('the app before the Exclude apps page')
+            return 'not reached'
+        if not tap_bottom_tab(1):
+            note_missing('the Setup tab for the Exclude apps page')
+            return 'not reached'
+        time.sleep(1.2)
+        row = wait_for_row('Exclude apps', w, h, 12)
+        if not row:
+            note_missing('the Exclude apps row on the Setup tab')
+            return 'not reached'
+        tap(*row, pause=2.4)
+        time.sleep(1.6)
+        shot_screen('screen-exclude-page')
+        print('exclude page labels:', labels(), flush=True)
+        add = package_row('menu_add_app')
+        if not add:
+            note_missing('the add action on the Exclude apps page')
+            return 'page only'
+        tap_rect(add[0], 1.6)
+        for _ in range(10):
+            if package_row('app_name') or exact_label('user apps'):
+                break
+            time.sleep(.8)
+        frame('screen-e130-app-picker')
+        print('app picker labels:', labels(), flush=True)
+        picked = False
+        for want in ('chrome', 'gmail', 'youtube', 'photos', 'maps', 'camera'):
+            hit = exact_label(want)
+            if hit:
+                tap(*hit, pause=2.0)
+                picked = True
+                break
+        if not picked:
+            first = package_row('app_name')
+            if first:
+                picked = tap_rect(first[0], 2.0)
+        if not picked:
+            note_missing('an app row in the app picker')
+            return 'page only'
+        time.sleep(2.0)
+        print('after picking:', labels(), flush=True)
+        target = package_row('app_name')
+        if not target:
+            note_missing('the excluded app row to long-press')
+            return 'page only'
+        x1, y1, x2, y2 = target[0]
+        long_press((x1 + x2) // 2, (y1 + y2) // 2, 1200)
+        time.sleep(1.6)
+        current = labels()
+        print('selection mode labels:', current, flush=True)
+        if not any('delete' in l for l in current):
+            note_missing('selection mode with a Delete action')
+            return 'page only'
+        frame('screen-exclude-selection')
+        hit = exact_label('delete')
+        if not hit:
+            note_missing('the Delete action in selection mode')
+            return 'page and selection mode'
+        tap(*hit, pause=2.0)
+        current = labels()
+        print('after Delete:', current, flush=True)
+        if any('cancel' in l for l in current) or any('remove selected' in l for l in current):
+            frame('screen-exclude-delete-sheet')
+        else:
+            note_missing('the confirm sheet after Delete')
+            return 'page and selection mode'
+
+    def wizard():
+        """The first-run screens: the welcome page, the battery step and the two permission
+        steps. SetupActivity sends MainActivity to the front whenever usage access is granted,
+        so the access is withdrawn for this phase and put back at the end of it."""
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        original = read_app_prefs()
+        if 'is_setup_complete' not in original:
+            note_missing('the setup-complete preference (run-as could not read user_prefs.xml)')
+            return 'not reached'
+        edited = re.sub(r'(<boolean name="is_setup_complete" value=")true(")',
+                        r'\1false\2', original)
+        if edited == original:
+            print('e130 wizard: is_setup_complete was not true; leaving the prefs as they are',
+                  flush=True)
+        write_app_prefs(edited)
+
+        def restore():
+            write_app_prefs(original)
+            shell(f'appops set {PKG} GET_USAGE_STATS allow')
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.0)
+            back = open_app()
+            time.sleep(1.8)
+            print('e130 wizard restored:', back, focus_line().strip(),
+                  bool(bottom_bar_rect()), flush=True)
+
+        shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.0)
+        adb('shell', f'am start -W -n {LAUNCH}')
+        time.sleep(3.0)
+        print('welcome focus:', focus_line().strip(), flush=True)
+        if 'SetupActivity' not in focus_line():
+            note_missing('the first-run wizard (SetupActivity did not stay in front)')
+            restore()
+            return 'not reached'
+        frame('screen-e130-welcome')
+        if tap_label('get started', 2.4):
+            time.sleep(1.6)
+            frame('screen-e130-battery-optimisation')
+        else:
+            note_missing('the Get started action on the welcome screen')
+        for value, name in ((180, 'usage'), (181, 'phone')):
+            adb('shell', f'am force-stop {PKG}')
+            time.sleep(1.0)
+            adb('shell', f'am start -W -n {LAUNCH} --ei SETUP_VALUE {value}')
+            time.sleep(2.6)
+            print(f'permission {name} focus:', focus_line().strip(), flush=True)
+            if 'SetupActivity' in focus_line():
+                frame(f'screen-e130-permission-{name}')
+            else:
+                note_missing(f'the {name} permission step')
+        restore()
+
+    step('home', home)
+    step('settings', settings)
+    step('limit-list', limit_list)
+    step('exclude', exclude_flow)
+    step('wizard', wizard)
+
+    with open(os.path.join(OUT, f'e130-report-{MODE}.txt'), 'w') as f:
+        for name, focus, count, first, crash, note in report:
+            f.write('== %s\nfocus: %s\nlabels: %d %r\ncrash: %s\nnote: %s\n\n'
+                    % (name, focus, count, first, crash, note))
+    print('e130 pass done', flush=True)
 
 
 def smoke_pass(w, h):
@@ -2860,6 +3121,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E130_PASS') == '1':
+        e130_pass(w, h)
         return
     if os.environ.get('CAPTURE_EXCLUDE_PASS') == '1':
         exclude_pass(w, h)
