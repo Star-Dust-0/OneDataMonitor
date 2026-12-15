@@ -293,6 +293,9 @@
     <string name="rate_app">Rate the app on Google Play</string>
     <string name="rate_app_summary">Your feedback is appreciated</string>
     <string name="check_for_update">Check for updates</string>
+    <string name="check_for_update_summary">Check the latest version</string>
+    <!-- The one credit the original developer keeps on this page: he built and developed the app. -->
+    <string name="app_credit_line">DataMonitor was originally developed by Dr.NooB (itsdrnoob).</string>
     <string name="current_version">Current version: %1$s</string>
     <string name="new_version">New version: %1$s</string>
     <string name="label_changelogs">Find out what\'s new</string>
