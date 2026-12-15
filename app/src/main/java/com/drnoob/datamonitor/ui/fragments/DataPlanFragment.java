@@ -372,7 +372,7 @@ public class DataPlanFragment extends Fragment {
 
                 }
                 else {
-                    binding.dataLimitView.setError(null);
+                    binding.dataLimit.setError(null);
                 }
             }
 
@@ -539,7 +539,7 @@ public class DataPlanFragment extends Fragment {
                 String previousPlanType = PreferenceManager.getDefaultSharedPreferences(requireContext())
                         .getString(DATA_RESET, "null");
                 if (binding.dataLimit.getText().toString().length() <= 0) {
-                    binding.dataLimitView.setError(getString(R.string.error_invalid_plan));
+                    binding.dataLimit.setError(getString(R.string.error_invalid_plan));
                 }
                 else {
                     String startDate = new SimpleDateFormat("yyyy/MM/dd").format(planStartDateMillis);

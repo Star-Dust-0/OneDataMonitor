@@ -189,6 +189,7 @@ public class AppDataLimitFragment extends Fragment {
 
         mListView.setAdapter(mAdapter);
         mListView.setLayoutManager(new LinearLayoutManager(getContext()));
+        mListView.addItemDecoration(oneUiDivider(requireContext()));
 
         mListView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -929,4 +930,18 @@ public class AppDataLimitFragment extends Fragment {
             }
         }
     }
+
+    /** The hairline One UI draws between rows inside one card, and not after the last one. */
+    private static androidx.recyclerview.widget.DividerItemDecoration oneUiDivider(android.content.Context context) {
+        androidx.recyclerview.widget.DividerItemDecoration divider =
+                new androidx.recyclerview.widget.DividerItemDecoration(
+                        context, androidx.recyclerview.widget.DividerItemDecoration.VERTICAL);
+        android.graphics.drawable.Drawable line =
+                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.oneui_list_divider);
+        if (line != null) {
+            divider.setDrawable(line);
+        }
+        return divider;
+    }
+
 }
