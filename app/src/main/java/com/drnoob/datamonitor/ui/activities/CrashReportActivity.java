@@ -84,6 +84,7 @@ public class CrashReportActivity extends AppCompatActivity {
         binding = ActivityCrashReportBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         int bgColor = getResources().getColor(R.color.background, getTheme());
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.getRoot(), bgColor);
         getWindow().setStatusBarColor(bgColor);
 //        getSupportActionBar().setHomeAsUpIndicator(getDrawable(R.drawable.ic_arrow));
 
@@ -100,6 +101,10 @@ public class CrashReportActivity extends AppCompatActivity {
         // checkbox at its end and the whole row toggles it. Both start selected.
         binding.crashLogsRow.setChecked(true);
         binding.deviceInfoLogsRow.setChecked(true);
+        // The row is what the reader taps; the library row does not toggle itself on click, it only
+        // carries the state down to the checkbox inside it.
+        binding.deviceInfoLogsRow.setOnClickListener(
+                v -> ((dev.oneuiproject.oneui.widget.CheckableLinearLayout) v).toggle());
 
         mErrorLogs = getIntent().getStringExtra(CRASH_REPORT_KEY);
         includeDeviceInfo = binding.deviceInfoLogs.isChecked();
