@@ -59,6 +59,7 @@ on:
           - smoke
           - final_pass
           - exclude_pass
+          - e130_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -283,6 +284,7 @@ jobs:
           CAPTURE_SMOKE: ${{ inputs.capture_target == 'smoke' && '1' || '0' }}
           CAPTURE_FINAL_PASS: ${{ inputs.capture_target == 'final_pass' && '1' || '0' }}
           CAPTURE_EXCLUDE_PASS: ${{ inputs.capture_target == 'exclude_pass' && '1' || '0' }}
+          CAPTURE_E130_PASS: ${{ inputs.capture_target == 'e130_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -378,6 +380,34 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'e130_pass' ]]; then
+            for f in evidence/e130-report-light.txt \
+                     evidence/e130-report-dark.txt \
+                     evidence/screen-e130-home-light*.png \
+                     evidence/screen-e130-home-dark*.png \
+                     evidence/screen-e130-settings-light*.png \
+                     evidence/screen-e130-settings-dark*.png \
+                     evidence/screen-e130-limit-list-light*.png \
+                     evidence/screen-e130-limit-list-dark*.png \
+                     evidence/screen-e130-app-picker-light*.png \
+                     evidence/screen-e130-app-picker-dark*.png \
+                     evidence/screen-exclude-page-light*.png \
+                     evidence/screen-exclude-page-dark*.png \
+                     evidence/screen-exclude-selection-light*.png \
+                     evidence/screen-exclude-selection-dark*.png \
+                     evidence/screen-exclude-delete-sheet-light*.png \
+                     evidence/screen-exclude-delete-sheet-dark*.png \
+                     evidence/screen-e130-welcome-light*.png \
+                     evidence/screen-e130-welcome-dark*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            for f in evidence/screen-e130-limit-list-row-light*.png \
+                     evidence/screen-e130-limit-picker-light*.png \
+                     evidence/screen-e130-battery-optimisation-light*.png \
+                     evidence/screen-e130-permission-usage-light*.png \
+                     evidence/screen-e130-permission-phone-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'exclude_pass' ]]; then
             for f in evidence/screen-exclude-selection-light*.png \
