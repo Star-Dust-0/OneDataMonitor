@@ -67,48 +67,56 @@
                 android:id="@+id/session_today"
                 style="@style/OneUiChip"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:text="@string/label_today"/>
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/session_yesterday"
                 style="@style/OneUiChip"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:text="@string/label_yesterday" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/session_this_month"
                 style="@style/OneUiChip"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:text="@string/label_this_month" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/session_last_month"
                 style="@style/OneUiChip"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:text="@string/label_last_month"/>
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/session_this_year"
                 style="@style/OneUiChip"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:text="@string/label_this_year"/>
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/session_all_time"
                 style="@style/OneUiChip"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:text="@string/label_all_time"/>
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/session_current_plan"
                 style="@style/OneUiChip"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:text="@string/label_current_plan"/>
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/session_custom"
                 style="@style/OneUiChip"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:text="@string/add_custom_session"/>
 
         </com.google.android.material.chip.ChipGroup>
@@ -152,6 +160,7 @@
                 android:id="@+id/type_mobile"
                 style="@style/OneUiChip"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:text="@string/label_mobile_data"/>
 
             <com.google.android.material.chip.Chip
