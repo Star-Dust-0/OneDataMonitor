@@ -985,7 +985,7 @@ def grab_widget_host_evidence(stamp, start_pids, key=""):
         f.write(all_logs.stdout or b'')
 
 
-def widget_inventory_and_update(w, h, diagnostic=False, widget_label=None, key="", set_test_plan=True):
+def widget_inventory_and_update(w, h, diagnostic=False, widget_label=None, key="", set_test_plan=True, inventory_all=False):
     labels = ('data plan bar (2×1)', 'data plan bar (2×2)', 'data plan bar (4×1)',
               'data plan & chart (4×2)', 'data numbers (2×1)', 'data numbers (2×2)',
               'data numbers (4×1)', 'data overview (4×2)')
@@ -1026,7 +1026,7 @@ def widget_inventory_and_update(w, h, diagnostic=False, widget_label=None, key="
         if k == 0 or new - seen:
             shot(f'{key+"-" if key else ""}widget-picker-inventory-{k+1}')
         seen.update(new)
-        if len(seen) == 8 or (widget_label and wanted_label in seen):
+        if len(seen) == 8 or (widget_label and wanted_label in seen and not inventory_all):
             break
         shell(f'input swipe {w//2} {int(h*.82)} {w//2} {int(h*.37)} 450')
         time.sleep(1)
@@ -1462,8 +1462,8 @@ def capture_pass():
         baseline_app_usage_pass(w, h)
         return
     if os.environ.get('CAPTURE_WIDGET_DIAGNOSTIC') == '1':
-        if os.environ.get('CAPTURE_E59_WIDGET_REPLAY') == '1':
-            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data overview (4×2)',key='overview-4x2',set_test_plan=False)
+        if os.environ.get('CAPTURE_E59_WIDGET_REPLAY') == '1' or os.environ.get('CAPTURE_WIDGET_VERIFY') == '1':
+            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data overview (4×2)',key='overview-4x2',set_test_plan=False,inventory_all=True)
             reset_launcher()
             widget_inventory_and_update(w,h,diagnostic=True,widget_label='data numbers (4×1)',key='numbers-4x1',set_test_plan=False)
         else:
