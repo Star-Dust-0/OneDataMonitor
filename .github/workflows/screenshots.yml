@@ -199,7 +199,7 @@ jobs:
           elif [[ "$TARGET" == 'chart' || "$TARGET" == 'combined' ]]; then
             missing=0
             if [[ "$TARGET" == 'combined' ]]; then
-              for frame in screen-home-light screen-home-scrolled-light screen-app-usage-light screen-app-usage-dark; do
+              for frame in screen-home-light screen-home-scrolled-light screen-home-scrolled-farther-light screen-app-usage-light screen-app-usage-dark; do
                 if [[ ! -s "evidence/$frame.png" || ! -s "evidence/ui-$frame.xml" ]]; then
                   echo "::error::Missing capture or UI dump: $frame"
                   missing=1
