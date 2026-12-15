@@ -1,35 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<dev.oneuiproject.oneui.layout.ToolbarLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/screen_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    app:expandable="false"
+    app:handleInsets="true"
+    app:mainRoundedCorners="none"
+    app:showNavButtonAsBack="true"
+    app:title="@string/title_add_data_plan">
+
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/container_toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@color/background"
-        android:elevation="0dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:titleTextAppearance="@style/Theme.DataMonitor.ToolbarTitle"
-        app:titleTextColor="@color/text_primary">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/toolbar_save"
-            style="@style/Theme.DataMonitor.MaterialButton"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_gravity="end"
-            android:layout_marginEnd="14dp"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:text="@string/action_save"
-            android:visibility="gone" />
-
-    </com.google.android.material.appbar.MaterialToolbar>
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -37,7 +24,7 @@
         android:clipToPadding="false"
         android:paddingBottom="32dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/container_toolbar">
+        app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -256,3 +243,5 @@
     </androidx.core.widget.NestedScrollView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
+
+</dev.oneuiproject.oneui.layout.ToolbarLayout>
