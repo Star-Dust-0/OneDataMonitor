@@ -9,8 +9,8 @@
     <string name="f_droid" translatable="false"></string>
     <string name="update_check" translatable="false">https://raw.githubusercontent.com/Star-Dust-0/OneDataMonitor/HEAD/VERSION.md</string>
     <string name="changelog" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor/blob/HEAD/CHANGELOG.md</string>
-    <string name="wall_of_thanks_api" translatable="false">https://datamonitorweb.vercel.app/wallOfThanks/</string>
-    <string name="wall_of_thanks_about" translatable="false">https://datamonitorweb.vercel.app/wallOfThanks/about</string>
+    <string name="wall_of_thanks_api" translatable="false"></string>
+    <string name="wall_of_thanks_about" translatable="false"></string>
 
     <string name="apache_license_2" translatable="false">http://www.apache.org/licenses/LICENSE-2.0.txt</string>
     <string name="jspeedtest_license" translatable="false">https://github.com/bertrandmartel/speed-test-lib/blob/master/LICENSE.md</string>
