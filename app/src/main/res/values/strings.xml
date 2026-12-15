@@ -67,6 +67,8 @@
     <string name="action_open_app_settings">Open the app settings</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_ok">OK</string>
+    <string name="wall_error_title">Couldn\'t load donors</string>
+    <string name="wall_error_body">Check your connection and try again.</string>
     <string name="title_app_data_usage_session">Select session</string>
     <string name="label_today">Today</string>
     <string name="label_yesterday">Yesterday</string>
