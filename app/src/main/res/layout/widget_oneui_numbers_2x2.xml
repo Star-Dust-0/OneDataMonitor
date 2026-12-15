@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI 9 numbers widget, 2x2: header, then each figure over its period line. -->
+<!-- One UI 9 numbers widget, 2x2. The value sits on the same line as its label: the stacked
+     version needed about 222dp of content in a two-row cell, which is why the second figure was
+     cut by the card edge. This arrangement needs about 127dp. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -9,7 +11,7 @@
     android:background="@drawable/widget_oneui_card_bg"
     android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="18dp">
+    android:padding="12dp">
 
     <TextView
         android:id="@+id/widget_cycle_header"
@@ -24,34 +26,31 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:layout_marginTop="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <ImageView
+            android:layout_width="9dp"
+            android:layout_height="9dp"
+            android:layout_marginEnd="8dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@drawable/oneui_dot_orange" />
+
+        <TextView
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="9dp"
-                android:layout_height="9dp"
-                android:layout_marginEnd="8dp"
-                android:src="@drawable/oneui_dot_orange" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Mobile"
-                android:textColor="@color/oneui_widget_text_secondary"
-                android:textSize="15sp" />
-        </LinearLayout>
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Mobile"
+            android:textColor="@color/oneui_widget_text_secondary"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/widget_mobile_value"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:text="1.24 GB"
@@ -75,43 +74,39 @@
     <ImageView
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="12dp"
-        android:background="@color/oneui_widget_divider" 
-            android:contentDescription="@null"
-            android:importantForAccessibility="no" />
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
+        android:background="@color/oneui_widget_divider"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <ImageView
+            android:layout_width="9dp"
+            android:layout_height="9dp"
+            android:layout_marginEnd="8dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@drawable/oneui_dot_green" />
+
+        <TextView
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="9dp"
-                android:layout_height="9dp"
-                android:layout_marginEnd="8dp"
-                android:src="@drawable/oneui_dot_green" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/label_wifi"
-                android:textColor="@color/oneui_widget_text_secondary"
-                android:textSize="15sp" />
-        </LinearLayout>
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/label_wifi"
+            android:textColor="@color/oneui_widget_text_secondary"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/widget_wifi_value"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:text="1.62 GB"
@@ -119,4 +114,5 @@
             android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
+
 </LinearLayout>
