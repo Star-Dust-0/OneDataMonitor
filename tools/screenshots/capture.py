@@ -2214,6 +2214,11 @@ def bottom_pass(w, h):
         shot_screen('screen-bottom-bar-app-usage')
         tap_bottom_tab(0)
         time.sleep(1.0)
+    # The toolbar popup menu, with the bar still under it.
+    open_overflow()
+    frame('screen-bottom-popup')
+    shell('input keyevent KEYCODE_BACK')
+    time.sleep(1.0)
     # About, for the header icon: the PNG is drawn at about 1.3x its own size.
     open_overflow()
     if tap_label('settings', 2.6):
@@ -2222,6 +2227,18 @@ def bottom_pass(w, h):
             shot_screen('screen-bottom-about')
         else:
             note_missing('the About row in the bottom pass')
+        shell('input keyevent KEYCODE_BACK')
+        time.sleep(1.2)
+        # One bottom sheet, left open so its own edges and the scrim behind it are in frame.
+        if tap_label('network diagnostics', 2.6):
+            time.sleep(1.2)
+            if tap_label('download server', 2.4):
+                time.sleep(1.6)
+                frame('screen-bottom-sheet')
+            else:
+                note_missing('the download server row for the sheet')
+        else:
+            note_missing('the network diagnostics row for the sheet')
     else:
         note_missing('the settings row in the bottom pass')
 

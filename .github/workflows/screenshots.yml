@@ -371,7 +371,10 @@ jobs:
                      evidence/screen-bottom-bar-app-usage-light*.png \
                      evidence/screen-bottom-bar-app-usage-dark*.png \
                      evidence/screen-bottom-about-light*.png \
-                     evidence/screen-bottom-about-dark*.png; do
+                     evidence/screen-bottom-about-dark*.png \
+                     evidence/screen-bottom-sheet-light*.png \
+                     evidence/screen-bottom-sheet-dark*.png \
+                     evidence/screen-bottom-popup-dark*.png; do
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
           elif [[ "$TARGET" == 'about_pass' ]]; then
