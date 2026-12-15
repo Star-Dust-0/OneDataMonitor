@@ -96,30 +96,37 @@
                 android:orientation="horizontal"
                 android:padding="16dp">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/data_limit_view"
-                    style="@style/OneUiTextInput"
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-            android:minHeight="56dp"
                     android:layout_marginEnd="12dp"
                     android:layout_weight="1.2"
-                    app:boxCornerRadiusBottomEnd="16dp"
-                    app:boxCornerRadiusBottomStart="16dp"
-                    app:boxCornerRadiusTopEnd="16dp"
-                    app:boxCornerRadiusTopStart="16dp">
+                    android:orientation="vertical">
 
-                    <com.google.android.material.textfield.TextInputEditText
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/heading_data_limit_amount"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_small" />
+
+                    <EditText
                         android:id="@+id/data_limit"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="@dimen/margin_tiny"
+                        android:background="@drawable/oneui_text_field_box"
                         android:hint="@string/data_limit_placeholder"
+                        android:importantForAutofill="no"
                         android:inputType="numberDecimal"
                         android:maxLines="1"
+                        android:paddingStart="@dimen/margin_medium"
+                        android:paddingEnd="@dimen/margin_medium"
                         android:singleLine="true"
-                        android:textColor="@color/text_primary" />
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_secondary" />
 
-                </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/linearLayout15"

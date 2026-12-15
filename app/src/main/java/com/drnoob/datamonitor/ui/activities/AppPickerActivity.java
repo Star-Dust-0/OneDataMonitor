@@ -226,6 +226,7 @@ public class AppPickerActivity extends AppCompatActivity {
     private void loadApps() {
         mAdapter = new AppsListAdapter(AppPickerActivity.this, mAppsList);
         binding.appsView.setLayoutManager(new LinearLayoutManager(AppPickerActivity.this));
+        binding.appsView.addItemDecoration(oneUiDivider(this));
         binding.appsView.setAdapter(mAdapter);
         mAdapter.notifyDataSetChanged();
         binding.appsView.setHasFixedSize(false);
@@ -360,4 +361,18 @@ public class AppPickerActivity extends AppCompatActivity {
         }
         return super.onOptionsItemSelected(item);
     }
+
+    /** The hairline One UI draws between rows inside one card, and not after the last one. */
+    private static androidx.recyclerview.widget.DividerItemDecoration oneUiDivider(android.content.Context context) {
+        androidx.recyclerview.widget.DividerItemDecoration divider =
+                new androidx.recyclerview.widget.DividerItemDecoration(
+                        context, androidx.recyclerview.widget.DividerItemDecoration.VERTICAL);
+        android.graphics.drawable.Drawable line =
+                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.oneui_list_divider);
+        if (line != null) {
+            divider.setDrawable(line);
+        }
+        return divider;
+    }
+
 }
