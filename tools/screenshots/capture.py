@@ -554,17 +554,22 @@ def capture_pass():
 
         # --- the same chart with seeded data ---------------------------------
         # The seed is read in HomeFragment.onCreateView, so the app has to be restarted with the
-        # extra; starting it while it is already running changes nothing.
-        shell(f"am force-stop {PKG}")
-        time.sleep(1.5)
-        shell(f"am start -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
+        # extra; starting it while it is already running changes nothing. `am start -S` stops
+        # and starts in one command: a separate force-stop left the activity record behind and
+        # the extra never reached onCreate.
+        seed_ts = adb("shell", "date", "+%m-%d %H:%M:%S.000").stdout.strip()
+        print("chart seed launch at", seed_ts, flush=True)
+        shell(f"am start -S -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
               f"--es oneui_preview chart_seed")
         time.sleep(5)
         dismiss_sheets()
         shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
         time.sleep(2)
         shot_screen("screen-home-chart-seeded")
-        full_chart = (subprocess.run(("adb", "logcat", "-d"), capture_output=True, check=False).stdout
+        # Only the lines from this launch: an earlier launch's seed lines would look like proof
+        # that the extra arrived when it did not.
+        full_chart = (subprocess.run(("adb", "logcat", "-d", "-T", seed_ts),
+                                     capture_output=True, check=False).stdout
                       or b"").decode("utf-8", "replace")
         seed_log = "\n".join(line for line in full_chart.splitlines()
                          if re.search(r"ChartSeed|MainActivityNav|NavOwner", line, re.IGNORECASE))
@@ -573,9 +578,7 @@ def capture_pass():
         print("chart seed log", MODE, len(seed_log), "bytes", flush=True)
         for line in seed_log.splitlines()[:40]:
             print("  seed:", line, flush=True)
-        shell(f"am force-stop {PKG}")
-        time.sleep(1.2)
-        shell(f"am start -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
+        shell(f"am start -S -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
               f"--es oneui_preview chart_seed_clear")
         time.sleep(2)
 
