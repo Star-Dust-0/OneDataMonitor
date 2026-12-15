@@ -595,6 +595,19 @@ def capture_pass():
         note_missing("the settings entry in the overflow menu")
 
     # --- the eight widgets, placed on the home screen --------------------
+    # The widget phase is by far the slowest part (eight widgets, a launcher reset each time,
+    # two themes) and it is not what a screens-and-sheets run is for. CAPTURE_WIDGETS=0 skips it.
+    if os.environ.get("CAPTURE_WIDGETS", "1") == "0":
+        print("widget phase skipped: CAPTURE_WIDGETS=0", flush=True)
+        preview_pass()
+        permission_pass()
+        dump_crash_log("end")
+        dump_full_log(MODE)
+        dump_warnings(MODE)
+        activity_top(f"end-{MODE}")
+        print("done", flush=True)
+        return
+
     resolve_launcher()
     widgets = [
         ("2x1-bar", "data plan bar (2\u00d71)"),
