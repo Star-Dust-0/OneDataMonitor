@@ -11,14 +11,16 @@
             android:key="download_server"
             android:title="@string/settings_download_server"
             app:summary="@string/download_url_1_summary"
-            android:widgetLayout="@layout/preference_right_arrow" />
+            android:widgetLayout="@layout/preference_right_arrow"
+            app:iconSpaceReserved="false" />
 
         <com.drnoob.datamonitor.core.base.Preference
             android:icon="@drawable/ic_upload_server"
             android:key="upload_server"
             android:title="@string/settings_upload_server"
             app:summary="@string/upload_url_1_summary"
-            android:widgetLayout="@layout/preference_right_arrow" />
+            android:widgetLayout="@layout/preference_right_arrow"
+            app:iconSpaceReserved="false" />
 
     </com.drnoob.datamonitor.core.base.PreferenceCategory>
 </PreferenceScreen>
