@@ -47,6 +47,7 @@ import com.drnoob.datamonitor.core.Values;
 import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.ProcessDialog;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
@@ -96,7 +97,7 @@ public class DiagnosticsSettingsFragment extends OneUiPreferenceFragment {
         downloadServer.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                BottomSheetDialog dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_download_server, null);
                 dev.oneuiproject.oneui.widget.RadioItemViewGroup downloadServerGroup =
                         dialogView.findViewById(R.id.download_server_group);
@@ -216,7 +217,7 @@ public class DiagnosticsSettingsFragment extends OneUiPreferenceFragment {
         uploadServer.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                BottomSheetDialog dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_upload_server, null);
                 dev.oneuiproject.oneui.widget.RadioItemViewGroup uploadServerGroup =
                         dialogView.findViewById(R.id.upload_server_group);
