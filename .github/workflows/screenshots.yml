@@ -12,6 +12,10 @@ on:
         description: 'Optional: full commit SHA for the pre-migration App usage comparison'
         type: string
         required: false
+      baseline_light_only:
+        description: 'For a bisect, capture only Light mode'
+        type: boolean
+        default: false
   push:
     branches:
       - oneui9
@@ -43,10 +47,33 @@ jobs:
           path: baseline-source
           persist-credentials: false
 
+      - name: Choose Java from the baseline wrapper
+        id: build_java
+        env:
+          BASELINE_SHA: ${{ inputs.baseline_sha }}
+        run: |
+          java=21
+          if [[ -n "$BASELINE_SHA" ]]; then
+            wrapper=baseline-source/gradle/wrapper/gradle-wrapper.properties
+            version=$(sed -nE 's@^distributionUrl=.*gradle-([0-9]+)\.([0-9]+)[^/]*-(bin|all)\.zip.*$@\1 \2@p' "$wrapper")
+            read -r major minor <<< "$version"
+            if [[ ! "$major" =~ ^[0-9]+$ || ! "$minor" =~ ^[0-9]+$ ]]; then
+              echo '::error::Could not identify the Gradle wrapper version for this baseline'
+              exit 1
+            fi
+            if (( major < 7 || (major == 7 && minor < 3) )); then
+              java=11
+            elif (( major < 8 || (major == 8 && minor < 5) )); then
+              java=17
+            fi
+            echo "Baseline Gradle $major.$minor, Java $java"
+          fi
+          echo "version=$java" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: ${{ inputs.baseline_sha != '' && '17' || '21' }}
+          java-version: ${{ steps.build_java.outputs.version }}
           cache: gradle
 
       # Maven Central answered 429 Too Many Requests to three runs in one evening. The cache
@@ -104,6 +131,7 @@ jobs:
         env:
           APK_PATH: app-debug.apk
           CAPTURE_BASELINE_APP_USAGE: ${{ inputs.baseline_sha != '' && '1' || '0' }}
+          CAPTURE_BASELINE_LIGHT_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_light_only && '1' || '0' }}
           # 0 keeps the run to the screens and the sheets; the widget placement is a separate,
           # much longer pass.
           CAPTURE_WIDGETS: '0'
