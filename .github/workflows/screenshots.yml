@@ -29,6 +29,7 @@ on:
           - combined
           - app_usage
           - app_usage_bisect
+          - titles
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -160,6 +161,7 @@ jobs:
           CAPTURE_FOLDED_HOME: ${{ inputs.capture_target == 'folded_home' && '1' || '0' }}
           CAPTURE_COMBINED: ${{ inputs.capture_target == 'combined' && '1' || '0' }}
           CAPTURE_APP_USAGE_ONLY: ${{ inputs.capture_target == 'app_usage' && '1' || '0' }}
+          CAPTURE_TITLES: ${{ inputs.capture_target == 'titles' && '1' || '0' }}
           CAPTURE_BASELINE_APP_USAGE: ${{ inputs.baseline_sha != '' && '1' || '0' }}
           CAPTURE_BASELINE_LOG_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_log_only && '1' || '0' }}
           CAPTURE_BASELINE_LIGHT_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_light_only && '1' || '0' }}
@@ -171,7 +173,7 @@ jobs:
           CAPTURE_SHEETS: '0'
           CAPTURE_BATTERY: '0'
           # 0 stops the run after the screens: the chart gets a run of its own.
-          CAPTURE_CHART: '1'
+          CAPTURE_CHART: ${{ inputs.capture_target == 'titles' && '0' || '1' }}
           CAPTURE_TABS: '0'
         with:
           api-level: 34
@@ -213,6 +215,17 @@ jobs:
             missing=0
             for mode in light dark; do
               for frame in "screen-app-usage-$mode" "screen-app-usage-scrolled-$mode" "screen-app-usage-settled-$mode"; do
+                if [[ ! -s "evidence/$frame.png" || ! -s "evidence/ui-$frame.xml" ]]; then
+                  echo "::error::Missing capture or UI dump: $frame"
+                  missing=1
+                fi
+              done
+            done
+            exit "$missing"
+          elif [[ "$TARGET" == 'titles' ]]; then
+            missing=0
+            for mode in light dark; do
+              for frame in "screen-home-$mode" "screen-home-scrolled-$mode" "screen-app-usage-$mode" "screen-app-usage-scrolled-$mode"; do
                 if [[ ! -s "evidence/$frame.png" || ! -s "evidence/ui-$frame.xml" ]]; then
                   echo "::error::Missing capture or UI dump: $frame"
                   missing=1
