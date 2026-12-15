@@ -114,7 +114,7 @@
     <!-- Widget.Design.BottomSheet.Modal paints ?android:attr/colorBackground, which in the night theme
          is #010102 - a black sheet. The sheet takes the app's popup surface instead. -->
     <style name="Theme.DataMonitor.BottomSheetStyle" parent="@style/OneUI.BottomSheetStyle">
-        <item name="android:background">@color/oneui_popup</item>
+        <item name="android:background">@drawable/bottom_sheet_surface</item>
     </style>
 
     <!-- Every dialog in the app is built as new BottomSheetDialog(context, R.style.BottomSheet), which
