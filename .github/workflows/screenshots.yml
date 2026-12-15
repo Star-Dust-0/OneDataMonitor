@@ -60,6 +60,7 @@ on:
           - final_pass
           - exclude_pass
           - e130_pass
+          - divider_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -285,6 +286,7 @@ jobs:
           CAPTURE_FINAL_PASS: ${{ inputs.capture_target == 'final_pass' && '1' || '0' }}
           CAPTURE_EXCLUDE_PASS: ${{ inputs.capture_target == 'exclude_pass' && '1' || '0' }}
           CAPTURE_E130_PASS: ${{ inputs.capture_target == 'e130_pass' && '1' || '0' }}
+          CAPTURE_DIVIDER_PASS: ${{ inputs.capture_target == 'divider_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -380,6 +382,24 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'divider_pass' ]]; then
+            for f in evidence/screen-divider-settings-light*.png \
+                     evidence/screen-divider-settings-dark*.png \
+                     evidence/screen-divider-settings-bottom-light*.png \
+                     evidence/screen-divider-settings-bottom-dark*.png \
+                     evidence/screen-divider-home-light*.png \
+                     evidence/screen-divider-home-dark*.png \
+                     evidence/divider-settings-view-hierarchy-light.txt \
+                     evidence/divider-settings-view-hierarchy-dark.txt \
+                     evidence/divider-home-view-hierarchy-light.txt \
+                     evidence/divider-home-view-hierarchy-dark.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            for f in evidence/screen-divider-about-light*.png \
+                     evidence/screen-divider-setup-top-light*.png \
+                     evidence/screen-divider-setup-bottom-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'e130_pass' ]]; then
             for f in evidence/e130-report-light.txt \

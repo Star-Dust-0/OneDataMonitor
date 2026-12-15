@@ -2618,6 +2618,80 @@ def e130_pass(w, h):
     print('e130 pass done', flush=True)
 
 
+def divider_pass(w, h):
+    """E132/E133: the preference rows draw their own dividers now, and the Home card's three
+    dividers moved to 70dp.
+
+    Every preference screen is photographed in both themes and its view tree dumped, so a divider
+    that starts in the wrong place is a measured number and not an impression."""
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.0)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def tree(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        print('view hierarchy written:', name, MODE, flush=True)
+
+    def scroll(down, times, w, h):
+        start, end = (int(h * .75), int(h * .35)) if down else (int(h * .30), int(h * .70))
+        for _ in range(times):
+            shell(f'input swipe {w // 2} {start} {w // 2} {end} 300')
+            time.sleep(.6)
+
+    # Settings, top and bottom: the rows the dividers are for.
+    if not restart():
+        note_missing('the app before the Settings dividers')
+        return
+    open_overflow()
+    time.sleep(.9)
+    if not tap_label('settings', 2.6):
+        note_missing('the settings row in the overflow menu')
+    else:
+        time.sleep(1.2)
+        shot_screen('screen-divider-settings')
+        tree('divider-settings')
+        scroll(True, 3, w, h)
+        shot_screen('screen-divider-settings-bottom')
+        tree('divider-settings-bottom')
+        scroll(False, 3, w, h)
+        # About is the second preference screen: a section header and a card there show whether
+        # the divider rule holds away from Settings.
+        if tap_label('about', 2.6) or tap_label('about the app', 2.4):
+            time.sleep(1.2)
+            shot_screen('screen-divider-about')
+            tree('divider-about')
+        else:
+            note_missing('the About row in Settings')
+
+    # The Setup tab: preference categories, the case where a header must carry no divider.
+    if not restart():
+        note_missing('the app before the Setup tab dividers')
+        return
+    if not tap_bottom_tab(1):
+        note_missing('the Setup tab for the divider check')
+        return
+    time.sleep(1.6)
+    scroll(False, 3, w, h)
+    shot_screen('screen-divider-setup-top')
+    tree('divider-setup-top')
+    scroll(True, 4, w, h)
+    shot_screen('screen-divider-setup-bottom')
+    tree('divider-setup-bottom')
+
+    # The Home card: its three dividers.
+    if not restart():
+        note_missing('the app before the Home card dividers')
+        return
+    shot_screen('screen-divider-home')
+    tree('divider-home')
+    print('divider pass done', flush=True)
+
+
 def smoke_pass(w, h):
     """E128: the theme parent changed, so every screen is opened once and recorded before any
     capture: what is in front, how many labels it has, and whether the app logged a crash."""
@@ -3121,6 +3195,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_DIVIDER_PASS') == '1':
+        divider_pass(w, h)
         return
     if os.environ.get('CAPTURE_E130_PASS') == '1':
         e130_pass(w, h)
