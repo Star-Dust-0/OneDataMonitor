@@ -400,14 +400,18 @@ public final class OneUiWidgetHelper {
             }
         }
 
-        float gap = 14f;
-        float barWidth = (width - gap * 8f) / 7f;
+        // Proportions measured from the Samsung One UI 4x2 widget reference: bar width is 47.4% of
+        // the bar pitch (27px bar, 30px gap at 2.625x), the bars are fully rounded pills, and the
+        // shortest bar collapses to a circle of the bar width.
+        float pitch = width / (7f * 0.4737f + 6f * 0.5263f);
+        float barWidth = pitch * 0.4737f;
+        float gap = pitch * 0.5263f;
         float maxBarHeight = height - 16f;
-        float cornerRadius = barWidth * 0.35f;
+        float cornerRadius = barWidth / 2f;
 
         for (int i = 0; i < 7; i++) {
-            float left = gap + i * (barWidth + gap);
-            float barH = Math.max(24f, maxBarHeight * ratios[i]);
+            float left = i * (barWidth + gap);
+            float barH = Math.max(barWidth, maxBarHeight * ratios[i]);
             float top = height - 8f - barH;
             float right = left + barWidth;
             float bottom = height - 8f;
