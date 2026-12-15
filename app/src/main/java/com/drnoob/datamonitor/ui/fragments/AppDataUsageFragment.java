@@ -128,6 +128,7 @@ public class AppDataUsageFragment extends Fragment {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Log.d(TAG, "onCreate: entering, savedInstanceState=" + savedInstanceState);
         customSessionLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
@@ -152,7 +153,18 @@ public class AppDataUsageFragment extends Fragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_app_data_usage, container, false);
+        // Logged before the inflate and with the failure attached: an exception thrown here
+        // aborts the FragmentManager transaction, the previous page's view stays in the
+        // container, and the screen shows the old page under this tab's title. Without these two
+        // lines that looks exactly like a tab that never opened.
+        Log.d(TAG, "onCreateView: entering");
+        View view;
+        try {
+            view = inflater.inflate(R.layout.fragment_app_data_usage, container, false);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "onCreateView: the app usage layout failed to inflate", e);
+            throw e;
+        }
 
         viewModel = new ViewModelProvider(getActivity()).get(FragmentViewModel.class);
 
