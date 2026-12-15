@@ -14,6 +14,7 @@
     app:handleInsets="true"
     app:mainRoundedCorners="top"
     app:title="@string/app_name"
+    app:toolbarGravity="top"
     tools:context=".ui.activities.MainActivity">
 
     <androidx.fragment.app.FragmentContainerView

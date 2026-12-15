@@ -471,8 +471,22 @@ public class MainActivity extends AppCompatActivity {
         if (collapsingBar != null) {
             collapsingBar.setBackgroundColor(background);
             if (collapsingBar instanceof CollapsingToolbarLayout) {
-                ((CollapsingToolbarLayout) collapsingBar).setContentScrimColor(background);
-                ((CollapsingToolbarLayout) collapsingBar).setStatusBarScrimColor(background);
+                CollapsingToolbarLayout collapsing = (CollapsingToolbarLayout) collapsingBar;
+                collapsing.setContentScrimColor(background);
+                collapsing.setStatusBarScrimColor(background);
+                // The library hands its large title to Material's CollapsingToolbarLayout, and
+                // Material's defaults centre that title horizontally and pin it to the top of the
+                // bar, which is what the light screenshot showed: a centred title with the page
+                // action a row below it. One UI keeps the large title at the left edge, 24dp in,
+                // sitting at the bottom of the bar, with the bar's actions on the row above it
+                // (app:toolbarGravity="top" in activity_main.xml). The sizes are the One UI 9
+                // large and collapsed title appearances.
+                collapsing.setExpandedTitleGravity(Gravity.START | Gravity.BOTTOM);
+                collapsing.setCollapsedTitleGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                collapsing.setExpandedTitleMarginStart(dp(24));
+                collapsing.setExpandedTitleMarginBottom(dp(12));
+                collapsing.setExpandedTitleTextAppearance(R.style.OneUiLargeTitle);
+                collapsing.setCollapsedTitleTextAppearance(R.style.OneUiSmallTitle);
             }
         }
         View appBarBand = binding.mainRoot.findViewById(R.id.toolbarlayout_app_bar);
