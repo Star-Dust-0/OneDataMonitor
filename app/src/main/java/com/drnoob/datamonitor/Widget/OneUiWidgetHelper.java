@@ -469,10 +469,10 @@ public final class OneUiWidgetHelper {
     private static final float PROGRESS_2X2_WIDTH_DP = 148f;   // 183.6 - 18 x 2
     private static final float PROGRESS_4X1_WIDTH_DP = 331f;   // 367.2 - 18 x 2
     private static final float PROGRESS_4X2_WIDTH_DP = 334f;   // 367.2 - 16 x 2
-    private static final float PROGRESS_2X1_HEIGHT_DP = 18f;   // one row
-    private static final float PROGRESS_4X1_HEIGHT_DP = 18f;
-    private static final float PROGRESS_2X2_HEIGHT_DP = 35f;   // two rows
-    private static final float PROGRESS_4X2_HEIGHT_DP = 35.4f;
+    private static final float PROGRESS_2X1_HEIGHT_DP = 10f;   // one row, 10dp: the reference bar is 26px = 9.9dp tall
+    private static final float PROGRESS_4X1_HEIGHT_DP = 10f;
+    private static final float PROGRESS_2X2_HEIGHT_DP = 10f;   // two rows
+    private static final float PROGRESS_4X2_HEIGHT_DP = 10f;
 
     /**
      * The chart view's size in pixels, taken from the reference proportions applied to our card.
