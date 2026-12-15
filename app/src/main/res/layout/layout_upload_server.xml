@@ -81,29 +81,39 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/upload_server_group" />
 
-        <com.google.android.material.textfield.TextInputLayout
+        <LinearLayout
             android:id="@+id/custom_server_view"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="56dp"
             android:layout_marginStart="@dimen/margin_large"
             android:layout_marginEnd="@dimen/margin_large"
             android:layout_marginTop="@dimen/margin_medium"
-            android:hint="@string/custom_upload_url_hint"
-            style="@style/OneUiTextInput"
+            android:orientation="vertical"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/textView10" >
+            app:layout_constraintTop_toBottomOf="@+id/textView10">
 
-            <com.google.android.material.textfield.TextInputEditText
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/custom_upload_url_hint"
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/text_small" />
+
+            <EditText
                 android:id="@+id/custom_server"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:singleLine="true"
+                android:layout_height="52dp"
+                android:layout_marginTop="@dimen/margin_tiny"
+                android:background="@drawable/oneui_text_field_box"
+                android:importantForAutofill="no"
+                android:inputType="textUri"
                 android:maxLines="1"
-                android:inputType="text"
-                android:paddingStart="@dimen/padding_medium"/>
+                android:paddingStart="@dimen/padding_medium"
+                android:paddingEnd="@dimen/padding_medium"
+                android:singleLine="true"
+                android:textColor="@color/text_primary" />
 
-        </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
 
         <include
             android:id="@+id/footer"
