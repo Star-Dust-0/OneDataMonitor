@@ -120,6 +120,7 @@ import com.drnoob.datamonitor.core.task.DatabaseHandler;
 import com.drnoob.datamonitor.databinding.ActivityMainBinding;
 import com.drnoob.datamonitor.utils.CrashReporter;
 import com.drnoob.datamonitor.utils.SharedPreferences;
+import com.google.android.material.appbar.CollapsingToolbarLayout;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.elevation.SurfaceColors;
 
@@ -434,6 +435,17 @@ public class MainActivity extends AppCompatActivity {
         // collapse, the fade of the large title and the fade-in of the toolbar title all stay
         // SESL's own behaviour.
         binding.mainRoot.getAppBarLayout().seslSetCustomHeightProportion(true, 0.23f);
+
+        // The collapsing bar paints its own scrim once the title folds away, and that scrim is
+        // the library default rather than the page colour: on a light page it comes out black
+        // with the dark collapsed title on top of it. Point both scrims at the page background
+        // so the folded bar is the same surface as the expanded one.
+        View collapsingBar = binding.mainRoot.findViewById(R.id.toolbarlayout_collapsing_toolbar);
+        if (collapsingBar instanceof CollapsingToolbarLayout) {
+            int background = getResources().getColor(R.color.background, getTheme());
+            ((CollapsingToolbarLayout) collapsingBar).setContentScrimColor(background);
+            ((CollapsingToolbarLayout) collapsingBar).setStatusBarScrimColor(background);
+        }
     }
 
     /**
