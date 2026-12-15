@@ -953,7 +953,11 @@ def capture_pass():
 
 def main():
     # One pass per theme: every screen is captured light and dark.
-    for mode, night in (("light", "no"), ("dark", "yes")):
+    themes = (("light", "no"), ("dark", "yes"))
+    if (os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1"
+            and os.environ.get("CAPTURE_BASELINE_LIGHT_ONLY") == "1"):
+        themes = themes[:1]
+    for mode, night in themes:
         globals()["MODE"] = mode
         # Don't let a previous activity or pending UI callback survive the theme flip.
         shell(f"am force-stop {PKG}")
