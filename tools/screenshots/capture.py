@@ -1171,7 +1171,7 @@ def raw_frame(name):
     return name
 
 
-def change_plan(w, h, amount):
+def change_plan(w, h, amount, unit='GB'):
     if not tap_bottom_tab(1):
         shot(f'plan-setup-not-reached-{amount}')
         return False
@@ -1195,9 +1195,9 @@ def change_plan(w, h, amount):
     shell('input keyevent KEYCODE_MOVE_END ' + ' '.join(['KEYCODE_DEL'] * 12))
     shell(f'input text {amount}')
     system_back()
-    gb = exact_label('GB')
-    if gb:
-        tap(*gb, pause=.5)
+    unit_label = exact_label(unit)
+    if unit_label:
+        tap(*unit_label, pause=.5)
     monthly = exact_label('Monthly')
     if monthly:
         tap(*monthly, pause=.5)
@@ -1988,6 +1988,32 @@ def record_widget_card(key, frame_name):
     print('no widget host view in', frame_name, flush=True)
 
 
+def widget_fill_pass(w, h):
+    """E101: the light widget palette, with the progress bar actually filled.
+
+    The bar is mobile-used / plan, so the usual 5 GB plan leaves it at 0% and the fill colour
+    cannot be measured. The plan is set small enough that the usage this emulator already has
+    fills it: 0.05 MB first, and 1 MB if the field refuses the fraction."""
+    if not open_app():
+        note_missing('the app before the widget fill pass')
+        return
+    for amount in ('0.05', '1'):
+        if not change_plan(w, h, amount, unit='MB'):
+            note_missing(f'the {amount} MB plan')
+            return
+        reset_launcher()
+        widget_inventory_and_update(w, h, diagnostic=True,
+                                    widget_label='data plan & chart (4\u00d72)',
+                                    key='fill-4x2-chart', set_test_plan=False)
+        record_widget_card('fill-4x2-chart', f'fill-4x2-chart-widget-plan-before-{MODE}')
+        percent = [l for l, _, _ in nodes() if l.strip().endswith('%')]
+        print('widget percent after the', amount, 'MB plan:', percent, flush=True)
+        with open(os.path.join(OUT, f'widget-fill-{MODE}.txt'), 'a') as f:
+            f.write(f'plan={amount} MB percent={percent}\n')
+        if percent and percent[0].strip() not in ('0%',):
+            return
+
+
 def widget_gallery_pass(w, h):
     """Every widget provider once, on Home alone, in this theme, with its own rectangle recorded."""
     if open_app():
@@ -2304,6 +2330,11 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_WIDGET_FILL') == '1':
+        with open(os.path.join(OUT, f'uimode-{MODE}.txt'), 'w') as f:
+            f.write(shell('cmd uimode night'))
+        widget_fill_pass(w, h)
         return
     if os.environ.get('CAPTURE_ICON_CHECK') == '1':
         icon_check_pass(w, h)
