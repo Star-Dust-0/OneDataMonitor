@@ -1071,9 +1071,110 @@ def capture_widget_toast():
             f.write(shell('dumpsys notification')[-18000:])
 
 
+def preference_switch(text):
+    try:
+        r = ET.fromstring(fresh_ui_xml())
+    except ET.ParseError:
+        return None
+    parents = {kid:n for n in r.iter('node') for kid in n}
+    title = next((n for n in r.iter('node') if n.get('text','').casefold() == text.casefold()), None)
+    while title is not None:
+        switches = [n for n in title.iter('node') if n.get('checkable')=='true']
+        if len(switches)==1:
+            n = switches[0]
+            rect = tuple(map(int,re.findall(r'\d+',n.get('bounds',''))))
+            return rect, n.get('checked') == 'true', n.get('enabled') == 'true'
+        if len(switches)>1:
+            break
+        title=parents.get(title)
+    return None
+
+
+def set_preference_switch(text, wanted, w, h):
+    hit = wait_for_row(text,w,h,4)
+    if not hit:
+        for _ in range(4):
+            shell(f'input swipe {w//2} {int(h*.31)} {w//2} {int(h*.79)} 500')
+            time.sleep(.7)
+            if exact_label(text):
+                break
+    state = preference_switch(text)
+    print('Notification switch before action:', text, state, flush=True)
+    if not state:
+        return False
+    if state[1] != wanted:
+        if not state[2] or not tap_rect(state[0], 1.5):
+            return False
+    after = preference_switch(text)
+    print('Notification switch after action:', text, after, flush=True)
+    return bool(after and after[1] == wanted)
+
+
+def snapshot_radio_sheet(name, group):
+    if not package_row(group):
+        shot(f'{name}-sheet-not-reached')
+        return False
+    n = raw_frame(name)
+    dump_ui(n)
+    try:
+        root = ET.parse(os.path.join(OUT,f'ui-{n}.xml'))
+        rows = [x for x in root.iter('node') if x.get('resource-id','').split('/')[-1].startswith(('interval_', 'icon_'))]
+        print(name, [(x.get('resource-id'),x.get('checked'),x.get('selected'), x.get('bounds')) for x in rows], flush=True)
+    except (ET.ParseError,FileNotFoundError):
+        pass
+    return True
+
+
+def open_radio_preference(label, w, h):
+    row = wait_for_row(label,w,h,5)
+    if row:
+        tap(*row,pause=1.5)
+        return True
+    return False
+
+
+def set_then_reopen_radio(label, group, target, stem, w, h):
+    if not open_radio_preference(label,w,h) or not snapshot_radio_sheet(stem+'-before',group):
+        return
+    row = package_row(target)
+    if row and tap_rect(row[0],.6):
+        ok = package_row('ok')
+        if ok and tap_rect(ok[0],1.3) and open_radio_preference(label,w,h):
+            snapshot_radio_sheet(stem+'-reopened',group)
+    if package_row(group):
+        system_back()
+
+
+def e47_radio_pass(w,h):
+    if not tap_bottom_tab(0) or not tap_bottom_tab(1):
+        return
+    set_then_reopen_radio('Widget refresh interval','refresh_interval_group','interval_5_min',
+                         'screen-widget-refresh-radio',w,h)
+    # Both individual notifications need to be on before their combined mode is available.
+    if tap_bottom_tab(0) and tap_bottom_tab(1):
+        set_preference_switch('Set up notifications',True,w,h)
+        set_preference_switch('Live network speed',True,w,h)
+    combine = 'Combine notifications'
+    notif = 'Refresh interval for notifications'
+    if set_preference_switch(combine,True,w,h):
+        set_then_reopen_radio('Combined notification icon','combined_notification_icon_group',
+                             'icon_data_usage_percent','screen-combined-notification-icon-radio',w,h)
+        if tap_bottom_tab(0) and tap_bottom_tab(1) and open_radio_preference(notif,w,h):
+            snapshot_radio_sheet('screen-notification-interval-combined-on','refresh_interval_group')
+            system_back()
+    else:
+        shot('combined-mode-not-verified')
+    if set_preference_switch(combine,False,w,h):
+        if tap_bottom_tab(0) and tap_bottom_tab(1) and open_radio_preference(notif,w,h):
+            snapshot_radio_sheet('screen-notification-interval-combined-off','refresh_interval_group')
+            system_back()
+
+
 def e44_surfaces(w, h, final=False):
     if final:
         subpage_pass(w, h, toolbar_add=True)
+        if in_app():
+            e47_radio_pass(w,h)
         diagnostics_selection_preview()
         if not in_app():
             open_app()
