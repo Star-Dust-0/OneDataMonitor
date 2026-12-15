@@ -453,10 +453,42 @@ def permission_pass():
     shell(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
 
 
+def battery_sheet_pass():
+    """Checks the battery-optimisation sheet on a cleared install: it must show its rows, close
+    on BACK, and not come back on the next launch."""
+    print("battery sheet: clearing app data", flush=True)
+    shell(f"pm clear {PKG}")
+    time.sleep(2)
+    shell(f"am start -W -n {LAUNCH}")
+    time.sleep(7)
+    shot("screen-battery-sheet")   # shot(), not shot_screen(): that one would close it first
+    labels = [label for label, _, _ in nodes()]
+    print("battery sheet labels:", len(labels), flush=True)
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(2.5)
+    after = [label for label, _, _ in nodes()]
+    if any("drag handle" in label for label in after):
+        note_missing("BACK did not close the battery sheet")
+    else:
+        print("BACK closed the battery sheet", flush=True)
+    shell(f"am force-stop {PKG}")
+    time.sleep(1.2)
+    shell(f"am start -W -n {LAUNCH}")
+    time.sleep(6)
+    again = [label for label, _, _ in nodes()]
+    if any("drag handle" in label for label in again):
+        note_missing("the battery sheet came back on the second launch")
+    else:
+        print("the battery sheet did not come back", flush=True)
+    shot_screen("screen-after-battery-sheet")
+
+
 def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
     adb("install", "-r", APK)
+    if MODE == "light":
+        battery_sheet_pass()
     shell(f"appops set {PKG} GET_USAGE_STATS allow")
     shell(f"appops set {PKG} SCHEDULE_EXACT_ALARM allow")
     shell(f"pm grant {PKG} android.permission.READ_PHONE_STATE")
