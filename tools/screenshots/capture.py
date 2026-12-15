@@ -1122,12 +1122,23 @@ def main():
             report_app_crashes(f"end-{MODE}")
             dump_full_log(f"end-{MODE}")
             if os.environ.get("CAPTURE_COMBINED") == "1":
-                with open(os.path.join(OUT, f"logcat-full-end-{MODE}.txt"), errors="replace") as full:
-                    chart_lines = [line for line in full if "ChartSeed" in line]
-                with open(os.path.join(OUT, f"logcat-chartseed-all-{MODE}.txt"), "w") as f:
-                    f.writelines(chart_lines)
-                for line in chart_lines:
-                    print(line.rstrip(), flush=True)
+                # Preserve the original unfiltered dump, including events/system/crash buffers.
+                raw = adb("logcat", "-b", "all", "-d")
+                full = raw.stdout or ""
+                with open(os.path.join(OUT, f"logcat-all-buffers-{MODE}.txt"), "w") as f:
+                    f.write(full)
+                print(f"all buffers {MODE}: exit={raw.returncode}, bytes={len(full.encode())}", flush=True)
+                nav = re.compile(r"AppDataUsageFragment|MainActivityNav|FragmentManager|InflateException|AndroidRuntime")
+                nav_lines = [line for line in full.splitlines(keepends=True) if nav.search(line)]
+                chart_lines = [line for line in full.splitlines(keepends=True) if "ChartSeed" in line]
+                for name, lines in (("nav-diagnostics", nav_lines), ("chartseed-all", chart_lines)):
+                    with open(os.path.join(OUT, f"logcat-{name}-{MODE}.txt"), "w") as f:
+                        f.writelines(lines)
+                    print(f"{name} {MODE}: {len(lines)} lines", flush=True)
+                    for line in lines:
+                        print(line.rstrip(), flush=True)
+                counts = len(re.findall(r"MainActivityNav:\s+preview extra=chart_seed\s*$", full, re.MULTILINE))
+                print(f"chart_seed preview observations {MODE}: {counts}", flush=True)
             lifecycle = adb("logcat", "-b", "events", "-d").stdout or ""
             with open(os.path.join(OUT, f"logcat-events-{MODE}.txt"), "w") as f:
                 f.write(lifecycle)
