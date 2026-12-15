@@ -1,35 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app bar is the One UI design library's ToolbarLayout: it owns the large title, the
-     collapsing behaviour, the system bar insets, the horizontal edge inset of the content and
-     the footer, so nothing here has to be measured or padded by hand. -->
-<dev.oneuiproject.oneui.layout.ToolbarLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The bar is an overlay, not a footer: the page runs to the bottom of the window and the
+     floating bar sits on top of it, the way One UI does it. The library's footer slot would
+     cut the content off above the bar, which leaves an empty strip under the last card. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main_root"
+    android:id="@+id/main_window"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
-    app:edgeInsetHorizontal="0dp"
-    app:expanded="true"
-    app:handleInsets="true"
-    app:mainRoundedCorners="top"
-    app:title="@string/app_name"
-    app:toolbarGravity="top"
     tools:context=".ui.activities.MainActivity">
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/main_nav_host_fragment"
-        android:name="androidx.navigation.fragment.NavHostFragment"
+    <!-- The app bar is the One UI design library's ToolbarLayout: it owns the large title, the
+         collapsing behaviour and the system bar insets, so nothing here is measured by hand. -->
+    <dev.oneuiproject.oneui.layout.ToolbarLayout
+        android:id="@+id/main_root"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:defaultNavHost="true"
-        app:navGraph="@navigation/nav_graph" />
+        android:background="@color/background"
+        app:edgeInsetHorizontal="0dp"
+        app:expanded="true"
+        app:handleInsets="true"
+        app:mainRoundedCorners="top"
+        app:title="@string/app_name"
+        app:toolbarGravity="top">
 
-    <!-- footer: the library keeps the page content out of the bar's way, so no margin juggling. -->
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/main_nav_host_fragment"
+            android:name="androidx.navigation.fragment.NavHostFragment"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:defaultNavHost="true"
+            app:navGraph="@navigation/nav_graph" />
+    </dev.oneuiproject.oneui.layout.ToolbarLayout>
+
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigationView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
         android:layout_marginStart="8dp"
         android:layout_marginEnd="8dp"
         android:layout_marginBottom="8dp"
@@ -37,7 +46,6 @@
         android:elevation="8dp"
         app:itemIconSize="24dp"
         app:labelVisibilityMode="labeled"
-        app:layout_location="footer"
         app:menu="@menu/bottom_nav_menu" />
 
-</dev.oneuiproject.oneui.layout.ToolbarLayout>
+</FrameLayout>

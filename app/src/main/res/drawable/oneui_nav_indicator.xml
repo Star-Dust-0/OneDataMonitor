@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI selection pill: it holds the icon and its label as one block. -->
+<!-- One UI selection capsule: it holds the icon and its label as one block. The 18dp radius is
+     oneui-design's own tab capsule (drawable/oui_des_rounded_tab_background_selected.xml). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/oneui_nav_pill" />
-    <corners android:radius="26dp" />
+    <solid android:color="@color/oneui_nav_active_pill" />
+    <corners android:radius="18dp" />
 </shape>

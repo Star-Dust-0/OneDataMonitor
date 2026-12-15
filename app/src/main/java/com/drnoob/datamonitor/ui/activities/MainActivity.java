@@ -104,6 +104,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.navigation.NavController;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.NavDestination;
@@ -197,22 +199,24 @@ public class MainActivity extends AppCompatActivity {
                     getWindow().setNavigationBarColor(bgColor);
                 }
                 binding.bottomNavigationView.setClipToOutline(true);
-                // The bar is a footer, so the page already stops at its top edge. This keeps the
-                // content and any floating button off that edge and clear of the library's
-                // rounded bottom corner, using the bar's measured height rather than a number.
-                binding.bottomNavigationView.post(() -> {
+                // The bar floats over the page instead of being a footer, so the page has to know
+                // how much of itself the bar covers. The navigation inset lifts the bar, and the
+                // scrollable inside the current screen gets that space as bottom padding, so the
+                // last card clears the bar instead of being sliced by the content edge.
+                ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
+                    int navBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
                     ViewGroup.LayoutParams barParams = binding.bottomNavigationView.getLayoutParams();
-                    int barInset = binding.bottomNavigationView.getHeight();
                     if (barParams instanceof ViewGroup.MarginLayoutParams) {
                         ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) barParams;
-                        barInset += margins.topMargin + margins.bottomMargin;
+                        int target = Math.round(8 * getResources().getDisplayMetrics().density) + navBottom;
+                        if (margins.bottomMargin != target) {
+                            margins.bottomMargin = target;
+                            binding.bottomNavigationView.setLayoutParams(margins);
+                        }
                     }
-                    if (barInset > 0 && binding.mainNavHostFragment != null) {
-                        View host = binding.mainNavHostFragment;
-                        host.setPadding(host.getPaddingLeft(), host.getPaddingTop(),
-                                host.getPaddingRight(), barInset);
-                    }
+                    return insets;
                 });
+                binding.bottomNavigationView.post(this::applyBarSpace);
                 com.drnoob.datamonitor.utils.AppUpdater.init(this);
                 com.drnoob.datamonitor.utils.AppUpdater.autoCheck(this);
 
@@ -228,6 +232,7 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onDestinationChanged(@NotNull NavController navController, @NotNull NavDestination navDestination, @Nullable Bundle bundle) {
                         changeBanner(navDestination);
+                        binding.mainNavHostFragment.post(this::applyBarSpace);
                         MenuItem barItem = binding.bottomNavigationView.getMenu()
                                 .findItem(navDestination.getId());
                         if (barItem != null) {
@@ -1279,4 +1284,46 @@ public class MainActivity extends AppCompatActivity {
         }
 
     }
+
+    private int barSpace;
+
+    /** Bottom padding the page needs so the floating bar never covers the end of the content. */
+    private void applyBarSpace() {
+        int space = binding.bottomNavigationView.getHeight();
+        ViewGroup.LayoutParams params = binding.bottomNavigationView.getLayoutParams();
+        if (params instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+            space += margins.topMargin + margins.bottomMargin;
+        }
+        space += Math.round(8 * getResources().getDisplayMetrics().density);
+        if (space <= 0) {
+            return;
+        }
+        barSpace = space;
+        giveBarSpaceToScrollable(binding.mainNavHostFragment);
+    }
+
+    private boolean giveBarSpaceToScrollable(View view) {
+        if (view instanceof androidx.core.widget.NestedScrollView
+                || view instanceof android.widget.ScrollView
+                || view instanceof androidx.recyclerview.widget.RecyclerView
+                || view instanceof android.widget.ListView) {
+            view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
+                    view.getPaddingRight(), barSpace);
+            if (view instanceof ViewGroup) {
+                ((ViewGroup) view).setClipToPadding(false);
+            }
+            return true;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (giveBarSpaceToScrollable(group.getChildAt(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
 }
