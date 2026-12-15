@@ -333,9 +333,14 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_cycle_header, context.getString(R.string.title_data_usage) + " · " + s.cycleLabel);
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
-                views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText + " plan") : s.cycleLabel);
-                views.setTextViewText(R.id.widget_wifi_sub, s.cycleLabel);
-                views.setTextViewText(R.id.widget_plan_left, s.remainingText);
+                // Without a plan the header already carries the cycle label, so the three footer
+                // lines would only repeat it: hide the whole footer instead.
+                views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText + " plan") : "");
+                views.setTextViewText(R.id.widget_wifi_sub, s.hasPlan ? s.cycleLabel : "");
+                views.setTextViewText(R.id.widget_plan_left, s.hasPlan ? s.remainingText : "");
+                views.setViewVisibility(R.id.widget_plan_limit, s.hasPlan ? View.VISIBLE : View.GONE);
+                views.setViewVisibility(R.id.widget_wifi_sub, s.hasPlan ? View.VISIBLE : View.GONE);
+                views.setViewVisibility(R.id.widget_plan_left, s.hasPlan ? View.VISIBLE : View.GONE);
                 views.setTextViewText(R.id.widget_days_left, s.daysLeftText);
                 views.setTextColor(R.id.widget_cycle_header, textSecondary);
                 views.setTextColor(R.id.widget_plan_limit, textSecondary);

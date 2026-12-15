@@ -68,6 +68,7 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_ok">OK</string>
     <string name="action_today">Today</string>
+    <string name="label_select_date_range">Select dates</string>
     <string name="wall_error_title">Couldn\'t load donors</string>
     <string name="wall_error_body">Check your connection and try again.</string>
     <string name="title_app_data_usage_session">Select session</string>
