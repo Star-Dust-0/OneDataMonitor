@@ -746,12 +746,17 @@ def wait_for_row(label, w, h, attempts=8):
     return exact_label(label)
 
 
-def capture_fragment(name, title, require_fab=False):
+def capture_fragment(name, title, require_fab=False, require_toolbar_add=False):
     dismiss_sheets()
     if not exact_label(title) or focused_package() != PKG:
         print(f"{name}: wrong foreground or title", nodes(), flush=True)
         shot(f"{name}-not-reached")
         return False
+    if require_toolbar_add:
+        print(name, 'top add action:', package_row('menu_add_app'), 'old FAB:', package_row('add_app_fab'), flush=True)
+        if not package_row('menu_add_app') or package_row('add_app_fab'):
+            shot(f"{name}-new-action-unverified")
+            return False
     if require_fab:
         try:
             root = ET.fromstring(fresh_ui_xml())
@@ -834,10 +839,10 @@ def verify_container_chrome(w, h):
         tap_bottom_tab(0)
 
 
-def check_exclude_selection(w, h):
+def check_exclude_selection(w, h, toolbar_add=False):
     row = package_row('app_name')
     if not row:
-        fab = package_row('add_app_fab')
+        fab = package_row('menu_add_app' if toolbar_add else 'add_app_fab')
         if fab and tap_rect(fab[0], 4.5):
             picked = package_row('app_name')
             if not picked:
@@ -853,7 +858,7 @@ def check_exclude_selection(w, h):
     x1,y1,x2,y2 = row[0]
     long_press((x1+x2)//2, (y1+y2)//2, 900)
     time.sleep(1.5)
-    print('Exclude after long press:', nodes(), flush=True)
+    print('Exclude after long press:', nodes(), 'add:', package_row('menu_add_app'), 'delete:', package_row('menu_delete'), 'select all:', package_row('menu_select_all'), flush=True)
     shot('screen-exclude-selection')
     if tap_up() and exact_label('Exclude apps'):
         shot('screen-exclude-after-toolbar-close')
@@ -861,8 +866,8 @@ def check_exclude_selection(w, h):
         shot('exclude-toolbar-close-unverified')
 
 
-def subpage_pass(w, h):
-    chrome = os.environ.get('CAPTURE_SUBPAGE_CHROME') == '1'
+def subpage_pass(w, h, toolbar_add=False):
+    chrome = toolbar_add or os.environ.get('CAPTURE_SUBPAGE_CHROME') == '1'
     if chrome:
         verify_container_chrome(w, h)
     if not tap_bottom_tab(1) or not exact_label('Setup'):
@@ -873,7 +878,7 @@ def subpage_pass(w, h):
     if alert:
         print('Path: Setup > Monitor data usage > App data usage alert', flush=True)
         tap(*alert, pause=2)
-        capture_fragment('screen-app-data-limit', 'App data limit', require_fab=True)
+        capture_fragment('screen-app-data-limit', 'App data limit', require_fab=not toolbar_add, require_toolbar_add=toolbar_add)
         shell('input keyevent KEYCODE_BACK')
         time.sleep(1.5)
     else:
@@ -885,8 +890,8 @@ def subpage_pass(w, h):
         shot('route-setup-exclude-apps')
         print('Path: Setup > General > Exclude apps', flush=True)
         tap(*exclude, pause=2)
-        if capture_fragment('screen-exclude-apps', 'Exclude apps', require_fab=True) and chrome:
-            check_exclude_selection(w, h)
+        if capture_fragment('screen-exclude-apps', 'Exclude apps', require_fab=not toolbar_add, require_toolbar_add=toolbar_add) and chrome:
+            check_exclude_selection(w, h, toolbar_add=toolbar_add)
         system_back()
     if not alert:
         print('App data limit not reachable through the user-visible menu in this APK', flush=True)
@@ -1002,8 +1007,9 @@ def widget_inventory_and_update(w, h):
     print('Dragging launcher widget preview',text,(x1,y1,x2,y2),flush=True)
     shell(f'input draganddrop {(x1+x2)//2} {(y1+y2)//2} {w//2} {int(h*.30)} 3000')
     time.sleep(3)
-    if focused_package() == PKG and exact_label('Save'):
-        tap_label('save', 2)
+    cfg = package_row('btn_apply_widget')
+    if focused_package() == PKG and cfg:
+        tap_rect(cfg[0], 2)
     go_home()
     tap(w*.48, h*.77, .8)
     bound_before = shell('dumpsys appwidget')
@@ -1020,7 +1026,57 @@ def widget_inventory_and_update(w, h):
         shot('widget-plan-edit-not-reached')
 
 
-def e44_surfaces(w, h):
+def diagnostics_selection_preview():
+    r = adb('shell', f'am start -S -W -n {LAUNCH} --es oneui_preview history_seed')
+    print('History selection debug seed:',r.returncode,r.stdout,r.stderr,flush=True)
+    time.sleep(3)
+    row = package_row('history_date')
+    if not row or not exact_label('Diagnostics History'):
+        shot('history-selection-precondition-missing')
+        return
+    shot('screen-diagnostics-history-seeded')
+    x1,y1,x2,y2 = row[0]
+    long_press((x1+x2)//2,(y1+y2)//2, 900)
+    print('Diagnostics History selection: delete',package_row('menu_delete'),'select all',package_row('menu_select_all'),flush=True)
+    shot('screen-diagnostics-history-selection')
+    if tap_up() and exact_label('Diagnostics History'):
+        shot('screen-diagnostics-history-after-toolbar-close')
+    if exact_label('Diagnostics History'):
+        system_back()
+
+
+def capture_widget_toast():
+    r = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity')
+    print('Widget customization launch:',r.returncode,r.stdout,r.stderr,flush=True)
+    time.sleep(1)
+    btn = package_row('btn_apply_widget')
+    if not btn:
+        ww,hh = size()
+        for _ in range(3):
+            shell(f'input swipe {ww//2} {int(hh*.82)} {ww//2} {int(hh*.40)} 450')
+            time.sleep(.4)
+            btn = package_row('btn_apply_widget')
+            if btn:
+                break
+    if not btn:
+        shot('widget-toast-apply-not-reached')
+        return
+    shot('screen-widget-customization-before-apply')
+    if tap_rect(btn[0],.12):
+        # Transient toasts can disappear before uiautomator becomes idle. Capture pixels first.
+        for i in range(1,6):
+            raw_frame(f'widget-apply-toast-{i}')
+            time.sleep(.12)
+        with open(os.path.join(OUT,f'widget-toast-log-{MODE}.txt'),'w') as f:
+            f.write(shell('dumpsys notification')[-18000:])
+
+
+def e44_surfaces(w, h, final=False):
+    if final:
+        subpage_pass(w, h, toolbar_add=True)
+        diagnostics_selection_preview()
+        if not in_app():
+            open_app()
     if tap_bottom_tab(2) and app_usage_body_ready():
         filt = package_row('filter_app_usage')
         if filt and tap_rect(filt[0], 1.3) and package_row('session_custom'):
@@ -1043,33 +1099,44 @@ def e44_surfaces(w, h):
         if not in_app():
             open_app()
         widget_inventory_and_update(w, h)
-    # There is no route to Contributors in current Settings. Test the existing non-exported
-    # activity with a separately-installed, same-signature instrument, not as a user route.
+    if final:
+        capture_widget_toast()
+    # Use the actual installed app code from a separately signed test harness. This is not
+    # a claim that either hidden screen is reachable from menus in the current build.
     if os.path.exists('surface-preview.apk'):
         install = adb('install', '-r', 'surface-preview.apk')
         print('CI preview instrumentation install:', install.returncode, install.stdout, flush=True)
+        pages = ('wall', 'limit') if final else ('wall',)
         if install.returncode == 0:
-            log = os.path.join(OUT, f'wall-of-thanks-instrumentation-{MODE}.txt')
-            with open(log, 'wb') as output:
-                proc = subprocess.Popen(('adb','shell','am','instrument','-w',
-                    'com.onedatamonitor.capture/.SurfacePreview'), stdout=output, stderr=subprocess.STDOUT)
-                try:
-                    for _ in range(7):
-                        time.sleep(1)
-                        if 'WallOfThanksActivity' in focus_line() and package_row('donate'):
-                            shot('screen-wall-of-thanks-donate-diagnostic')
-                            break
-                        if proc.poll() is not None:
-                            break
-                    else:
-                        shot('wall-of-thanks-preview-not-reached')
-                finally:
-                    shell(f'am force-stop {PKG}')
-                    try:
-                        proc.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        proc.terminate()
-                        proc.wait(timeout=5)
+            for page in pages:
+                run_hidden_surface(page)
+
+
+def run_hidden_surface(page):
+    log = os.path.join(OUT, f'{page}-instrumentation-{MODE}.txt')
+    with open(log, 'wb') as output:
+        proc = subprocess.Popen(('adb','shell','am','instrument','-w','-e','page',page,
+            'com.onedatamonitor.capture/.SurfacePreview'), stdout=output, stderr=subprocess.STDOUT)
+        try:
+            for _ in range(7):
+                time.sleep(1)
+                if page == 'wall' and 'WallOfThanksActivity' in focus_line() and package_row('donate'):
+                    shot('screen-wall-of-thanks-donate-diagnostic')
+                    break
+                if page == 'limit' and 'ContainerActivity' in focus_line() and exact_label('App data limit'):
+                    capture_fragment('screen-app-data-limit-diagnostic','App data limit',require_toolbar_add=True)
+                    break
+                if proc.poll() is not None:
+                    break
+            else:
+                shot(f'{page}-preview-not-reached')
+        finally:
+            shell(f'am force-stop {PKG}')
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.terminate()
+                proc.wait(timeout=5)
 
 
 def capture_pass():
@@ -1122,7 +1189,7 @@ def capture_pass():
         baseline_app_usage_pass(w, h)
         return
     if os.environ.get("CAPTURE_E44") == "1":
-        e44_surfaces(w, h)
+        e44_surfaces(w, h, final=os.environ.get("CAPTURE_E46") == "1")
         return
     if os.environ.get("CAPTURE_SUBPAGES") == "1":
         subpage_pass(w, h)

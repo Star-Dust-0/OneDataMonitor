@@ -8,14 +8,20 @@ import android.os.SystemClock;
 
 /** Same-signature instrumentation installed only on the CI emulator. */
 public final class SurfacePreview extends Instrumentation {
+    private String page;
+
     @Override public void onCreate(Bundle args) {
         super.onCreate(args);
+        page = args.getString("page", "wall");
         start();
     }
 
     @Override public void onStart() {
+        boolean limit = "limit".equals(page);
+        String target = limit ? "ContainerActivity" : "WallOfThanksActivity";
         Intent intent = new Intent().setClassName(getTargetContext().getPackageName(),
-            "com.drnoob.datamonitor.ui.activities.WallOfThanksActivity");
+            "com.drnoob.datamonitor.ui.activities." + target);
+        if (limit) intent.putExtra("GENERAL_FRAGMENT_ID", 170);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Activity activity = startActivitySync(intent);
         Bundle evidence = new Bundle();
