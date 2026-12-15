@@ -646,6 +646,12 @@ def capture_server_sheet(kind):
         note_missing('the ' + kind + ' server row')
         return
     frame('screen-server-' + kind + '-sheet')
+    if os.environ.get('CAPTURE_E72_FIELDS') == '1':
+        probe_nodes('server-sheet-' + kind, 'screen-server-' + kind + '-sheet', (
+            ('sheet-title', lambda nd: (nd.get('text') or '').strip().lower() == kind + ' server'),
+            ('drag-handle', lambda nd: 'drag handle' in (nd.get('content-desc') or '').lower()),
+            ('url-field', lambda nd: (nd.get('text') or '').startswith('Enter complete')),
+        ))
     if not tap_label('custom server', 1.5):
         note_missing('the Custom server option in the ' + kind + ' sheet')
     frame('screen-server-' + kind + '-custom')
@@ -1713,6 +1719,7 @@ def probe_nodes(name, frame_name, preds):
                           'frame': frame_name if frame_name.endswith('-' + MODE) else f'{frame_name}-{MODE}',
                           'bounds': list(map(int, m.groups())),
                           'text': node.get('text', ''),
+                          'desc': node.get('content-desc', ''),
                           'resource': node.get('resource-id', ''),
                           'class': node.get('class', ''),
                           'checked': node.get('checked'),
