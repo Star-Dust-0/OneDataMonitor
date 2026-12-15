@@ -1299,6 +1299,18 @@ def widget_inventory_and_update(w, h, diagnostic=False, widget_label=None, key="
             break
         shell(f'input swipe {w//2} {int(h*.82)} {w//2} {int(h*.37)} 450')
         time.sleep(1)
+    if widget_label and wanted_label not in seen:
+        # One sweep back up: the list scrolls past a short label quickly, and a second pass from
+        # the bottom is cheaper than losing the placement.
+        for _ in range(10):
+            shell(f'input swipe {w//2} {int(h*.37)} {w//2} {int(h*.82)} 450')
+            time.sleep(.9)
+            entries = nodes()
+            new = {l for l in labels if any(norm(v) == norm(l) for v, _, _ in entries)}
+            seen.update(new)
+            if wanted_label in seen:
+                print('found the label on the way back up:', wanted_label, flush=True)
+                break
     print('Distinct expected picker labels visible:', len(seen), sorted(seen), flush=True)
     # Pick a preview that displays its plan limit, not a 2x1 widget that only displays totals.
     host = None
