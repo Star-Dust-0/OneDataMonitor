@@ -59,6 +59,8 @@ def dump_crash_log(tag="startup"):
     with open(path, "w") as f:
         f.write(data)
     print("crash log", tag, len(data), "bytes", flush=True)
+    for line in data.splitlines()[:5]:
+        print(f"  crash {tag}: {line}", flush=True)
     return data.strip()
 
 
