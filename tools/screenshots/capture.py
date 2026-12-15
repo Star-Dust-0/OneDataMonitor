@@ -2164,6 +2164,32 @@ def goto_home_tab(w, h):
     return True
 
 
+def icon_check_pass(w, h):
+    """E95: the settings-row icon fix. Exactly two screens per theme and nothing else.
+
+    The parent measures these frames himself, so each one is a plain full-screen capture with
+    its own UI dump, and the pass does nothing after the last one that could move the app."""
+    go_home()
+    if not open_app():
+        note_missing('the app for the icon check')
+        return
+    open_overflow()
+    if not tap_label('settings', 2.6):
+        note_missing('the settings row in the overflow menu')
+        return
+    time.sleep(1.2)
+    # The list has to sit at the very top: three drags downward put it there and leave it there.
+    for _ in range(3):
+        shell(f'input swipe {int(w * .5)} {int(h * .28)} {int(w * .5)} {int(h * .66)} 260')
+        time.sleep(.6)
+    shot_screen('screen-icons-settings')
+    r = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity '
+                    '--es datamonitor.crashReport CI_preview')
+    print('icon check crash report launch:', r.returncode, r.stdout, flush=True)
+    time.sleep(2.0)
+    shot_screen('screen-icons-crash-report')
+
+
 def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
@@ -2269,6 +2295,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_ICON_CHECK') == '1':
+        icon_check_pass(w, h)
         return
     if os.environ.get('CAPTURE_E72_FIELDS') == '1':
         e72_fields_pass(w, h)
