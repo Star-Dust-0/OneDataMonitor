@@ -25,7 +25,8 @@ MODE = "light"
 
 
 def adb(*args, text=True):
-    return subprocess.run(("adb",) + args, capture_output=True, text=text, check=False)
+    decoding = {"encoding": "utf-8", "errors": "replace"} if text else {}
+    return subprocess.run(("adb",) + args, capture_output=True, text=text, check=False, **decoding)
 
 
 def shell(cmd):
@@ -1187,11 +1188,14 @@ def main():
             dump_full_log(f"end-{MODE}")
             if os.environ.get("CAPTURE_COMBINED") == "1":
                 # Preserve the original unfiltered dump, including events/system/crash buffers.
-                raw = adb("logcat", "-b", "all", "-d")
-                full = raw.stdout or ""
-                with open(os.path.join(OUT, f"logcat-all-buffers-{MODE}.txt"), "w") as f:
+                raw = adb("logcat", "-b", "all", "-d", text=False)
+                data = raw.stdout or b""
+                full = data.decode("utf-8", "replace")
+                with open(os.path.join(OUT, f"logcat-all-buffers-{MODE}.raw.log"), "wb") as f:
+                    f.write(data)
+                with open(os.path.join(OUT, f"logcat-all-buffers-{MODE}.txt"), "w", encoding="utf-8") as f:
                     f.write(full)
-                print(f"all buffers {MODE}: exit={raw.returncode}, bytes={len(full.encode())}", flush=True)
+                print(f"all buffers {MODE}: exit={raw.returncode}, bytes={len(data)}", flush=True)
                 nav = re.compile(r"AppDataUsageFragment|MainActivityNav|FragmentManager|InflateException|AndroidRuntime")
                 nav_lines = [line for line in full.splitlines(keepends=True) if nav.search(line)]
                 chart_lines = [line for line in full.splitlines(keepends=True) if "ChartSeed" in line]
