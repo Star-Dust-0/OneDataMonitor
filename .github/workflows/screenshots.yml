@@ -16,6 +16,10 @@ on:
         description: 'For a bisect, capture only Light mode'
         type: boolean
         default: false
+      baseline_log_only:
+        description: 'For a bisect, check AppDataUsageFragment onCreateView without screenshots'
+        type: boolean
+        default: false
   push:
     branches:
       - oneui9
@@ -131,6 +135,7 @@ jobs:
         env:
           APK_PATH: app-debug.apk
           CAPTURE_BASELINE_APP_USAGE: ${{ inputs.baseline_sha != '' && '1' || '0' }}
+          CAPTURE_BASELINE_LOG_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_log_only && '1' || '0' }}
           CAPTURE_BASELINE_LIGHT_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_light_only && '1' || '0' }}
           # 0 keeps the run to the screens and the sheets; the widget placement is a separate,
           # much longer pass.
@@ -154,7 +159,17 @@ jobs:
         if: always() && inputs.baseline_sha != ''
         env:
           LIGHT_ONLY: ${{ inputs.baseline_light_only }}
+          LOG_ONLY: ${{ inputs.baseline_log_only }}
         run: |
+          if [[ "$LOG_ONLY" == 'true' ]]; then
+            for result in evidence/bisect-result-light.txt; do
+              [[ -s "$result" ]] && grep -Eq '^(GOOD|BAD)$' "$result" || { echo '::error::App usage tap not verified; inspect the artifact'; exit 1; }
+            done
+            if [[ "$LIGHT_ONLY" != 'true' ]]; then
+              grep -Eq '^(GOOD|BAD)$' evidence/bisect-result-dark.txt
+            fi
+            exit 0
+          fi
           test -s evidence/screen-app-usage-light.png || { echo '::error::App usage Light was not reached; inspect the artifact'; exit 1; }
           if [[ "$LIGHT_ONLY" != 'true' ]]; then
             test -s evidence/screen-app-usage-dark.png || { echo '::error::App usage Dark was not reached; inspect the artifact'; exit 1; }
