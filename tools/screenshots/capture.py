@@ -854,10 +854,14 @@ def check_exclude_selection(w, h, toolbar_add=False):
     if not row:
         fab = package_row('menu_add_app' if toolbar_add else 'add_app_fab')
         if fab and tap_rect(fab[0], 4.5):
+            if 'AppPickerActivity' in focus_line() and package_row('search_edit_text'):
+                shot('screen-app-picker-oneui-bar')
             picked = package_row('app_name')
             if not picked:
                 if tap_label('show system apps', 2) or (open_overflow() and tap_label('show system apps', 2)):
                     picked = package_row('app_name')
+                    if picked and 'AppPickerActivity' in focus_line() and package_row('search_edit_text'):
+                        shot('screen-app-picker-system-list-oneui-bar')
             if picked:
                 print('Adding one app on this test emulator via the normal app picker:', picked[1], flush=True)
                 tap_rect(picked[0], 2.5)
@@ -1311,6 +1315,9 @@ def capture_crash_report():
     time.sleep(1.5)
     if 'CrashReportActivity' in focus_line():
         shot('screen-crash-report-oneui-bar-diagnostic')
+        row = package_row('device_info_logs_row')
+        if row and tap_rect(row[0],.6):
+            shot('screen-crash-report-checkbox-off-diagnostic')
         system_back()
 
 
