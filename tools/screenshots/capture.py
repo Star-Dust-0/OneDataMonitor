@@ -530,22 +530,36 @@ def capture_pass():
         ("app-usage", "app usage", "filter"),
         ("diagnostics", "diagnostics", "current connection"),
     ]
+    def screen_texts():
+        return [label for label, _, _ in nodes() if len(label) > 2]
+
     for i, (name, label, marker) in enumerate(tabs):
+        before = screen_texts()
         for attempt in range(3):
             # the label first, then the slot measured from the bar itself
             if attempt == 0 and tap_label(label, 2.6):
                 pass
             else:
                 tap_bottom_tab(i)
+            time.sleep(3.0)   # the tab has to finish its transition before the dump
             dismiss_dialogs()
-            for _ in range(4):
-                if find_norm(marker):
-                    break
-                time.sleep(0.8)
-            if find_norm(marker):
+            after = screen_texts()
+            # A tab that only changes the title leaves the same texts behind: compare the tree,
+            # not the heading, or four different screens look like four captures of one.
+            if after != before and (find_norm(marker) or attempt == 2):
                 break
-            print("screen did not open:", name, "marker", marker, file=sys.stderr, flush=True)
+            print("the screen did not change after tapping", name,
+                  "| marker", marker, "found:", bool(find_norm(marker)), file=sys.stderr, flush=True)
+        texts = screen_texts()
+        print("screen", name, "first texts:", " | ".join(texts[:5]), flush=True)
         shot_screen(f"screen-{name}")
+
+    # back to Setup, to prove the bar still navigates after a full round
+    if tap_bottom_tab(1):
+        time.sleep(3.0)
+        texts = screen_texts()
+        print("screen setup-again first texts:", " | ".join(texts[:5]), flush=True)
+        shot_screen("screen-setup-again")
 
     # --- one app's detail sheet ------------------------------------------
     if tap_label("app usage", 2.6):
