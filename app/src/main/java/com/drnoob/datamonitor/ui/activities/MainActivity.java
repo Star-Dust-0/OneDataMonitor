@@ -629,6 +629,12 @@ public class MainActivity extends AppCompatActivity {
      * so the screenshots script does not have to walk the UI or run a real diagnostics test.
      */
     private void handleDebugPreview() {
+        if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
+            // Says whether a debug preview extra reached this activity at all: the screenshots
+            // depend on it, and a missing extra looks exactly like a preview that does nothing.
+            Log.d("MainActivityNav", "preview extra="
+                    + com.drnoob.datamonitor.ui.widget.DebugPreview.requested(this));
+        }
         String preview = com.drnoob.datamonitor.ui.widget.DebugPreview.requested(this);
         if (preview == null) {
             return;
