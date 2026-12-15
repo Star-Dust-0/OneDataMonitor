@@ -78,11 +78,7 @@ import com.drnoob.datamonitor.utils.NotificationService;
 import com.drnoob.datamonitor.utils.VibrationUtils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.datepicker.CalendarConstraints;
-import com.google.android.material.datepicker.DateValidatorPointBackward;
-import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
-import com.google.android.material.datepicker.MaterialPickerOnPositiveButtonClickListener;
 import com.google.android.material.elevation.SurfaceColors;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -206,37 +202,21 @@ public class DataPlanFragment extends Fragment {
                 calendar.add(Calendar.YEAR, 2);
                 long endYear = calendar.getTimeInMillis();
 
-                CalendarConstraints.Builder constraintsBuilder = new CalendarConstraints.Builder()
-                        .setStart(startYear)
-                        .setEnd(endYear)
-                        .setValidator(DateValidatorPointBackward.now());
-
-                MaterialDatePicker<Long> startDatePicker =
-                        MaterialDatePicker.Builder.datePicker()
-                                .setSelection(localToUTC(planStartDateMillis))
-                                .setTitleText(getContext().getString(R.string.label_select_start_date))
-                                .setCalendarConstraints(constraintsBuilder.build())
-                                .build();
-
-
-                startDatePicker.addOnPositiveButtonClickListener(new MaterialPickerOnPositiveButtonClickListener() {
-                    @Override
-                    public void onPositiveButtonClick(Object selection) {
-                        planStartDateMillis = Long.parseLong(selection.toString());
-                        Log.d(TAG, "onPositiveButtonClick: UTC: " + planStartDateMillis );
-                        Log.d(TAG, "onPositiveButtonClick: Local: " + UTCToLocal(planStartDateMillis));
-                        planStartDateMillis = UTCToLocal(planStartDateMillis);
-                        Log.d(TAG, "onPositiveButtonClick: UTC: " + localToUTC(planStartDateMillis));
-                        SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy");
-                        dateFormat.setTimeZone(TimeZone.getDefault());
-                        String date = dateFormat.format(new Date(planStartDateMillis));
-
-                        String startDateString = getContext().getString(R.string.label_custom_start_date, date);
-                        binding.customStartDate.setText(setBoldSpan(startDateString, date));
-                    }
-                });
-
-                startDatePicker.show(getChildFragmentManager(), startDatePicker.toString());
+                // One UI's own sheet, with the same two year span capped at today.
+                new com.drnoob.datamonitor.ui.widget.OneUiDateSheet(requireContext())
+                        .setTitle(getContext().getString(R.string.label_select_start_date))
+                        .setMode(com.drnoob.datamonitor.ui.widget.OneUiDateSheet.MODE_SINGLE)
+                        .setBounds(0L, localToUTC(System.currentTimeMillis()))
+                        .setSelection(localToUTC(planStartDateMillis), localToUTC(planStartDateMillis))
+                        .setOnDateSelected((selectedStart, selectedEnd) -> {
+                            planStartDateMillis = UTCToLocal(selectedStart);
+                            SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy");
+                            dateFormat.setTimeZone(TimeZone.getDefault());
+                            String date = dateFormat.format(new Date(planStartDateMillis));
+                            String startDateString = getContext().getString(R.string.label_custom_start_date, date);
+                            binding.customStartDate.setText(setBoldSpan(startDateString, date));
+                        })
+                        .show();
             }
         });
 
@@ -249,30 +229,19 @@ public class DataPlanFragment extends Fragment {
                 calendar.add(Calendar.YEAR, 2);
                 long endYear = calendar.getTimeInMillis();
 
-                CalendarConstraints.Builder constraintsBuilder = new CalendarConstraints.Builder()
-                        .setStart(startYear)
-                        .setEnd(endYear)
-                        .setValidator(DateValidatorPointForward.now());
-
-                MaterialDatePicker<Long> endDatePicker =
-                        MaterialDatePicker.Builder.datePicker()
-                                .setSelection(localToUTC(planEndDateMillis))
-                                .setTitleText(getContext().getString(R.string.label_plan_end_date))
-                                .setCalendarConstraints(constraintsBuilder.build())
-                                .build();
-
-                endDatePicker.addOnPositiveButtonClickListener(new MaterialPickerOnPositiveButtonClickListener() {
-                    @Override
-                    public void onPositiveButtonClick(Object selection) {
-                        planEndDateMillis = Long.parseLong(selection.toString());
-                        planEndDateMillis = UTCToLocal(planEndDateMillis);
-                        String date = new SimpleDateFormat("dd/MM/yyyy").format(planEndDateMillis);
-                        String endDateString = getContext().getString(R.string.label_custom_end_date, date);
-                        binding.customEndDate.setText(setBoldSpan(endDateString, date));
-                    }
-                });
-
-                endDatePicker.show(getChildFragmentManager(), endDatePicker.toString());
+                // The same sheet, bounded from today forward.
+                new com.drnoob.datamonitor.ui.widget.OneUiDateSheet(requireContext())
+                        .setTitle(getContext().getString(R.string.label_plan_end_date))
+                        .setMode(com.drnoob.datamonitor.ui.widget.OneUiDateSheet.MODE_SINGLE)
+                        .setBounds(localToUTC(System.currentTimeMillis()), 0L)
+                        .setSelection(localToUTC(planEndDateMillis), localToUTC(planEndDateMillis))
+                        .setOnDateSelected((selectedStart, selectedEnd) -> {
+                            planEndDateMillis = UTCToLocal(selectedStart);
+                            String date = new SimpleDateFormat("dd/MM/yyyy").format(planEndDateMillis);
+                            String endDateString = getContext().getString(R.string.label_custom_end_date, date);
+                            binding.customEndDate.setText(setBoldSpan(endDateString, date));
+                        })
+                        .show();
             }
         });
 
