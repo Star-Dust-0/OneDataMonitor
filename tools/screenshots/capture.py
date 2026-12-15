@@ -522,6 +522,12 @@ def capture_pass():
         # Nothing below is worth capturing when the app cannot open.
         return
 
+    # --- the home chart, fully in frame ----------------------------------
+    shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
+    time.sleep(2.0)
+    dismiss_sheets()
+    shot_screen("screen-home-chart")
+
     # --- bottom navigation ------------------------------------------------
     # (file name, bottom-bar label, text only that screen shows)
     tabs = [
@@ -562,12 +568,29 @@ def capture_pass():
         shot_screen("screen-setup-again")
 
     # --- one app's detail sheet ------------------------------------------
+    # On the app usage list, tap the first row that carries a usage figure, then check that the
+    # tree actually changed: the old tap landed on the page and captured Diagnostics instead.
     if tap_label("app usage", 2.6):
-        tap(w * 0.5, h * 0.34, 2.8)
+        time.sleep(2.5)
+        before = [label for label, _, _ in nodes()]
+        row = None
+        for label, x, y in nodes():
+            if "mb" in label and len(label) < 40:
+                row = (x, y)
+                break
+        if row:
+            tap(row[0], row[1], 2.8)
+        else:
+            tap(w * 0.5, h * 0.34, 2.8)
         dismiss_dialogs()
-        shot_screen("screen-app-detail")
-        shell("input keyevent KEYCODE_BACK")
-        time.sleep(1.2)
+        after = [label for label, _, _ in nodes()]
+        if after != before:
+            print("app detail first texts:", " | ".join(after[:5]), flush=True)
+            shot_screen("screen-app-detail")
+            shell("input keyevent KEYCODE_BACK")
+            time.sleep(1.2)
+        else:
+            note_missing("the app detail sheet (the tap did not open anything)")
 
     # --- the diagnostics server sheet, the history and the delete sheet ---
     if tap_bottom_tab(3):
