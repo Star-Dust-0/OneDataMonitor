@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">"Data Monitor"</string>
+    <string name="app_name">"OneDataMonitor"</string>
     <string name="appwidget_text">"EXEMPLO"</string>
     <string name="add_widget">"Adicionar widget"</string>
     <string name="notification_mobile_data_usage">"Dados móveis: %1$s"</string>
@@ -42,7 +42,7 @@
     <string name="label_loading_apps">"Carregando apps"</string>
     <string name="label_app_data_usage_session_empty">"Nenhum dado disponível para a sessão selecionada"</string>
     <string name="label_want_to_contribute">
-"Quer contribuir para o Data Monitor Clique aqui para saber como."
+"Quer contribuir para o OneDataMonitor Clique aqui para saber como."
 </string>
     <string name="setup_image_footer">
 "Widgets e/ou notificação de podem fornecer acesso fácil à quantidade de dados que você usou"
@@ -66,7 +66,7 @@
 "1. Na tela inicial, toque e segure em um espaço vazio."
 </string>
     <string name="widget_setup_step_2">"2. Toque em Widgets."</string>
-    <string name="widget_setup_step_3">3. Arraste e solte o widget Data Monitor na tela inicial.</string>
+    <string name="widget_setup_step_3">3. Arraste e solte o widget OneDataMonitor na tela inicial.</string>
     <string name="heading_data_usage_today">"Uso de dados de hoje"</string>
     <string name="action_add_data_plan_home">
 "Adicione seu plano de dados para iniciar o monitoramento"
@@ -74,7 +74,7 @@
     <string name="heading_week_overview">"Visão geral desta semana"</string>
     <string name="error_loading_overview">Não foi possível carregar a visão geral desta semana.
 \nTente novamente mais tarde.</string>
-    <string name="title_setup">"Configure o Data monitor"</string>
+    <string name="title_setup">"Configure o OneDataMonitor"</string>
     <string name="setup_widget">"Configure o widget"</string>
     <string name="setup_notification">"Configure a notificação"</string>
     <string name="title_configure">Configurar</string>
@@ -164,7 +164,7 @@ Perguntas e respostas, ajuda e solução de problemas
     <string name="label_no_additional_lang">
 "Mais idiomas em breve.. Ajude-nos? Clique para saber como."
 </string>
-    <string name="notification_disabled">"Notificação do Data monitor desativada"</string>
+    <string name="notification_disabled">"Notificação do OneDataMonitor desativada"</string>
     <string name="label_widget_refresh_interval_change">"O widget será atualizado a cada %1$s"</string>
     <string name="label_notification_refresh_interval_change">"A notificação será atualizada a cada %1$s"</string>
     <string name="remaining_data_info_enabled">"Informações de dados restantes ativadas"</string>
@@ -173,7 +173,7 @@ Perguntas e respostas, ajuda e solução de problemas
 "Adicione um plano de dados para iniciar o monitoramento"
 </string>
     <string name="label_widget_refreshed">"O widget foi atualizado"</string>
-    <string name="label_notification_enabled">"Notificação do Data monitor ativada"</string>
+    <string name="label_notification_enabled">"Notificação do OneDataMonitor ativada"</string>
     <string name="label_notification_cannot_disable_both">"Não é possível desativar ambos os elementos"</string>
     <string name="label_setup_notification_first">"Configure a notificação primeiro"</string>
     <string name="label_data_plan_saved">"Plano de dados salvo"</string>
@@ -188,7 +188,7 @@ Perguntas e respostas, ajuda e solução de problemas
     <string name="label_data_remaining">"%1$s restante"</string>
     <string name="label_data_remaining_used_excess">"%1$s extra usado"</string>
     <string name="disable_battery_optimisation">"Desativar otimização de bateria"</string>
-    <string name="disable_battery_optimisation_body">Evita matar o Data Monitor ao executar em segundo plano.
+    <string name="disable_battery_optimisation_body">Evita matar o OneDataMonitor ao executar em segundo plano.
 \nCaso contrário, os valores podem estar incorretos.</string>
     <string name="extra_optimisation_tips">"Dicas extras de otimização"</string>
     <string name="oem_battery_settings">"Configurações OEM da bateria"</string>
@@ -291,7 +291,7 @@ Perguntas e respostas, ajuda e solução de problemas
     <string name="dark_theme_summary">"Tema escuro selecionado"</string>
     <string name="system_theme_summary">"Seguindo o tema do sistema"</string>
     <string name="network_diagnostics_info">O diagnóstico de rede pode usar cerca de 20 a 30 MB de dados. Certifique-se de ter isso disponível em seu plano, caso contrário, as taxas de rede podem ser aplicadas.</string>
-    <string name="crash_report_body">Parece que o Data Monitor travou. Você pode enviar o relatório de falhas para o desenvolvedor para ajudar a analisar o problema e resolvê-lo mais rapidamente. Se nenhuma falha ocorreu, gentilmente ignore.</string>
+    <string name="crash_report_body">Parece que o OneDataMonitor travou. Você pode enviar o relatório de falhas para o desenvolvedor para ajudar a analisar o problema e resolvê-lo mais rapidamente. Se nenhuma falha ocorreu, gentilmente ignore.</string>
     <string name="auto_hide_live_network_summary">Notificação de velocidade de interrupção da rede quando a rede não está conectada</string>
     <string name="label_crash_logs_share_chat">Compartilhar no bate-papo: @datamonitor</string>
     <string name="title_device_info_contents">Conteúdo das informações do dispositivo</string>

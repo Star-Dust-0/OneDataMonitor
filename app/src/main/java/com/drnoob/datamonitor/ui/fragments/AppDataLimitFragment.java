@@ -187,6 +187,13 @@ public class AppDataLimitFragment extends Fragment {
         mListView.setLayoutManager(new LinearLayoutManager(getContext()));
         mListView.addItemDecoration(oneUiDivider(requireContext()));
 
+        // With no limits yet the list is an empty card: a rounded rectangle with nothing in it
+        // under the title. Show the empty state instead of the bare card.
+        if (mList.isEmpty()) {
+            mListView.setVisibility(View.GONE);
+            mEmptyList.setVisibility(View.VISIBLE);
+        }
+
         mListView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull @NotNull RecyclerView recyclerView, int dx, int dy) {
