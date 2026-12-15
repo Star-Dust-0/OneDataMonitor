@@ -83,6 +83,7 @@ import com.drnoob.datamonitor.adapters.data.AppDataUsageModel;
 import com.drnoob.datamonitor.adapters.data.FragmentViewModel;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
 import com.drnoob.datamonitor.ui.activities.MainActivity;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.drnoob.datamonitor.utils.NetworkStatsHelper;
 import com.drnoob.datamonitor.utils.VibrationUtils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -225,7 +226,7 @@ public class AppDataUsageFragment extends Fragment {
                 if (isDataLoading()) {
                     return;
                 }
-                BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                BottomSheetDialog dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_app_usage_filter, null);
 
                 ChipGroup sessionGroup = dialogView.findViewById(R.id.session_group);

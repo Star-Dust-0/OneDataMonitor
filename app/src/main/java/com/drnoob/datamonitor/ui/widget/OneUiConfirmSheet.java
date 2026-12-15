@@ -35,7 +35,7 @@ public class OneUiConfirmSheet {
 
     public OneUiConfirmSheet(Context context) {
         this.context = context;
-        this.dialog = new BottomSheetDialog(context, R.style.BottomSheet);
+        this.dialog = new OneUiSheet(context);
         this.root = LayoutInflater.from(context).inflate(R.layout.layout_confirm_sheet, null);
     }
 

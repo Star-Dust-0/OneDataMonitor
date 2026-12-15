@@ -53,7 +53,7 @@ public class OneUiDateSheet {
 
     public OneUiDateSheet(Context context) {
         this.context = context;
-        this.dialog = new BottomSheetDialog(context, R.style.BottomSheet);
+        this.dialog = new OneUiSheet(context);
         View root = LayoutInflater.from(context).inflate(R.layout.layout_oneui_date_sheet, null);
         this.grid = root.findViewById(R.id.date_sheet_grid);
         this.monthLabel = root.findViewById(R.id.date_sheet_month);

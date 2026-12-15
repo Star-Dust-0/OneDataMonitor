@@ -100,6 +100,7 @@ import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.SwitchPreferenceCompat;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
 import com.drnoob.datamonitor.ui.activities.MainActivity;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.drnoob.datamonitor.utils.CompoundNotification;
 import com.drnoob.datamonitor.utils.DailyQuotaAlertReceiver;
 import com.drnoob.datamonitor.utils.DataUsageMonitor;
@@ -370,7 +371,7 @@ public class SetupFragment extends Fragment {
             mSetupWidget.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                    BottomSheetDialog dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_widget_setup, null);
                     dialog.setContentView(dialogView);
                     dialog.setOnShowListener(new DialogInterface.OnShowListener() {
@@ -389,7 +390,7 @@ public class SetupFragment extends Fragment {
             mWidgetRefreshInterval.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                    BottomSheetDialog dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_refresh_interval, null);
                     dev.oneuiproject.oneui.widget.RadioItemViewGroup intervalGroup =
                             dialogView.findViewById(R.id.refresh_interval_group);
@@ -488,7 +489,7 @@ public class SetupFragment extends Fragment {
 //                        snackbar.show();
 //                    }
 //                    else {
-//                        BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+//                        BottomSheetDialog dialog = new OneUiSheet(getContext());
 //                        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_refresh_interval, null);
 //                        RadioGroup intervalGroup = dialogView.findViewById(R.id.refresh_interval_group);
 //                        ConstraintLayout footer = dialogView.findViewById(R.id.footer);
@@ -585,7 +586,7 @@ public class SetupFragment extends Fragment {
 //                        dialog.show();
 //                    }
 
-                    BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                    BottomSheetDialog dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_notification_refresh_interval, null);
                     dev.oneuiproject.oneui.widget.RadioItemViewGroup intervalGroup =
                             dialogView.findViewById(R.id.refresh_interval_group);
@@ -939,7 +940,7 @@ public class SetupFragment extends Fragment {
             mCombinedNotificationIcon.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(@NonNull androidx.preference.Preference preference) {
-                    BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                    BottomSheetDialog dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext())
                             .inflate(R.layout.layout_combined_notification_icon, null);
                     dev.oneuiproject.oneui.widget.RadioItemViewGroup iconGroup =
@@ -1010,7 +1011,7 @@ public class SetupFragment extends Fragment {
 
                     if (PreferenceManager.getDefaultSharedPreferences(getContext()).getString(DATA_RESET, "null")
                             .equals(DATA_RESET_MONTHLY)) {
-                        BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                        BottomSheetDialog dialog = new OneUiSheet(getContext());
                         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_date_picker, null);
 
                         DatePicker datePicker = (DatePicker) dialogView.findViewById(R.id.reset_date_picker);
@@ -1105,7 +1106,7 @@ public class SetupFragment extends Fragment {
                     }
                     else if (PreferenceManager.getDefaultSharedPreferences(getContext()).getString(DATA_RESET, "null")
                             .equals(DATA_RESET_DAILY)) {
-                        BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                        BottomSheetDialog dialog = new OneUiSheet(getContext());
                         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_time_picker, null);
 
                         TimePicker timePicker = (TimePicker) dialogView.findViewById(R.id.reset_time_picker);
@@ -1279,7 +1280,7 @@ public class SetupFragment extends Fragment {
             mDataWarningTrigger.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                    BottomSheetDialog dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_data_warning_trigger, null);
 
                     dev.oneuiproject.oneui.widget.SeekBarPlus seekBar =

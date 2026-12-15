@@ -73,6 +73,7 @@ import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.databinding.FragmentDataPlanBinding;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.drnoob.datamonitor.utils.DataUsageMonitor;
 import com.drnoob.datamonitor.utils.NotificationService;
 import com.drnoob.datamonitor.utils.VibrationUtils;
@@ -354,7 +355,7 @@ public class DataPlanFragment extends Fragment {
     }
 
     private void showTimePicker(int type) {
-        BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+        BottomSheetDialog dialog = new OneUiSheet(getContext());
         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_time_picker, null);
 
         TimePicker timePicker = (TimePicker) dialogView.findViewById(R.id.reset_time_picker);
