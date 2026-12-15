@@ -354,6 +354,17 @@ public class MainActivity extends AppCompatActivity {
                             }
                         })
                         .addOption(getString(R.string.action_cancel), false, null)
+                        .setCancelable(true)
+                        // The prompt is a one-time nudge: once it has been seen and closed,
+                        // it does not come back on the next launch.
+                        .setOnDismiss(new Runnable() {
+                            @Override
+                            public void run() {
+                                SharedPreferences.getUserPrefs(MainActivity.this).edit()
+                                        .putBoolean(SHOULD_SHOW_BATTERY_OPTIMISATION_ERROR, false)
+                                        .apply();
+                            }
+                        })
                         .show();
             }
         }
