@@ -39,25 +39,14 @@
     <dimen name="user_image">80dip</dimen>
     <dimen name="user_image_featured">64dp</dimen>
     <!-- One UI 9 metrics -->
-    <dimen name="oneui_card_radius">26dp</dimen>
-    <dimen name="oneui_card_margin">10dp</dimen>
-    <dimen name="oneui_card_gap">20dp</dimen>
-    <dimen name="oneui_row_inset">5dp</dimen>
-    <dimen name="oneui_row_radius">21dp</dimen>
-    <dimen name="oneui_row_padding">18dp</dimen>
-    <dimen name="oneui_row_min_height">56dp</dimen>
-    <dimen name="oneui_icon_circle">28dp</dimen>
-    <dimen name="oneui_divider_inset">62dp</dimen>
-    <dimen name="oneui_divider_inset_plain">16dp</dimen>
-    <dimen name="oneui_button_height">44dp</dimen>
-    <dimen name="oneui_chip_height">36dp</dimen>
-    <dimen name="oneui_segment_height">42dp</dimen>
-    <dimen name="oneui_nav_height">64dp</dimen>
-    <dimen name="oneui_field_height">52dp</dimen>
     <dimen name="widget_corner_radius">24dp</dimen>
 
     <!-- see values-w251dp-v13: the row's own start padding is 14dp so the row text lands
          24dp from the screen edge (10dp card inset + 14dp), as in the One UI kit. -->
+    <!-- One UI row padding. This value is what the library's own rows read: it is the horizontal
+         padding inside CardItemView and RadioItemView (oui_des_widget_radio_item.xml uses
+         ?listPreferredItemPaddingStart/End, which resolve through this token), so changing it moves
+         the text inside every library row, not only ours. 14dp is the One UI value. -->
     <dimen name="sesl_list_item_padding_horizontal">14dp</dimen>
 
     <!-- Three corner radii, the whole app. Card and sheet surfaces, the bar and pills, and a
