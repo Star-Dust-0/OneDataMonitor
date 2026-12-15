@@ -44,6 +44,7 @@ import androidx.preference.PreferenceFragmentCompat;
 
 import com.drnoob.datamonitor.BuildConfig;
 import com.drnoob.datamonitor.R;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
 import com.drnoob.datamonitor.utils.KeyUtils;
@@ -274,7 +275,7 @@ public class AboutFragment extends Fragment {
         updateCheckDialog.show();
     }
 
-    public static class SupportAndDevelopment extends PreferenceFragmentCompat {
+    public static class SupportAndDevelopment extends OneUiPreferenceFragment {
         Preference mLicense;
 
         @Override

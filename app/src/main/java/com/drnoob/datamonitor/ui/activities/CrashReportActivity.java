@@ -47,6 +47,7 @@ import androidx.core.content.FileProvider;
 import androidx.preference.PreferenceFragmentCompat;
 
 import com.drnoob.datamonitor.R;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.databinding.ActivityCrashReportBinding;
 import com.drnoob.datamonitor.utils.SharedPreferences;
@@ -157,7 +158,7 @@ public class CrashReportActivity extends AppCompatActivity {
 
     }
 
-    public static class SendReportFragment extends PreferenceFragmentCompat {
+    public static class SendReportFragment extends OneUiPreferenceFragment {
         Preference github, telegram, mail;
         List<String> telegramClients = new ArrayList<>();
 
