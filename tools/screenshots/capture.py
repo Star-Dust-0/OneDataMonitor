@@ -2692,6 +2692,38 @@ def divider_pass(w, h):
     print('divider pass done', flush=True)
 
 
+def sheet_gap():
+    """The gap between a sheet's top edge and its first row, in dp, read from the UI tree.
+
+    Absolute bounds, so the number is the distance on screen and not an offset inside a parent."""
+    density = 420
+    path = os.path.join(OUT, f'display-{MODE}.txt')
+    if os.path.exists(path):
+        m = re.search(r'Physical density:\s*(\d+)', open(path, errors='replace').read())
+        if m:
+            density = int(m.group(1))
+    scale = 160.0 / density
+    rows = {}
+    try:
+        root = ET.fromstring(fresh_ui_xml())
+    except ET.ParseError:
+        return {'error': 'no ui dump'}
+    for node in root.iter('node'):
+        rid = (node.get('resource-id') or '').split('/')[-1]
+        m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get('bounds') or '')
+        if not m or not rid:
+            continue
+        rows.setdefault(rid, tuple(map(int, m.groups())))
+    sheet = rows.get('design_bottom_sheet') or rows.get('sheet_root')
+    title = rows.get('confirm_title')
+    if not sheet or not title:
+        return {'sheet': sheet, 'title': title, 'gap': 'not measured'}
+    gap_px = title[1] - sheet[1]
+    return {'sheet_bounds': sheet, 'title_bounds': title,
+            'gap_px': gap_px, 'gap_dp': round(gap_px * scale, 1),
+            'title_top_from_screen_dp': round(title[1] * scale, 1)}
+
+
 def e134_pass(w, h):
     """E134: the confirm sheet has to open, and every other sheet and dialog is tapped through.
 
@@ -2910,6 +2942,12 @@ def e134_pass(w, h):
                                 else:
                                     tap(*hit, pause=2.4)
                                     frame('screen-e134-confirm-sheet')
+                                    # The first row's top gap, from the view tree: the drag handle
+                                    # used to sit here at zero height, so this number says whether
+                                    # removing it moved the content.
+                                    with open(os.path.join(OUT, f'confirm-sheet-view-hierarchy-{MODE}.txt'), 'w') as f:
+                                        f.write(shell('dumpsys activity top'))
+                                    note('confirm sheet top gap', sheet_gap())
                                     current = note('confirm sheet')
                                     crashed = crash('e134-confirm')
                                     if any('remove selected' in l for l in current):
