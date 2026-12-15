@@ -176,19 +176,37 @@ def activity_top(tag):
     print("activity top", tag, len(data), "bytes", flush=True)
 
 
+def component_package(line):
+    match = re.search(r"([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)/[A-Za-z0-9_.$]+", line)
+    return match.group(1) if match else ""
+
+
+def choose_focus(windows, resumed=""):
+    # dumpsys can report one mCurrentFocus per display. The first line can be the
+    # background launcher on a different display even when the app is visibly resumed.
+    focuses = [line.strip() for line in windows.splitlines() if "mCurrentFocus" in line]
+    anr = next((line for line in focuses if "Application Not Responding:" in line), "")
+    if anr:
+        return anr
+    visible = [line for line in focuses if component_package(line)]
+    if len(visible) > 1 and resumed:
+        current = component_package(resumed)
+        match = next((line for line in reversed(visible) if component_package(line) == current), "")
+        if match:
+            return match
+    return visible[-1] if visible else (focuses[-1] if focuses else "")
+
+
 def focus_line():
-    return shell("dumpsys window 2>/dev/null | grep -m1 -E 'mCurrentFocus|mFocusedApp'").strip()
+    windows = shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -12")
+    resumed = (shell("dumpsys activity activities | grep -m1 'topResumedActivity'")
+               if windows.count("mCurrentFocus") > 1 else "")
+    return choose_focus(windows, resumed)
 
 
 def focused_package():
-    """The package actually in front. Only a token that looks like package/activity is
-    accepted, so a dumpsys line about some other window cannot pass for the app."""
-    for cmd in ("dumpsys window 2>/dev/null | grep -m1 -E 'mCurrentFocus|mFocusedApp'",
-                "dumpsys activity activities 2>/dev/null | grep -m1 -E 'topResumedActivity|ResumedActivity'"):
-        m = re.search(r"([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)/[A-Za-z0-9_.$]+", shell(cmd))
-        if m:
-            return m.group(1)
-    return ""
+    """Package with a real foreground window; a resumed record alone is not proof."""
+    return component_package(focus_line())
 
 
 def shot_screen(name):
