@@ -534,10 +534,20 @@ def battery_sheet_pass():
 
 def baseline_app_usage_pass(w, h):
     """Capture only the old App usage tab, using its actual bottom-bar item bounds."""
+    log_only = os.environ.get("CAPTURE_BASELINE_LOG_ONLY") == "1"
+    result_path = os.path.join(OUT, f"bisect-result-{MODE}.txt")
+    if log_only:
+        with open(result_path, "w") as result:
+            result.write("INCONCLUSIVE: App usage tap not attempted\n")
+
+    def missing(reason):
+        note_missing(reason)
+        if not log_only:
+            shot("baseline-navigation-missing")
+
     bar = bottom_bar_rect()
     if focused_package() != PKG or not bar:
-        note_missing("baseline App usage (app bottom navigation not reached)")
-        shot("baseline-navigation-missing")
+        missing("baseline App usage (app bottom navigation not reached)")
         return
     x1, y1, x2, y2 = bar
     nav_labels = [(label, x, y) for label, x, y in nodes() if x1 <= x <= x2 and y1 <= y <= y2]
@@ -548,19 +558,36 @@ def baseline_app_usage_pass(w, h):
     more = [(x, y) for label, x, y in nav_labels
             if label in {"more", "more more", "more options", "more options more options"}]
     if direct:
-        tap(*max(direct, key=lambda point: point[1]), pause=3.0)
+        selected = max(direct, key=lambda point: point[1])
     elif more:
         tap(*max(more, key=lambda point: point[1]), pause=2.0)
         choices = [(x, y) for label, x, y in nodes() if label in app_labels]
         if not choices:
-            note_missing("baseline App usage (not found in bottom-bar More menu)")
-            shot("baseline-navigation-missing")
+            missing("baseline App usage (not found in bottom-bar More menu)")
             return
         print("baseline App usage selected from bottom-bar More", flush=True)
-        tap(*max(choices, key=lambda point: point[1]), pause=3.0)
+        selected = max(choices, key=lambda point: point[1])
     else:
-        note_missing("baseline App usage (no identified tab or bottom-bar More target)")
-        shot("baseline-navigation-missing")
+        missing("baseline App usage (no identified tab or bottom-bar More target)")
+        return
+    since = shell("date '+%m-%d %H:%M:%S.000'").strip()
+    touch = adb("shell", f"input tap {selected[0]} {selected[1]}")
+    print("baseline App usage tap:", selected, "exit:", touch.returncode, flush=True)
+    time.sleep(6 if log_only else 3)
+    if log_only:
+        capture = adb("logcat", "-d", "-T", since)
+        post_tap = capture.stdout or ""
+        with open(os.path.join(OUT, f"bisect-after-tap-{MODE}.txt"), "w") as log:
+            log.write(post_tap)
+        lines = [line for line in post_tap.splitlines()
+                 if re.search(r"AppDataUsageFragment:\s+onCreateView:\s+(true|false)\s*$", line)]
+        status = ("INCONCLUSIVE: tap or log capture failed" if touch.returncode or capture.returncode
+                  else "GOOD" if lines else "BAD")
+        with open(result_path, "w") as result:
+            result.write(status + "\n")
+        print(f"baseline {MODE} App usage onCreateView: {status}", flush=True)
+        for line in lines:
+            print(line, flush=True)
         return
     dismiss_dialogs()
     texts = [label for label, _, _ in nodes()]
