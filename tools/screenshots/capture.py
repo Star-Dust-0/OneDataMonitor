@@ -1026,6 +1026,11 @@ def widget_inventory_and_update(w, h, diagnostic=False, widget_label=None, key="
         if k == 0 or new - seen:
             shot(f'{key+"-" if key else ""}widget-picker-inventory-{k+1}')
         seen.update(new)
+        if len(seen) == 8 and inventory_all:
+            shell(f'input swipe {w//2} {int(h*.78)} {w//2} {int(h*.48)} 450')
+            time.sleep(1)
+            shot(f'{key}-widget-picker-inventory-tail')
+            break
         if len(seen) == 8 or (widget_label and wanted_label in seen and not inventory_all):
             break
         shell(f'input swipe {w//2} {int(h*.82)} {w//2} {int(h*.37)} 450')
@@ -1462,10 +1467,18 @@ def capture_pass():
         baseline_app_usage_pass(w, h)
         return
     if os.environ.get('CAPTURE_WIDGET_DIAGNOSTIC') == '1':
-        if os.environ.get('CAPTURE_E59_WIDGET_REPLAY') == '1' or os.environ.get('CAPTURE_WIDGET_VERIFY') == '1':
-            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data overview (4×2)',key='overview-4x2',set_test_plan=False,inventory_all=True)
-            reset_launcher()
-            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data numbers (4×1)',key='numbers-4x1',set_test_plan=False)
+        verify = os.environ.get('CAPTURE_WIDGET_VERIFY') == '1'
+        replay = os.environ.get('CAPTURE_E59_WIDGET_REPLAY') == '1'
+        if verify or replay:
+            if MODE == 'light':
+                widget_inventory_and_update(w,h,diagnostic=True,widget_label='data overview (4×2)',key='overview-4x2',set_test_plan=False,inventory_all=True)
+                reset_launcher()
+                widget_inventory_and_update(w,h,diagnostic=True,widget_label='data numbers (4×1)',key='numbers-4x1',set_test_plan=False)
+            if verify:
+                with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
+                    f.write(shell('cmd uimode night'))
+                    f.write(shell('dumpsys uimode'))
+                test_hidden_surfaces(('wall','contributors'))
         else:
             widget_inventory_and_update(w,h,diagnostic=True)
         return
@@ -1895,7 +1908,7 @@ def main():
     wait_ready()
     prepare_emulator()
     themes = (("light", "no"), ("dark", "yes"))
-    if (os.environ.get("CAPTURE_WIDGET_DIAGNOSTIC") == "1"
+    if ((os.environ.get("CAPTURE_WIDGET_DIAGNOSTIC") == "1" and os.environ.get("CAPTURE_WIDGET_VERIFY") != "1")
             or os.environ.get("CAPTURE_SUBPAGES_LIGHT_ONLY") == "1"
             or os.environ.get("CAPTURE_FOLDED_HOME") == "1"
             or (os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1"
