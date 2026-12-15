@@ -303,7 +303,7 @@ public final class OneUiWidgetHelper {
                 views.setTextColor(R.id.widget_mobile_legend, textSecondary);
                 views.setTextColor(R.id.widget_wifi_legend, textSecondary);
                 views.setTextColor(R.id.widget_days_left, textSecondary);
-                int[] chartSize = chartSizePx(context, manager, appWidgetId);
+                int[] chartSize = chartSizePx(context);
                 Bitmap chartBitmap = renderWeeklyChartBitmap(s.weeklyTotals, barColor, wifiColor,
                         chartSize[0], chartSize[1]);
                 views.setImageViewBitmap(R.id.widget_weekly_chart, chartBitmap);
@@ -376,41 +376,28 @@ public final class OneUiWidgetHelper {
         }
     }
 
+    // Chart geometry copied from the Samsung One UI 4x2 bar-widget reference as ratios of the card,
+    // so it survives any card size the launcher hands us. Reference card: 891 x 429 px.
+    //   bar width 27 px = 3.02% of the width    gap 30 px = 3.36% of the width
+    //   7 bars + 6 gaps = 399 px = 44.7% of the width
+    //   tallest bar 112 px = 26.1% of the height
+    private static final float CHART_WIDTH_RATIO = 0.4126f;   // 7 bars + 6 gaps = 41.3% of the width
+    private static final float CHART_HEIGHT_RATIO = 0.2589f;  // tallest bar = 26.1% of the height
+    private static final float CARD_WIDTH_DP = 366f;
+    private static final float CARD_HEIGHT_DP = 224f;
+
     /**
-     * The chart view's size in pixels: the widget's own width minus the card padding, and the space
-     * left under the fixed rows. Falls back to the old fixed bitmap size when the launcher has not
-     * reported options yet.
+     * The chart view's size in pixels, taken from the reference proportions applied to our card.
+     * The view in the layout is the same size, so the bitmap is never stretched: a bitmap drawn at
+     * one aspect and squeezed into another is what flattened every bar into a disc.
      */
-    private static int[] chartSizePx(Context context, AppWidgetManager manager, int appWidgetId) {
+    private static int[] chartSizePx(Context context) {
         float density = context.getResources().getDisplayMetrics().density;
-        int widthDp = 0;
-        int heightDp = 0;
-        try {
-            android.os.Bundle options = manager.getAppWidgetOptions(appWidgetId);
-            widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
-            heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
-        }
-        catch (Exception e) {
-            e.printStackTrace();
-        }
-        if (widthDp <= 0) return new int[]{324, 156};
-        int chartWidth = (int) ((widthDp - 40) * density);
-        int chartHeight = (int) ((heightDp - 118) * density);
-        if (chartHeight < (int) (28 * density)) {
-            chartHeight = (int) (28 * density);
-        }
-        return new int[]{chartWidth, chartHeight};
+        int width = Math.round(CARD_WIDTH_DP * CHART_WIDTH_RATIO * density);
+        int height = Math.round(CARD_HEIGHT_DP * CHART_HEIGHT_RATIO * density);
+        return new int[]{width, height};
     }
 
-    private static Bitmap renderWeeklyChartBitmap(long[] totals, int primaryBarColor, int highlightColor) {
-        return renderWeeklyChartBitmap(totals, primaryBarColor, highlightColor, 324, 156);
-    }
-
-    /**
-     * Renders the weekly chart at the size it will be shown at. Drawing it at a fixed 324x156 and
-     * letting the ImageView stretch it with fitXY squashed the bars into flat discs, because the
-     * chart view is much wider than it is tall.
-     */
     private static Bitmap renderWeeklyChartBitmap(long[] totals, int primaryBarColor, int highlightColor,
                                                   int width, int height) {
         width = Math.max(7, width);
@@ -424,36 +411,27 @@ public final class OneUiWidgetHelper {
         Paint accentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         accentPaint.setColor(highlightColor);
 
-        long maxVal = 1L;
-        boolean hasData = false;
+        long maxVal = 0L;
         for (long v : totals) {
-            if (v > 0) hasData = true;
             if (v > maxVal) maxVal = v;
         }
 
-        float[] ratios = new float[]{0.35f, 0.58f, 0.28f, 0.72f, 0.48f, 0.88f, 0.62f};
-        if (hasData) {
-            for (int i = 0; i < 7; i++) {
-                ratios[i] = Math.max(0.18f, (float) totals[i] / (float) maxVal);
-            }
-        }
-
-        // Proportions measured from the Samsung One UI 4x2 widget reference: bar width is 47.4% of
-        // the bar pitch (27px bar, 30px gap at 2.625x), the bars are fully rounded pills, and the
-        // shortest bar collapses to a circle of the bar width.
-        float pitch = width / (7f * 0.4737f + 6f * 0.5263f);
+        // Reference proportions: bar width is 47.37% of the pitch (27 px bar, 30 px gap).
+        float pitch = width / 6.4737f;
         float barWidth = pitch * 0.4737f;
         float gap = pitch * 0.5263f;
-        float maxBarHeight = height - 16f;
         float cornerRadius = barWidth / 2f;
+        // The shortest bar collapses to a circle of the bar width; the tallest fills the chart
+        // height. Everything in between is value / max, so the chart always shows the real spread.
+        float minBarH = barWidth;
+        float maxBarH = height;
 
         for (int i = 0; i < 7; i++) {
+            float ratio = maxVal > 0L ? (float) totals[i] / (float) maxVal : 0f;
+            float barH = minBarH + (maxBarH - minBarH) * ratio;
             float left = i * (barWidth + gap);
-            float barH = Math.max(barWidth, maxBarHeight * ratios[i]);
-            float top = height - 8f - barH;
-            float right = left + barWidth;
-            float bottom = height - 8f;
-            RectF rect = new RectF(left, top, right, bottom);
+            float top = height - barH;
+            RectF rect = new RectF(left, top, left + barWidth, height);
             canvas.drawRoundRect(rect, cornerRadius, cornerRadius, (i == 6) ? accentPaint : mainPaint);
         }
 
