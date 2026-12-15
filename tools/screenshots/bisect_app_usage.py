@@ -132,6 +132,7 @@ def main():
     assert len(ordered) == len(set(ordered)) and ordered[-1] == BAD and FIRST in ordered
     assert git('rev-list', '--count', '--merges', f'{GOOD}..{BAD}') == '0', 'range must be linear'
     c.wait_ready()
+    c.prepare_emulator()
     c.shell('cmd uimode night no')
     results = {}
     with tempfile.TemporaryDirectory(prefix='app-usage-bisect-') as d:

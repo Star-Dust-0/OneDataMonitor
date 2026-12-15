@@ -424,6 +424,20 @@ def wait_ready():
     print("booted, focus", focus_line(), flush=True)
 
 
+def prepare_emulator():
+    # The emulator is disposable. Log unsupported commands rather than hiding failures.
+    for cmd in ("am kill-all", "pm trim-caches 4096M"):
+        result = adb("shell", cmd)
+        print("emulator preparation:", cmd, result.returncode, result.stdout, result.stderr, flush=True)
+
+
+def suppress_background_anrs():
+    for scope in ("global", "secure"):
+        result = adb("shell", f"settings put {scope} anr_show_background 0")
+        if result.returncode:
+            print("anr notification setting unavailable:", scope, result.stderr, flush=True)
+
+
 def startup_trace(point):
     focused = shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -8").strip()
     resumed = shell("dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | head -5").strip()
@@ -435,7 +449,10 @@ def startup_trace(point):
 def open_app(tries=3):
     if PKG in focus_line() and "MainActivity" in focus_line():
         return True
+    consecutive_anr = 0
     for attempt in range(1, tries + 1):
+        suppress_background_anrs()
+        anr_seen = False
         shell("input keyevent KEYCODE_WAKEUP")
         shell("wm dismiss-keyguard")
         start = adb("shell", f"am start -n {LAUNCH}")
@@ -447,12 +464,16 @@ def open_app(tries=3):
             launcher_anr = next((entry for entry in focuses if re.search(
                 r"Application Not Responding: (com\.google\.android\.apps\.nexuslauncher|com\.android\.launcher3)\b",
                 entry)), None)
-            if launcher_anr:
+            if launcher_anr and not anr_seen:
+                anr_seen = True
+                package = re.search(r"Application Not Responding: (\S+?)[} ]", launcher_anr).group(1)
                 close = next(((x, y) for label, x, y in nodes() if label == "close app"), None)
                 if close:
                     print("closing ANR for the emulator launcher, not OneDataMonitor", flush=True)
                     tap(*close, pause=1.0)
-            elif any(f"{PKG}/" in focus for focus in focuses):
+                result = adb("shell", "am", "force-stop", package)
+                print("emulator launcher ANR force-stop:", package, result.returncode, result.stderr, flush=True)
+            elif not launcher_anr and any(f"{PKG}/" in focus for focus in focuses):
                 startup_trace(f"attempt {attempt} app in foreground")
                 return True
             elif any("permissioncontroller" in focus for focus in focuses):
@@ -460,6 +481,12 @@ def open_app(tries=3):
             if elapsed < 10:
                 time.sleep(1)
         startup_trace(f"attempt {attempt} timed out")
+        consecutive_anr = consecutive_anr + 1 if anr_seen else 0
+        if consecutive_anr >= 2:
+            with open(os.path.join(OUT, f"emulator-anr-persistent-{MODE}.txt"), "w") as f:
+                f.write("Launcher ANR blocked two consecutive launch attempts; fresh boot needed.\n")
+            print("launcher ANR persisted for two attempts; stop this pass as inconclusive", flush=True)
+            return False
     return False
 
 
@@ -1120,6 +1147,8 @@ def capture_pass():
 
 def main():
     # One pass per theme: every screen is captured light and dark.
+    wait_ready()
+    prepare_emulator()
     themes = (("light", "no"), ("dark", "yes"))
     if (os.environ.get("CAPTURE_FOLDED_HOME") == "1"
             or (os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1"
