@@ -105,7 +105,9 @@ import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.navigation.NavController;
+import androidx.fragment.app.Fragment;
 import androidx.navigation.NavDestination;
+import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 import androidx.preference.PreferenceManager;
@@ -223,6 +225,11 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onDestinationChanged(@NotNull NavController navController, @NotNull NavDestination navDestination, @Nullable Bundle bundle) {
                         changeBanner(navDestination);
+                        MenuItem barItem = binding.bottomNavigationView.getMenu()
+                                .findItem(navDestination.getId());
+                        if (barItem != null) {
+                            barItem.setChecked(true);
+                        }
                         if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
                             StringBuilder fragments = new StringBuilder();
                             NavHostFragment host = (NavHostFragment) getSupportFragmentManager()
@@ -240,22 +247,34 @@ public class MainActivity extends AppCompatActivity {
                     }
                 });   // working
 
-                // The library's own wiring: it swaps the destination, keeps a single top entry
-                // and pops back to the start destination. A hand-written listener here replaced
-                // it and only moved the title, leaving the previous page on screen.
-                NavigationUI.setupWithNavController(binding.bottomNavigationView, controller);
-                if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
-                    // Same wiring the library installed, plus a line saying whether the tap
-                    // actually moved the NavController. Replaced by a plain call in release.
-                    binding.bottomNavigationView.setOnItemSelectedListener(item -> {
-                        boolean handled = NavigationUI.onNavDestinationSelected(item, controller);
-                        NavDestination current = controller.getCurrentDestination();
-                        Log.d("MainActivityNav", "bar item " + item.getItemId()
-                                + " handled=" + handled
-                                + " current=" + (current == null ? "null" : current.getId()));
-                        return handled;
-                    });
-                }
+                // One explicit navigate per tab tap. The library's own wiring asks for
+                // restoreState, and navigation 2.x answers that silently: it restores a saved
+                // back stack instead of adding the destination's fragment, which is how the
+                // Setup list stayed on screen under the App usage title. The four tabs are
+                // top-level screens with nothing to restore, so each tap is single top with a
+                // pop back to the start destination and no state saved or restored.
+                final int startDestinationId = controller.getGraph().getStartDestinationId();
+                binding.bottomNavigationView.setOnItemSelectedListener(item -> {
+                    NavDestination current = controller.getCurrentDestination();
+                    if (current != null && current.getId() == item.getItemId()) {
+                        return true;
+                    }
+                    NavOptions options = new NavOptions.Builder()
+                            .setLaunchSingleTop(true)
+                            .setPopUpTo(startDestinationId, false)
+                            .build();
+                    try {
+                        controller.navigate(item.getItemId(), null, options);
+                    } catch (IllegalArgumentException e) {
+                        Log.e("MainActivityNav", "no destination for bar item " + item.getItemId(), e);
+                        return false;
+                    }
+                    if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
+                        binding.mainNavHostFragment.postDelayed(
+                                () -> logNavState(controller, "after tap " + item.getItemId()), 700);
+                    }
+                    return true;
+                });
 
                 DatabaseHandler databaseHandler = new DatabaseHandler(MainActivity.this);
                 if (databaseHandler.getUsageList() != null && databaseHandler.getUsageList().size() > 0) {
@@ -415,6 +434,27 @@ public class MainActivity extends AppCompatActivity {
         // collapse, the fade of the large title and the fade-in of the toolbar title all stay
         // SESL's own behaviour.
         binding.mainRoot.getAppBarLayout().seslSetCustomHeightProportion(true, 0.23f);
+    }
+
+    /**
+     * Debug only: what the NavController and the nav host's own fragments say a moment after a
+     * tap, once the committed transaction has had time to run.
+     */
+    private void logNavState(NavController controller, String when) {
+        NavDestination destination = controller.getCurrentDestination();
+        StringBuilder children = new StringBuilder();
+        NavHostFragment host = (NavHostFragment) getSupportFragmentManager()
+                .findFragmentById(R.id.main_nav_host_fragment);
+        if (host != null) {
+            for (Fragment fragment : host.getChildFragmentManager().getFragments()) {
+                children.append(fragment.getClass().getSimpleName())
+                        .append(fragment.isAdded() ? "(added)" : "(not added)")
+                        .append(fragment.isVisible() ? "(visible) " : "(hidden) ");
+            }
+        }
+        Log.d("MainActivityNav", when + ": destination="
+                + (destination == null ? "null" : destination.getId())
+                + " children=[" + children + "]");
     }
 
     private void setScreenTitle(CharSequence title) {
