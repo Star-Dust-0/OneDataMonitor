@@ -2190,6 +2190,40 @@ def goto_home_tab(w, h):
     return True
 
 
+def widget_page_pass(w, h):
+    """The widget customization page, full screen, one frame per theme.
+
+    The page is opened directly against a placed widget's id, so the frame is the page itself and
+    not whatever the placement flow happened to leave on screen."""
+    if not open_app():
+        note_missing('the app before the widget page pass')
+        return
+    reset_launcher()
+    widget_inventory_and_update(w, h, diagnostic=True, widget_label='data plan bar (2\u00d71)',
+                                key='widget-page', set_test_plan=False)
+    time.sleep(1.5)
+    bound = []
+    pending = None
+    for line in shell('dumpsys appwidget').splitlines():
+        m = re.match(r'\s*\[\d+\] id=(\d+)', line)
+        if m:
+            pending = m.group(1)
+            continue
+        if pending and 'provider=' in line:
+            if 'onedatamonitor' in line.lower():
+                bound.append(pending)
+            pending = None
+    if not bound:
+        note_missing('a bound widget id for the customization page')
+        return
+    r = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity '
+                    f'--ei appWidgetId {bound[-1]}')
+    print('customization page launch:', r.returncode, flush=True)
+    time.sleep(2.5)
+    print('customization page labels:', [l for l, _, _ in nodes()], flush=True)
+    shot_screen('screen-widget-page')
+
+
 def widget_tap_pass(w, h):
     """E113: Refresh display must start no activity and move the widget's own content.
 
@@ -2554,6 +2588,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_WIDGET_PAGE') == '1':
+        widget_page_pass(w, h)
         return
     if os.environ.get('CAPTURE_WIDGET_TAP') == '1':
         widget_tap_pass(w, h)
