@@ -30,7 +30,7 @@ public final class SurfacePreview extends Instrumentation {
         evidence.putString("activity", activity.getComponentName().flattenToShortString());
         sendStatus(1, evidence);
         // Keep the app and this activity alive while the capture driver verifies the real UI.
-        SystemClock.sleep(30000);
+        SystemClock.sleep(120000);
         finish(Activity.RESULT_OK, evidence);
     }
 }
