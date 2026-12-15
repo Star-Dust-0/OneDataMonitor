@@ -12,8 +12,9 @@ javac --release 8 -cp "$api" -d "$work/classes" "$src/SurfacePreview.java"
 zip -j "$work/unsigned.apk" "$work/dex/classes.dex"
 "$bt/zipalign" -p 4 "$work/unsigned.apk" "$work/aligned.apk"
 "$bt/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android \
-  --ks-key-alias androiddebugkey --key-pass pass:android --out surface-preview.apk "$work/aligned.apk"
-for apk in app-debug.apk surface-preview.apk; do
-  "$bt/apksigner" verify --print-certs "$apk" | grep -F 'certificate SHA-256 digest:' > "$work/$apk.cert"
+  --ks-key-alias androiddebugkey --key-pass pass:android --out "$work/surface-preview.apk" "$work/aligned.apk"
+for apk in app-debug.apk "$work/surface-preview.apk"; do
+  "$bt/apksigner" verify --print-certs "$apk" | grep -F 'certificate SHA-256 digest:' > "$work/$(basename "$apk").cert"
 done
 cmp "$work/app-debug.apk.cert" "$work/surface-preview.apk.cert"
+cp "$work/surface-preview.apk" surface-preview.apk
