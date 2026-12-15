@@ -513,8 +513,17 @@ public class MainActivity extends AppCompatActivity {
                 containerViews = " containerChildren=" + group.getChildCount() + "[" + names + "]";
             }
         }
+        String entry = "null";
+        if (controller.getCurrentBackStackEntry() != null) {
+            entry = controller.getCurrentBackStackEntry().getDestination().getId()
+                    + "/" + controller.getCurrentBackStackEntry().getLifecycle().getCurrentState();
+        }
         Log.d("MainActivityNav", when + ": destination="
                 + (destination == null ? "null" : destination.getId())
+                + " entry=" + entry
+                + " hostLifecycle=" + host.getLifecycle().getCurrentState()
+                + " hostViewAttached=" + (host.getView() != null && host.getView().isAttachedToWindow())
+                + " fmDestroyed=" + host.getChildFragmentManager().isDestroyed()
                 + " stateSaved=" + host.getChildFragmentManager().isStateSaved()
                 + " children=[" + children + "]" + containerViews);
     }
