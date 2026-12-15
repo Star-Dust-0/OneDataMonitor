@@ -2190,6 +2190,92 @@ def goto_home_tab(w, h):
     return True
 
 
+def final_pass(w, h):
+    """E128 captures plus the two screens the smoke pass did not reach.
+
+    The delete confirmation sheet is reached from App usage, by opening a row, because Settings
+    has no 'exclude' row any more."""
+    log = []
+    go_home()
+    if not open_app():
+        note_missing('the app before the final pass')
+        return
+    time.sleep(1.5)
+    shot_screen('screen-final2-home')
+
+    open_overflow()
+    if tap_label('settings', 2.6):
+        time.sleep(1.0)
+        shot_screen('screen-final2-settings')
+    else:
+        note_missing('the settings row for the final pass')
+
+    go_home()
+    open_app()
+    if tap_bottom_tab(1):
+        time.sleep(1.2)
+        row = wait_for_row('Add data plan', w, h) or wait_for_row('Edit data plan', w, h, 2)
+        if row:
+            tap(*row, pause=2.0)
+            shot_screen('screen-final2-plan')
+        else:
+            note_missing('the data plan row for the final pass')
+    else:
+        note_missing('the setup tab for the final pass')
+
+    # App usage -> open a row -> whatever confirm sheet it raises.
+    go_home()
+    open_app()
+    if tap_bottom_tab(2):
+        time.sleep(1.6)
+        log.append(('app usage labels', [l for l, _, _ in nodes()]))
+        row = None
+        for want in ('system apps', 'user apps'):
+            hit = exact_label(want)
+            if hit:
+                row = hit
+                break
+        if row:
+            tap(*row, pause=2.0)
+            log.append(('after opening a row', [l for l, _, _ in nodes()]))
+            labels = [l for l, _, _ in nodes()]
+            if any('delete' in l for l in labels) or any('cancel' in l for l in labels):
+                frame('screen-final2-delete-sheet')
+            else:
+                note_missing('a confirm sheet from the App usage row')
+        else:
+            note_missing('an App usage row to open')
+    else:
+        note_missing('the App usage tab for the sheet')
+    with open(os.path.join(OUT, f'final-pass-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+
+    # The widget configuration page.
+    reset_launcher()
+    widget_inventory_and_update(w, h, diagnostic=True, widget_label='data plan bar (2\u00d71)',
+                                key='final2-widget', set_test_plan=False)
+    bound = []
+    pending = None
+    for line in shell('dumpsys appwidget').splitlines():
+        m = re.match(r'\s*\[\d+\] id=(\d+)', line)
+        if m:
+            pending = m.group(1)
+            continue
+        if pending and 'provider=' in line:
+            if 'onedatamonitor' in line.lower():
+                bound.append(pending)
+            pending = None
+    if bound:
+        adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity '
+                    f'--ei appWidgetId {bound[-1]}')
+        time.sleep(2.5)
+        shot_screen('screen-final2-widget-config')
+    else:
+        note_missing('a bound widget id for the final pass')
+    print('final pass done', flush=True)
+
+
 def smoke_pass(w, h):
     """E128: the theme parent changed, so every screen is opened once and recorded before any
     capture: what is in front, how many labels it has, and whether the app logged a crash."""
@@ -2693,6 +2779,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_FINAL_PASS') == '1':
+        final_pass(w, h)
         return
     if os.environ.get('CAPTURE_SMOKE') == '1':
         smoke_pass(w, h)
