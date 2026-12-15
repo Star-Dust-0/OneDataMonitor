@@ -38,6 +38,7 @@ on:
           - postfix_surfaces
           - widget_diagnostic
           - widget_e59_replay
+          - widget_home_verify
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -241,8 +242,9 @@ jobs:
           CAPTURE_APP_USAGE_ONLY: ${{ inputs.capture_target == 'app_usage' && '1' || '0' }}
           CAPTURE_E44: ${{ (inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final') && '1' || '0' }}
           CAPTURE_E46: ${{ inputs.capture_target == 'e46_final' && '1' || '0' }}
+          CAPTURE_WIDGET_VERIFY: ${{ inputs.capture_target == 'widget_home_verify' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
-          CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay') && '1' || '0' }}
+          CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
           CAPTURE_SUBPAGES: ${{ (inputs.capture_target == 'e41_fab' || inputs.capture_target == 'subpage_chrome') && '1' || '0' }}
           CAPTURE_SUBPAGE_CHROME: ${{ inputs.capture_target == 'subpage_chrome' && '1' || '0' }}
@@ -295,7 +297,7 @@ jobs:
         env:
           TARGET: ${{ inputs.capture_target }}
         run: |
-          if [[ "$TARGET" == 'widget_e59_replay' ]]; then
+          if [[ "$TARGET" == 'widget_e59_replay' || "$TARGET" == 'widget_home_verify' ]]; then
             for key in overview-4x2 numbers-4x1; do
               test -s "evidence/$key-launcher-capture-meta.txt"
               test -s "evidence/$key-android-appwidget-after-placement.txt"
