@@ -11,7 +11,7 @@ javac --release 8 -cp "$api" -d "$work/classes" "$src/SurfacePreview.java"
   --min-sdk-version 23 --target-sdk-version 34 -o "$work/unsigned.apk"
 zip -j "$work/unsigned.apk" "$work/dex/classes.dex"
 "$bt/zipalign" -p 4 "$work/unsigned.apk" "$work/aligned.apk"
-"$bt/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android \
+"$bt/apksigner" sign --ks "${CI_DEBUG_KEYSTORE:-$HOME/.android/debug.keystore}" --ks-pass pass:android \
   --ks-key-alias androiddebugkey --key-pass pass:android --out "$work/surface-preview.apk" "$work/aligned.apk"
 for apk in app-debug.apk "$work/surface-preview.apk"; do
   "$bt/apksigner" verify --print-certs "$apk" | sed -nE 's/^.*certificate SHA-256 digest: ([[:xdigit:]]{64})[[:space:]]*$/\1/p' | sort -u > "$work/$(basename "$apk").cert"

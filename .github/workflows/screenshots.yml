@@ -175,8 +175,14 @@ jobs:
 
       - name: Build separate test instrumentation for the hidden Wall of Thanks
         if: inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final'
-        continue-on-error: true
-        run: bash tools/screenshots/build_surface_preview.sh
+        env:
+          GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+        run: |
+          ./gradlew :app:signingReport --no-daemon --console=plain > /tmp/debug-signing-report.txt
+          export CI_DEBUG_KEYSTORE=$(awk '/^Variant: debug$/{debug=1; next} /^Variant:/{debug=0} debug && /^Store: /{sub(/^Store: /, ""); print; exit}' /tmp/debug-signing-report.txt)
+          test -n "$CI_DEBUG_KEYSTORE" && test -f "$CI_DEBUG_KEYSTORE"
+          bash tools/screenshots/build_surface_preview.sh
 
       - name: Enable emulator acceleration
         if: inputs.capture_target != 'build_only'
