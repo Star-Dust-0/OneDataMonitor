@@ -369,7 +369,9 @@ jobs:
             for f in evidence/screen-bottom-home-light*.png \
                      evidence/screen-bottom-home-dark*.png \
                      evidence/screen-bottom-bar-app-usage-light*.png \
-                     evidence/screen-bottom-bar-app-usage-dark*.png; do
+                     evidence/screen-bottom-bar-app-usage-dark*.png \
+                     evidence/screen-bottom-about-light*.png \
+                     evidence/screen-bottom-about-dark*.png; do
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
           elif [[ "$TARGET" == 'about_pass' ]]; then

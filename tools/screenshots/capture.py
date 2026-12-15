@@ -2214,6 +2214,16 @@ def bottom_pass(w, h):
         shot_screen('screen-bottom-bar-app-usage')
         tap_bottom_tab(0)
         time.sleep(1.0)
+    # About, for the header icon: the PNG is drawn at about 1.3x its own size.
+    open_overflow()
+    if tap_label('settings', 2.6):
+        time.sleep(1.0)
+        if tap_label('about', 2.6) or tap_label('about the app', 2.4):
+            shot_screen('screen-bottom-about')
+        else:
+            note_missing('the About row in the bottom pass')
+    else:
+        note_missing('the settings row in the bottom pass')
 
 
 def about_pass(w, h):
