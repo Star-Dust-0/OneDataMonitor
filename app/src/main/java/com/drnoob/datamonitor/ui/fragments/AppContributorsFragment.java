@@ -332,6 +332,23 @@ public class AppContributorsFragment extends Fragment {
     public static class Contributors extends PreferenceFragmentCompat {
 
         @Override
+        public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+            super.onViewCreated(view, savedInstanceState);
+            // The list sits inside the screen's app bar, which measures it with wrap_content, and a
+            // RecyclerView measured that way only sizes itself for the rows it happened to lay out,
+            // so the card behind it stopped mid-row. Measure every row and pin the height.
+            RecyclerView list = getListView();
+            list.setNestedScrollingEnabled(false);
+            list.post(() -> {
+                list.measure(View.MeasureSpec.makeMeasureSpec(list.getWidth(), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                ViewGroup.LayoutParams lp = list.getLayoutParams();
+                lp.height = list.getMeasuredHeight();
+                list.setLayoutParams(lp);
+            });
+        }
+
+        @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             getActivity().runOnUiThread(new Runnable() {
                 @Override
