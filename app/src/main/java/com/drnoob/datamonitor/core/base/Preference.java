@@ -57,7 +57,10 @@ public class Preference extends androidx.preference.Preference {
         super.onBindViewHolder(holder);
         if (holder != null) {
         OneUiRow.tintIcon(getContext(), holder, getKey());
-            holder.setDividerAllowedAbove(false);
+            // A divider between two rows needs both of them to agree: the row above says it
+            // allows one below, the row below says it allows one above. These were false above,
+            // which is why no divider could ever be drawn between two Settings rows.
+            holder.setDividerAllowedAbove(true);
             holder.setDividerAllowedBelow(true);
 
             TextView title = (TextView) holder.findViewById(android.R.id.title);
