@@ -96,6 +96,11 @@ public class CrashReportActivity extends AppCompatActivity {
             getWindow().setNavigationBarColor(getResources().getColor(R.color.background, null));
         }
 
+        // One UI draws a choice row, not a bare checkbox: the row carries the title with the
+        // checkbox at its end and the whole row toggles it. Both start selected.
+        binding.crashLogsRow.setChecked(true);
+        binding.deviceInfoLogsRow.setChecked(true);
+
         mErrorLogs = getIntent().getStringExtra(CRASH_REPORT_KEY);
         includeDeviceInfo = binding.deviceInfoLogs.isChecked();
 
