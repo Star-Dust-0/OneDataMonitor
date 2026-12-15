@@ -163,9 +163,6 @@ public class DonateFragment extends Fragment {
         @Override
         public void onPause() {
             super.onPause();
-            if (snackbar != null) {
-                snackbar.dismiss();
-            }
         }
 
         private void copyAddress(String label, String address) {
