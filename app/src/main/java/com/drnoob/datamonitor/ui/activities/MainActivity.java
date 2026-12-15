@@ -498,6 +498,13 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(this, ContainerActivity.class)
                     .putExtra(GENERAL_FRAGMENT_ID, DIAGNOSTICS_SETTINGS_FRAGMENT)
                     .putExtra(com.drnoob.datamonitor.ui.widget.DebugPreview.EXTRA, preview));
+        } else if (com.drnoob.datamonitor.ui.widget.DebugPreview.CHART_SEED.equals(preview)) {
+            com.drnoob.datamonitor.ui.widget.DebugPreview.seedChart(this);
+            // The home screen is already built by now, so rebuild it against the seeded numbers.
+            recreate();
+        } else if (com.drnoob.datamonitor.ui.widget.DebugPreview.CHART_SEED_CLEAR.equals(preview)) {
+            com.drnoob.datamonitor.ui.widget.DebugPreview.clearChartSeed(this);
+            recreate();
         } else if (com.drnoob.datamonitor.ui.widget.DebugPreview.DATA_WARNING_TRIGGER.equals(preview)) {
             // The trigger sheet lives in the Setup tab; open it so the sheet follows on its own.
             binding.bottomNavigationView.setSelectedItemId(R.id.bottom_menu_setup);
