@@ -46,6 +46,7 @@ import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.SwitchPreferenceCompat;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import dev.oneuiproject.oneui.widget.SemToast;
 import android.widget.Toast;
@@ -84,7 +85,7 @@ public class SettingsFragment extends OneUiPreferenceFragment {
         mAppThemePicker.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                BottomSheetDialog dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_app_theme, null);
 
                 dev.oneuiproject.oneui.widget.RadioItemViewGroup themeGroup =

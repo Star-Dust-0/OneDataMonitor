@@ -73,6 +73,7 @@ import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.adapters.AppDataLimitAdapter;
 import com.drnoob.datamonitor.adapters.data.AppDataUsageModel;
 import com.drnoob.datamonitor.core.task.DatabaseHandler;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.drnoob.datamonitor.utils.AppDataUsageMonitor;
 import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -541,7 +542,7 @@ public class AppDataLimitFragment extends Fragment {
         mAddAppClickListener = new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                BottomSheetDialog dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_app_data_limit_add, null);
 
                 LinearLayout appPicker = dialogView.findViewById(R.id.app_picker);
@@ -560,7 +561,7 @@ public class AppDataLimitFragment extends Fragment {
                 appPicker.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                        BottomSheetDialog dialog = new OneUiSheet(getContext());
                         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_apps, null);
 
                         mProgress = dialogView.findViewById(R.id.apps_progress);
