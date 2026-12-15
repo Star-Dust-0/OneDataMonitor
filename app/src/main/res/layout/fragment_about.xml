@@ -16,11 +16,14 @@
         android:paddingTop="32dp"
         android:paddingBottom="32dp">
 
+        <!-- No card corner radius on purpose: the launcher asset carries its own tile shape and
+             its own transparent corners, so the header tile is the launcher icon at 96dp and its
+             radius is the launcher's radius by construction, not a number of ours. -->
         <androidx.cardview.widget.CardView
             android:layout_width="96dp"
             android:layout_height="96dp"
-            app:cardBackgroundColor="@color/oneui_card_bg"
-            app:cardCornerRadius="26dp"
+            app:cardBackgroundColor="@android:color/transparent"
+            app:cardCornerRadius="0dp"
             app:cardElevation="0dp">
 
             <ImageView
@@ -28,7 +31,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="fitXY"
-                android:src="@drawable/about_app_icon" />
+                android:src="@drawable/about_app_icon_legacy" />
 
         </androidx.cardview.widget.CardView>
 
