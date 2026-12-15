@@ -553,14 +553,12 @@ def capture_pass():
         shot_screen("screen-home-chart")
 
         # --- the same chart with seeded data ---------------------------------
-        # The seed is read in HomeFragment.onCreateView, so the app has to be restarted with the
-        # extra; starting it while it is already running changes nothing. `am start -S` stops
-        # and starts in one command: a separate force-stop left the activity record behind and
-        # the extra never reached onCreate.
-        seed_ts = adb("shell", "date", "+%m-%d %H:%M:%S.000").stdout.strip()
+        # Force-stop and launch together, then check whether MainActivity received the extra.
+        seed_ts = shell("date '+%m-%d %H:%M:%S.000'").strip()
         print("chart seed launch at", seed_ts, flush=True)
-        shell(f"am start -S -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
-              f"--es oneui_preview chart_seed")
+        launch = adb("shell", f"am start -S -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
+                   "--es oneui_preview chart_seed")
+        print("chart seed start:", launch.returncode, launch.stdout, launch.stderr, flush=True)
         time.sleep(5)
         dismiss_sheets()
         shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
@@ -576,8 +574,9 @@ def capture_pass():
         with open(os.path.join(OUT, f"logcat-chartseed-{MODE}.txt"), "w") as f:
             f.write(seed_log)
         print("chart seed log", MODE, len(seed_log), "bytes", flush=True)
-        for line in seed_log.splitlines()[:40]:
-            print("  seed:", line, flush=True)
+        for line in seed_log.splitlines():
+            if "ChartSeed" in line or "preview extra=" in line:
+                print("  seed:", line, flush=True)
         shell(f"am start -S -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
               f"--es oneui_preview chart_seed_clear")
         time.sleep(2)
