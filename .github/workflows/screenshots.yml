@@ -32,6 +32,7 @@ on:
           - titles
           - e41_fab
           - subpage_chrome
+          - e44_surfaces
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -147,7 +148,9 @@ jobs:
           (
             cd "$src"
             echo "sdk.dir=$ANDROID_HOME" > local.properties
-            ./gradlew :app:assembleDebug --no-daemon --console=plain
+            clean=()
+            if [[ '${{ inputs.capture_target }}' == e44_surfaces ]]; then clean=(clean); fi
+            ./gradlew "${clean[@]}" :app:assembleDebug --no-daemon --console=plain
           )
           cp "$src"/app/build/outputs/apk/debug/*.apk app-debug.apk
           mkdir -p evidence
@@ -182,6 +185,7 @@ jobs:
           CAPTURE_FOLDED_HOME: ${{ inputs.capture_target == 'folded_home' && '1' || '0' }}
           CAPTURE_COMBINED: ${{ inputs.capture_target == 'combined' && '1' || '0' }}
           CAPTURE_APP_USAGE_ONLY: ${{ inputs.capture_target == 'app_usage' && '1' || '0' }}
+          CAPTURE_E44: ${{ inputs.capture_target == 'e44_surfaces' && '1' || '0' }}
           CAPTURE_SUBPAGES: ${{ (inputs.capture_target == 'e41_fab' || inputs.capture_target == 'subpage_chrome') && '1' || '0' }}
           CAPTURE_SUBPAGE_CHROME: ${{ inputs.capture_target == 'subpage_chrome' && '1' || '0' }}
           CAPTURE_SUBPAGES_LIGHT_ONLY: ${{ inputs.capture_target == 'e41_fab' && '1' || '0' }}

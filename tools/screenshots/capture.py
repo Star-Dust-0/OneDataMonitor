@@ -892,6 +892,182 @@ def subpage_pass(w, h):
         print('App data limit not reachable through the user-visible menu in this APK', flush=True)
 
 
+def raw_frame(name):
+    # Unlike shot(), this does not dismiss the very sheet we want to photograph.
+    name = f"{name}-{MODE}"
+    data = adb('exec-out', 'screencap', '-p', text=False).stdout
+    with open(os.path.join(OUT, name + '.png'), 'wb') as f:
+        f.write(data)
+    return name
+
+
+def change_plan(w, h, amount):
+    if not exact_label('Setup'):
+        tap_bottom_tab(1)
+    plan = wait_for_row('Add data plan', w, h) or wait_for_row('Edit data plan', w, h, 2)
+    if not plan:
+        shot(f'plan-entry-not-reached-{amount}')
+        return False
+    tap(*plan, pause=2)
+    field = package_row('data_limit')
+    if not field or not tap_rect(field[0], .8):
+        shot(f'plan-input-not-reached-{amount}')
+        return False
+    shell('input keyevent KEYCODE_MOVE_END ' + ' '.join(['KEYCODE_DEL'] * 12))
+    shell(f'input text {amount}')
+    system_back()
+    gb = exact_label('GB')
+    if gb:
+        tap(*gb, pause=.5)
+    monthly = exact_label('Monthly')
+    if monthly:
+        tap(*monthly, pause=.5)
+    shot(f'plan-value-{amount}')
+    save = package_row('toolbar_save')
+    if not save or not tap_rect(save[0], 2.5) or package_row('data_limit'):
+        shot(f'plan-save-unverified-{amount}')
+        return False
+    return True
+
+
+def widget_inventory_and_update(w, h):
+    labels = ('data plan bar (2×1)', 'data plan bar (2×2)', 'data plan bar (4×1)',
+              'data plan & chart (4×2)', 'data numbers (2×1)', 'data numbers (2×2)',
+              'data numbers (4×1)', 'data overview (4×2)')
+    state = shell('dumpsys appwidget')
+    with open(os.path.join(OUT, 'android-appwidget-providers.txt'), 'w') as f:
+        f.write(state)
+    found = sorted(set(re.findall(rf'{re.escape(PKG)}/[\w.]+', state)))
+    print('AppWidget registered component IDs:', found, flush=True)
+    if not change_plan(w, h, 5):
+        print('Initial plan did not save; still checking the launcher picker', flush=True)
+    resolve_launcher()
+    go_home()
+    for fy in (.60, .48, .33):
+        long_press(w*.5, h*fy)
+        if tap_label('widgets', 2.2):
+            break
+        system_back()
+    else:
+        shot('widget-picker-not-reached')
+        return
+    group = wait_for_row('OneDataMonitor', w, h)
+    if not group:
+        shot('widget-app-group-not-reached')
+        return
+    if group[1] > h*.78:
+        shell(f'input swipe {w//2} {int(h*.75)} {w//2} {int(h*.54)} 450')
+        time.sleep(.8)
+        group = exact_label('OneDataMonitor') or group
+    tap(*group, pause=2)
+    seen = set()
+    for k in range(10):
+        entries = nodes()
+        print('Picker labels:', [(v,x,y) for v,x,y in entries if any(norm(v)==norm(l) for l in labels)], flush=True)
+        new = {l for l in labels if any(norm(v)==norm(l) for v,_,_ in entries)}
+        if k == 0 or new - seen:
+            shot(f'widget-picker-inventory-{k+1}')
+        seen.update(new)
+        if len(seen) == 8:
+            break
+        shell(f'input swipe {w//2} {int(h*.82)} {w//2} {int(h*.37)} 450')
+        time.sleep(1)
+    print('Distinct expected picker labels visible:', len(seen), sorted(seen), flush=True)
+    # Pick a preview that displays its plan limit, not a 2x1 widget that only displays totals.
+    host = None
+    for _ in range(10):
+        try:
+            r = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            break
+        for wanted in (labels[1], labels[3], labels[7], labels[5], labels[2]):
+            for node in r.iter('node'):
+                if not node.get('class','').endswith('LauncherAppWidgetHostView') or norm(node.get('content-desc','')) != norm(wanted):
+                    continue
+                x1,y1,x2,y2 = map(int,re.findall(r'\d+',node.get('bounds','')))
+                if y2-y1 > h*.09 and h*.1 < (y1+y2)/2 < h*.88:
+                    host, text = node, wanted
+                    break
+            if host is not None:
+                break
+        if host is not None:
+            break
+        shell(f'input swipe {w//2} {int(h*.38)} {w//2} {int(h*.79)} 450')
+        time.sleep(1)
+    if host is None:
+        shot('widget-placement-preview-not-reached')
+        return
+    x1,y1,x2,y2 = map(int,re.findall(r'\d+',host.get('bounds','')))
+    print('Dragging launcher widget preview',text,(x1,y1,x2,y2),flush=True)
+    shell(f'input draganddrop {(x1+x2)//2} {(y1+y2)//2} {w//2} {int(h*.30)} 3000')
+    time.sleep(3)
+    if focused_package() == PKG and exact_label('Save'):
+        tap_label('save', 2)
+    go_home()
+    tap(w*.48, h*.77, .8)
+    bound_before = shell('dumpsys appwidget')
+    with open(os.path.join(OUT, 'android-appwidget-bound-before.txt'), 'w') as f:
+        f.write(bound_before)
+    shot('widget-plan-before')
+    print('Widget before plan edit:', nodes(), flush=True)
+    if open_app() and change_plan(w, h, 11):
+        go_home()
+        time.sleep(3)
+        shot('widget-plan-after')
+        print('Widget after plan edit:', nodes(), flush=True)
+    else:
+        shot('widget-plan-edit-not-reached')
+
+
+def e44_surfaces(w, h):
+    if tap_bottom_tab(2) and app_usage_body_ready():
+        filt = package_row('filter_app_usage')
+        if filt and tap_rect(filt[0], 1.3) and package_row('session_custom'):
+            n = raw_frame('screen-app-usage-filter')
+            dump_ui(n)
+            custom = package_row('session_custom')
+            if custom and tap_rect(custom[0], 1.5):
+                apply_btn = package_row('apply_filter')
+                if apply_btn:
+                    shot('screen-custom-session')
+                    tap_rect(apply_btn[0], .30)
+                    n = raw_frame('screen-snackbar-invalid-session')
+                    dump_ui(n)
+                system_back()
+        else:
+            shot('app-usage-filter-not-reached')
+    else:
+        shot('app-usage-body-not-reached')
+    if not in_app():
+        system_back()
+    if not home_ready():
+        tap_bottom_tab(0)
+    if home_ready():
+        open_overflow()
+        if tap_label('settings', 1.8):
+            contributors = wait_for_row('Contributors', w, h, 6)
+            if contributors:
+                tap(*contributors, pause=1.8)
+                wall = exact_label('Wall of Thanks')
+                if wall:
+                    tap(*wall, pause=2)
+            if not package_row('donate') or not exact_label('Wall of Thanks'):
+                # Inspect the unchanged debug APK's actual activity when there is no visible entry.
+                system_back()
+                r = adb('shell', f'run-as {PKG} am start --user 0 -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WallOfThanksActivity')
+                print('Wall of Thanks diagnostic launch:',r.returncode,r.stdout,r.stderr,flush=True)
+                time.sleep(1.5)
+            if package_row('donate'):
+                shot('screen-wall-of-thanks-donate')
+                system_back()
+            else:
+                shot('wall-of-thanks-not-reached')
+    if MODE == 'light':
+        if not in_app():
+            open_app()
+        widget_inventory_and_update(w, h)
+
+
 def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
@@ -940,6 +1116,9 @@ def capture_pass():
         if os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
+        return
+    if os.environ.get("CAPTURE_E44") == "1":
+        e44_surfaces(w, h)
         return
     if os.environ.get("CAPTURE_SUBPAGES") == "1":
         subpage_pass(w, h)
