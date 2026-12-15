@@ -153,6 +153,7 @@ def shot_screen(name):
 def shot(name):
     """Saves <name>.png, tagged with the theme in use and, when the frame is not our app,
     with the foreground package, so a frame is never labelled as a screen it does not show."""
+    dismiss_sheets()
     name = f"{name}-{MODE}"
     pkg = focused_package()
     if pkg and pkg != PKG:
@@ -329,6 +330,22 @@ def dismiss_dialogs():
         break
 
 
+def dismiss_sheets():
+    """Closes a bottom sheet that is covering the app.
+
+    The battery-optimisation sheet opens on launch and has no button of its own - only a drag
+    handle - so it sat over the content in every frame and swallowed the taps on the bottom bar,
+    which is why four tabs produced one picture."""
+    for _ in range(3):
+        labels = [label for label, _, _ in nodes()]
+        if not any("drag handle" in label for label in labels):
+            return True
+        print("a sheet is covering the app, closing it", flush=True)
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(1.5)
+    return False
+
+
 def in_app():
     """True when the app's own bottom bar is on screen, i.e. onboarding is behind us."""
     labels = [l for l, _, _ in nodes()]
@@ -354,6 +371,7 @@ def open_app(tries=5):
         shell(f"am start -W -n {LAUNCH}")
         time.sleep(4)
         dismiss_dialogs()
+        dismiss_sheets()
         if focused_package() == PKG:
             return True
         print("app not in front, attempt", attempt + 1, "focus", focus_line(), flush=True)
