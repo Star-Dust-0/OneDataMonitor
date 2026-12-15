@@ -475,9 +475,16 @@ public class MainActivity extends AppCompatActivity {
                 StringBuilder names = new StringBuilder();
                 for (int i = 0; i < group.getChildCount(); i++) {
                     View child = group.getChildAt(i);
+                    // Which fragment owns the view that is actually in the container: null means
+                    // the view is left behind by a fragment that is no longer there.
+                    Fragment owner = host.getChildFragmentManager().findFragmentById(child.getId());
+                    if (owner == null) {
+                        owner = host.getChildFragmentManager().findFragment(child);
+                    }
                     names.append(child.getClass().getSimpleName())
                             .append('#').append(child.getId())
-                            .append(' ');
+                            .append('(').append(owner == null ? "no owner" : owner.getClass().getSimpleName())
+                            .append(')').append(' ');
                 }
                 containerViews = " containerChildren=" + group.getChildCount() + "[" + names + "]";
             }
