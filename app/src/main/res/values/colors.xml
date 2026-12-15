@@ -15,7 +15,7 @@
     <!-- OneUI 9 Light Palette (aligned with Samsung OneUI 8.5/9) -->
     <color name="primary">#387AFF</color>
     <color name="primary_variant">#1B5AE0</color>
-    <color name="background">#F4F4F7</color>
+    <color name="background">#F1F1F3</color>
     <color name="surface">#FFFFFF</color>
     <color name="status_bar">@color/background</color>
     <color name="on_background">#111114</color>
@@ -79,12 +79,12 @@
     <color name="oneui_wifi_icon">#24B44B</color>
     <color name="oneui_track_bg">#73C9C9CC</color>
     <color name="oneui_action_circle_bg">#E5E8EE</color>
-    <color name="oneui_widget_bg">#F7FFFFFF</color>
+    <color name="oneui_widget_bg">#F8F8FA</color>
     <color name="oneui_widget_stroke">#14000000</color>
     <color name="oneui_widget_divider">#14000000</color>
-    <color name="oneui_widget_text_primary">#111111</color>
-    <color name="oneui_widget_text_secondary">#6C6C70</color>
-    <color name="oneui_widget_track">#9A9A9A</color>
+    <color name="oneui_widget_text_primary">#000002</color>
+    <color name="oneui_widget_text_secondary">#646466</color>
+    <color name="oneui_widget_track">#DFDFE1</color>
 
     <!-- One UI 9 design tokens (values read from Good-Utilities' OneUi theme) -->
     <color name="oneui_card">#DBFFFFFF</color>
@@ -127,6 +127,12 @@
     <color name="oneui_settings_icon_orange">#FFBE4A</color>
     <color name="oneui_settings_icon_green">#66C142</color>
     <color name="oneui_settings_icon_purple">#6869A2</color>
-    <color name="sesl_fragment_fgcolor">@color/background</color>
-    <color name="sesl_fragment_bgcolor">@color/background</color>
+    <!-- One UI light widget palette, sampled from the reference screenshot: the progress fill is
+         vivid green, the weekly bars blue with a green bar for the accent day, and the two legend
+         dots follow the same two colours. Light only; dark keeps the orange and green it had. -->
+    <color name="oneui_widget_progress_fill">#3CB60D</color>
+    <color name="oneui_widget_chart_bar">#40A1FF</color>
+    <color name="oneui_widget_accent">#3CB60B</color>
+    <color name="oneui_widget_dot_mobile">#40A1FF</color>
+    <color name="oneui_widget_dot_wifi">#3CB60B</color>
 </resources>
