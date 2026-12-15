@@ -1854,6 +1854,33 @@ def exclude_spinner_pass():
         time.sleep(.2)
 
 
+def home_progress_pass(w, h):
+    """E78: the progress bar in the Home card and in the App usage rows, in this theme.
+
+    The track colour carries 45% alpha, so what it looks like depends on the surface under it:
+    the frame is the evidence, and the probe records the bar's rectangle for measuring."""
+    if not open_app():
+        note_missing('the app before the Home progress frames')
+        return
+    if not tap_bottom_tab(0):
+        note_missing('the Home tab')
+    time.sleep(1.8)
+    n = raw_frame('screen-home-progress')
+    dump_ui(n)
+    probe_nodes('home-progress', n, (
+        ('home-progress', lambda nd: 'ProgressBar' in (nd.get('class') or '')),
+    ))
+    if not tap_bottom_tab(2):
+        note_missing('the App data usage tab')
+        return
+    time.sleep(2.5)
+    n = raw_frame('screen-app-usage-progress')
+    dump_ui(n)
+    probe_nodes('app-usage-progress', n, (
+        ('usage-progress', lambda nd: 'ProgressBar' in (nd.get('class') or '')),
+    ))
+
+
 def wall_skeleton_pass():
     """The Wall of Thanks with the network cut, so the placeholder rows stay up.
 
@@ -1912,6 +1939,7 @@ def e72_fields_pass(w, h):
     # 2. SetupFragment's toast, then DonateFragment's, both on the main screens.
     if open_app():
         plan_save_toast(w, h)
+        home_progress_pass(w, h)
     # 3. The two restyled fields, the picker's selected pill, and the swipe Undo sheet.
     test_hidden_surfaces(('limit',))
     capture_crash_report()
