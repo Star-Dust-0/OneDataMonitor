@@ -234,7 +234,7 @@ public final class OneUiWidgetHelper {
         int bgColorPref = prefs.getInt(keyFor(PREF_WIDGET_BG_COLOR, appWidgetId),
                 prefs.getInt(PREF_WIDGET_BG_COLOR, 0));
         int bgOpacity = prefs.getInt(keyFor(PREF_WIDGET_BG_ALPHA, appWidgetId),
-                prefs.getInt(PREF_WIDGET_BG_ALPHA, 94));
+                prefs.getInt(PREF_WIDGET_BG_ALPHA, 60));
         String barKey = keyFor(PREF_WIDGET_BAR_COLOR, appWidgetId);
         int barColor = prefs.getInt(barKey,
                 prefs.getInt(PREF_WIDGET_BAR_COLOR, ContextCompat.getColor(context, R.color.oneui_widget_progress_fill)));
