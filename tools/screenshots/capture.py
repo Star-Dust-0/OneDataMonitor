@@ -394,16 +394,33 @@ def wait_ready():
     print("booted, focus", focus_line(), flush=True)
 
 
-def open_app(tries=5):
+def startup_trace(point):
+    focused = shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -8").strip()
+    resumed = shell("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -8").strip()
+    print(f"startup {MODE} {point}: {focused} | {resumed}", flush=True)
+
+
+def open_app(tries=3):
+    # If MainActivity is already in front, do not relaunch or send generic dialog taps.
+    if PKG in focus_line() and "MainActivity" in focus_line():
+        return True
     for attempt in range(tries):
-        shell(f"am start -W -n {LAUNCH}")
-        time.sleep(4)
-        dismiss_dialogs()
-        dismiss_sheets()
-        if focused_package() == PKG:
+        flags = "-W" if attempt == 0 else "-S -W"
+        start = adb("shell", f"am start {flags} -n {LAUNCH}")
+        print("normal launch", attempt + 1, start.returncode, start.stdout.strip(), start.stderr.strip(), flush=True)
+        startup_trace("after am start")
+        time.sleep(1)
+        startup_trace("before any UI input")
+        if PKG in focus_line() and "MainActivity" in focus_line():
             return True
+        if focused_package() == PKG:
+            return True  # the onboarding walk owns any inputs on SetupActivity
+        # System permission dialogs are expected, but never tap arbitrary launcher or app text.
+        if "permissioncontroller" in focus_line():
+            dismiss_dialogs()
+            if focused_package() == PKG:
+                return True
         print("app not in front, attempt", attempt + 1, "focus", focus_line(), flush=True)
-        time.sleep(3)
     return False
 
 
@@ -487,6 +504,9 @@ def walk_onboarding(max_steps=8):
         if in_app():
             print("reached the app after", i - 1, "onboarding steps", flush=True)
             return True
+        if "nexuslauncher" in focus_line() or "launcher3" in focus_line():
+            startup_trace("onboarding stopped on launcher")
+            return False
         dismiss_dialogs()
         dismiss_sheets()   # a sheet over the setup screens swallows every tap
         if tap_label("continue", 2.0) or tap_label("next", 2.0) or tap_label("grant", 2.0) \
@@ -1049,6 +1069,9 @@ def main():
         finally:
             report_app_crashes(f"end-{MODE}")
             dump_full_log(f"end-{MODE}")
+            lifecycle = adb("logcat", "-b", "events", "-d").stdout or ""
+            with open(os.path.join(OUT, f"logcat-events-{MODE}.txt"), "w") as f:
+                f.write(lifecycle)
 
 
 if __name__ == "__main__":
