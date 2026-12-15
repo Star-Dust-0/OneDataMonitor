@@ -1014,7 +1014,7 @@ def widget_inventory_and_update(w, h):
                 if not node.get('class','').endswith('LauncherAppWidgetHostView') or norm(node.get('content-desc','')) != norm(wanted):
                     continue
                 x1,y1,x2,y2 = map(int,re.findall(r'\d+',node.get('bounds','')))
-                if y2-y1 > h*.09 and h*.1 < (y1+y2)/2 < h*.88:
+                if y2-y1 > h*(.16 if wanted in (labels[1],labels[3],labels[7],labels[5]) else .10) and h*.20 < (y1+y2)/2 < h*.83:
                     host, text = node, wanted
                     break
             if host is not None:
@@ -1201,6 +1201,8 @@ def e44_surfaces(w, h, final=False):
         diagnostics_selection_preview()
         if not in_app():
             open_app()
+        if MODE == 'dark':
+            change_plan(w,h,13)
     if tap_bottom_tab(2) and app_usage_body_ready():
         shot('screen-app-usage-progress')
         filt = package_row('filter_app_usage')
@@ -1228,12 +1230,9 @@ def e44_surfaces(w, h, final=False):
         shot('screen-home-hero-progress')
     if MODE == 'light':
         if not in_app():
+            shell(f'am force-stop {PKG}')
             open_app()
         widget_inventory_and_update(w, h)
-    elif final:
-        if not in_app():
-            open_app()
-        change_plan(w,h,13)
     if final:
         capture_widget_toast()
         capture_crash_report()
@@ -1297,8 +1296,12 @@ def capture_setup_wizard():
         shot('setup-wizard-first-step-not-reached')
         return
     shot('screen-setup-wizard-first-step')
+    welcome = package_row('next')
     for label in ('Continue','Next','Get started','Start'):
         hit = exact_label(label)
+        if not hit and welcome and label == 'Next':
+            x1,y1,x2,y2 = welcome[0]
+            hit = ((x1+x2)//2,(y1+y2)//2)
         if hit:
             tap(*hit,pause=1.2)
             if 'SetupActivity' in focus_line() and bottom_bar_rect() is None:
@@ -1325,9 +1328,13 @@ def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
     adb("install", "-r", APK)
-    if os.environ.get('CAPTURE_E46') == '1' and MODE == 'dark':
-        # The light run is complete; reset only this disposable test install for clean dark setup.
+    if os.environ.get('CAPTURE_E46') == '1':
+        # Witness the actual first-run wizard before installing the test fixture's app ops.
         shell(f'pm clear {PKG}')
+        shell(f'appops set {PKG} GET_USAGE_STATS default')
+        if open_app():
+            time.sleep(1.8)
+            capture_setup_wizard()
     # The battery check clears the app data and walks onboarding again, which is a run of its
     # own: CAPTURE_BATTERY=0 keeps it out of a screens run.
     if MODE == "light" and os.environ.get("CAPTURE_BATTERY", "1") != "0":
@@ -1354,8 +1361,6 @@ def capture_pass():
         return
     if PKG in focus_line():
         dismiss_sheets()
-    if os.environ.get('CAPTURE_E46') == '1':
-        capture_setup_wizard()
     onboarding_done = walk_onboarding()
     if not onboarding_done:
         note_missing("the app's own screens (still on the setup screens after 8 steps)")
