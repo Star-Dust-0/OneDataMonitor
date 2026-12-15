@@ -1469,6 +1469,22 @@ def capture_pass():
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
         return
+    if os.environ.get('CAPTURE_E64_SCREENS') == '1':
+        with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
+            f.write(shell('cmd uimode night'))
+            f.write(shell('dumpsys uimode'))
+        if MODE == 'light':
+            # No plan is saved yet in this fresh install, so both 4x2 widgets are placed in
+            # their no-plan state: the footer that used to repeat the cycle label must be gone.
+            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data overview (4×2)',key='noplan-overview-4x2',set_test_plan=False)
+            reset_launcher()
+            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data plan & chart (4×2)',key='noplan-chart-4x2',set_test_plan=False)
+            if open_app():
+                change_plan(w,h,5)
+            test_hidden_surfaces(('limit','contributors','wall'))
+        else:
+            test_hidden_surfaces(('wall','contributors'))
+        return
     if os.environ.get('CAPTURE_WIDGET_FOLLOWUP') == '1':
         with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
             f.write(shell('cmd uimode night'))
