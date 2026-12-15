@@ -3,6 +3,9 @@
     <style name="Theme.DataMonitor" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- One UI design library styles, taken from its OneUITheme so its components get their
              own look while the app keeps the Material3 theme our widgets need. -->
+        <!-- One UI bar actions are plain text in the accent colour with only a touch ripple
+             behind them. Material fills a rounded background, which is the grey blob on Save. -->
+        <item name="actionBarItemBackground">?attr/selectableItemBackgroundBorderless</item>
         <item name="collapsingToolbarLayoutStyle">@style/Widget.Design.Light.CollapsingToolbar</item>
         <item name="bottomNavigationStyle">@style/Widget.Design.Light.BottomNavigationView</item>
         <item name="bottomNavigationTextStyle">@style/Widget.Design.Light.BottomNavigationView.Text</item>
