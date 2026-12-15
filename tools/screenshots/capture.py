@@ -1837,6 +1837,23 @@ def undo_sheet_flow():
         print('undo flow written', flush=True)
 
 
+def exclude_spinner_pass():
+    """E77: the exclude-apps screen photographed while its app list is still loading.
+
+    The load is short, so this takes frames with no pause between them and records whether a
+    progress view is in the tree at that moment; a frame without the spinner is reported as such."""
+    if not tap_label('exclude apps', .05):
+        note_missing('the exclude apps row in settings')
+        return
+    for i in range(5):
+        n = frame(f'screen-exclude-apps-loading-{i}')
+        probe_nodes(f'exclude-loading-{i}', n, (
+            ('progress', lambda nd: 'ProgressBar' in (nd.get('class') or '')),
+            ('row', lambda nd: (nd.get('resource-id') or '').endswith('/app_name')),
+        ))
+        time.sleep(.2)
+
+
 def wall_skeleton_pass():
     """The Wall of Thanks with the network cut, so the placeholder rows stay up.
 
@@ -1888,6 +1905,8 @@ def e72_fields_pass(w, h):
                 ('row-title', lambda nd: (nd.get('text') or '').strip().casefold() in ('save results', 'disable haptics')),
             ))
             shot_screen('screen-settings')
+            exclude_spinner_pass()
+            system_back()
         else:
             note_missing('the settings row in the overflow menu')
     # 2. SetupFragment's toast, then DonateFragment's, both on the main screens.
