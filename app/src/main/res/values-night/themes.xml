@@ -1,8 +1,16 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme - OneUI 9 Dark (AMOLED) -->
-    <style name="Theme.DataMonitor" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.DataMonitor" parent="@style/OneUITheme">
         <!-- One UI design library styles, taken from its OneUITheme so its components get their
              own look while the app keeps the Material3 theme our widgets need. -->
+        <!-- From OneUITheme: content may draw into the cutout, and list rows use the library's
+             own choice indicator. The button, spinner, edit-text and picker dialog styles come
+             from OneUITheme's AppCompat parent, so they are not repeated here. -->
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
+        <item name="android:listChoiceBackgroundIndicator">?attr/listChoiceBackgroundIndicator</item>
+        <!-- Material widgets still need a Material theme: the overlay gives them Material3's
+             component defaults without changing the app's One UI base. -->
+        <item name="materialThemeOverlay">@style/ThemeOverlay.DataMonitor.Material</item>
         <item name="collapsingToolbarLayoutStyle">@style/Widget.Design.CollapsingToolbar</item>
         <item name="bottomNavigationStyle">@style/Widget.Design.BottomNavigationView</item>
         <item name="bottomNavigationTextStyle">@style/Widget.Design.BottomNavigationView.Text</item>
@@ -32,6 +40,12 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:fontFamily">sec</item>
+        <!-- Same as the light theme: without these, fields and chips fall back to Material
+             defaults in dark only, and split-touch behaves differently between themes. -->
+        <item name="textInputStyle">@style/OneUiTextInput</item>
+        <item name="chipStyle">@style/OneUiChip</item>
+        <item name="android:splitMotionEvents">false</item>
+        <item name="android:windowEnableSplitTouch">false</item>
         <!-- One UI bar actions are plain text in the accent colour, not Material's near-white. -->
         <item name="actionMenuTextColor">?attr/colorPrimary</item>
         <!-- One UI's list row height. The SESL theme sets listPreferredItemHeight to

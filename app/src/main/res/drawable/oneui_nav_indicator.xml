@@ -3,5 +3,5 @@
      52dp capsule height, so it is a true pill, the way the reference draws it. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/oneui_nav_active_pill" />
-    <corners android:radius="26dp" />
+    <corners android:radius="@dimen/radius_card" />
 </shape>
