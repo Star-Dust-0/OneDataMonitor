@@ -789,9 +789,26 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
             public void run() {
                 apply.run();
                 android.view.View parent = (android.view.View) bar.getParent();
-                if (parent != null && parent.getHeight() <= 0) {
-                    bar.postOnAnimation(apply);
+                if (parent != null && parent.getHeight() > 0) {
+                    return;
                 }
+                // The slot can still be unmeasured here (the card is inside a scroll view and the
+                // page is often laid out a frame or two later), and one animation frame is not
+                // enough to bet on. Wait for the first draw after a layout instead, then size the
+                // bar from the height the slot actually got.
+                final android.view.ViewTreeObserver.OnPreDrawListener wait = new android.view.ViewTreeObserver.OnPreDrawListener() {
+                    @Override
+                    public boolean onPreDraw() {
+                        android.view.View parent2 = (android.view.View) bar.getParent();
+                        if (parent2 == null || parent2.getHeight() <= 0) {
+                            return true;
+                        }
+                        bar.getViewTreeObserver().removeOnPreDrawListener(this);
+                        apply.run();
+                        return true;
+                    }
+                };
+                bar.getViewTreeObserver().addOnPreDrawListener(wait);
             }
         });
     }
