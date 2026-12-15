@@ -33,6 +33,7 @@ import android.os.Handler;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.webkit.URLUtil;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -48,8 +49,6 @@ import com.drnoob.datamonitor.core.base.ProcessDialog;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
 
 import fr.bmartel.speedtest.SpeedTestReport;
 import fr.bmartel.speedtest.SpeedTestSocket;
@@ -99,7 +98,7 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_download_server, null);
                 dev.oneuiproject.oneui.widget.RadioItemViewGroup downloadServerGroup =
                         dialogView.findViewById(R.id.download_server_group);
-                TextInputEditText customServer = dialogView.findViewById(R.id.custom_server);
+                EditText customServer = dialogView.findViewById(R.id.custom_server);
                 ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                 TextView cancel = footer.findViewById(R.id.cancel);
                 TextView ok = footer.findViewById(R.id.ok);
@@ -219,7 +218,7 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_upload_server, null);
                 dev.oneuiproject.oneui.widget.RadioItemViewGroup uploadServerGroup =
                         dialogView.findViewById(R.id.upload_server_group);
-                TextInputEditText customServer = dialogView.findViewById(R.id.custom_server);
+                EditText customServer = dialogView.findViewById(R.id.custom_server);
                 ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                 TextView cancel = footer.findViewById(R.id.cancel);
                 TextView ok = footer.findViewById(R.id.ok);
@@ -350,7 +349,7 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
         private View dialogView;
         private ProcessDialog processDialog;
         private BottomSheetDialog dialog;
-        private TextInputLayout customURLInput;
+        private EditText customURLInput;
         private long startTime, endTime;
 
         public View getDialogView() {
