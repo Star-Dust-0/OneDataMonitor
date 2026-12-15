@@ -59,4 +59,10 @@
     <!-- see values-w251dp-v13: the row's own start padding is 14dp so the row text lands
          24dp from the screen edge (10dp card inset + 14dp), as in the One UI kit. -->
     <dimen name="sesl_list_item_padding_horizontal">14dp</dimen>
+
+    <!-- Three corner radii, the whole app. Card and sheet surfaces, the bar and pills, and a
+         full round. Nothing in res/drawable carries a literal radius any more. -->
+    <dimen name="radius_card">26dp</dimen>
+    <dimen name="radius_bar">20dp</dimen>
+    <dimen name="radius_full">100dp</dimen>
 </resources>

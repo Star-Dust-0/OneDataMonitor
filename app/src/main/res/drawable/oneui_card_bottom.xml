@@ -6,8 +6,8 @@
         <shape android:shape="rectangle">
             <solid android:color="@color/oneui_card" />
             <corners
-                android:bottomLeftRadius="26dp"
-                android:bottomRightRadius="26dp" />
+                android:bottomLeftRadius="@dimen/radius_card"
+                android:bottomRightRadius="@dimen/radius_card" />
         </shape>
     </item>
 </ripple>
