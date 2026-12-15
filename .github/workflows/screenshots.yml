@@ -386,8 +386,8 @@ jobs:
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
             compgen -G "evidence/screen-app-limit-app-picker-system-diagnostic-*.png" >/dev/null || echo '::notice::The System apps tab was not reached'
-    compgen -G "evidence/screen-undo-sheet-light*.png" >/dev/null || echo '::notice::The swipe Undo sheet was not reached (it needs a saved app data limit first)'
-    compgen -G "evidence/screen-undo-sheet-dark*.png" >/dev/null || echo '::notice::The swipe Undo sheet was not reached in dark'
+            compgen -G "evidence/screen-undo-sheet-light*.png" >/dev/null || echo '::notice::The swipe Undo sheet was not reached (it needs a saved app data limit first)'
+            compgen -G "evidence/screen-undo-sheet-dark*.png" >/dev/null || echo '::notice::The swipe Undo sheet was not reached in dark'
             compgen -G "evidence/screen-toast-setup-plan-saved-*.png" >/dev/null || echo '::notice::The SetupFragment toast frame is missing'
             compgen -G "evidence/toast-setup-plan-saved-*.txt" >/dev/null || echo '::notice::The SetupFragment toast dumps are missing'
             compgen -G "evidence/screen-wall-of-thanks-skeleton-*.png" >/dev/null || echo '::notice::The Wall of Thanks skeleton was not reached'
