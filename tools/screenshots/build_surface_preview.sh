@@ -14,7 +14,8 @@ zip -j "$work/unsigned.apk" "$work/dex/classes.dex"
 "$bt/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android \
   --ks-key-alias androiddebugkey --key-pass pass:android --out "$work/surface-preview.apk" "$work/aligned.apk"
 for apk in app-debug.apk "$work/surface-preview.apk"; do
-  "$bt/apksigner" verify --print-certs "$apk" | grep -F 'certificate SHA-256 digest:' > "$work/$(basename "$apk").cert"
+  "$bt/apksigner" verify --print-certs "$apk" | sed -nE 's/^.*certificate SHA-256 digest: ([[:xdigit:]]{64})[[:space:]]*$/\1/p' | sort -u > "$work/$(basename "$apk").cert"
+  test "$(wc -l < "$work/$(basename "$apk").cert")" -eq 1
 done
 cmp "$work/app-debug.apk.cert" "$work/surface-preview.apk.cert"
 cp "$work/surface-preview.apk" surface-preview.apk
