@@ -90,7 +90,6 @@ import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 
 import com.drnoob.datamonitor.R;
-import com.drnoob.datamonitor.Widget.DataUsageWidget;
 import com.drnoob.datamonitor.adapters.data.OverviewModel;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
 import com.drnoob.datamonitor.utils.NotificationService;
@@ -181,18 +180,12 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                             updateDataBalance();
                             dismissOnClick(snackbar);
                             snackbar.show();
-                            AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                            int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                            Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                            intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                            intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
                             boolean updateNotification = PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean("setup_notification", false);
                             if (updateNotification) {
                                 Intent notificationIntent = new Intent(getContext(), NotificationService.NotificationUpdater.class);
                                 getContext().sendBroadcast(notificationIntent);
                             }
 
-                            getContext().sendBroadcast(intent);
                             com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                         }
                     }

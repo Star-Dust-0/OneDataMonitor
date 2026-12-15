@@ -114,7 +114,6 @@ import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.BuildConfig;
 import com.drnoob.datamonitor.R;
-import com.drnoob.datamonitor.Widget.DataUsageWidget;
 import com.drnoob.datamonitor.adapters.data.AppDataUsageModel;
 import com.drnoob.datamonitor.core.task.DatabaseHandler;
 import com.drnoob.datamonitor.databinding.ActivityMainBinding;
@@ -752,11 +751,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        Intent intent = new Intent(MainActivity.this, DataUsageWidget.class);
-        intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-        int[] ids = AppWidgetManager.getInstance(MainActivity.this)
-                .getAppWidgetIds(new ComponentName(MainActivity.this, DataUsageWidget.class));
-        AppWidgetManager.getInstance(this).updateAppWidget(ids, new RemoteViews(getPackageName(), R.layout.data_usage_widget));
+        // The eight One UI widgets read the numbers again when the app closes; the legacy 2x2
+        // widget this used to refresh has been removed.
+        com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(this);
         super.onDestroy();
     }
 

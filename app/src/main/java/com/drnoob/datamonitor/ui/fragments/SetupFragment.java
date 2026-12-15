@@ -94,7 +94,6 @@ import androidx.work.WorkManager;
 
 import com.drnoob.datamonitor.Common;
 import com.drnoob.datamonitor.R;
-import com.drnoob.datamonitor.Widget.DataUsageWidget;
 import com.drnoob.datamonitor.core.Values;
 import com.drnoob.datamonitor.core.base.DatePicker;
 import com.drnoob.datamonitor.core.base.Preference;
@@ -198,19 +197,13 @@ public class SetupFragment extends Fragment {
                                 }
                                 dismissOnClick(snackbar);
                                 snackbar.show();
-                                AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                                int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                                Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                                intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                                intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
+                                com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
 
                                 boolean updateNotification = PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean("setup_notification", false);
                                 if (updateNotification) {
                                     Intent notificationIntent = new Intent(getContext(), NotificationUpdater.class);
                                     getContext().sendBroadcast(notificationIntent);
                                 }
-
-                                getContext().sendBroadcast(intent);
                             }
                         }
                     }
@@ -485,12 +478,7 @@ public class SetupFragment extends Fragment {
                             mWidgetRefreshInterval.setSummary(refreshGap);
                             dismissOnClick(snackbar);
                             snackbar.show();
-                            AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                            int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                            Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                            intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                            intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                            getContext().sendBroadcast(intent);
+                            com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                         }
                     });
 
@@ -760,12 +748,7 @@ public class SetupFragment extends Fragment {
                                     getString(R.string.remaining_data_info_disabled), Snackbar.LENGTH_SHORT)
                                     .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
                         }
-                        AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                        int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                        Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                        intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                        intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                        getContext().sendBroadcast(intent);
+                        com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                     } else {
                         mRemainingDataInfo.setChecked(false);
                         snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
@@ -781,12 +764,7 @@ public class SetupFragment extends Fragment {
             mShowWifiWidget.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                    int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                    Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                    intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                    intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                    getContext().sendBroadcast(intent);
+                    com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                     return false;
                 }
             });
@@ -797,12 +775,7 @@ public class SetupFragment extends Fragment {
                     snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
                             getString(R.string.label_widget_refreshed), Snackbar.LENGTH_SHORT)
                             .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                    AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                    int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                    Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                    intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                    intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                    getContext().sendBroadcast(intent);
+                    com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                     snackbar.show();
                     return false;
                 }
@@ -1144,12 +1117,7 @@ public class SetupFragment extends Fragment {
 
                                 Intent i = new Intent(getContext(), NotificationUpdater.class);
                                 getContext().sendBroadcast(i);
-                                AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                                int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                                Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                                intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                                intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                                getContext().sendBroadcast(intent);
+                                com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
 
                                 int date = datePicker.getDayOfMonth();
                                 String ordinal = formatOrdinalNumber(date, requireContext());
@@ -1235,12 +1203,7 @@ public class SetupFragment extends Fragment {
 
                                 Intent i = new Intent(getContext(), NotificationUpdater.class);
                                 getContext().sendBroadcast(i);
-                                AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                                int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                                Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                                intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                                intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                                getContext().sendBroadcast(intent);
+                                com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
 
                                 int h, m;
                                 m = timePicker.getMinute();
