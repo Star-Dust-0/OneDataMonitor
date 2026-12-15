@@ -15,6 +15,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import dev.oneuiproject.oneui.widget.SemToast;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.PreferenceManager;
@@ -174,10 +176,10 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
             refreshAction.setOnClickListener(v -> {
                 if (appWidgetId != android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID) {
                     OneUiWidgetHelper.updateWidgetById(this, appWidgetId);
-                    Toast.makeText(this, R.string.widget_action_refreshed, Toast.LENGTH_SHORT).show();
+                    SemToast.makeText(this, R.string.widget_action_refreshed, Toast.LENGTH_SHORT).show();
                 } else {
                     OneUiWidgetHelper.updateAllOneUiWidgets(this);
-                    Toast.makeText(this, R.string.widget_action_refreshed, Toast.LENGTH_SHORT).show();
+                    SemToast.makeText(this, R.string.widget_action_refreshed, Toast.LENGTH_SHORT).show();
                 }
             });
         }
@@ -211,7 +213,7 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
             } else {
                 OneUiWidgetHelper.updateAllOneUiWidgets(this);
             }
-            Toast.makeText(this, R.string.widget_customization_saved, Toast.LENGTH_SHORT).show();
+            SemToast.makeText(this, R.string.widget_customization_saved, Toast.LENGTH_SHORT).show();
             finish();
         });
     }

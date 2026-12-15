@@ -58,6 +58,8 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import dev.oneuiproject.oneui.widget.SemToast;
+
 import androidx.annotation.NonNull;
 import androidx.core.view.MenuProvider;
 import androidx.annotation.Nullable;
@@ -232,7 +234,7 @@ public class AppDataLimitFragment extends Fragment {
 
             @Override
             public boolean onMove(@NonNull @NotNull RecyclerView recyclerView, @NonNull @NotNull RecyclerView.ViewHolder viewHolder, @NonNull @NotNull RecyclerView.ViewHolder target) {
-                Toast.makeText(getContext(), "on Move", Toast.LENGTH_SHORT).show();
+                SemToast.makeText(getContext(), "on Move", Toast.LENGTH_SHORT).show();
                 return false;
             }
 

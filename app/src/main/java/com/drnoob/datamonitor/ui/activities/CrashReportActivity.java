@@ -39,6 +39,8 @@ import android.view.View;
 import android.widget.CompoundButton;
 import android.widget.Toast;
 
+import dev.oneuiproject.oneui.widget.SemToast;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
@@ -220,7 +222,7 @@ public class CrashReportActivity extends AppCompatActivity {
                                 chooserIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS,
                                         telegramIntents.toArray(new Parcelable[telegramIntents.size()]));
                                 startActivity(chooserIntent);
-                                Toast.makeText(getContext(), getString(R.string.label_crash_logs_share_chat),
+                                SemToast.makeText(getContext(), getString(R.string.label_crash_logs_share_chat),
                                         Toast.LENGTH_LONG).show();
                             }
 
@@ -343,7 +345,7 @@ public class CrashReportActivity extends AppCompatActivity {
         ClipboardManager clipboardManager = (ClipboardManager) context.getSystemService(CLIPBOARD_SERVICE);
         ClipData clipData = ClipData.newPlainText("datamonitor-crash-logs", stringBuilder.toString());
         clipboardManager.setPrimaryClip(clipData);
-        Toast.makeText(context, context.getString(R.string.label_crash_logs_copied), Toast.LENGTH_LONG).show();
+        SemToast.makeText(context, context.getString(R.string.label_crash_logs_copied), Toast.LENGTH_LONG).show();
     }
 
     private static String getLogs(String logs, boolean includeDeviceInfo, Context context) {

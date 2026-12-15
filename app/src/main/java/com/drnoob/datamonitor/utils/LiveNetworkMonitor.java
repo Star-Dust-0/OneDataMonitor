@@ -45,6 +45,8 @@ import android.os.IBinder;
 import android.util.Log;
 import android.widget.Toast;
 
+import dev.oneuiproject.oneui.widget.SemToast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -485,7 +487,7 @@ public class LiveNetworkMonitor extends Service {
                         }
                     } catch (Exception e) {
                         e.printStackTrace();
-                        Toast.makeText(context, context.getString(R.string.error_network_monitor_start),
+                        SemToast.makeText(context, context.getString(R.string.error_network_monitor_start),
                                 Toast.LENGTH_LONG).show();
                     }
                 }
