@@ -56,7 +56,6 @@ import com.drnoob.datamonitor.databinding.FragmentExcludeAppsBinding;
 import com.drnoob.datamonitor.ui.activities.AppPickerActivity;
 import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.Gson;
 
@@ -65,6 +64,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 public class ExcludeAppsFragment extends Fragment {
     private static final String TAG = ExcludeAppsFragment.class.getSimpleName();
@@ -211,10 +212,8 @@ public class ExcludeAppsFragment extends Fragment {
                     .apply();
         }
         else {
-            Snackbar snackbar;
-            snackbar = Snackbar.make(binding.getRoot(), requireContext().getString(R.string.app_already_present),
-                            Snackbar.LENGTH_SHORT);
-            dismissOnClick(snackbar);
+            SemToast snackbar;
+            snackbar = SemToast.makeText(binding.getRoot().getContext(), requireContext().getString(R.string.app_already_present), Toast.LENGTH_SHORT);
             snackbar.show();
         }
 

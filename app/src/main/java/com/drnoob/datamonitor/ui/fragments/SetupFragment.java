@@ -109,12 +109,13 @@ import com.drnoob.datamonitor.utils.SmartDataAllocationService;
 import com.drnoob.datamonitor.utils.VibrationUtils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.snackbar.Snackbar;
 
 import org.jetbrains.annotations.NotNull;
 
 import java.text.ParseException;
 import java.util.Calendar;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 public class SetupFragment extends Fragment {
     private static final String TAG = SetupFragment.class.getSimpleName();
@@ -135,7 +136,7 @@ public class SetupFragment extends Fragment {
                 mShowMobileData, mShowWifi, mShowDataWarning, mNetworkSignalNotification,
                 mAutoHideNetworkSpeed, mCombineNotifications, mLockscreenNotifications, mAlwaysShowTotal,
                 mAutoUpdateDataPlan, mSmartDataAllocation, mDailyQuotaAlert;
-        private Snackbar snackbar;
+        private SemToast snackbar;
         private Long planStartDateMillis, planEndDateMillis;
         private Intent liveNetworkMonitorIntent;
         private ActivityResultLauncher<Intent> dataPlanLauncher;
@@ -177,9 +178,7 @@ public class SetupFragment extends Fragment {
                         @Override
                         public void onActivityResult(ActivityResult result) {
                             if (result.getResultCode() == Activity.RESULT_OK) {
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                                getString(R.string.label_data_plan_saved), Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_data_plan_saved), Toast.LENGTH_SHORT);
                                 updateResetData();
                                 refreshDataPlanSettingsVisibility();
                                 refreshQuotaAlertVisibility();
@@ -194,7 +193,6 @@ public class SetupFragment extends Fragment {
                                         setDataPlanNotification(requireContext());
                                     }
                                 }
-                                dismissOnClick(snackbar);
                                 snackbar.show();
                                 com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
 
@@ -318,10 +316,7 @@ public class SetupFragment extends Fragment {
                         boolean isCombinedNotifiationEnabled = PreferenceManager.getDefaultSharedPreferences(getContext())
                                 .getBoolean("combine_notifications", false);
                         if (isCombinedNotifiationEnabled) {
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                            getString(R.string.error_combine_notifications_enabled),
-                                            Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.error_combine_notifications_enabled), Toast.LENGTH_SHORT);
                             mSetupNotification.setChecked(true);
                         }
                         else {
@@ -329,19 +324,14 @@ public class SetupFragment extends Fragment {
                             if (isChecked) {
                                 getContext().startService(new Intent(getContext(), NotificationService.class));
                                 Log.d(TAG, "onPreferenceClick: Notification started");
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                                getString(R.string.label_notification_enabled), Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_notification_enabled), Toast.LENGTH_SHORT);
                             }
                             else {
                                 getContext().stopService(new Intent(getContext(), NotificationService.class));
                                 Log.d(TAG, "onPreferenceClick: Notification stopped");
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                                getString(R.string.notification_disabled), Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.notification_disabled), Toast.LENGTH_SHORT);
                             }
                         }
-                        dismissOnClick(snackbar);
                         snackbar.show();
                     }
                     return false;
@@ -354,10 +344,7 @@ public class SetupFragment extends Fragment {
                     boolean isCombinedNotifiationEnabled = PreferenceManager.getDefaultSharedPreferences(getContext())
                             .getBoolean("combine_notifications", false);
                     if (isCombinedNotifiationEnabled) {
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.error_combine_notifications_enabled),
-                                        Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.error_combine_notifications_enabled), Toast.LENGTH_SHORT);
                         mNetworkSignalNotification.setChecked(true);
                     }
                     else {
@@ -366,19 +353,14 @@ public class SetupFragment extends Fragment {
                             getContext().startService(new Intent(getContext(), LiveNetworkMonitor.class));
 //                        getContext().startService(liveNetworkMonitorIntent);
                             Log.d(TAG, "onPreferenceClick: Notification started");
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                            getString(R.string.label_network_signal_notification_enabled), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_network_signal_notification_enabled), Toast.LENGTH_SHORT);
                         } else {
                             getContext().stopService(new Intent(getContext(), LiveNetworkMonitor.class));
 //                        getContext().stopService(liveNetworkMonitorIntent);
                             Log.d(TAG, "onPreferenceClick: Notification stopped");
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                            getString(R.string.label_network_signal_notification_disabled), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_network_signal_notification_disabled), Toast.LENGTH_SHORT);
                         }
                     }
-                    dismissOnClick(snackbar);
                     snackbar.show();
                     return false;
                 }
@@ -470,13 +452,9 @@ public class SetupFragment extends Fragment {
                                     elapsedTime).apply();
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit().putString(WIDGET_REFRESH_INTERVAL_SUMMARY,
                                     refreshGap).apply();
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                    getContext().getString(R.string.label_widget_refresh_interval_change, refreshGap), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                            dismissOnClick(snackbar);
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getContext().getString(R.string.label_widget_refresh_interval_change, refreshGap), Toast.LENGTH_SHORT);
                             dialog.dismiss();
                             mWidgetRefreshInterval.setSummary(refreshGap);
-                            dismissOnClick(snackbar);
                             snackbar.show();
                             com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                         }
@@ -701,12 +679,9 @@ public class SetupFragment extends Fragment {
                                     elapsedTime).apply();
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit().putString(NOTIFICATION_REFRESH_INTERVAL_SUMMARY,
                                     refreshGap).apply();
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                            getString(R.string.label_notification_refresh_interval_change, refreshGap), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_notification_refresh_interval_change, refreshGap), Toast.LENGTH_SHORT);
                             dialog.dismiss();
                             mNotificationRefreshInterval.setSummary(refreshGap);
-                            dismissOnClick(snackbar);
                             snackbar.show();
                             Intent i = new Intent(getContext(), NotificationUpdater.class);
                             if (isCombinedNotificationEnabled) {
@@ -741,22 +716,15 @@ public class SetupFragment extends Fragment {
                     if (PreferenceManager.getDefaultSharedPreferences(getContext()).getFloat(DATA_LIMIT, -1) > 0) {
 //                    Log.d(TAG, "onPreferenceClick: " + PreferenceManager.getDefaultSharedPreferences(getContext()).getInt("data_limit", -1) );
                         if (isChecked) {
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                    getString(R.string.remaining_data_info_enabled), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.remaining_data_info_enabled), Toast.LENGTH_SHORT);
                         } else {
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                    getString(R.string.remaining_data_info_disabled), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.remaining_data_info_disabled), Toast.LENGTH_SHORT);
                         }
                         com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                     } else {
                         mRemainingDataInfo.setChecked(false);
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                getString(R.string.label_monitoring_no_plan), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_monitoring_no_plan), Toast.LENGTH_SHORT);
                     }
-                    dismissOnClick(snackbar);
                     snackbar.show();
                     return false;
                 }
@@ -773,9 +741,7 @@ public class SetupFragment extends Fragment {
             mWidgetRefresh.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                            getString(R.string.label_widget_refreshed), Snackbar.LENGTH_SHORT)
-                            .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                    snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_widget_refreshed), Toast.LENGTH_SHORT);
                     com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                     snackbar.show();
                     return false;
@@ -796,10 +762,7 @@ public class SetupFragment extends Fragment {
                             if (!PreferenceManager.getDefaultSharedPreferences(getContext())
                                     .getBoolean("show_wifi_notification", true)) {
                                 mShowMobileData.setChecked(true);
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_notification_cannot_disable_both), Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                                dismissOnClick(snackbar);
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_notification_cannot_disable_both), Toast.LENGTH_SHORT);
                                 snackbar.show();
                             } else {
                                 PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
@@ -810,10 +773,7 @@ public class SetupFragment extends Fragment {
                         getContext().sendBroadcast(i);
                     } else {
                         mShowMobileData.setChecked(true);
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                getString(R.string.label_setup_notification_first), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                        dismissOnClick(snackbar);
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_setup_notification_first), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     return false;
@@ -834,10 +794,7 @@ public class SetupFragment extends Fragment {
                             if (!PreferenceManager.getDefaultSharedPreferences(getContext())
                                     .getBoolean("show_mobile_data_notification", true)) {
                                 mShowWifi.setChecked(true);
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_notification_cannot_disable_both), Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                                dismissOnClick(snackbar);
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_notification_cannot_disable_both), Toast.LENGTH_SHORT);
                                 snackbar.show();
                             } else {
                                 PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
@@ -848,10 +805,7 @@ public class SetupFragment extends Fragment {
                         getContext().sendBroadcast(i);
                     } else {
                         mShowWifi.setChecked(true);
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                getString(R.string.label_setup_notification_first), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                        dismissOnClick(snackbar);
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_setup_notification_first), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     return false;
@@ -974,10 +928,7 @@ public class SetupFragment extends Fragment {
                     }
                     else {
                         mCombineNotifications.setChecked(false);
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_setup_notification_first), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                        dismissOnClick(snackbar);
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_setup_notification_first), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     return false;
@@ -1134,11 +1085,7 @@ public class SetupFragment extends Fragment {
                                     DataUsageMonitor.updateServiceRestart(requireContext());
                                 }
 
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_data_usage_reset_date_change, ordinal),
-                                        Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                                dismissOnClick(snackbar);
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_data_usage_reset_date_change, ordinal), Toast.LENGTH_SHORT);
                                 snackbar.show();
                                 updateDailyQuota();
                             }
@@ -1266,10 +1213,7 @@ public class SetupFragment extends Fragment {
                                     DataUsageMonitor.updateServiceRestart(requireContext());
                                 }
 
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_data_usage_reset_time_change, interval, time), Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                                dismissOnClick(snackbar);
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_data_usage_reset_time_change, interval, time), Toast.LENGTH_SHORT);
                                 snackbar.show();
                                 updateDailyQuota();
 
@@ -1289,17 +1233,11 @@ public class SetupFragment extends Fragment {
                     }
                     else if (PreferenceManager.getDefaultSharedPreferences(getContext()).getString(DATA_RESET, "null")
                             .equals(DATA_RESET_CUSTOM)) {
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                getString(R.string.setup_usage_reset_date_custom_selected), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                        dismissOnClick(snackbar);
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.setup_usage_reset_date_custom_selected), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     else {
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                getString(R.string.label_add_data_plan_first), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                        dismissOnClick(snackbar);
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_add_data_plan_first), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     return false;
@@ -1322,9 +1260,7 @@ public class SetupFragment extends Fragment {
                                 .getFloat(DATA_LIMIT, -1);
                         if (dataLimit < 0) {
                             mShowDataWarning.setChecked(false);
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                            getString(R.string.label_add_data_plan_first), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_add_data_plan_first), Toast.LENGTH_SHORT);
                             snackbar.show();
                         }
                         else {
@@ -1473,9 +1409,7 @@ public class SetupFragment extends Fragment {
                     WorkManager workManager = WorkManager.getInstance(requireContext());
                     if (dataLimit < 0) {
                         mSmartDataAllocation.setChecked(false);
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_add_data_plan_first), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_add_data_plan_first), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     else {
@@ -1512,9 +1446,7 @@ public class SetupFragment extends Fragment {
                             .getFloat(DATA_LIMIT, -1);
                     if (dataLimit < 0) {
                         mDailyQuotaAlert.setChecked(false);
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_add_data_plan_first), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_add_data_plan_first), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     else {

@@ -50,13 +50,14 @@ import com.drnoob.datamonitor.utils.KeyUtils;
 import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.io.IOException;
 import java.net.URL;
 import java.util.Scanner;
 
 import javax.net.ssl.HttpsURLConnection;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 public class AboutFragment extends Fragment {
     private static final String TAG = AboutFragment.class.getSimpleName();
@@ -207,14 +208,13 @@ public class AboutFragment extends Fragment {
                     }
                     else {
                         updateCheckDialog.dismiss();
-                        Snackbar.make(requireView(), getString(R.string.no_update_available), Snackbar.LENGTH_SHORT)
-                                .show();
+                        SemToast.makeText(requireView().getContext(), getString(R.string.no_update_available), Toast.LENGTH_SHORT).show();
                     }
                 }
             }
             else {
                 updateCheckDialog.dismiss();
-                Snackbar.make(requireView(), getString(R.string.update_fetch_error), Snackbar.LENGTH_SHORT).show();
+                SemToast.makeText(requireView().getContext(), getString(R.string.update_fetch_error), Toast.LENGTH_SHORT).show();
             }
         }
     }

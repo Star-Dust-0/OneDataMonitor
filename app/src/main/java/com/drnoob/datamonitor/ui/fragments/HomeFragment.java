@@ -96,7 +96,6 @@ import com.drnoob.datamonitor.utils.NotificationService;
 import com.drnoob.datamonitor.utils.SmartDataAllocationService;
 import com.drnoob.datamonitor.utils.VibrationUtils;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.snackbar.Snackbar;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -105,6 +104,8 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 
 public class HomeFragment extends Fragment implements View.OnLongClickListener {
@@ -122,7 +123,7 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
             mWifiDataSent,
             mWifiFataReceived;
     private Long[] mobile, wifi;
-    private Snackbar snackbar;
+    private SemToast snackbar;
     private LinearLayout mMobileDataUsageToday, mWifiUsageToday;
     private static android.view.View mMobileMon, mMobileTue, mMobileWed, mMobileThurs, mMobileFri, mMobileSat, mMobileSun,
             mWifiMon, mWifiTue, mWifiWed, mWifiThurs, mWifiFri, mWifiSat, mWifiSun;
@@ -164,9 +165,7 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                     @Override
                     public void onActivityResult(ActivityResult result) {
                         if (result.getResultCode() == Activity.RESULT_OK) {
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                            getString(R.string.label_data_plan_saved), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_data_plan_saved), Toast.LENGTH_SHORT);
                             if (PreferenceManager.getDefaultSharedPreferences(requireContext())
                                     .getString(DATA_RESET, "null").equals(DATA_RESET_CUSTOM)) {
                                 if (PreferenceManager.getDefaultSharedPreferences(requireContext())
@@ -178,7 +177,6 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                             }
                             mSetupDataPlan.setVisibility(View.GONE);
                             updateDataBalance();
-                            dismissOnClick(snackbar);
                             snackbar.show();
                             boolean updateNotification = PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean("setup_notification", false);
                             if (updateNotification) {
