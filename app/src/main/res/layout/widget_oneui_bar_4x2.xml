@@ -8,7 +8,7 @@
     android:minHeight="110dp"
     android:background="@drawable/widget_oneui_card_bg"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -38,43 +38,58 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/widget_mobile_value"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
         android:layout_marginTop="6dp"
-        android:maxLines="1"
-        android:text="1.24 GB"
-        android:textColor="@color/oneui_widget_text_primary"
-        android:textSize="30sp"
-        android:textStyle="bold" />
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_mobile_value"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="1.24 GB"
+                android:textColor="@color/oneui_widget_text_primary"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_plan_limit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="of 20 GB"
+                android:textColor="@color/oneui_widget_text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- 151 x 58 dp: the reference chart at 44.7% of the card width and 26.1% of its height.
+             The bitmap is drawn at exactly this size, so fitXY never stretches it. -->
+        <ImageView
+            android:id="@+id/widget_weekly_chart"
+            android:layout_width="151dp"
+            android:layout_height="58dp"
+            android:scaleType="fitXY" />
+    </LinearLayout>
 
     <ImageView
         android:id="@+id/widget_progress"
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="44dp"
         android:layout_marginTop="10dp"
         android:scaleType="fitXY"
         android:src="@drawable/widget_oneui_progress_orange" />
-
-    <TextView
-        android:id="@+id/widget_plan_limit"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="of 20 GB"
-        android:textColor="@color/oneui_widget_text_secondary"
-        android:textSize="12sp" />
-
-    <ImageView
-        android:id="@+id/widget_weekly_chart"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="10dp"
-        android:layout_weight="1"
-        android:scaleType="fitXY" />
 
     <LinearLayout
         android:layout_width="match_parent"
