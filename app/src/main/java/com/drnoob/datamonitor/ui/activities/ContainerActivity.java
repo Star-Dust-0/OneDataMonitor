@@ -113,25 +113,26 @@ public class ContainerActivity extends AppCompatActivity {
         fragmentID = getIntent().getIntExtra(GENERAL_FRAGMENT_ID, 0);
         binding = ActivityContainerBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        // The window itself goes edge to edge through the design library; the content then
-        // pads itself by the insets below, which is the only way to sit behind the bars.
-        dev.oneuiproject.oneui.utils.EdgeToEdge.apply(this,
-                dev.oneuiproject.oneui.utils.EdgeToEdge.defaultSystemBarsDarkMode(this));
-        com.drnoob.datamonitor.Common.applySystemBarInsets(this, binding.getRoot());
-        setSupportActionBar(binding.containerToolbar);
-        getSupportActionBar().setTitle(null);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        getSupportActionBar().setDisplayShowHomeEnabled(true);
-//        getSupportActionBar().setHomeAsUpIndicator(getDrawable(R.drawable.ic_arrow));
-
-//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-//            binding.containerToolbar.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(this));
-//        }
-//        else {
-//            binding.containerToolbar.setBackgroundColor(getResources().getColor(R.color.surface, null));
-//        }
+        // The bar is the design library's ToolbarLayout, which installs its own toolbar as the
+        // support action bar and applies the system bar insets to its app bar and content, so
+        // neither the window flags nor the insets are set by hand here (MainActivity does the
+        // same). Its navigation button is the custom one rather than the built-in "up"
+        // affordance, because setNavigationButtonIcon only applies when
+        // showNavigationButtonAsBack is false and this activity swaps that icon for the
+        // back-to-cross animation while a list is in selection mode. The click goes through the
+        // back dispatcher, which already knows how to leave selection mode before it finishes
+        // the activity.
+        binding.containerRoot.setShowNavigationButtonAsBack(false);
+        binding.containerRoot.setShowNavigationButton(true);
+        binding.containerRoot.setNavigationButtonIcon(getDrawable(R.drawable.ic_arrow_back));
+        binding.containerRoot.setNavigationButtonTooltip(
+                getString(androidx.appcompat.R.string.abc_action_bar_up_description));
+        binding.containerRoot.setNavigationButtonOnClickListener(
+                v -> getOnBackPressedDispatcher().onBackPressed());
+        binding.containerRoot.getToolbar()
+                .setTitleTextAppearance(this, R.style.OneUiSmallTitle);
         int bgColor = getResources().getColor(R.color.background, getTheme());
-        binding.containerToolbar.setBackgroundColor(bgColor);
+        binding.containerRoot.getAppBarLayout().setBackgroundColor(bgColor);
         getWindow().setStatusBarColor(bgColor);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -228,7 +229,7 @@ public class ContainerActivity extends AppCompatActivity {
                 fragment = new DataPlanFragment();
                 title = getString(R.string.title_add_data_plan);
 //                binding.toolbarSave.setVisibility(View.VISIBLE);
-                getSupportActionBar().hide();
+                binding.containerRoot.getAppBarLayout().setVisibility(View.GONE);
                 break;
 
             case DATA_USAGE_WEEKDAY:
@@ -244,12 +245,12 @@ public class ContainerActivity extends AppCompatActivity {
             case ADD_CUSTOM_SESSION_FRAGMENT:
                 fragment = new CustomSessionFragment();
                 title = getString(R.string.add_custom_session);
-                getSupportActionBar().hide();
+                binding.containerRoot.getAppBarLayout().setVisibility(View.GONE);
                 break;
         }
 
         getSupportFragmentManager().beginTransaction().replace(R.id.container_host_fragment, fragment).commit();
-        getSupportActionBar().setTitle(title);
+        binding.containerRoot.setTitle(title);
 
         mLiveData.getIsAppSelectionView().observe(this, new Observer<Boolean>() {
             @SuppressLint("RestrictedApi")
@@ -260,14 +261,14 @@ public class ContainerActivity extends AppCompatActivity {
                     AnimatedVectorDrawableCompat arrowToCross = AnimatedVectorDrawableCompat
                             .create(ContainerActivity.this, R.drawable.anim_back_arrow_to_cross);
                     arrowToCross.setTint(getResources().getColor(R.color.arrow_back, null));
-                    getSupportActionBar().setHomeAsUpIndicator(arrowToCross);
+                    binding.containerRoot.setNavigationButtonIcon(arrowToCross);
                     arrowToCross.start();
                 }
                 else {
                     AnimatedVectorDrawableCompat crossToArrow = AnimatedVectorDrawableCompat
                             .create(ContainerActivity.this, R.drawable.anim_cross_to_back_arrow);
                     crossToArrow.setTint(getResources().getColor(R.color.arrow_back, null));
-                    getSupportActionBar().setHomeAsUpIndicator(crossToArrow);
+                    binding.containerRoot.setNavigationButtonIcon(crossToArrow);
                     crossToArrow.start();
                 }
                 isAppSelectionView = aBoolean;
@@ -277,10 +278,10 @@ public class ContainerActivity extends AppCompatActivity {
                     public void onChanged(List<AppModel> appModels) {
                         if (appModels != null) {
                             if (appModels.isEmpty()) {
-                                getSupportActionBar().setTitle(getString(R.string.exclude_apps));
+                                binding.containerRoot.setTitle(getString(R.string.exclude_apps));
                             }
                             else {
-                                getSupportActionBar().setTitle(String.valueOf(appModels.size()));
+                                binding.containerRoot.setTitle(String.valueOf(appModels.size()));
                             }
                         }
                     }
@@ -296,14 +297,14 @@ public class ContainerActivity extends AppCompatActivity {
                     AnimatedVectorDrawableCompat arrowToCross = AnimatedVectorDrawableCompat
                             .create(ContainerActivity.this, R.drawable.anim_back_arrow_to_cross);
                     arrowToCross.setTint(getResources().getColor(R.color.text_primary, null));
-                    getSupportActionBar().setHomeAsUpIndicator(arrowToCross);
+                    binding.containerRoot.setNavigationButtonIcon(arrowToCross);
                     arrowToCross.start();
                 }
                 else {
                     AnimatedVectorDrawableCompat crossToArrow = AnimatedVectorDrawableCompat
                             .create(ContainerActivity.this, R.drawable.anim_cross_to_back_arrow);
                     crossToArrow.setTint(getResources().getColor(R.color.text_primary, null));
-                    getSupportActionBar().setHomeAsUpIndicator(crossToArrow);
+                    binding.containerRoot.setNavigationButtonIcon(crossToArrow);
                     crossToArrow.start();
                 }
                 isResultsSelectionView = aBoolean;
@@ -313,10 +314,10 @@ public class ContainerActivity extends AppCompatActivity {
                     public void onChanged(List<DiagnosticsHistoryModel> diagnosticsHistoryModels) {
                         if (diagnosticsHistoryModels != null) {
                             if (diagnosticsHistoryModels.isEmpty()) {
-                                getSupportActionBar().setTitle(getString(R.string.diagnostics_history));
+                                binding.containerRoot.setTitle(getString(R.string.diagnostics_history));
                             }
                             else {
-                                getSupportActionBar().setTitle(String.valueOf(diagnosticsHistoryModels.size()));
+                                binding.containerRoot.setTitle(String.valueOf(diagnosticsHistoryModels.size()));
                             }
                         }
                     }

@@ -1,33 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Sub-screen chrome is the design library's ToolbarLayout, the same bar the four tabs use, so
+     a sub-screen gets One UI's own bar: the SESL back button, the One UI title, the system bar
+     insets and the content inset. A sub-screen has no large title, so the bar is not expandable
+     and the content has no rounded top. -->
+<dev.oneuiproject.oneui.layout.ToolbarLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/container_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
+    app:edgeInsetHorizontal="0dp"
+    app:expandable="false"
+    app:handleInsets="true"
+    app:mainRoundedCorners="none"
+    app:title="@string/app_name"
     tools:context=".ui.activities.ContainerActivity">
-
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/container_toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@color/background"
-        android:elevation="0dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:titleTextAppearance="@style/Theme.DataMonitor.ToolbarTitle"
-        app:titleTextColor="@color/text_primary" />
 
     <FrameLayout
         android:id="@+id/container_host_fragment"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:background="@color/background"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/container_toolbar" />
+        android:layout_height="match_parent" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</dev.oneuiproject.oneui.layout.ToolbarLayout>
