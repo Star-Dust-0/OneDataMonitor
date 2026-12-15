@@ -739,11 +739,6 @@ public class SetupActivity extends AppCompatActivity {
                 }
                 else {
                     SemToast.makeText(getView().getContext(), R.string.error_permission_denied, Toast.LENGTH_SHORT).show();
-                    FrameLayout footer = getView().findViewById(R.id.usage_permission_footer);
-                    if (footer.getVisibility() == View.VISIBLE) {
-                        snackbar.setAnchorView(R.id.usage_permission_footer);
-                    }
-                    snackbar.show();
                 }
             }
         }

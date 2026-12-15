@@ -235,8 +235,5 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onPause() {
         super.onPause();
-        if (snackbar != null) {
-            snackbar.dismiss();
-        }
     }
 }

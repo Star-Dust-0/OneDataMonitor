@@ -665,9 +665,6 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     @Override
     public void onPause() {
         super.onPause();
-        if (snackbar != null) {
-            snackbar.dismiss();
-        }
     }
 
     private void updateData() {
