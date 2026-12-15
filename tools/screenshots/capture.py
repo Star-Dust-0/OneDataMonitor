@@ -545,9 +545,11 @@ PREVIEWS = (
 )
 
 
-def preview_pass():
+def preview_pass(only=None):
     """Captures the sheets that no plain walk through the app can reach."""
     for extra, name in PREVIEWS:
+        if only and extra not in only:
+            continue
         shell(f"am force-stop {PKG}")
         time.sleep(1.2)
         shell(f"am start -n {LAUNCH} --es oneui_preview {extra}")
@@ -565,6 +567,144 @@ def preview_pass():
                 note_missing("select all on the seeded history")
         shell("input keyevent KEYCODE_BACK")
         time.sleep(1.2)
+
+
+def sheet_cells():
+    """Day cells of the open One UI date sheet, read from the sheet's grid only.
+
+    Out-of-bounds days get no click listener, so uiautomator marks them not clickable:
+    that is the structural proof of which days the sheet offers."""
+    try:
+        root = ET.fromstring(fresh_ui_xml())
+    except ET.ParseError:
+        return []
+    grid = None
+    for node in root.iter('node'):
+        if node.get('resource-id', '').endswith('/date_sheet_grid'):
+            m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get('bounds', ''))
+            if m:
+                grid = tuple(map(int, m.groups()))
+                break
+    if not grid:
+        return []
+    cells = []
+    for node in root.iter('node'):
+        text = (node.get('text') or '').strip()
+        if not text.isdigit():
+            continue
+        m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get('bounds', ''))
+        if not m:
+            continue
+        x1, y1, x2, y2 = map(int, m.groups())
+        if not (grid[0] <= x1 and x2 <= grid[2] and grid[1] <= y1 and y2 <= grid[3]):
+            continue
+        cells.append((int(text), (x1, y1, x2, y2), node.get('clickable')))
+    cells.sort(key=lambda c: (c[1][1], c[1][0]))
+    return cells
+
+
+def capture_date_sheet(prefix, picks=()):
+    """Shoots the open date sheet, reports which days it enables, then taps the given days."""
+    shot(prefix)
+    cells = sheet_cells()
+    enabled = [d for d, _, c in cells if c == 'true']
+    disabled = [d for d, _, c in cells if c != 'true']
+    print(prefix, 'cells:', len(cells), 'enabled:', enabled, 'disabled:', disabled, flush=True)
+    for day in picks:
+        hit = next((r for d, r, c in cells if d == day and c == 'true'), None)
+        if not hit:
+            note_missing(f'day {day} enabled inside the sheet grid')
+            continue
+        tap_rect(hit, .9)
+        cells = sheet_cells()
+    return cells
+
+
+def capture_custom_session():
+    """The custom session screen, its date row and the One UI range sheet behind it."""
+    shot('screen-custom-session')
+    labels = [label for label, _, _ in nodes()]
+    print('Custom session labels:', labels, flush=True)
+    print('Reset action present:', any('reset' in label.lower() for label in labels), flush=True)
+    row = package_row('date_selection_view')
+    print('Custom session date row:', row, flush=True)
+    if not row or not tap_rect(row[0], 1.8):
+        note_missing('the custom session date row')
+        return
+    capture_date_sheet('screen-custom-session-date-sheet', picks=(10, 20))
+    if not tap_label('ok', 1.6):
+        note_missing('the sheet OK on the custom session range')
+    shot('screen-custom-session-range')
+    apply_row = package_row('apply_filter')
+    print('Apply action:', apply_row, flush=True)
+    if apply_row and tap_rect(apply_row[0], 2.0):
+        shot('screen-custom-session-applied')
+    else:
+        note_missing('the Apply action')
+
+
+def capture_plan_dates():
+    """The data plan screen's Start/End date rows and the sheet behind them.
+
+    Best effort: this one is a chain of taps, so a miss is reported rather than raised."""
+    try:
+        w, h = size()
+        if not open_app():
+            note_missing('the app before the data plan date rows')
+            return
+        if not tap_bottom_tab(1):
+            note_missing('the data plan tab')
+            return
+        plan = wait_for_row('Add data plan', w, h) or wait_for_row('Edit data plan', w, h, 2)
+        if not plan or not tap(*plan, pause=2):
+            note_missing('the data plan entry')
+            return
+        custom = package_row('custom_reset')
+        if custom:
+            tap_rect(custom[0], .7)
+        shot('screen-plan-date-rows')
+        # A plan needs an amount before it can be saved; set it without changing the dates.
+        field = package_row('data_limit')
+        if field and tap_rect(field[0], .8):
+            shell('input keyevent KEYCODE_MOVE_END ' + ' '.join(['KEYCODE_DEL'] * 12))
+            shell('input text 5')
+            system_back()
+            gb = exact_label('GB')
+            if gb:
+                tap(*gb, pause=.5)
+        shot('screen-plan-amount-set')
+        start = package_row('custom_start_date')
+        print('Start date row:', start, flush=True)
+        if not start or not tap_rect(start[0], 1.8):
+            note_missing('the Start date row')
+            return
+        capture_date_sheet('screen-plan-start-date-sheet', picks=(10,))
+        if not tap_label('ok', 1.6):
+            note_missing('the sheet OK on the start date')
+        shot('screen-plan-start-date-set')
+        end = package_row('custom_end_date')
+        if not end or not tap_rect(end[0], 1.8):
+            note_missing('the End date row')
+            return
+        capture_date_sheet('screen-plan-end-date-sheet', picks=(20,))
+        if not tap_label('ok', 1.6):
+            note_missing('the sheet OK on the end date')
+        shot('screen-plan-end-date-set')
+        save = package_row('menu_save') or package_row('toolbar_save')
+        if not save or not tap_rect(save[0], 2.5):
+            note_missing('the plan Save action')
+            return
+        shot('screen-plan-dates-saved')
+        # Reopen the screen: the dates have to come back from the saved plan.
+        if tap_bottom_tab(1):
+            again = wait_for_row('Edit data plan', w, h, 3) or wait_for_row('Add data plan', w, h, 2)
+            if again:
+                tap(*again, pause=2)
+                shot('screen-plan-dates-reopened')
+            else:
+                note_missing('the data plan entry on reopen')
+    except Exception as exc:
+        print('Plan date capture failed:', repr(exc), flush=True)
 
 
 def permission_pass():
@@ -1346,6 +1486,9 @@ def run_hidden_surface(page):
         try:
             for _ in range(7):
                 time.sleep(1)
+                if page == 'custom_session' and 'ContainerActivity' in focus_line() and package_row('date_selection_view'):
+                    capture_custom_session()
+                    break
                 if page == 'donate' and 'ContainerActivity' in focus_line() and exact_label('Donate'):
                     shot('screen-donate')
                     break
@@ -1468,6 +1611,19 @@ def capture_pass():
         if os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
+        return
+    if os.environ.get('CAPTURE_E68_FIELDS') == '1':
+        with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
+            f.write(shell('cmd uimode night'))
+            f.write(shell('dumpsys uimode'))
+        if MODE == 'light':
+            # E66's date sheet on the data plan screen, where the bounds actually dim days.
+            capture_plan_dates()
+        # The screens whose fields E68 changed, plus the Donate icon from E67.
+        test_hidden_surfaces(('limit','custom_session','donate'))
+        # The diagnostics server sheets open from a preference row, so they use the app's own
+        # debug preview seeds.
+        preview_pass(only=('download_server','upload_server'))
         return
     if os.environ.get('CAPTURE_E64_SCREENS') == '1':
         with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:

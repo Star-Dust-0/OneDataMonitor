@@ -41,6 +41,7 @@ on:
           - widget_home_verify
           - widget_followup
           - e64_screens
+          - e68_fields
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -216,7 +217,7 @@ jobs:
           cp app/build/outputs/mapping/debug/mapping.txt evidence/mapping-debug.txt 2>/dev/null || true
 
       - name: Build separate test instrumentation for the hidden Wall of Thanks
-        if: inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final' || inputs.capture_target == 'build_only' || inputs.capture_target == 'postfix_surfaces' || inputs.capture_target == 'widget_home_verify' || inputs.capture_target == 'widget_followup' || inputs.capture_target == 'e64_screens'
+        if: inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final' || inputs.capture_target == 'build_only' || inputs.capture_target == 'postfix_surfaces' || inputs.capture_target == 'widget_home_verify' || inputs.capture_target == 'widget_followup' || inputs.capture_target == 'e64_screens' || inputs.capture_target == 'e68_fields'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -247,6 +248,7 @@ jobs:
           CAPTURE_WIDGET_VERIFY: ${{ inputs.capture_target == 'widget_home_verify' && '1' || '0' }}
           CAPTURE_WIDGET_FOLLOWUP: ${{ inputs.capture_target == 'widget_followup' && '1' || '0' }}
           CAPTURE_E64_SCREENS: ${{ inputs.capture_target == 'e64_screens' && '1' || '0' }}
+          CAPTURE_E68_FIELDS: ${{ inputs.capture_target == 'e68_fields' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -314,6 +316,24 @@ jobs:
                      evidence/screen-donate-dark*.png; do
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
+          elif [[ "$TARGET" == 'e68_fields' ]]; then
+            for f in evidence/screen-donate-light*.png \
+                     evidence/screen-donate-dark*.png \
+                     evidence/screen-server-download-light*.png \
+                     evidence/screen-server-download-dark*.png \
+                     evidence/screen-server-upload-light*.png \
+                     evidence/screen-server-upload-dark*.png \
+                     evidence/screen-app-data-limit-diagnostic-light*.png \
+                     evidence/screen-app-data-limit-diagnostic-dark*.png \
+                     evidence/screen-custom-session-light*.png \
+                     evidence/screen-custom-session-dark*.png \
+                     evidence/uimode-light.txt \
+                     evidence/uimode-dark.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            compgen -G "evidence/screen-app-limit-app-picker-*.png" >/dev/null || echo '::notice::The Select an app picker was not reached'
+            compgen -G "evidence/screen-custom-session-date-sheet-*.png" >/dev/null || echo '::notice::The custom session date sheet was not reached'
+            compgen -G "evidence/screen-plan-start-date-sheet-*.png" >/dev/null || echo '::notice::The data plan date sheet was not reached'
           elif [[ "$TARGET" == 'e64_screens' ]]; then
             for f in evidence/noplan-overview-4x2-widget-plan-before-light*.png \
                      evidence/noplan-chart-4x2-widget-plan-before-light*.png \
