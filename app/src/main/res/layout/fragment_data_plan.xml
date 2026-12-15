@@ -18,26 +18,27 @@
     android:background="@color/background">
 
 
+    <!-- match_parent and no top/bottom constraints: the library's ToolbarLayout already takes the
+         system bars and the IME inset off its content, so a zero-height constrained scroll view was
+         being given a negative box when the keyboard opened, which is what emptied the page. -->
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingBottom="32dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        android:fillViewport="true"
+        android:paddingBottom="32dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp">
+            android:paddingStart="10.7dp"
+            android:paddingEnd="10.7dp">
 
             <TextView
                 android:id="@+id/textView9"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="8dp"
                 android:text="@string/heading_data_reset"
@@ -50,10 +51,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/oneui_card_bg"
-                android:paddingStart="16dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="6dp">
+                android:clipToOutline="true">
 
                 <dev.oneuiproject.oneui.widget.RadioItemView
                     android:id="@+id/daily"
@@ -66,12 +64,14 @@
                     android:id="@+id/monthly"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    app:showTopDivider="true"
                     app:title="@string/monthly" />
 
                 <dev.oneuiproject.oneui.widget.RadioItemView
                     android:id="@+id/custom_reset"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    app:showTopDivider="true"
                     app:title="@string/custom" />
 
             </dev.oneuiproject.oneui.widget.RadioItemViewGroup>
@@ -80,7 +80,6 @@
                 android:id="@+id/textView10"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
                 android:text="@string/heading_data_limit"
@@ -88,60 +87,49 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
+            <!-- One row, three parts, no nested containers: the label, the value, and the
+                 library's own segmented control for the unit. -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="56dp"
                 android:background="@drawable/oneui_card_bg"
+                android:clipToOutline="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="16dp">
+                android:paddingStart="18dp"
+                android:paddingEnd="10dp">
 
-                <LinearLayout
-                    android:layout_width="0dp"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="12dp"
-                    android:layout_weight="1.2"
-                    android:orientation="vertical">
+                    android:text="@string/heading_data_limit_amount"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/heading_data_limit_amount"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_small" />
-
-                    <EditText
-                        android:id="@+id/data_limit"
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="@dimen/margin_tiny"
-                        android:background="@drawable/oneui_text_field_box"
-                        android:hint="@string/data_limit_placeholder"
-                        android:importantForAutofill="no"
-                        android:inputType="numberDecimal"
-                        android:maxLines="1"
-                        android:paddingStart="@dimen/margin_medium"
-                        android:paddingEnd="@dimen/margin_medium"
-                        android:singleLine="true"
-                        android:textColor="@color/text_primary"
-                        android:textColorHint="@color/text_secondary" />
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/linearLayout15"
+                <EditText
+                    android:id="@+id/data_limit"
                     android:layout_width="0dp"
-                    android:layout_height="52dp"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:background="@null"
+                    android:gravity="center_vertical|end"
+                    android:hint="@string/data_limit_placeholder"
+                    android:importantForAutofill="no"
+                    android:inputType="numberDecimal"
+                    android:maxLines="1"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:singleLine="true"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="15sp" />
 
-                    <com.drnoob.datamonitor.ui.widget.OneUiSegmented
-                        android:id="@+id/data_type_switcher"
-                        android:layout_width="match_parent"
-                        android:layout_height="42dp" />
-
-                </LinearLayout>
+                <dev.oneuiproject.oneui.widget.RoundedTabLayout
+                    android:id="@+id/data_type_switcher"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:minWidth="120dp"
+                    app:tabMode="fixed" />
 
             </LinearLayout>
 

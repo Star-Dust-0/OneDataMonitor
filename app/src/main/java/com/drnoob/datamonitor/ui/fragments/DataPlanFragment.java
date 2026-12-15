@@ -261,15 +261,31 @@ public class DataPlanFragment extends Fragment {
             }
         });
 
-        binding.dataTypeSwitcher.setOptions(getString(R.string.data_type_mb), getString(R.string.data_type_gb));
-        binding.dataTypeSwitcher.select(PreferenceManager
-                .getDefaultSharedPreferences(getContext())
-                .getInt(DATA_TYPE, 0), false);
+        // The library's own segmented control: two tabs, nothing hand-drawn.
+        binding.dataTypeSwitcher.removeAllTabs();
+        binding.dataTypeSwitcher.addTab(binding.dataTypeSwitcher.newTab()
+                .setText(getString(R.string.data_type_mb)));
+        binding.dataTypeSwitcher.addTab(binding.dataTypeSwitcher.newTab()
+                .setText(getString(R.string.data_type_gb)));
+        binding.dataTypeSwitcher.selectTab(binding.dataTypeSwitcher.getTabAt(
+                PreferenceManager.getDefaultSharedPreferences(getContext()).getInt(DATA_TYPE, 0)));
 
-        binding.dataTypeSwitcher.setOnSelectListener(index -> {
-            if (!PreferenceManager.getDefaultSharedPreferences(requireContext())
-                    .getBoolean("disable_haptics", false)) {
-                VibrationUtils.hapticMinor(getContext());
+        binding.dataTypeSwitcher.addOnTabSelectedListener(
+                new com.google.android.material.tabs.TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(com.google.android.material.tabs.TabLayout.Tab tab) {
+                if (!PreferenceManager.getDefaultSharedPreferences(requireContext())
+                        .getBoolean("disable_haptics", false)) {
+                    VibrationUtils.hapticMinor(getContext());
+                }
+            }
+
+            @Override
+            public void onTabUnselected(com.google.android.material.tabs.TabLayout.Tab tab) {
+            }
+
+            @Override
+            public void onTabReselected(com.google.android.material.tabs.TabLayout.Tab tab) {
             }
         });
 
@@ -546,17 +562,17 @@ public class DataPlanFragment extends Fragment {
                         }
                         Float dataLimit = Float.parseFloat(dataLimitText);
                         int dataType;
-                        if (binding.dataTypeSwitcher.getSelected() == 0) {
+                        if (binding.dataTypeSwitcher.getSelectedTabPosition() == 0) {
                             if (dataLimit >= 1024) {
                                 dataType = 1;
                             } else {
                                 dataLimit = dataLimit;
-                                dataType = binding.dataTypeSwitcher.getSelected();
+                                dataType = binding.dataTypeSwitcher.getSelectedTabPosition();
                             }
                         }
                         else {
                             dataLimit = dataLimit * 1024f;
-                            dataType = binding.dataTypeSwitcher.getSelected();
+                            dataType = binding.dataTypeSwitcher.getSelectedTabPosition();
                         }
                         if (binding.dataReset.getCheckedRadioButtonId() == R.id.daily) {
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
