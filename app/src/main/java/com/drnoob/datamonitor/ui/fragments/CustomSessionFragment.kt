@@ -45,7 +45,6 @@ import com.drnoob.datamonitor.databinding.FragmentCustomSessionBinding
 import com.drnoob.datamonitor.utils.VibrationUtils
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.elevation.SurfaceColors
 import com.google.android.material.snackbar.Snackbar
 import java.text.DateFormat
@@ -128,27 +127,31 @@ class CustomSessionFragment: Fragment() {
 
 
         binding.dateSelectionView.setOnClickListener {
-            val datePicker = MaterialDatePicker.Builder.dateRangePicker().build()
+            // One UI's own sheet in range mode; it reports UTC midnights like MaterialDatePicker
+            // did, so the conversions below are the ones this screen already used.
+            com.drnoob.datamonitor.ui.widget.OneUiDateSheet(requireContext())
+                .setTitle(getString(R.string.label_select_date_range))
+                .setMode(com.drnoob.datamonitor.ui.widget.OneUiDateSheet.MODE_RANGE)
+                .setSelection(if (startDateMillis != 0L) Common.localToUTC(startDateMillis) else 0L,
+                    if (endDateMillis != 0L) Common.localToUTC(endDateMillis) else 0L)
+                .setOnDateSelected { selectedStart, selectedEnd ->
+                    startDateMillis = Common.UTCToLocal(selectedStart)
+                    endDateMillis = Common.UTCToLocal(selectedEnd)
+                    val dateFormat = SimpleDateFormat("dd/MM/yyyy")
+                    dateFormat.timeZone = TimeZone.getDefault()
+                    val startDate = dateFormat.format(Date(startDateMillis))
+                    val endDate = dateFormat.format(Date(endDateMillis))
 
-            datePicker.addOnPositiveButtonClickListener { pair ->
-                startDateMillis = Common.UTCToLocal(pair.first)
-                endDateMillis = Common.UTCToLocal(pair.second)
-                val dateFormat = SimpleDateFormat("dd/MM/yyyy")
-                dateFormat.timeZone = TimeZone.getDefault()
-                val startDate = dateFormat.format(Date(startDateMillis))
-                val endDate = dateFormat.format(Date(endDateMillis))
-
-                filterDate = if (pair.first == pair.second) {
-                    startDate
+                    filterDate = if (selectedStart == selectedEnd) {
+                        startDate
+                    }
+                    else {
+                        "$startDate - $endDate"
+                    }
+                    binding.selectedDate.text = filterDate
+                    binding.selectedDate.visibility = View.VISIBLE
                 }
-                else {
-                    "$startDate - $endDate"
-                }
-                binding.selectedDate.text = filterDate
-                binding.selectedDate.visibility = View.VISIBLE
-            }
-
-            datePicker.show(childFragmentManager, datePicker.tag)
+                .show()
         }
 
         binding.addTime.setOnClickListener {
