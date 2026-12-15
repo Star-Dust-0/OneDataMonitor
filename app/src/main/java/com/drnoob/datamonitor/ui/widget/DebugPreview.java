@@ -51,17 +51,34 @@ public class DebugPreview {
     }
 
     /**
-     * Seeds or clears the chart when the intent asks for it. The overview reads the seed while it
-     * inflates, which happens as soon as the activity sets its content view, so this has to run
-     * before that rather than with the other previews at the end of onCreate.
+     * Seeds or clears the chart when the intent asks for it, and says whether it did, so a caller
+     * that arrives while the app is already open can rebuild the page once. The overview reads the
+     * seed while it inflates, so on a cold start this has to run before the content view is set.
      */
-    public static void applyChartSeedFromIntent(Activity activity) {
+    public static boolean consumeChartSeedFromIntent(Activity activity) {
         String preview = requested(activity);
         if (CHART_SEED.equals(preview)) {
             seedChart(activity);
+            return true;
         } else if (CHART_SEED_CLEAR.equals(preview)) {
             clearChartSeed(activity);
+            return true;
         }
+        return false;
+    }
+
+    /**
+     * Reads the preview name and takes it out of the intent, so an activity that is re-created
+     * does not act on the same preview again. Acting on it twice is not harmless: the chart seed
+     * branch used to rebuild the activity from onCreate, and every rebuild read the same extra
+     * and rebuilt again.
+     */
+    public static String consume(Activity activity) {
+        String preview = requested(activity);
+        if (preview != null && activity.getIntent() != null) {
+            activity.getIntent().removeExtra(EXTRA);
+        }
+        return preview;
     }
 
     /** Writes the fake chart numbers, so the overview shows seven columns of different heights. */

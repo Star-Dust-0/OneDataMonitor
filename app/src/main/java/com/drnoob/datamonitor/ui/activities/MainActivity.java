@@ -184,7 +184,7 @@ public class MainActivity extends AppCompatActivity {
 
                 // The overview reads the debug chart seed while it inflates, so the seed has to be
                 // in place before the content view is set.
-                com.drnoob.datamonitor.ui.widget.DebugPreview.applyChartSeedFromIntent(MainActivity.this);
+                com.drnoob.datamonitor.ui.widget.DebugPreview.consumeChartSeedFromIntent(MainActivity.this);
                 binding = ActivityMainBinding.inflate(getLayoutInflater());
                 setTheme(R.style.Theme_DataMonitor);
                 setContentView(binding.getRoot());
@@ -287,6 +287,7 @@ public class MainActivity extends AppCompatActivity {
                         return false;
                     }
                     if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
+                        logNavState(controller, "right after tap " + item.getItemId());
                         binding.mainNavHostFragment.postDelayed(
                                 () -> logNavState(controller, "after tap " + item.getItemId()), 700);
                     }
@@ -346,8 +347,12 @@ public class MainActivity extends AppCompatActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        // A debug seed that arrives while the app is already open has to reach the overview too.
-        com.drnoob.datamonitor.ui.widget.DebugPreview.applyChartSeedFromIntent(this);
+        // A debug seed that arrives while the app is already open has to reach the overview too:
+        // the overview reads the seed when it inflates, so rebuild the page once. One rebuild
+        // only, because a re-created activity is not handed the same intent again.
+        if (com.drnoob.datamonitor.ui.widget.DebugPreview.consumeChartSeedFromIntent(this)) {
+            recreate();
+        }
     }
 
     @Override
@@ -665,13 +670,15 @@ public class MainActivity extends AppCompatActivity {
      * so the screenshots script does not have to walk the UI or run a real diagnostics test.
      */
     private void handleDebugPreview() {
+        // Taken out of the intent here: the previews below start screens and sheets, and acting on
+        // the same extra again after a re-created activity is what made the chart seed rebuild the
+        // activity from onCreate for ever (a black screen and dozens of the same log line).
+        String preview = com.drnoob.datamonitor.ui.widget.DebugPreview.consume(this);
         if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
             // Says whether a debug preview extra reached this activity at all: the screenshots
             // depend on it, and a missing extra looks exactly like a preview that does nothing.
-            Log.d("MainActivityNav", "preview extra="
-                    + com.drnoob.datamonitor.ui.widget.DebugPreview.requested(this));
+            Log.d("MainActivityNav", "preview extra=" + preview);
         }
-        String preview = com.drnoob.datamonitor.ui.widget.DebugPreview.requested(this);
         if (preview == null) {
             return;
         }
@@ -680,13 +687,6 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(this, ContainerActivity.class)
                     .putExtra(GENERAL_FRAGMENT_ID, DIAGNOSTICS_SETTINGS_FRAGMENT)
                     .putExtra(com.drnoob.datamonitor.ui.widget.DebugPreview.EXTRA, preview));
-        } else if (com.drnoob.datamonitor.ui.widget.DebugPreview.CHART_SEED.equals(preview)) {
-            com.drnoob.datamonitor.ui.widget.DebugPreview.seedChart(this);
-            // The home screen is already built by now, so rebuild it against the seeded numbers.
-            recreate();
-        } else if (com.drnoob.datamonitor.ui.widget.DebugPreview.CHART_SEED_CLEAR.equals(preview)) {
-            com.drnoob.datamonitor.ui.widget.DebugPreview.clearChartSeed(this);
-            recreate();
         } else if (com.drnoob.datamonitor.ui.widget.DebugPreview.DATA_WARNING_TRIGGER.equals(preview)) {
             // The trigger sheet lives in the Setup tab; open it so the sheet follows on its own.
             binding.bottomNavigationView.setSelectedItemId(R.id.bottom_menu_setup);
