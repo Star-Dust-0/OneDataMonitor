@@ -57,7 +57,7 @@
     <color name="banner_tint">@color/surface</color>
     <color name="search_bg">#2A2A2D</color>
     <color name="notification_summary_text">#C2C1CC</color>
-    <color name="chip_selected">#3679FD</color>
+    <color name="chip_selected">#387AFF</color>
     <color name="chip_unselected">#2A2A2D</color>
     <color name="arrow_back">@color/text_primary</color>
 
@@ -69,7 +69,7 @@
     <color name="oneui_nav_active_pill">#16264A</color>
     <color name="oneui_orange">#F5822A</color>
     <color name="oneui_green">#4CD964</color>
-    <color name="oneui_blue">#3679FD</color>
+    <color name="oneui_blue">#387AFF</color>
     <color name="oneui_cyan">#3BC9DB</color>
     <color name="oneui_mobile_tint">#3B201F</color>
     <color name="oneui_mobile_icon">#E85B48</color>
@@ -103,7 +103,7 @@
     <color name="oneui_nav_pill">#24FFFFFF</color>
     <color name="oneui_row_icon_circle">#16264A</color>
     <color name="oneui_menu_surface">#2A2A2E</color>
-    <color name="oneui_button_primary">#3679FD</color>
+    <color name="oneui_button_primary">#387AFF</color>
     <color name="oneui_button_secondary">#2A2A2D</color>
     <color name="oneui_chart_mobile_start">#3E51FF</color>
     <color name="oneui_chart_mobile_end">#0DC5FF</color>
