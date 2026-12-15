@@ -778,6 +778,18 @@ def package_row(test_id):
 
 def tap_up():
     hit = node_rect(lambda label: label in ('navigate up', 'back', 'close'))
+    if not hit:
+        bar = package_row('toolbarlayout_main_toolbar')
+        if bar:
+            x1,y1,x2,y2 = bar[0]
+            for node in visible_ui_content():
+                if node.get('clickable') != 'true' or not node.get('class','').endswith(('Button','ImageView')):
+                    continue
+                bx1,by1,bx2,by2 = map(int,re.findall(r'\d+',node.get('bounds','')))
+                if x1 <= bx1 < bx2 <= x1+(x2-x1)*.22 and y1 <= by1 < by2 <= y2:
+                    hit = bx1,by1,bx2,by2
+                    print('Toolbar button identified by upper-left bounds:', node.attrib, flush=True)
+                    break
     if hit:
         tap_rect(hit)
         return True
@@ -812,7 +824,8 @@ def verify_container_chrome(w, h):
             shot('about-menu-not-reached')
             system_back()
     if tap_bottom_tab(3):
-        if tap_rect(node_rect(lambda label: label == 'history')):
+        history = package_row('history')
+        if tap_rect(history[0] if history else node_rect(lambda label: label == 'history')):
             capture_fragment('screen-diagnostics-history', 'Diagnostics History')
             system_back()
         else:
@@ -876,13 +889,7 @@ def subpage_pass(w, h):
             check_exclude_selection(w, h)
         system_back()
     if not alert:
-        # The E41 preference is hidden in XML. If the app process identity can start its own
-        # activity on this debug emulator, capture its actual pixels and label this diagnostic.
-        r = adb('shell', f'run-as {PKG} am start --user 0 -W -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity --ei GENERAL_FRAGMENT_ID 170')
-        print("Debug-only launch of the same APK hidden App data limit:",r.returncode,r.stdout,r.stderr,flush=True)
-        time.sleep(2)
-        if 'Error' not in (r.stdout or '') and r.returncode == 0:
-            capture_fragment('screen-app-data-limit-diagnostic', 'App data limit', require_fab=True)
+        print('App data limit not reachable through the user-visible menu in this APK', flush=True)
 
 
 def capture_pass():
