@@ -395,7 +395,8 @@ jobs:
             for f in evidence/screen-plan-page-dark*.png \
                      evidence/screen-plan-keyboard-dark*.png \
                      evidence/screen-plan-monthly-dark*.png \
-                     evidence/screen-plan-pressed-dark*.png; do
+                     evidence/screen-plan-pressed-dark*.png \
+                     evidence/plan-view-hierarchy-dark.txt; do
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
           elif [[ "$TARGET" == 'bottom_pass' ]]; then
