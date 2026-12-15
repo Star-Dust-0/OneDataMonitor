@@ -40,6 +40,37 @@ public class OneUiSheet extends BottomSheetDialog {
     protected void onStart() {
         super.onStart();
         floatOrSkip();
+        hideDragHandle();
+    }
+
+    /**
+     * The library's sheet theme sets bottomSheetDragHandleStyle, so Material builds its own drag
+     * handle view above our content. The reference card has none, and this Material version has no
+     * theme attribute to switch it off, so the handle is found by type and removed here.
+     */
+    private void hideDragHandle() {
+        if (getWindow() == null) {
+            return;
+        }
+        hideDragHandles(getWindow().getDecorView());
+    }
+
+    private void hideDragHandles(View view) {
+        if (view.getClass().getName().contains("DragHandle")) {
+            view.setVisibility(View.GONE);
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            if (params != null) {
+                params.height = 0;
+                view.setLayoutParams(params);
+            }
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                hideDragHandles(group.getChildAt(i));
+            }
+        }
     }
 
     private void floatOrSkip() {
