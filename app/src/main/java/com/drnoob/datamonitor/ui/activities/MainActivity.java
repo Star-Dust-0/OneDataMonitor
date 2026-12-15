@@ -485,6 +485,7 @@ public class MainActivity extends AppCompatActivity {
         if (host != null) {
             for (Fragment fragment : host.getChildFragmentManager().getFragments()) {
                 children.append(fragment.getClass().getSimpleName())
+                        .append("[tag=").append(fragment.getTag()).append(']')
                         .append(fragment.isAdded() ? "(added)" : "(not added)")
                         .append(fragment.isHidden() ? "(isHidden)" : "")
                         .append(fragment.getView() == null ? "(noView)" : "(view)")
@@ -515,8 +516,15 @@ public class MainActivity extends AppCompatActivity {
         }
         String entry = "null";
         if (controller.getCurrentBackStackEntry() != null) {
+            String entryId = controller.getCurrentBackStackEntry().getId();
+            // The fragment for the current entry is looked up by the entry id as its tag; a
+            // fragment carrying another tag is not the one the entry drives.
+            Fragment byTag = host == null ? null
+                    : host.getChildFragmentManager().findFragmentByTag(entryId);
             entry = controller.getCurrentBackStackEntry().getDestination().getId()
-                    + "/" + controller.getCurrentBackStackEntry().getLifecycle().getCurrentState();
+                    + "/" + controller.getCurrentBackStackEntry().getLifecycle().getCurrentState()
+                    + " entryId=" + entryId
+                    + " fragmentForEntry=" + (byTag == null ? "null" : byTag.getClass().getSimpleName());
         }
         Log.d("MainActivityNav", when + ": destination="
                 + (destination == null ? "null" : destination.getId())
