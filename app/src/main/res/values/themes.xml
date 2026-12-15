@@ -22,7 +22,6 @@
         <item name="floatingActionButtonStyle">@style/OneUI.FloatingActionButton</item>
         <item name="alertDialogTheme">@style/OneUI.ThemeOverlay.AlertDialog.Light</item>
         <item name="bottomSheetDialogTheme">@style/OneUI.BottomSheetDialog.Light</item>
-        <item name="bottomSheetDragHandleStyle">@style/Theme.DataMonitor.BottomSheetDragHandle</item>
         <item name="drawerBackgroundColor">@color/oui_des_drawerlayout_drawer_bg_color</item>
         <item name="drawerSelectedBackgroundColor">@color/oui_des_drawer_menu_item_selected_bg_color</item>
 
@@ -130,11 +129,6 @@
     <!-- OneUI.BottomSheet.DragHandle sets parent="" and only carries the content description, the
          min height and the padding, so it drops the srcCompat and tint that actually draw the pill.
          This style keeps the library's numbers and takes the drawing from the Material style. -->
-    <style name="Theme.DataMonitor.BottomSheetDragHandle" parent="Widget.Material3.BottomSheet.DragHandle">
-        <item name="android:minHeight">24dp</item>
-        <item name="android:paddingBottom">@dimen/m3_bottom_sheet_drag_handle_bottom_padding</item>
-    </style>
-
     <!-- Widget.Design.BottomSheet.Modal paints ?android:attr/colorBackground, which in the night theme
          is #010102 - a black sheet. The sheet takes the app's popup surface instead. -->
     <style name="Theme.DataMonitor.BottomSheetStyle" parent="@style/OneUI.BottomSheetStyle">
@@ -314,5 +308,50 @@
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="android:colorBackground">@color/background</item>
+        <!-- The rest of the Material3 attributes the app's own Material widget styles resolve.
+             ThemeOverlay.Material3 does not define them (they live in Theme.Material3, which this
+             app does not extend), so a style that points at one of them fails to inflate with
+             "Failed to resolve attribute" - that is what killed BottomSheetDragHandleView. Each
+             value below is an existing app token, no new colour. -->
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutline">@color/text_secondary</item>
+        <item name="colorError">@color/error</item>
+        <item name="colorSurfaceVariant">@color/surface</item>
+        <item name="colorSurfaceContainer">@color/surface</item>
+        <item name="colorSurfaceContainerLow">@color/surface</item>
+        <item name="colorSurfaceContainerHighest">@color/surface</item>
+        <item name="colorSurfaceInverse">@color/text_primary</item>
+        <item name="textAppearanceBodyLarge">@style/OneUiRowTitle</item>
+        <item name="textAppearanceBodySmall">@style/OneUiRowSummary</item>
+        <item name="textAppearanceBody2">@style/OneUiRowSummary</item>
+        <item name="textAppearanceCaption">@style/OneUiRowSummary</item>
+        <item name="textAppearanceSubtitle1">@style/OneUiRowTitle</item>
+        <item name="textAppearanceTitleMedium">@style/OneUiSmallTitle</item>
+        <item name="textAppearanceLabelLarge">@style/OneUiRowTitle</item>
+        <item name="textAppearanceLabelMedium">@style/OneUiNavLabel</item>
+        <item name="textAppearanceButton">@style/OneUiRowTitle</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.DataMonitor.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.DataMonitor.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.DataMonitor.Large</item>
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.DataMonitor.Small</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.DataMonitor.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.DataMonitor.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.DataMonitor.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.DataMonitor.Large</item>
+    </style>
+
+    <style name="ShapeAppearance.DataMonitor.Small" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_small</item>
+    </style>
+
+    <style name="ShapeAppearance.DataMonitor.Medium" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_card</item>
+    </style>
+
+    <style name="ShapeAppearance.DataMonitor.Large" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_large</item>
     </style>
 </resources>
