@@ -2210,8 +2210,13 @@ def final_pass(w, h):
     else:
         note_missing('the settings row for the final pass')
 
+    # A force-stop before the tab phases: the Settings container otherwise stays in front and
+    # there is no bottom bar to tap.
+    shell(f'am force-stop {PKG}')
+    time.sleep(1.0)
     go_home()
     open_app()
+    time.sleep(1.5)
     if tap_bottom_tab(1):
         time.sleep(1.2)
         row = wait_for_row('Add data plan', w, h) or wait_for_row('Edit data plan', w, h, 2)
@@ -2224,8 +2229,11 @@ def final_pass(w, h):
         note_missing('the setup tab for the final pass')
 
     # App usage -> open a row -> whatever confirm sheet it raises.
+    shell(f'am force-stop {PKG}')
+    time.sleep(1.0)
     go_home()
     open_app()
+    time.sleep(1.5)
     if tap_bottom_tab(2):
         time.sleep(1.6)
         log.append(('app usage labels', [l for l, _, _ in nodes()]))
