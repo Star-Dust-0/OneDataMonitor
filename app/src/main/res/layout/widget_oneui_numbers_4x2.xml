@@ -63,7 +63,7 @@
                 android:maxLines="1"
                 android:text="1.24 GB"
                 android:textColor="@color/oneui_widget_text_primary"
-                android:textSize="24sp"
+                android:textSize="22sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -75,7 +75,7 @@
                 android:maxLines="1"
                 android:text="of 20 GB"
                 android:textColor="@color/oneui_widget_text_secondary"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <ImageView
@@ -123,7 +123,7 @@
                 android:maxLines="1"
                 android:text="1.62 GB"
                 android:textColor="@color/oneui_widget_text_primary"
-                android:textSize="24sp"
+                android:textSize="22sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -135,7 +135,7 @@
                 android:maxLines="1"
                 android:text="Today"
                 android:textColor="@color/oneui_widget_text_secondary"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 

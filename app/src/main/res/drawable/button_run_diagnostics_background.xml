@@ -4,7 +4,7 @@
     <item android:id="@+id/bg">
         <shape android:shape="rectangle">
             <solid android:color="@color/oneui_button_primary" />
-            <corners android:radius="18dp" />
+            <corners android:radius="@dimen/radius_bar" />
         </shape>
     </item>
 </ripple>

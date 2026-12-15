@@ -76,7 +76,7 @@
                     android:gravity="center"
                     android:text="@string/updates_check_title"
                     android:textColor="@color/text_primary"
-                    android:textSize="20sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
 
                 <TextView
