@@ -52,6 +52,9 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -60,6 +63,8 @@ import android.widget.TextView;
 import android.widget.TimePicker;
 
 import androidx.annotation.NonNull;
+import androidx.core.view.MenuProvider;
+import androidx.lifecycle.Lifecycle;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.constraintlayout.widget.ConstraintLayout;
@@ -119,15 +124,23 @@ public class DataPlanFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        ((AppCompatActivity) requireActivity()).setSupportActionBar(binding.containerToolbar);
-        Objects.requireNonNull(((AppCompatActivity) requireActivity()).getSupportActionBar())
-                .setTitle(requireContext().getString(R.string.title_add_data_plan));
-        Objects.requireNonNull(((AppCompatActivity) requireActivity()).getSupportActionBar())
-                .setDisplayHomeAsUpEnabled(true);
-        Objects.requireNonNull(((AppCompatActivity) requireActivity()).getSupportActionBar())
-                .setDisplayShowHomeEnabled(true);
-        binding.containerToolbar.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(getContext()));
-        binding.toolbarSave.setVisibility(View.VISIBLE);
+        // The screen draws its own One UI bar, so the save action is a bar item rather than the
+        // toolbar button this screen used to carry.
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.data_plan_menu, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                if (item.getItemId() == R.id.menu_save) {
+                    savePlan();
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
 
         Calendar calendar = Calendar.getInstance();
         int daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH);
@@ -344,110 +357,6 @@ public class DataPlanFragment extends Fragment {
             }
         });
 
-        binding.toolbarSave.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String previousPlanType = PreferenceManager.getDefaultSharedPreferences(requireContext())
-                        .getString(DATA_RESET, "null");
-                if (binding.dataLimit.getText().toString().length() <= 0) {
-                    binding.dataLimitView.setError(getString(R.string.error_invalid_plan));
-                }
-                else {
-                    String startDate = new SimpleDateFormat("yyyy/MM/dd").format(planStartDateMillis);
-                    String endDate = new SimpleDateFormat("yyyy/MM/dd").format(planEndDateMillis);
-                    String start = startDate + " " + startHour + ":" + startMinute + ":00";
-                    String end = endDate + " " + endHour + ":" + endMinute + ":00";
-
-                    Date date;
-                    SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd HH:mm:ss");
-                    try {
-                        date = dateFormat.parse(start);
-                        startMillis = date.getTime();
-                        date = dateFormat.parse(end);
-                        endMillis = date.getTime();
-                    }
-                    catch (ParseException e) {
-                        e.printStackTrace();
-                    }
-
-                    if ((binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset &&
-                            startMillis > System.currentTimeMillis()) ||
-                            (binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset &&
-                            endMillis < System.currentTimeMillis())) {
-                        Snackbar snackbar = Snackbar.make(binding.getRoot(),
-                                requireContext().getString(R.string.error_invalid_plan_duration),
-                                Snackbar.LENGTH_SHORT);
-                        dismissOnClick(snackbar);
-                        snackbar.show();
-                    }
-                    else {
-                        String dataLimitText = binding.dataLimit.getText().toString();
-                        if (dataLimitText.contains(",")) {
-                            dataLimitText = dataLimitText.replace(",", ".");
-                        }
-                        if (dataLimitText.contains("٫")) {
-                            dataLimitText = dataLimitText.replace("٫", ".");
-                        }
-                        Float dataLimit = Float.parseFloat(dataLimitText);
-                        int dataType;
-                        if (binding.dataTypeSwitcher.getSelected() == 0) {
-                            if (dataLimit >= 1024) {
-                                dataType = 1;
-                            } else {
-                                dataLimit = dataLimit;
-                                dataType = binding.dataTypeSwitcher.getSelected();
-                            }
-                        }
-                        else {
-                            dataLimit = dataLimit * 1024f;
-                            dataType = binding.dataTypeSwitcher.getSelected();
-                        }
-                        if (binding.dataReset.getCheckedRadioButtonId() == R.id.daily) {
-                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                                    .putString(DATA_RESET, DATA_RESET_DAILY).apply();
-                        }
-                        else if (binding.dataReset.getCheckedRadioButtonId() == R.id.monthly) {
-                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                                    .putString(DATA_RESET, DATA_RESET_MONTHLY).apply();
-                        }
-                        else if (binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset) {
-                            calendar.setTimeInMillis(planEndDateMillis);
-                            calendar.add(Calendar.DATE, 1);
-
-                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                                    .putString(DATA_RESET, DATA_RESET_CUSTOM)
-                                    .putLong(DATA_RESET_CUSTOM_DATE_START, planStartDateMillis)
-                                    .putLong(DATA_RESET_CUSTOM_DATE_END, planEndDateMillis)
-                                    .putLong(DATA_RESET_CUSTOM_DATE_RESTART, calendar.getTimeInMillis())
-                                    .apply();
-                        }
-
-                        PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                                .putFloat(DATA_LIMIT, dataLimit)
-                                .putString(LIMIT, binding.dataLimit.getText().toString())
-                                .putInt(DATA_TYPE, dataType)
-                                .putInt(DATA_RESET_CUSTOM_DATE_START_HOUR, startHour)
-                                .putInt(DATA_RESET_CUSTOM_DATE_START_MIN, startMinute)
-                                .putInt(DATA_RESET_CUSTOM_DATE_END_HOUR, endHour)
-                                .putInt(DATA_RESET_CUSTOM_DATE_END_MIN, endMinute)
-                                .apply();
-
-                        if (previousPlanType.equals(DATA_RESET_CUSTOM)) {
-                            Log.d(TAG, "onClick: Previously set custom plan found, cancelling refresh alarm" );
-                            cancelDataPlanNotification(requireContext());
-                        }
-                        if (PreferenceManager.getDefaultSharedPreferences(requireContext())
-                                .getBoolean("data_usage_alert", false)) {
-                            DataUsageMonitor.updateServiceRestart(requireContext());
-                        }
-
-                        Intent data = new Intent();
-                        requireActivity().setResult(Activity.RESULT_OK, data);
-                        requireActivity().finish();
-                    }
-                }
-            }
-        });
 
         binding.dataLimit.addTextChangedListener(new TextWatcher() {
             @Override
@@ -620,4 +529,107 @@ public class DataPlanFragment extends Fragment {
         }
         return time;
     }
+    /** The bar's save action: the code the toolbar button used to run. */
+    private void savePlan() {
+                String previousPlanType = PreferenceManager.getDefaultSharedPreferences(requireContext())
+                        .getString(DATA_RESET, "null");
+                if (binding.dataLimit.getText().toString().length() <= 0) {
+                    binding.dataLimitView.setError(getString(R.string.error_invalid_plan));
+                }
+                else {
+                    String startDate = new SimpleDateFormat("yyyy/MM/dd").format(planStartDateMillis);
+                    String endDate = new SimpleDateFormat("yyyy/MM/dd").format(planEndDateMillis);
+                    String start = startDate + " " + startHour + ":" + startMinute + ":00";
+                    String end = endDate + " " + endHour + ":" + endMinute + ":00";
+
+                    Date date;
+                    SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd HH:mm:ss");
+                    try {
+                        date = dateFormat.parse(start);
+                        startMillis = date.getTime();
+                        date = dateFormat.parse(end);
+                        endMillis = date.getTime();
+                    }
+                    catch (ParseException e) {
+                        e.printStackTrace();
+                    }
+
+                    if ((binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset &&
+                            startMillis > System.currentTimeMillis()) ||
+                            (binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset &&
+                            endMillis < System.currentTimeMillis())) {
+                        Snackbar snackbar = Snackbar.make(binding.getRoot(),
+                                requireContext().getString(R.string.error_invalid_plan_duration),
+                                Snackbar.LENGTH_SHORT);
+                        dismissOnClick(snackbar);
+                        snackbar.show();
+                    }
+                    else {
+                        String dataLimitText = binding.dataLimit.getText().toString();
+                        if (dataLimitText.contains(",")) {
+                            dataLimitText = dataLimitText.replace(",", ".");
+                        }
+                        if (dataLimitText.contains("٫")) {
+                            dataLimitText = dataLimitText.replace("٫", ".");
+                        }
+                        Float dataLimit = Float.parseFloat(dataLimitText);
+                        int dataType;
+                        if (binding.dataTypeSwitcher.getSelected() == 0) {
+                            if (dataLimit >= 1024) {
+                                dataType = 1;
+                            } else {
+                                dataLimit = dataLimit;
+                                dataType = binding.dataTypeSwitcher.getSelected();
+                            }
+                        }
+                        else {
+                            dataLimit = dataLimit * 1024f;
+                            dataType = binding.dataTypeSwitcher.getSelected();
+                        }
+                        if (binding.dataReset.getCheckedRadioButtonId() == R.id.daily) {
+                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
+                                    .putString(DATA_RESET, DATA_RESET_DAILY).apply();
+                        }
+                        else if (binding.dataReset.getCheckedRadioButtonId() == R.id.monthly) {
+                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
+                                    .putString(DATA_RESET, DATA_RESET_MONTHLY).apply();
+                        }
+                        else if (binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset) {
+                            calendar.setTimeInMillis(planEndDateMillis);
+                            calendar.add(Calendar.DATE, 1);
+
+                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
+                                    .putString(DATA_RESET, DATA_RESET_CUSTOM)
+                                    .putLong(DATA_RESET_CUSTOM_DATE_START, planStartDateMillis)
+                                    .putLong(DATA_RESET_CUSTOM_DATE_END, planEndDateMillis)
+                                    .putLong(DATA_RESET_CUSTOM_DATE_RESTART, calendar.getTimeInMillis())
+                                    .apply();
+                        }
+
+                        PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
+                                .putFloat(DATA_LIMIT, dataLimit)
+                                .putString(LIMIT, binding.dataLimit.getText().toString())
+                                .putInt(DATA_TYPE, dataType)
+                                .putInt(DATA_RESET_CUSTOM_DATE_START_HOUR, startHour)
+                                .putInt(DATA_RESET_CUSTOM_DATE_START_MIN, startMinute)
+                                .putInt(DATA_RESET_CUSTOM_DATE_END_HOUR, endHour)
+                                .putInt(DATA_RESET_CUSTOM_DATE_END_MIN, endMinute)
+                                .apply();
+
+                        if (previousPlanType.equals(DATA_RESET_CUSTOM)) {
+                            Log.d(TAG, "onClick: Previously set custom plan found, cancelling refresh alarm" );
+                            cancelDataPlanNotification(requireContext());
+                        }
+                        if (PreferenceManager.getDefaultSharedPreferences(requireContext())
+                                .getBoolean("data_usage_alert", false)) {
+                            DataUsageMonitor.updateServiceRestart(requireContext());
+                        }
+
+                        Intent data = new Intent();
+                        requireActivity().setResult(Activity.RESULT_OK, data);
+                        requireActivity().finish();
+                    }
+                }
+    }
+
 }
