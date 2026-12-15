@@ -742,7 +742,7 @@ def capture_plan_dates():
     Best effort: this one is a chain of taps, so a miss is reported rather than raised."""
     try:
         w, h = size()
-        if not open_app():
+        if not ensure_main_screen():
             note_missing('the app before the data plan date rows')
             return
         dismiss_sheets()
@@ -1739,6 +1739,8 @@ def capture_toast(name):
 
 def plan_save_toast(w, h):
     """SetupFragment's toast: Save on the data plan screen fires "Data plan saved"."""
+    if not ensure_main_screen():
+        return
     if not tap_bottom_tab(1):
         note_missing('the plan tab before the toast')
         return
@@ -1859,7 +1861,7 @@ def home_progress_pass(w, h):
 
     The track colour carries 45% alpha, so what it looks like depends on the surface under it:
     the frame is the evidence, and the probe records the bar's rectangle for measuring."""
-    if not open_app():
+    if not ensure_main_screen():
         note_missing('the app before the Home progress frames')
         return
     if not tap_bottom_tab(0):
@@ -1884,7 +1886,7 @@ def home_progress_pass(w, h):
 def home_title_pass(w, h):
     """The Home large title, before and after a scroll, with the top-of-screen text bounds
     recorded so its left edge can be measured in dp instead of eyeballed."""
-    if not open_app():
+    if not ensure_main_screen():
         note_missing('the app before the Home title frames')
         return
     if not tap_bottom_tab(0):
@@ -1946,7 +1948,7 @@ def e72_fields_pass(w, h):
         f.write(shell('wm size'))
         f.write(shell('wm density'))
     # 1. The settings list with a switch in the ON state: that track is the accent.
-    if open_app():
+    if ensure_main_screen():
         open_overflow()
         if tap_label('settings', 2.6):
             for label in ('save results', 'disable haptics'):
@@ -1966,7 +1968,7 @@ def e72_fields_pass(w, h):
         else:
             note_missing('the settings row in the overflow menu')
     # 2. SetupFragment's toast, then DonateFragment's, both on the main screens.
-    if open_app():
+    if ensure_main_screen():
         plan_save_toast(w, h)
         home_progress_pass(w, h)
         home_title_pass(w, h)
@@ -1977,6 +1979,21 @@ def e72_fields_pass(w, h):
     test_hidden_surfaces(('custom_session',))
     # 4. The Wall of Thanks skeleton, with the network actually cut.
     wall_skeleton_pass()
+
+
+def ensure_main_screen():
+    """Gets to the app's own tabbed screens: a fresh install opens the setup steps first, and
+    nothing that needs the bottom bar (the plan, Home, settings) can be reached until they end."""
+    if in_app() and bottom_bar_rect():
+        return True
+    if not open_app():
+        return False
+    if not in_app() or not bottom_bar_rect():
+        walk_onboarding()
+    ok = bool(in_app() and bottom_bar_rect())
+    if not ok:
+        note_missing('the app main screen after the setup steps')
+    return ok
 
 
 def capture_pass():
