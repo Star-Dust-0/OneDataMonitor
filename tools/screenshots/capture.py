@@ -700,7 +700,8 @@ def baseline_app_usage_pass(w, h):
     texts = [label for label, _, _ in nodes()]
     print("baseline App usage first texts:", " | ".join(texts[:15]), flush=True)
     if focused_package() == PKG:
-        app_usage_only = os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1"
+        app_usage_only = (os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1"
+                          or os.environ.get("CAPTURE_TITLES") == "1")
         if (app_usage_only or os.environ.get("CAPTURE_COMBINED") == "1") and not app_usage_body_ready():
             note_missing("App usage content (no current total and filter in a fresh app UI tree)")
             shot("app-usage-content-missing")
@@ -781,7 +782,8 @@ def capture_pass():
         return
     folded_home = os.environ.get("CAPTURE_FOLDED_HOME") == "1"
     combined = os.environ.get("CAPTURE_COMBINED") == "1"
-    if folded_home or os.environ.get("CAPTURE_CHART", "1") != "0":
+    titles = os.environ.get("CAPTURE_TITLES") == "1"
+    if folded_home or titles or os.environ.get("CAPTURE_CHART", "1") != "0":
         if not home_ready():
             print("Home not verified after startup; retrying the normal launcher once", flush=True)
             if open_app(tries=1) and not home_ready():
@@ -810,9 +812,23 @@ def capture_pass():
             shot("screen-home-scrolled-farther")
         else:
             note_missing("farther-scrolled Home (app screen not verified)")
-    if combined:
+    if combined or titles:
         # Capture the redesigned tab first, so a failed chart seed won't lose this evidence.
         baseline_app_usage_pass(w, h)
+        if titles:
+            # App usage was opened from an untouched Home, so its own bar starts expanded. Home's
+            # expanded frame is already captured above; this goes back to Home and folds it to read
+            # the same toolbar's collapsed title, which is the one App usage just showed.
+            if not tap_bottom_tab(0, pause=3.0) or not home_ready():
+                note_missing(f"folded Home in {MODE} (could not return to Home from App usage)")
+            else:
+                shell(f"input swipe {int(w * 0.5)} {int(h * 0.68)} {int(w * 0.5)} {int(h * 0.56)} 500")
+                time.sleep(1.5)
+                if focused_package() == PKG and (find_norm("week's overview") or home_ready()):
+                    shot("screen-home-scrolled")
+                else:
+                    note_missing(f"folded Home in {MODE} (app screen not verified after scroll)")
+            return
         if not home_ready() and (not tap_bottom_tab(0, pause=3.0) or not home_ready()):
             note_missing("chart (could not return to Home from App usage)")
             return
