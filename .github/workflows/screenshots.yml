@@ -120,6 +120,10 @@ jobs:
           cp "$src"/app/build/outputs/apk/debug/*.apk app-debug.apk
           mkdir -p evidence
           cp app-debug.apk evidence/
+          git -C "$src" rev-parse HEAD > evidence/apk-source-sha.txt
+          sha256sum app-debug.apk > evidence/apk-sha256.txt
+          echo "APK source commit: $(cat evidence/apk-source-sha.txt)"
+          cat evidence/apk-sha256.txt
 
       - name: Collect build diagnostics
         if: always() && inputs.baseline_sha == ''
