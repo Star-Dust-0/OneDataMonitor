@@ -25,6 +25,7 @@
         android:gravity="center"
         android:layout_marginTop="@dimen/margin_small"
         android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+        android:fontFamily="sec"
         android:textColor="@color/white"
         android:maxEms="4"
         android:maxLines="2"
