@@ -23,7 +23,6 @@ import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.Widget.OneUiWidgetHelper;
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 
 public class WidgetCustomizationActivity extends AppCompatActivity {
@@ -94,12 +93,6 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
             getWindow().setNavigationBarColor(bgColor);
         }
 
-        MaterialToolbar toolbar = findViewById(R.id.widget_custom_toolbar);
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
 
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
         appWidgetId = getIntent().getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID,
