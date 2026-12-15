@@ -2692,6 +2692,294 @@ def divider_pass(w, h):
     print('divider pass done', flush=True)
 
 
+def e134_pass(w, h):
+    """E134: the confirm sheet has to open, and every other sheet and dialog is tapped through.
+
+    A sheet that opens is recorded with the labels it shows; a sheet that crashes is recorded with
+    the exception from the crash buffer, verbatim. Each phase is independent."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e134', tag, current, flush=True)
+        return current
+
+    def crash(tag):
+        hit = report_app_crashes(tag)
+        if hit:
+            log.append((tag + ' crash', 'see logcat-crash-' + tag + '.txt'))
+        return hit
+
+    def find_row(label, w, h, tries=16):
+        """A slow drag per step: a fast fling jumps past the row it is looking for."""
+        for _ in range(tries):
+            hit = exact_label(label)
+            if hit:
+                return hit
+            shell(f'input swipe {w // 2} {int(h * .62)} {w // 2} {int(h * .40)} 900')
+            time.sleep(.8)
+        return exact_label(label)
+
+    def setup_tab():
+        if not tap_bottom_tab(1):
+            return False
+        time.sleep(1.4)
+        return True
+
+    # 1. A data plan first: the "App data usage alert" row is hidden until a plan exists.
+    if change_plan(w, h, '5'):
+        note('plan', 'a 5 GB plan was saved')
+    else:
+        note('plan', 'the data plan could not be set')
+
+    # 2. The plan page's own sheets: the reset-counter sheet and the date sheet.
+    try:
+        if not restart() or not setup_tab():
+            note('plan page', 'the Setup tab was not reached')
+        else:
+            plan = find_row('Edit data plan', w, h, 10) or find_row('Add data plan', w, h, 4)
+            if not plan:
+                note('plan page', 'no data plan row on the Setup tab')
+            else:
+                tap(*plan, pause=2.2)
+                time.sleep(1.2)
+                shot_screen('screen-e134-plan-page')
+                reset = package_row('data_reset')
+                if reset and tap_rect(reset[0], 1.8):
+                    frame('screen-e134-reset-sheet')
+                    note('reset sheet')
+                    picked = exact_label('monthly') or exact_label('daily') or exact_label('custom')
+                    if picked:
+                        tap(*picked, pause=1.6)
+                        note('reset sheet after picking an option')
+                    else:
+                        note('reset sheet', 'no option row inside the reset sheet')
+                else:
+                    note('reset sheet', 'no reset row on the plan page')
+                start = package_row('custom_start_date')
+                if start and tap_rect(start[0], 2.0):
+                    capture_date_sheet('screen-e134-date-sheet', picks=(10,))
+                    note('date sheet')
+                    if tap_label('ok', 1.8):
+                        note('date sheet after OK')
+                    else:
+                        note('date sheet', 'no OK action inside the date sheet')
+                else:
+                    note('date sheet', 'no start date row on the plan page')
+                system_back()
+                time.sleep(1.2)
+    except Exception as exc:
+        log.append(('plan page exception', repr(exc)))
+        print('e134 plan page exception', repr(exc), flush=True)
+
+    # 3. The app data limit list with a plan set, one limit added, and the swipe Undo sheet.
+    try:
+        if not restart() or not setup_tab():
+            note('limit list', 'the Setup tab was not reached')
+        else:
+            row = find_row('App data usage alert', w, h)
+            if not row:
+                note('limit list', 'the App data usage alert row was not found')
+            else:
+                tap(*row, pause=2.4)
+                time.sleep(1.6)
+                shot_screen('screen-e134-limit-list')
+                note('limit list')
+                add = package_row('menu_add_app')
+                if not add:
+                    note('limit add sheet', 'no add action on the app data limit page')
+                else:
+                    tap_rect(add[0], 1.6)
+                    time.sleep(1.4)
+                    target = exact_label('select an app')
+                    if target:
+                        tap(*target, pause=1.8)
+                    else:
+                        picker_row = package_row('app_picker')
+                        if picker_row:
+                            tap_rect(picker_row[0], 1.8)
+                    for _ in range(8):
+                        if package_row('app_name'):
+                            break
+                        time.sleep(.8)
+                    frame('screen-e134-limit-picker')
+                    note('limit picker sheet')
+                    picked = package_row('app_name')
+                    if picked and tap_rect(picked[0], 1.4):
+                        time.sleep(1.2)
+                        field = package_row('data_limit')
+                        if field and tap_rect(field[0], .9):
+                            shell('input keyevent KEYCODE_MOVE_END ' + ' '.join(['KEYCODE_DEL'] * 6))
+                            shell('input text 1')
+                            system_back()
+                        ok = package_row('ok')
+                        if ok and tap_rect(ok[0], 2.0):
+                            time.sleep(1.6)
+                            shot_screen('screen-e134-limit-list-row')
+                            note('limit list with a row')
+                            # The swipe Undo sheet.
+                            row2 = package_row('app_name')
+                            if row2:
+                                x1, y1, x2, y2 = row2[0]
+                                cy = (y1 + y2) // 2
+                                shell(f'input swipe {x1 + int((x2 - x1) * .85)} {cy} '
+                                      f'{x1 + int((x2 - x1) * .1)} {cy} 300')
+                                time.sleep(1.8)
+                                frame('screen-e134-undo-sheet')
+                                note('undo sheet')
+                                undo = package_row('undo_action')
+                                if undo and tap_rect(undo[0], 1.8):
+                                    note('undo sheet after tapping Undo')
+                                else:
+                                    note('undo sheet', 'no Undo action inside the sheet')
+                            else:
+                                note('undo sheet', 'no limit row to swipe')
+                        else:
+                            note('limit add sheet', 'no OK action in the add sheet')
+                    else:
+                        note('limit picker sheet', 'no app row in the picker')
+    except Exception as exc:
+        log.append(('limit list exception', repr(exc)))
+        print('e134 limit list exception', repr(exc), flush=True)
+
+    # 4. Exclude apps: the picker, selection mode, and the confirm sheet behind Delete.
+    try:
+        if not restart() or not setup_tab():
+            note('exclude', 'the Setup tab was not reached')
+        else:
+            row = find_row('Exclude apps', w, h)
+            if not row:
+                note('exclude', 'the Exclude apps row was not found')
+            else:
+                tap(*row, pause=2.4)
+                time.sleep(1.6)
+                shot_screen('screen-e134-exclude-page')
+                add = package_row('menu_add_app')
+                if not add:
+                    note('exclude', 'no add action on the Exclude apps page')
+                else:
+                    tap_rect(add[0], 1.8)
+                    for _ in range(10):
+                        if package_row('app_name') or exact_label('user apps'):
+                            break
+                        time.sleep(.8)
+                    frame('screen-e134-app-picker')
+                    note('app picker')
+                    picked = False
+                    for want in ('chrome', 'gmail', 'youtube', 'photos', 'maps', 'camera'):
+                        hit = exact_label(want)
+                        if hit:
+                            tap(*hit, pause=2.0)
+                            picked = True
+                            break
+                    if not picked:
+                        first = package_row('app_name')
+                        if first:
+                            picked = tap_rect(first[0], 2.0)
+                    if not picked:
+                        note('app picker', 'no app row was tapped')
+                    else:
+                        time.sleep(2.0)
+                        target = package_row('app_name')
+                        if not target:
+                            note('selection', 'no excluded row to long-press')
+                        else:
+                            x1, y1, x2, y2 = target[0]
+                            long_press((x1 + x2) // 2, (y1 + y2) // 2, 1200)
+                            time.sleep(1.6)
+                            current = note('selection mode')
+                            if not any('delete' in l for l in current):
+                                note('selection', 'no Delete action in selection mode')
+                            else:
+                                frame('screen-e134-selection')
+                                hit = exact_label('delete')
+                                if not hit:
+                                    note('selection', 'the Delete action could not be tapped')
+                                else:
+                                    tap(*hit, pause=2.4)
+                                    frame('screen-e134-confirm-sheet')
+                                    current = note('confirm sheet')
+                                    crashed = crash('e134-confirm')
+                                    if any('remove selected' in l for l in current):
+                                        cancel = exact_label('cancel')
+                                        if cancel:
+                                            tap(*cancel, pause=1.6)
+                                            note('confirm sheet after Cancel')
+                                        else:
+                                            note('confirm sheet', 'no Cancel action in the sheet')
+                                    elif crashed or 'crashreportactivity' in focus_line().lower():
+                                        note('confirm sheet', 'the app crashed instead of opening it')
+                                    else:
+                                        note('confirm sheet', 'the sheet did not open')
+    except Exception as exc:
+        log.append(('exclude exception', repr(exc)))
+        print('e134 exclude exception', repr(exc), flush=True)
+
+    # 5. The overflow menu and the About page behind it.
+    try:
+        if not restart():
+            note('overflow', 'the app was not reached')
+        else:
+            open_overflow()
+            time.sleep(1.0)
+            frame('screen-e134-overflow')
+            current = note('overflow menu')
+            if any('settings' in l for l in current):
+                tap_label('settings', 2.6)
+                time.sleep(1.2)
+                shot_screen('screen-e134-settings')
+                if tap_label('about', 2.6) or tap_label('about the app', 2.4):
+                    time.sleep(1.2)
+                    shot_screen('screen-e134-about')
+                    note('about page')
+                else:
+                    note('about page', 'no About row in Settings')
+            else:
+                note('overflow menu', 'no Settings row in the menu')
+    except Exception as exc:
+        log.append(('overflow exception', repr(exc)))
+        print('e134 overflow exception', repr(exc), flush=True)
+
+    # 6. The phone-state permission step: on API 34 the wizard never walks to it, so the extra is
+    #    the only route. Whatever it shows is recorded as it is.
+    try:
+        shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+        for value, name in ((181, 'phone'),):
+            shell(f'am force-stop {PKG}')
+            time.sleep(2.0)
+            adb('shell', f'am start -W -n {LAUNCH} --ei SETUP_VALUE {value}')
+            time.sleep(2.8)
+            print('permission', name, 'focus:', focus_line().strip(), flush=True)
+            frame(f'screen-e134-permission-{name}')
+            note(f'permission {name}')
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        if open_app():
+            time.sleep(1.8)
+            note('restored', [focus_line().strip()[:80], bool(bottom_bar_rect())])
+    except Exception as exc:
+        log.append(('permission exception', repr(exc)))
+        print('e134 permission exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e134-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e134 pass done', flush=True)
+
+
 def smoke_pass(w, h):
     """E128: the theme parent changed, so every screen is opened once and recorded before any
     capture: what is in front, how many labels it has, and whether the app logged a crash."""
@@ -3195,6 +3483,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E134_PASS') == '1':
+        e134_pass(w, h)
         return
     if os.environ.get('CAPTURE_DIVIDER_PASS') == '1':
         divider_pass(w, h)
