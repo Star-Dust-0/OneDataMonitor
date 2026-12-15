@@ -46,14 +46,15 @@ import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.SwitchPreferenceCompat;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.snackbar.Snackbar;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 public class SettingsFragment extends PreferenceFragmentCompat {
     private static final String TAG = SettingsFragment.class.getSimpleName();
     private Preference mAppThemePicker, mLanguagePicker, mDiagnosticsSettings,
             mAppUpdates, mAbout;
     private SwitchPreferenceCompat mDisableHaptics;
-    private Snackbar snackbar;
+    private SemToast snackbar;
 
     public SettingsFragment() {
         // Required empty public constructor
@@ -196,10 +197,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             public boolean onPreferenceClick(@NonNull androidx.preference.Preference preference) {
                 boolean isChecked = PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean("disable_haptics", false);
                 if (isChecked) {
-                    snackbar = Snackbar.make(getView(), "Haptic feedback disabled", Snackbar.LENGTH_SHORT);
+                    snackbar = SemToast.makeText(getView().getContext(), "Haptic feedback disabled", Toast.LENGTH_SHORT);
                 }
                 else {
-                    snackbar = Snackbar.make(getView(), "Haptic feedback enabled", Snackbar.LENGTH_SHORT);
+                    snackbar = SemToast.makeText(getView().getContext(), "Haptic feedback enabled", Toast.LENGTH_SHORT);
                 }
                 PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
                                 .putBoolean("disable_haptics", isChecked).apply();

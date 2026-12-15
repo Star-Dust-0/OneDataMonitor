@@ -51,7 +51,6 @@ import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.databinding.ActivityCrashReportBinding;
 import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -130,10 +129,9 @@ public class CrashReportActivity extends AppCompatActivity {
         binding.copyLogs.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                Snackbar snackbar;
+                SemToast snackbar;
                 if (mErrorLogs == null) {
-                    snackbar = Snackbar.make(binding.getRoot(), getString(R.string.error_no_crash_logs),
-                            Snackbar.LENGTH_LONG);
+                    snackbar = SemToast.makeText(binding.getRoot().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG);
                 } else {
                     if (mErrorLogs != null) {
                         StringBuilder stringBuilder = new StringBuilder(mErrorLogs);
@@ -150,14 +148,11 @@ public class CrashReportActivity extends AppCompatActivity {
                         ClipboardManager clipboardManager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                         ClipData clipData = ClipData.newPlainText("datamonitor-crash-logs", stringBuilder.toString());
                         clipboardManager.setPrimaryClip(clipData);
-                        snackbar = Snackbar.make(binding.getRoot(), getString(R.string.label_crash_logs_copied),
-                                Snackbar.LENGTH_LONG);
+                        snackbar = SemToast.makeText(binding.getRoot().getContext(), getString(R.string.label_crash_logs_copied), Toast.LENGTH_LONG);
                     } else {
-                        snackbar = Snackbar.make(binding.getRoot(), getString(R.string.error_no_crash_logs),
-                                Snackbar.LENGTH_LONG);
+                        snackbar = SemToast.makeText(binding.getRoot().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG);
                     }
                 }
-                dismissOnClick(snackbar);
                 snackbar.show();
             }
         });
@@ -196,9 +191,7 @@ public class CrashReportActivity extends AppCompatActivity {
                     try {
                         logFile = extractLogsToFile(mErrorLogs, includeDeviceInfo, getContext());
                         if (logFile == null) {
-                            Snackbar snackbar = Snackbar.make(getView(), getString(R.string.error_no_crash_logs),
-                                    Snackbar.LENGTH_LONG);
-                            dismissOnClick(snackbar);
+                            SemToast.makeText(getView().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG).show();
                             snackbar.show();
                             return false;
                         }
@@ -235,9 +228,7 @@ public class CrashReportActivity extends AppCompatActivity {
 
                         }
                         catch (Exception e) {
-                            Snackbar snackbar = Snackbar.make(getView(), getString(R.string.error_unknown_telegram_client),
-                                    Snackbar.LENGTH_LONG);
-                            dismissOnClick(snackbar);
+                            SemToast.makeText(getView().getContext(), getString(R.string.error_unknown_telegram_client), Toast.LENGTH_LONG).show();
                             snackbar.show();
                             e.printStackTrace();
                         }
@@ -253,9 +244,7 @@ public class CrashReportActivity extends AppCompatActivity {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
                     if (mErrorLogs == null) {
-                        Snackbar snackbar = Snackbar.make(getView(), getString(R.string.error_no_crash_logs),
-                                Snackbar.LENGTH_LONG);
-                        dismissOnClick(snackbar);
+                        SemToast.makeText(getView().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG).show();
                         snackbar.show();
                         return false;
                     }
@@ -271,9 +260,7 @@ public class CrashReportActivity extends AppCompatActivity {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
                     if (mErrorLogs == null) {
-                        Snackbar snackbar = Snackbar.make(getView(), getString(R.string.error_no_crash_logs),
-                                Snackbar.LENGTH_LONG);
-                        dismissOnClick(snackbar);
+                        SemToast.makeText(getView().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG).show();
                         snackbar.show();
                         return false;
                     }

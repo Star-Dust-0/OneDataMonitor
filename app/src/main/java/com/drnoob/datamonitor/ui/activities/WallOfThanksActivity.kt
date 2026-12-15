@@ -50,12 +50,13 @@ import com.drnoob.datamonitor.core.Values.WALL_OF_THANKS_FEATURED_DONORS
 import com.drnoob.datamonitor.core.Values.WALL_OF_THANKS_LAST_UPDATE
 import com.drnoob.datamonitor.databinding.ActivityWallOfThanksBinding
 import com.drnoob.datamonitor.utils.SharedPreferences
-import com.google.android.material.snackbar.Snackbar
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
+import android.widget.Toast
+import dev.oneuiproject.oneui.widget.SemToast
 
 
 class WallOfThanksActivity : AppCompatActivity() {
@@ -214,10 +215,7 @@ class WallOfThanksActivity : AppCompatActivity() {
                     }
                     catch (e: Exception) {
                         e.printStackTrace()
-                        val snackbar = Snackbar.make(binding.root, getString(R.string.error_data_fetch_failed), Snackbar.LENGTH_LONG)
-                            .setAnchorView(binding.donate)
-                        dismissOnClick(snackbar)
-                        snackbar.show()
+                        SemToast.makeText(this, getString(R.string.error_data_fetch_failed), Toast.LENGTH_LONG).show()
                     }
                 },
                 { error ->
@@ -257,10 +255,7 @@ class WallOfThanksActivity : AppCompatActivity() {
                     else {
                         getString(R.string.error_data_fetch_failed)
                     }
-                    val snackbar = Snackbar.make(binding.root, errorMessage, Snackbar.LENGTH_LONG)
-                        .setAnchorView(binding.donate)
-                    dismissOnClick(snackbar)
-                    snackbar.show()
+                    SemToast.makeText(this, errorMessage, Toast.LENGTH_LONG).show()
                     // Nothing cached to fall back on: say so in the page instead of leaving the
                     // skeleton rows running for ever.
                     if (SharedPreferences.getAppPrefs(this)
