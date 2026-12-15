@@ -534,7 +534,6 @@ public class DataPlanFragment extends Fragment {
                             (binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset &&
                             endMillis < System.currentTimeMillis())) {
                         SemToast.makeText(binding.getRoot().getContext(), requireContext().getString(R.string.error_invalid_plan_duration), Toast.LENGTH_SHORT).show();
-                        snackbar.show();
                     }
                     else {
                         String dataLimitText = binding.dataLimit.getText().toString();
