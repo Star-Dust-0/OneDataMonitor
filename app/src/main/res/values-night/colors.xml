@@ -66,7 +66,7 @@
     <color name="oneui_divider">#1AFFFFFF</color>
     <color name="oneui_nav_bg">#1D1D21</color>
     <color name="oneui_nav_border">#2A2A2D</color>
-    <color name="oneui_nav_active_pill">#16264A</color>
+    <color name="oneui_nav_active_pill">#5A5A5A</color>
     <color name="oneui_orange">#F5822A</color>
     <color name="oneui_green">#4CD964</color>
     <color name="oneui_blue">#387AFF</color>
