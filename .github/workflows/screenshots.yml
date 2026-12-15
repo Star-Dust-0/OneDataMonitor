@@ -70,6 +70,9 @@ jobs:
           # 0 keeps the run to the screens and the sheets; the widget placement is a separate,
           # much longer pass.
           CAPTURE_WIDGETS: '0'
+          # 0 keeps this run to the screens; the settings walk and the preview sheets are a
+          # separate, longer pass.
+          CAPTURE_SHEETS: '0'
         with:
           api-level: 34
           arch: x86_64
