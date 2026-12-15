@@ -105,7 +105,8 @@ public class AppDataUsageFragment extends Fragment {
     private static Context mContext;
     private static Activity mActivity;
     private static SwipeRefreshLayout mDataRefresh;
-    private static TextView mEmptyList;
+    /** The empty state is the shared One UI empty-state layout, so its root is not a TextView. */
+    private static View mEmptyList;
     private FragmentViewModel viewModel;
     private ImageButton mFilter;
     private static TextView mTotalUsage;

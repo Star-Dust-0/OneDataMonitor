@@ -65,7 +65,9 @@ public class SystemDataUsageFragment extends Fragment {
     private static Context mContext;
     private static Activity mActivity;
     private static SwipeRefreshLayout mDataRefresh;
-    private static TextView mSession, mType, mEmptyList;
+    private static TextView mSession, mType;
+    /** The empty state is the shared One UI empty-state layout, so its root is not a TextView. */
+    private static View mEmptyList;
     public static LinearLayout mTopBar;
     private static List<AppDataUsageModel> mList;
     private static AppDataUsageAdapter mAdapter;
