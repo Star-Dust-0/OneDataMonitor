@@ -119,6 +119,7 @@ public class SetupActivity extends AppCompatActivity {
         binding.screenRoot.setNavigationButtonOnClickListener(
                 v -> getOnBackPressedDispatcher().onBackPressed());
         int bgColor = getResources().getColor(R.color.background, getTheme());
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.screenRoot, bgColor);
         getWindow().setStatusBarColor(bgColor);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             getWindow().setNavigationBarColor(bgColor);

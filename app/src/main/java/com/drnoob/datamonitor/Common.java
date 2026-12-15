@@ -574,6 +574,32 @@ public class Common {
      * system bars' insets become padding on the activity's root instead. Without this
      * the toolbar slides under the status bar and the bottom bar under the nav bar.
      */
+    /**
+     * Paints the One UI bar with the page background.
+     *
+     * The design library's bar comes up with a dark band of its own in the light theme: the app
+     * bar wrapper, the collapsing bar and the toolbar all sit in the same rectangle and one of
+     * them paints it. MainActivity has painted those three views by hand since it adopted the bar;
+     * every other screen that uses a ToolbarLayout does the same through this call.
+     */
+    public static void applyOneUiBarBackground(android.view.View root, int color) {
+        int[] ids = {R.id.toolbarlayout_collapsing_toolbar, R.id.toolbarlayout_app_bar,
+                R.id.toolbarlayout_main_toolbar};
+        for (int id : ids) {
+            android.view.View view = root.findViewById(id);
+            if (view == null) {
+                continue;
+            }
+            view.setBackgroundColor(color);
+            if (view instanceof com.google.android.material.appbar.CollapsingToolbarLayout) {
+                com.google.android.material.appbar.CollapsingToolbarLayout collapsing =
+                        (com.google.android.material.appbar.CollapsingToolbarLayout) view;
+                collapsing.setContentScrimColor(color);
+                collapsing.setStatusBarScrimColor(color);
+            }
+        }
+    }
+
     public static void applySystemBarInsets(android.app.Activity activity, android.view.View root) {
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
             androidx.core.graphics.Insets bars = insets.getInsets(

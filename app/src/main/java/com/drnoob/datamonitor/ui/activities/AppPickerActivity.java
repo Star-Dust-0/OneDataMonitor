@@ -93,8 +93,11 @@ public class AppPickerActivity extends AppCompatActivity {
         binding = ActivityAppPickerBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // The bar and its back button come from the layout's One UI bar.
-        getWindow().setStatusBarColor(getResources().getColor(R.color.background, getTheme()));
+        // The bar and its back button come from the layout's One UI bar; it needs the page colour
+        // painted onto it, as MainActivity does.
+        int bgColor = getResources().getColor(R.color.background, getTheme());
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.screenRoot, bgColor);
+        getWindow().setStatusBarColor(bgColor);
 
         /*
         In versions lower than O_MR1, windowLightNavigationBar cannot be applied, which results in the
