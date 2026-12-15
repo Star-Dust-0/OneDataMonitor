@@ -2210,27 +2210,8 @@ def about_pass(w, h):
     shot_screen('screen-final-about')
     if MODE != 'light':
         return
-    shell('input keyevent KEYCODE_BACK')
-    time.sleep(1.2)
-    # The contributors list is reached from Settings, but the row can sit below the fold, so the
-    # list is scrolled before the label is given up on.
-    found = tap_label('app contributors', 2.0) or tap_label('contributors', 2.0)
-    if not found:
-        for _ in range(3):
-            shell(f'input swipe {int(w * .5)} {int(h * .72)} {int(w * .5)} {int(h * .42)} 300')
-            time.sleep(.9)
-            if tap_label('app contributors', 2.0) or tap_label('contributors', 2.0):
-                found = True
-                break
-    if found:
-        shot_screen('screen-final-contributors')
-        shell(f'input swipe {int(w * .5)} {int(h * .72)} {int(w * .5)} {int(h * .42)} 300')
-        time.sleep(1.2)
-        shot_screen('screen-final-contributors-scrolled')
-        shell('input keyevent KEYCODE_BACK')
-        time.sleep(1.2)
-    else:
-        note_missing('the contributors row in settings')
+    # Contributors is gone by the user's decision (it only showed the contributor photos, which
+    # were deleted), so the pass goes straight to the Crash Report frame.
     r = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity '
                     '--es datamonitor.crashReport CI_preview')
     print('about pass crash report launch:', r.returncode, flush=True)

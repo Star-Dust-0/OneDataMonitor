@@ -367,8 +367,7 @@ jobs:
             for f in evidence/screen-final-about-light*.png \
                      evidence/screen-final-about-dark*.png \
                      evidence/screen-final-settings-light*.png \
-                     evidence/screen-final-crash-report-light*.png \
-                     evidence/screen-final-contributors-light*.png; do
+                     evidence/screen-final-crash-report-light*.png; do
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
           elif [[ "$TARGET" == 'widget_fill' ]]; then
