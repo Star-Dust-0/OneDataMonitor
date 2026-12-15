@@ -959,7 +959,32 @@ def change_plan(w, h, amount):
     return True
 
 
-def widget_inventory_and_update(w, h):
+def grab_widget_host_evidence(stamp, start_pids):
+    final_pids = shell(f'pidof {LAUNCHER}').split()
+    pids = sorted({p for p in start_pids + final_pids if p.isdecimal()})
+    with open(os.path.join(OUT, 'launcher-capture-meta.txt'),'w') as f:
+        f.write(f'launcher={LAUNCHER}\nstart={stamp}\npre-drag-pids={start_pids}\npost-drag-pids={final_pids}\n')
+        f.write(shell('getprop ro.build.fingerprint'))
+    with open(os.path.join(OUT, 'android-appwidget-after-placement.txt'),'w') as f:
+        f.write(shell('dumpsys appwidget'))
+    print('Launcher process IDs',pids,'at anchor',stamp,flush=True)
+    for pid in pids:
+        r=adb('logcat','-b','all',f'--pid={pid}','-d','-T',stamp,text=False)
+        data=r.stdout or b''
+        with open(os.path.join(OUT,f'launcher-{pid}-all-lines.log'),'wb') as f:
+            f.write(data)
+        with open(os.path.join(OUT,f'launcher-{pid}-first-200-lines.txt'),'w',encoding='utf-8') as f:
+            f.write(''.join(data.decode('utf-8','replace').splitlines(keepends=True)[:200]))
+        print('Unfiltered launcher log:',pid,'exit:',r.returncode,'lines:',len(data.splitlines()),flush=True)
+        if r.returncode:
+            print((r.stderr or b'').decode('utf-8','replace'),flush=True)
+    # Keep a complete process-agnostic window for framework errors emitted by system_server.
+    all_logs = adb('logcat','-b','all','-d','-T',stamp,text=False)
+    with open(os.path.join(OUT,'widget-placement-all-processes.log'),'wb') as f:
+        f.write(all_logs.stdout or b'')
+
+
+def widget_inventory_and_update(w, h, diagnostic=False):
     labels = ('data plan bar (2×1)', 'data plan bar (2×2)', 'data plan bar (4×1)',
               'data plan & chart (4×2)', 'data numbers (2×1)', 'data numbers (2×2)',
               'data numbers (4×1)', 'data overview (4×2)')
@@ -1009,7 +1034,7 @@ def widget_inventory_and_update(w, h):
             r = ET.fromstring(fresh_ui_xml())
         except ET.ParseError:
             break
-        for wanted in (labels[1], labels[3], labels[7], labels[5], labels[2]):
+        for wanted in ((labels[3],) if diagnostic else (labels[1], labels[3], labels[7], labels[5], labels[2])):
             for node in r.iter('node'):
                 if not node.get('class','').endswith('LauncherAppWidgetHostView') or norm(node.get('content-desc','')) != norm(wanted):
                     continue
@@ -1028,6 +1053,8 @@ def widget_inventory_and_update(w, h):
         return
     x1,y1,x2,y2 = map(int,re.findall(r'\d+',host.get('bounds','')))
     print('Dragging launcher widget preview',text,(x1,y1,x2,y2),flush=True)
+    start_pids = shell(f'pidof {LAUNCHER}').split() if diagnostic else []
+    stamp = shell("date '+%m-%d %H:%M:%S.000'").strip() if diagnostic else ''
     shell(f'input draganddrop {(x1+x2)//2} {(y1+y2)//2} {w//2} {int(h*.30)} 3000')
     time.sleep(3)
     cfg = package_row('btn_apply_widget')
@@ -1040,6 +1067,9 @@ def widget_inventory_and_update(w, h):
         f.write(bound_before)
     shot('widget-plan-before')
     print('Widget before plan edit:', nodes(), flush=True)
+    if diagnostic:
+        grab_widget_host_evidence(stamp,start_pids)
+        return
     if open_app() and change_plan(w, h, 11):
         go_home()
         time.sleep(3)
@@ -1408,6 +1438,9 @@ def capture_pass():
         if os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
+        return
+    if os.environ.get('CAPTURE_WIDGET_DIAGNOSTIC') == '1':
+        widget_inventory_and_update(w,h,diagnostic=True)
         return
     if os.environ.get('CAPTURE_POSTFIX') == '1':
         test_hidden_surfaces(('wall', 'limit', 'contributors'))
@@ -1831,7 +1864,8 @@ def main():
     wait_ready()
     prepare_emulator()
     themes = (("light", "no"), ("dark", "yes"))
-    if (os.environ.get("CAPTURE_SUBPAGES_LIGHT_ONLY") == "1"
+    if (os.environ.get("CAPTURE_WIDGET_DIAGNOSTIC") == "1"
+            or os.environ.get("CAPTURE_SUBPAGES_LIGHT_ONLY") == "1"
             or os.environ.get("CAPTURE_FOLDED_HOME") == "1"
             or (os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1"
                 and os.environ.get("CAPTURE_BASELINE_LIGHT_ONLY") == "1")):

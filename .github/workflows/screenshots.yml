@@ -36,6 +36,7 @@ on:
           - e46_final
           - build_only
           - postfix_surfaces
+          - widget_diagnostic
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -133,8 +134,26 @@ jobs:
           cp prior-apk/app-debug.apk .
           cp prior-apk/apk-{source-sha,sha256}.txt evidence/
 
+      - name: Fetch the exact E57 binary from the original widget run
+        if: inputs.capture_target == 'widget_diagnostic'
+        uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          run-id: 49510430528
+          github-token: ${{ github.token }}
+          path: widget-prior-apk
+
+      - name: Verify and stage the original E57 widget APK
+        if: inputs.capture_target == 'widget_diagnostic'
+        run: |
+          test "$(cat widget-prior-apk/apk-source-sha.txt)" = 0531f239eba4b65c9038ffc3a58c087991c149ac
+          echo 'f4b4ee8d057140e06b3e02dbde5a65cfb5bd79ccb77ffc1d70882ab22ea403bc  widget-prior-apk/app-debug.apk' | sha256sum -c
+          mkdir -p evidence
+          cp widget-prior-apk/app-debug.apk .
+          cp widget-prior-apk/apk-{source-sha,sha256}.txt evidence/
+
       - name: Build the debug APK
-        if: inputs.capture_target != 'app_usage_bisect' && inputs.capture_target != 'e41_fab'
+        if: inputs.capture_target != 'app_usage_bisect' && inputs.capture_target != 'e41_fab' && inputs.capture_target != 'widget_diagnostic'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -164,7 +183,7 @@ jobs:
           cat evidence/apk-sha256.txt
 
       - name: Collect build diagnostics
-        if: always() && inputs.baseline_sha == '' && inputs.capture_target != 'app_usage_bisect' && inputs.capture_target != 'e41_fab' && inputs.capture_target != 'build_only'
+        if: always() && inputs.baseline_sha == '' && inputs.capture_target != 'app_usage_bisect' && inputs.capture_target != 'e41_fab' && inputs.capture_target != 'build_only' && inputs.capture_target != 'widget_diagnostic'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -203,6 +222,7 @@ jobs:
           CAPTURE_APP_USAGE_ONLY: ${{ inputs.capture_target == 'app_usage' && '1' || '0' }}
           CAPTURE_E44: ${{ (inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final') && '1' || '0' }}
           CAPTURE_E46: ${{ inputs.capture_target == 'e46_final' && '1' || '0' }}
+          CAPTURE_WIDGET_DIAGNOSTIC: ${{ inputs.capture_target == 'widget_diagnostic' && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
           CAPTURE_SUBPAGES: ${{ (inputs.capture_target == 'e41_fab' || inputs.capture_target == 'subpage_chrome') && '1' || '0' }}
           CAPTURE_SUBPAGE_CHROME: ${{ inputs.capture_target == 'subpage_chrome' && '1' || '0' }}
