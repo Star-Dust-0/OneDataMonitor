@@ -601,6 +601,15 @@ def capture_pass():
         print("screen setup-again first texts:", " | ".join(texts[:5]), flush=True)
         shot_screen("screen-setup-again")
 
+    # --- what the navigation actually did --------------------------------
+    nav = (subprocess.run(("adb", "logcat", "-d", "-s", "MainActivityNav"),
+                          capture_output=True, check=False).stdout or b"").decode("utf-8", "replace")
+    with open(os.path.join(OUT, f"logcat-nav-{MODE}.txt"), "w") as f:
+        f.write(nav)
+    print("nav log", MODE, len(nav), "bytes", flush=True)
+    for line in nav.splitlines()[:60]:
+        print("  nav:", line, flush=True)
+
     # --- one app's detail sheet ------------------------------------------
     # On the app usage list, tap the first row that carries a usage figure, then check that the
     # tree actually changed: the old tap landed on the page and captured Diagnostics instead.
