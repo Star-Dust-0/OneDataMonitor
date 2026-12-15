@@ -509,7 +509,9 @@ def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
     adb("install", "-r", APK)
-    if MODE == "light":
+    # The battery check clears the app data and walks onboarding again, which is a run of its
+    # own: CAPTURE_BATTERY=0 keeps it out of a screens run.
+    if MODE == "light" and os.environ.get("CAPTURE_BATTERY", "1") != "0":
         battery_sheet_pass()
     shell(f"appops set {PKG} GET_USAGE_STATS allow")
     shell(f"appops set {PKG} SCHEDULE_EXACT_ALARM allow")
