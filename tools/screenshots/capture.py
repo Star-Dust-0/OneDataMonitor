@@ -649,6 +649,10 @@ def capture_pass():
     shell(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
     w, h = size()
     print("screen", w, h, flush=True)
+    density = shell("wm density").strip()
+    with open(os.path.join(OUT, f"display-{MODE}.txt"), "w") as f:
+        f.write(f"size={w}x{h}\n{density}\n")
+    print("display density", density, flush=True)
 
     # --- first launch -----------------------------------------------------
     # The walk runs before anything is captured: a run that starts on the setup screens
@@ -677,6 +681,7 @@ def capture_pass():
         baseline_app_usage_pass(w, h)
         return
     folded_home = os.environ.get("CAPTURE_FOLDED_HOME") == "1"
+    combined = os.environ.get("CAPTURE_COMBINED") == "1"
     if folded_home or os.environ.get("CAPTURE_CHART", "1") != "0":
         if not home_ready():
             print("Home not verified after startup; retrying the normal launcher once", flush=True)
@@ -688,13 +693,20 @@ def capture_pass():
             return
     shot_screen("screen-home")
     activity_top(f"home-{MODE}")
-    if folded_home:
+    if folded_home or (combined and MODE == "light"):
         scroll_home(w, h)
-        if home_ready():
+        if focused_package() == PKG and (find_norm("week's overview") or home_ready()):
             shot("screen-home-scrolled")
         else:
             note_missing("folded Home (app screen not verified after scroll)")
-        return
+        if folded_home:
+            return
+    if combined:
+        # Capture the redesigned tab first, so a failed chart seed won't lose this evidence.
+        baseline_app_usage_pass(w, h)
+        if not tap_bottom_tab(0, pause=3.0) or not home_ready():
+            note_missing("chart (could not return to Home from App usage)")
+            return
 
     # --- the home chart, fully in frame ----------------------------------
     # One run, one job: CAPTURE_CHART=0 leaves the chart out but keeps the tab walk.
