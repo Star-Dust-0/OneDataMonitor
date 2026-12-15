@@ -2361,6 +2361,11 @@ def plan_pass(w, h):
         return
     tap(*plan, pause=2.0)
     shot_screen('screen-plan-page')
+    # uiautomator does not expose padding or the container classes, so the view tree is dumped
+    # as well: it prints each view with its own measured bounds and padding.
+    with open(os.path.join(OUT, f'plan-view-hierarchy-{MODE}.txt'), 'w') as f:
+        f.write(shell('dumpsys activity top'))
+    print('view hierarchy written for', MODE, flush=True)
     field = package_row('data_limit')
     if field and tap_rect(field[0], 1.4):
         time.sleep(1.2)
