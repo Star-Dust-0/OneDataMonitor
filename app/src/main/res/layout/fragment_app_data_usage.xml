@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The app usage page is a One UI list: a section header that carries the period total and the
+     filter, then rounded rows. The filter used to be an extended FAB, which One UI never puts on
+     a list screen; it sits in the header the way Samsung's own list screens carry their sort and
+     filter actions. -->
 <androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -19,23 +23,31 @@
             android:layout_height="wrap_content"
             android:background="@color/background"
             android:elevation="0dp"
-            android:orientation="vertical"
-            android:paddingStart="22dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="22dp"
-            android:paddingBottom="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
             <TextView
                 android:id="@+id/current_session_total"
-                android:layout_width="match_parent"
+                style="@style/OneUiSectionLabel"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="start"
-                android:textColor="@color/text_primary"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                tools:text="Total usage: 1.24 GB" />
+
+            <ImageButton
+                android:id="@+id/filter_app_usage"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/label_filter"
+                android:src="@drawable/ic_outline_filter"
+                app:tint="@color/text_secondary" />
 
         </LinearLayout>
 
@@ -57,9 +69,7 @@
             android:layout_height="0dp"
             android:alpha="0"
             android:clipToPadding="false"
-            android:paddingStart="16dp"
             android:paddingTop="4dp"
-            android:paddingEnd="16dp"
             android:paddingBottom="24dp"
             android:visibility="visible"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -88,20 +98,6 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/top_bar" />
-
-        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-            android:id="@+id/filter_app_usage"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="20dp"
-            android:layout_marginBottom="88dp"
-            android:text="@string/label_filter"
-            android:textColor="@color/white"
-            app:backgroundTint="@color/primary"
-            app:icon="@drawable/ic_outline_filter"
-            app:iconTint="@color/white"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

@@ -58,6 +58,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -88,7 +89,6 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
 import java.text.ParseException;
 import java.util.ArrayList;
@@ -107,7 +107,7 @@ public class AppDataUsageFragment extends Fragment {
     private static SwipeRefreshLayout mDataRefresh;
     private static TextView mEmptyList;
     private FragmentViewModel viewModel;
-    private ExtendedFloatingActionButton mFilter;
+    private ImageButton mFilter;
     private static TextView mTotalUsage;
     private static boolean fromHome;
     private static boolean isWeekDayView;
@@ -385,25 +385,6 @@ public class AppDataUsageFragment extends Fragment {
                 refreshData();
             }
         });
-
-         /*
-        Shrink or expand the FAB according to user scroll
-         */
-        mAppsView.setOnScrollChangeListener(new View.OnScrollChangeListener() {
-            @Override
-            public void onScrollChange(View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {
-                if (oldScrollY < -15 && mFilter.isExtended()) {
-                    mFilter.shrink();
-                }
-                else if (oldScrollY > 15 && !mFilter.isExtended()) {
-                    mFilter.extend();
-                }
-                else if (mAppsView.computeVerticalScrollOffset() == 0 && !mFilter.isExtended()) {
-                    mFilter.extend();
-                }
-            }
-        });
-
 
         return view;
     }
