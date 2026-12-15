@@ -18,10 +18,12 @@ public final class SurfacePreview extends Instrumentation {
 
     @Override public void onStart() {
         boolean limit = "limit".equals(page);
-        String target = limit ? "ContainerActivity" : "WallOfThanksActivity";
+        boolean contributors = "contributors".equals(page);
+        String target = (limit || contributors) ? "ContainerActivity" : "WallOfThanksActivity";
         Intent intent = new Intent().setClassName(getTargetContext().getPackageName(),
             "com.drnoob.datamonitor.ui.activities." + target);
         if (limit) intent.putExtra("GENERAL_FRAGMENT_ID", 170);
+        if (contributors) intent.putExtra("GENERAL_FRAGMENT_ID", 290);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Activity activity = startActivitySync(intent);
         Bundle evidence = new Bundle();

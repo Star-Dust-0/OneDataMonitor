@@ -811,6 +811,16 @@ def verify_container_chrome(w, h):
     open_overflow()
     if tap_rect(node_rect(lambda label: label == 'settings')):
         capture_fragment('screen-settings', 'Settings')
+        if os.environ.get('CAPTURE_E46') == '1':
+            updates = wait_for_row('App updates', w, h, 3)
+            if updates:
+                tap(*updates, pause=2.2)
+                if 'UpdatesActivity' in focus_line():
+                    shot('screen-updates-oneui-bar')
+                    if not tap_up():
+                        system_back()
+                else:
+                    shot('updates-activity-not-reached')
         if tap_up() and home_ready():
             shot('screen-settings-toolbar-back-home')
         else:
@@ -1214,12 +1224,13 @@ def e44_surfaces(w, h, final=False):
         change_plan(w,h,13)
     if final:
         capture_widget_toast()
+        capture_crash_report()
     # Use the actual installed app code from a separately signed test harness. This is not
     # a claim that either hidden screen is reachable from menus in the current build.
     if os.path.exists('surface-preview.apk'):
         install = adb('install', '-r', 'surface-preview.apk')
         print('CI preview instrumentation install:', install.returncode, install.stdout, flush=True)
-        pages = ('wall', 'limit') if final else ('wall',)
+        pages = ('wall', 'limit', 'contributors') if final else ('wall',)
         if install.returncode == 0:
             for page in pages:
                 run_hidden_surface(page)
@@ -1235,6 +1246,9 @@ def run_hidden_surface(page):
                 time.sleep(1)
                 if page == 'wall' and 'WallOfThanksActivity' in focus_line() and package_row('donate'):
                     shot('screen-wall-of-thanks-donate-diagnostic')
+                    break
+                if page == 'contributors' and 'ContainerActivity' in focus_line() and exact_label('App Contributors'):
+                    shot('screen-app-contributors-oneui-bar-diagnostic')
                     break
                 if page == 'limit' and 'ContainerActivity' in focus_line() and exact_label('App data limit'):
                     if capture_fragment('screen-app-data-limit-diagnostic','App data limit',require_toolbar_add=True):
@@ -1266,10 +1280,39 @@ def run_hidden_surface(page):
                 proc.wait(timeout=5)
 
 
+def capture_setup_wizard():
+    if 'SetupActivity' not in focus_line() or bottom_bar_rect():
+        shot('setup-wizard-first-step-not-reached')
+        return
+    shot('screen-setup-wizard-first-step')
+    for label in ('Continue','Next','Get started','Start'):
+        hit = exact_label(label)
+        if hit:
+            tap(*hit,pause=1.2)
+            if 'SetupActivity' in focus_line() and bottom_bar_rect() is None:
+                shot('screen-setup-wizard-second-step')
+                if tap_up():
+                    shot('screen-setup-wizard-after-up')
+            return
+
+
+def capture_crash_report():
+    # Opens the report preview with inert diagnostic text. Never taps a sharing control.
+    r = adb('shell',f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity --es datamonitor.crashReport CI_preview')
+    print('Crash Report diagnostic launch:',r.returncode,r.stdout,r.stderr,flush=True)
+    time.sleep(1.5)
+    if 'CrashReportActivity' in focus_line():
+        shot('screen-crash-report-oneui-bar-diagnostic')
+        system_back()
+
+
 def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
     adb("install", "-r", APK)
+    if os.environ.get('CAPTURE_E46') == '1' and MODE == 'dark':
+        # The light run is complete; reset only this disposable test install for clean dark setup.
+        shell(f'pm clear {PKG}')
     # The battery check clears the app data and walks onboarding again, which is a run of its
     # own: CAPTURE_BATTERY=0 keeps it out of a screens run.
     if MODE == "light" and os.environ.get("CAPTURE_BATTERY", "1") != "0":
@@ -1296,6 +1339,8 @@ def capture_pass():
         return
     if PKG in focus_line():
         dismiss_sheets()
+    if os.environ.get('CAPTURE_E46') == '1':
+        capture_setup_wizard()
     onboarding_done = walk_onboarding()
     if not onboarding_done:
         note_missing("the app's own screens (still on the setup screens after 8 steps)")
