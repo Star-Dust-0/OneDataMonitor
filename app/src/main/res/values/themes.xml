@@ -16,6 +16,7 @@
         <item name="drawerSelectedBackgroundColor">@color/oui_des_drawer_menu_item_selected_bg_color</item>
 
         <item name="colorPrimary">@color/primary</item>
+        <item name="android:colorControlActivated">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primary_variant</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorSecondary">@color/primary</item>
