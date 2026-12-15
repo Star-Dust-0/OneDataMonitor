@@ -46,7 +46,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: ${{ inputs.baseline_sha != '' && '17' || '21' }}
           cache: gradle
 
       # Maven Central answered 429 Too Many Requests to three runs in one evening. The cache

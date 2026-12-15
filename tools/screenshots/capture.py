@@ -613,26 +613,36 @@ def capture_pass():
                    "--es oneui_preview chart_seed")
         print("chart seed start:", launch.returncode, launch.stdout, launch.stderr, flush=True)
         time.sleep(5)
-        dismiss_sheets()
-        shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
-        time.sleep(2)
-        shot_screen("screen-home-chart-seeded")
-        # Only the lines from this launch: an earlier launch's seed lines would look like proof
-        # that the extra arrived when it did not.
-        full_chart = (subprocess.run(("adb", "logcat", "-d", "-T", seed_ts),
-                                     capture_output=True, check=False).stdout
-                      or b"").decode("utf-8", "replace")
-        seed_log = "\n".join(line for line in full_chart.splitlines()
-                         if re.search(r"ChartSeed|MainActivityNav|NavOwner", line, re.IGNORECASE))
+        # Don't take a seeded frame unless this launch was accepted and the extra reached MainActivity.
+        def chart_log():
+            full = adb("logcat", "-d", "-T", seed_ts).stdout or ""
+            return "\n".join(line for line in full.splitlines()
+                             if re.search(r"ChartSeed|MainActivityNav|NavOwner", line, re.IGNORECASE))
+
+        seed_log = chart_log()
+        preview_values = re.findall(r"MainActivityNav:\s+preview extra=(\S+)", seed_log)
+        if launch.returncode == 0 and preview_values and preview_values[-1] == "chart_seed":
+            dismiss_sheets()
+            shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
+            time.sleep(2)
+            if focused_package() == PKG:
+                shot("screen-home-chart-seeded")
+            else:
+                note_missing("seeded chart (app did not stay in foreground)")
+            seed_log = chart_log()
+            shell(f"am start -S -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
+                  f"--es oneui_preview chart_seed_clear")
+            time.sleep(2)
+        else:
+            note_missing(f"seeded chart (start exit={launch.returncode}, preview extra="
+                         f"{preview_values[-1] if preview_values else 'not logged'})")
+
         with open(os.path.join(OUT, f"logcat-chartseed-{MODE}.txt"), "w") as f:
             f.write(seed_log)
         print("chart seed log", MODE, len(seed_log), "bytes", flush=True)
         for line in seed_log.splitlines():
             if "ChartSeed" in line or "preview extra=" in line:
                 print("  seed:", line, flush=True)
-        shell(f"am start -S -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
-              f"--es oneui_preview chart_seed_clear")
-        time.sleep(2)
 
     # --- bottom navigation ------------------------------------------------
     # A chart run does not need the tab walk.
@@ -675,6 +685,13 @@ def capture_pass():
         texts = screen_texts()
         print("screen", name, "first texts:", " | ".join(texts[:5]), flush=True)
         shot_screen(f"screen-{name}")
+        if name == "home" and focused_package() == PKG and find_norm("mobile data"):
+            # Collapse the real app bar with a gesture in Home's scrolling content.
+            for _ in range(2):
+                shell(f"input swipe {int(w * 0.5)} {int(h * 0.78)} {int(w * 0.5)} {int(h * 0.30)} 450")
+                time.sleep(1.5)
+            if focused_package() == PKG:
+                shot("screen-home-scrolled")
         if name == "app-usage":
             # the folded app bar and the list under it only show once the page is scrolled
             shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.40)} 400")
