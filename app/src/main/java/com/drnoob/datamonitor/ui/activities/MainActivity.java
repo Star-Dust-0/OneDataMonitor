@@ -451,14 +451,13 @@ public class MainActivity extends AppCompatActivity {
             }
             return false;
         });
-        // The SESL app bar sizes an expandable bar from a proportion of the window height
-        // (AppBarLayout.calculateInternalHeight: windowHeight * proportion). Left at the 0.38
-        // the SESL theme ships, the bar is 320dp on this screen, and that is the dead space
-        // under the large title. The One UI reference puts the first card at about a quarter
-        // of the screen, so the bar takes 0.23 of the window: the title stays centred and the
-        // collapse, the fade of the large title and the fade-in of the toolbar title all stay
-        // SESL's own behaviour.
-        binding.mainRoot.getAppBarLayout().seslSetCustomHeightProportion(true, 0.23f);
+        // The SESL app bar sizes an expandable bar from a proportion of the available height
+        // (AppBarLayout.calculateInternalHeight). Measured on the emulator, the base is 2209px,
+        // so 0.23 gave a 508px bar: 193dp below the status bar, which left a dead gap under the
+        // large title. One UI's large-title bar is about 120dp there, which is 318px, so the
+        // proportion is 318 / 2209. The collapse, the fade of the large title and the fade-in of
+        // the toolbar title all stay SESL's own behaviour.
+        binding.mainRoot.getAppBarLayout().seslSetCustomHeightProportion(true, 0.145f);
 
         // The collapsing bar paints its own scrim once the title folds away, and that scrim is
         // the library default rather than the page colour: on a light page it comes out black
