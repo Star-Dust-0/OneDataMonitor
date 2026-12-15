@@ -589,6 +589,16 @@ def capture_pass():
     time.sleep(2)
 
     # --- bottom navigation ------------------------------------------------
+    # A chart run does not need the tab walk.
+    if os.environ.get("CAPTURE_TABS", "1") == "0":
+        print("tab walk skipped: CAPTURE_TABS=0", flush=True)
+        dump_crash_log("end")
+        dump_full_log(MODE)
+        dump_warnings(MODE)
+        activity_top(f"end-{MODE}")
+        print("done", flush=True)
+        return
+
     # (file name, bottom-bar label, text only that screen shows)
     tabs = [
         ("home", "home", "usage"),
