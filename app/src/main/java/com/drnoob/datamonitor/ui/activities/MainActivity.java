@@ -449,6 +449,13 @@ public class MainActivity extends AppCompatActivity {
         if (binding.mainRoot == null) {
             return;
         }
+        // The folded title is the toolbar's own title, so its type comes from the toolbar, not
+        // from CollapsingToolbarLayout or from a titleTextAppearance item in the theme: the
+        // library's SemToolbar inflates with defStyleAttr = ?attr/toolbarStyle, and that style
+        // (Widget.Material3.Toolbar) already sets titleTextAppearance to ?attr/textAppearanceTitleMedium,
+        // which wins over the theme. Set it on the toolbar itself, which is the view that draws
+        // the folded title.
+        binding.mainRoot.getToolbar().setTitleTextAppearance(this, R.style.OneUiSmallTitle);
         binding.mainRoot.getToolbar().setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.toolbar_more) {
                 showOverflowMenu(binding.mainRoot.getToolbar());
