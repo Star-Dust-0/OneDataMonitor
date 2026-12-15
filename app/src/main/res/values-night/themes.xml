@@ -41,6 +41,10 @@
         <item name="homeAsUpIndicator">@drawable/ic_arrow_back</item>
     </style>
 
+    <style name="BottomSheet" parent="@style/OneUI.BottomSheetDialog">
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
+
     <style name="OneUiSwitchCompat.Dark" parent="OneUiSwitchCompat">
         <item name="android:thumb">@drawable/sesl_switch_thumb_selector_dark</item>
         <item name="android:track">@drawable/sesl_switch_track_selector_dark</item>
