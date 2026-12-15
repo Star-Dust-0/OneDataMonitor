@@ -27,7 +27,8 @@
                 android:id="@+id/about_app_icon"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:src="@drawable/icon" />
+                android:scaleType="fitXY"
+                android:src="@drawable/about_app_icon" />
 
         </androidx.cardview.widget.CardView>
 
