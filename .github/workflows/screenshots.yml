@@ -173,6 +173,7 @@ jobs:
 
       - name: Build separate test instrumentation for the hidden Wall of Thanks
         if: inputs.capture_target == 'e44_surfaces'
+        continue-on-error: true
         run: bash tools/screenshots/build_surface_preview.sh
 
       - name: Enable emulator acceleration

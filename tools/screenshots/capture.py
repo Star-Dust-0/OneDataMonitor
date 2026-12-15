@@ -902,8 +902,9 @@ def raw_frame(name):
 
 
 def change_plan(w, h, amount):
-    if not exact_label('Setup'):
-        tap_bottom_tab(1)
+    if not tap_bottom_tab(1):
+        shot(f'plan-setup-not-reached-{amount}')
+        return False
     plan = wait_for_row('Add data plan', w, h) or wait_for_row('Edit data plan', w, h, 2)
     if not plan:
         shot(f'plan-entry-not-reached-{amount}')
