@@ -24,9 +24,9 @@
             android:layout_marginTop="4dp"
             android:background="@color/oneui_card_bg"
             android:orientation="vertical"
-            android:paddingStart="18dp"
+            android:paddingStart="14dp"
             android:paddingTop="18dp"
-            android:paddingEnd="18dp"
+            android:paddingEnd="14dp"
             android:paddingBottom="18dp"
             app:roundedCorners="all"
             app:roundedCornerColor="@color/background">
@@ -187,9 +187,9 @@
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="18dp"
+                android:paddingStart="14dp"
                 android:paddingTop="14dp"
-                android:paddingEnd="18dp"
+                android:paddingEnd="14dp"
                 android:paddingBottom="14dp">
 
                 <FrameLayout
@@ -294,9 +294,9 @@
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="18dp"
+                android:paddingStart="14dp"
                 android:paddingTop="14dp"
-                android:paddingEnd="18dp"
+                android:paddingEnd="14dp"
                 android:paddingBottom="14dp">
 
                 <FrameLayout
@@ -400,9 +400,9 @@
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="18dp"
+                android:paddingStart="14dp"
                 android:paddingTop="14dp"
-                android:paddingEnd="18dp"
+                android:paddingEnd="14dp"
                 android:paddingBottom="14dp">
 
                 <LinearLayout
@@ -502,8 +502,8 @@
                         style="@style/Theme.DataMonitor.MaterialButton"
                         android:layout_width="wrap_content"
                         android:layout_height="40dp"
-                        android:paddingStart="18dp"
-                        android:paddingEnd="18dp"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
                         android:text="@string/title_add_data_plan" />
 
                 </LinearLayout>
