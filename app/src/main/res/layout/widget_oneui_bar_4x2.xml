@@ -83,10 +83,11 @@
             android:scaleType="fitXY" />
     </LinearLayout>
 
+    <!-- 35.4dp = 9.65% of the 367dp card width, the reference bar's height ratio. -->
     <ImageView
         android:id="@+id/widget_progress"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="35.4dp"
         android:layout_marginTop="10dp"
         android:scaleType="fitXY"
         android:src="@drawable/widget_oneui_progress_orange" />
