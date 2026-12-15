@@ -2077,10 +2077,19 @@ def capture_pass():
             f.write(shell('cmd uimode night'))
             f.write(shell('dumpsys uimode'))
         if MODE == 'light':
+            # Every widget once, on the tree that reworked the labels and the bar proportions.
             if open_app():
                 change_plan(w,h,5)
-            for key, label in (('all-2x2-bar', 'data plan bar (2\u00d72)'),
-                               ('all-4x2-chart', 'data plan & chart (4\u00d72)')):
+            for key, label in ALL_WIDGETS:
+                reset_launcher()
+                widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+            # Then the chart again with the plan in place, so its numbers are real.
+            reset_launcher()
+            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data plan & chart (4\u00d72)',key='plan-chart-4x2',set_test_plan=False)
+        else:
+            # Dark: the two widgets the parent is judging, with the plan saved in the light pass.
+            for key, label in (('dark-4x2-chart', 'data plan & chart (4\u00d72)'),
+                               ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
         return

@@ -341,12 +341,12 @@ jobs:
             done
             compgen -G "evidence/screen-plan-start-date-sheet-light*.png" >/dev/null || echo '::notice::The data plan date sheet was not reached'
           elif [[ "$TARGET" == 'widgets_missing' ]]; then
-            for key in all-2x2-bar all-4x2-chart; do
+            for key in all-2x1-bar all-2x2-bar all-4x1-bar all-4x2-chart all-2x1-numbers all-2x2-numbers all-4x1-numbers all-4x2-overview plan-chart-4x2 dark-4x2-chart dark-2x2-numbers; do
               test -s "evidence/$key-launcher-capture-meta.txt"
               test -s "evidence/$key-android-appwidget-after-placement.txt"
               test -s "evidence/$key-widget-placement-all-processes.log"
-              compgen -G "evidence/$key-widget-plan-before-light*.png" >/dev/null || { echo "::error::Missing Home frame for $key"; exit 1; }
-              if grep -qi "can't load widget" evidence/ui-$key-widget-plan-before-light*.txt 2>/dev/null; then
+              compgen -G "evidence/$key-widget-plan-before-*.png" >/dev/null || { echo "::error::Missing Home frame for $key"; exit 1; }
+              if grep -qi "can't load widget" evidence/ui-$key-widget-plan-before-*.txt 2>/dev/null; then
                 echo "::error::$key rendered Can't load widget on Home"; exit 1
               fi
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
@@ -382,8 +382,8 @@ jobs:
               test -s "evidence/$key-launcher-capture-meta.txt"
               test -s "evidence/$key-android-appwidget-after-placement.txt"
               test -s "evidence/$key-widget-placement-all-processes.log"
-              compgen -G "evidence/$key-widget-plan-before-light*.png" >/dev/null || { echo "::error::Missing Home frame for $key"; exit 1; }
-              if grep -qi "can't load widget" evidence/ui-$key-widget-plan-before-light*.txt 2>/dev/null; then
+              compgen -G "evidence/$key-widget-plan-before-*.png" >/dev/null || { echo "::error::Missing Home frame for $key"; exit 1; }
+              if grep -qi "can't load widget" evidence/ui-$key-widget-plan-before-*.txt 2>/dev/null; then
                 echo "::error::$key rendered Can't load widget on Home"; exit 1
               fi
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
