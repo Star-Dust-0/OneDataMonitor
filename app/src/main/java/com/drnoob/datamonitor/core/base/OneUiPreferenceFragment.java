@@ -43,11 +43,14 @@ public abstract class OneUiPreferenceFragment extends PreferenceFragmentCompat {
         view.setBackgroundColor(page);
         if (getListView() != null) {
             getListView().setBackgroundColor(page);
-            // If a theme ever supplies android:divider the library installs its own decoration and
-            // this one would draw a second line under it.
-            if (getListView().getItemDecorationCount() == 0) {
-                getListView().addItemDecoration(new RowDivider(getListView()));
+            // The SESL list installs its own divider decoration (its PreferenceFragment style
+            // supplies ?android:attr/listDivider), and that one draws the line at its own inset -
+            // 25.9dp on the Setup tab, about 2dp inside the row text. Drop it and use RowDivider,
+            // which places the line at the row's text start instead. Keeping both would draw two.
+            while (getListView().getItemDecorationCount() > 0) {
+                getListView().removeItemDecorationAt(0);
             }
+            getListView().addItemDecoration(new RowDivider(getListView()));
         }
     }
 
