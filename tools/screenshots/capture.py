@@ -681,7 +681,7 @@ def capture_app_limit_flow():
         if not add or not tap_rect(add[0], 1.2):
             note_missing('the add action on App data limit')
             return
-        shot('screen-app-limit-add-sheet')
+        frame('screen-app-limit-add-sheet')
         picked = False
         picker_row = package_row('app_picker')
         if picker_row:
@@ -692,7 +692,7 @@ def capture_app_limit_flow():
         if not picked:
             note_missing('the app picker row inside the add sheet')
             return
-        shot('screen-app-limit-picker')
+        frame('screen-app-limit-picker')
         row = None
         for _ in range(8):
             row = package_row('app_name')
@@ -1796,8 +1796,9 @@ def undo_sheet_flow():
     sheet swiped away: that is the old onDismissed path, so the removal has to commit."""
     log = []
     try:
-        for _ in range(3):
-            if package_row('app_name'):
+        for _ in range(5):
+            labels = [l for l, _, _ in nodes()]
+            if 'app data limit' in labels and 'select an app' not in labels:
                 break
             system_back()
             time.sleep(1.0)
@@ -2020,6 +2021,7 @@ def ensure_main_screen():
     nothing that needs the bottom bar (the plan, Home, settings) can be reached until they end."""
     if in_app() and bottom_bar_rect():
         return True
+    grant_setup_permissions()
     if not open_app():
         return False
     if not in_app() or not bottom_bar_rect():
@@ -2030,11 +2032,21 @@ def ensure_main_screen():
     return ok
 
 
+def grant_setup_permissions():
+    """The first-launch wizard gates the tabbed screens on two permissions and the battery
+    whitelist; without them the app opens on the wizard every time and no bottom bar exists."""
+    shell(f'appops set {PKG} GET_USAGE_STATS allow')
+    shell(f'pm grant {PKG} android.permission.READ_PHONE_STATE')
+    shell(f'dumpsys deviceidle whitelist +{PKG}')
+    time.sleep(.6)
+
+
 def goto_home_tab(w, h):
     """Relaunches the app and lands on its Home tab.
 
     Back presses out of a sub-screen were leaving the app in a state with no bottom bar, which
     silently skipped the plan, the toast and the Home frames in the previous field run."""
+    grant_setup_permissions()
     shell(f'am force-stop {PKG}')
     time.sleep(1.2)
     if not open_app():
