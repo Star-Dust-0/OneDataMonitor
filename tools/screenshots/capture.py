@@ -547,6 +547,16 @@ def capture_pass():
         return
 
     # --- the home chart, fully in frame ----------------------------------
+    # One run, one job: CAPTURE_CHART=0 leaves the chart out of a tab run.
+    if os.environ.get("CAPTURE_CHART", "1") == "0":
+        print("chart pass skipped: CAPTURE_CHART=0", flush=True)
+        dump_crash_log("end")
+        dump_full_log(MODE)
+        dump_warnings(MODE)
+        activity_top(f"end-{MODE}")
+        print("done", flush=True)
+        return
+
     shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
     time.sleep(2.0)
     dismiss_sheets()
