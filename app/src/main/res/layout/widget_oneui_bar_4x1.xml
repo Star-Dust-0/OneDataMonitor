@@ -52,7 +52,7 @@
         <ImageView
             android:id="@+id/widget_progress"
             android:layout_width="match_parent"
-            android:layout_height="12dp"
+            android:layout_height="16dp"
             android:scaleType="fitXY"
             android:src="@drawable/widget_oneui_progress_orange" />
 
