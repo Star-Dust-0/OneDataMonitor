@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI empty state: 84 dp accent circle, 40 dp icon, bold title, optional description. -->
+<!-- One UI empty state: 84 dp accent circle, 40 dp icon, bold title, optional description.
+     Hidden here rather than on each <include>: an <include> only applies layout_* attributes,
+     so the android:alpha / android:visibility the screens used to put on it were dropped and
+     the empty state showed over a list that had rows. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center"
     android:orientation="vertical"
+    android:visibility="gone"
     android:paddingStart="32dp"
     android:paddingEnd="32dp">
 

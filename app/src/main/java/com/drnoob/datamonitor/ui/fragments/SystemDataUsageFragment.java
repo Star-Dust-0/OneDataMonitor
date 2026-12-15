@@ -151,8 +151,13 @@ public class SystemDataUsageFragment extends Fragment {
         mLoading.animate().alpha(0.0f);
         mAppsView.animate().alpha(1.0f);
         mDataRefresh.setRefreshing(false);
+        // Shown and hidden by visibility: the empty state is the shared One UI layout, whose
+        // alpha/visibility cannot be set from the <include> tag.
         if (mList.size() <= 0) {
-            mEmptyList.animate().alpha(1.0f);
+            mEmptyList.setVisibility(View.VISIBLE);
+        }
+        else {
+            mEmptyList.setVisibility(View.GONE);
         }
 //        else {
 //            setSession(mList.get(0).getSession());
@@ -176,7 +181,7 @@ public class SystemDataUsageFragment extends Fragment {
             super.onPreExecute();
             mLoading.animate().alpha(1.0f);
             mAppsView.animate().alpha(0.0f);
-            mEmptyList.animate().alpha(0.0f);
+            mEmptyList.setVisibility(View.GONE);
             mDataRefresh.setRefreshing(true);
             mList.clear();
         }

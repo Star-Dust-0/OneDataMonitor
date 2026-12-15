@@ -491,7 +491,9 @@ public class MainActivity extends AppCompatActivity {
                 collapsing.setExpandedTitleMarginStart(dp(24));
                 collapsing.setExpandedTitleMarginBottom(dp(12));
                 collapsing.setExpandedTitleTextAppearance(R.style.OneUiLargeTitle);
-                collapsing.setCollapsedTitleTextAppearance(R.style.OneUiSmallTitle);
+                // No collapsed appearance here on purpose: the library sets the folded title on
+                // the toolbar itself (mainToolbar.title), so its weight and size come from the
+                // theme's titleTextAppearance, not from CollapsingToolbarLayout.
             }
         }
         View appBarBand = binding.mainRoot.findViewById(R.id.toolbarlayout_app_bar);
