@@ -1320,7 +1320,10 @@ def capture_crash_report():
         shot('screen-crash-report-oneui-bar-diagnostic')
         row = package_row('device_info_logs_row')
         if row and tap_rect(row[0],.6):
-            shot('screen-crash-report-checkbox-off-diagnostic')
+            shot('screen-crash-report-checkbox-first-tap-diagnostic')
+            row = package_row('device_info_logs_row')
+            if row and tap_rect(row[0],.6):
+                shot('screen-crash-report-checkbox-second-tap-diagnostic')
         system_back()
 
 
