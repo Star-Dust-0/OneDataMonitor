@@ -51,6 +51,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -83,7 +84,6 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabItem;
 import com.google.android.material.tabs.TabLayout;
-import com.google.android.material.textfield.TextInputEditText;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
@@ -103,7 +103,7 @@ public class AppDataLimitFragment extends Fragment {
     private static List<AppDataUsageModel> list = new ArrayList<>();
     private static List<AppDataUsageModel> toRemoveList = new ArrayList<>();
     private static RecyclerView mAppsView;
-    private TextInputEditText mDataLimit;
+    private EditText mDataLimit;
     private TabLayout mDataType;
     private TabItem mDataTypeMB, mDataTypeGB;
     private FrameLayout mDeleteComfirm;
@@ -587,7 +587,7 @@ public class AppDataLimitFragment extends Fragment {
                 CardView appIconView = dialogView.findViewById(R.id.app_icon_view);
                 ImageView appIcon = appPicker.findViewById(R.id.app_icon);
                 TextView appName = appPicker.findViewById(R.id.app_name);
-                TextInputEditText dataLimitInput = dialogView.findViewById(R.id.data_limit);
+                EditText dataLimitInput = dialogView.findViewById(R.id.data_limit);
                 TabLayout dataTypeSwitcher = dialogView.findViewById(R.id.data_type_switcher);
                 ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                 TextView cancel = footer.findViewById(R.id.cancel);
@@ -604,7 +604,7 @@ public class AppDataLimitFragment extends Fragment {
 
                         mProgress = dialogView.findViewById(R.id.apps_progress);
                         mAppsView = dialogView.findViewById(R.id.apps_view);
-                        TextInputEditText search = dialogView.findViewById(R.id.search_app);
+                        EditText search = dialogView.findViewById(R.id.search_app);
                         TabLayout appTypeSwitcher = dialogView.findViewById(R.id.app_type_switcher);
 
                         if (mAppsList.size() < 1 || mSystemAppsList.size() < 1) {
