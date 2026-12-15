@@ -13,7 +13,7 @@
     <color name="light_blue_900">#FF01579B</color>
 
     <!-- OneUI 9 Light Palette (aligned with Samsung OneUI 8.5/9) -->
-    <color name="primary">#3679FD</color>
+    <color name="primary">#387AFF</color>
     <color name="primary_variant">#1B5AE0</color>
     <color name="background">#F4F4F7</color>
     <color name="surface">#FFFFFF</color>
