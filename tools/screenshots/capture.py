@@ -2190,6 +2190,26 @@ def goto_home_tab(w, h):
     return True
 
 
+def bar_pass(w, h):
+    """E125: the bottom bar with a non-Home tab selected, plus the bar's own rectangle so the
+    frame can be cropped tight to it instead of shipping the whole screen."""
+    go_home()
+    if not open_app():
+        note_missing('the app before the bar pass')
+        return
+    time.sleep(1.5)
+    if not tap_bottom_tab(2):
+        note_missing('the App usage tab for the bar pass')
+        return
+    time.sleep(1.8)
+    rect = bottom_bar_rect()
+    with open(os.path.join(OUT, f'bar-rect-{MODE}.txt'), 'w') as f:
+        f.write('bar=%r\n' % (rect,))
+        f.write('focus=%s\n' % focus_line())
+    print('bar rect', MODE, rect, flush=True)
+    shot_screen('screen-bar-app-usage')
+
+
 def widget_page_pass(w, h):
     """The widget customization page, full screen, one frame per theme.
 
@@ -2588,6 +2608,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_BAR_PASS') == '1':
+        bar_pass(w, h)
         return
     if os.environ.get('CAPTURE_WIDGET_PAGE') == '1':
         widget_page_pass(w, h)
