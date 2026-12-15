@@ -574,7 +574,8 @@ def capture_pass():
     # The walk runs before anything is captured: a run that starts on the setup screens
     # photographs onboarding and its "home" frame has three labels.
     open_app()
-    if not walk_onboarding():
+    onboarding_done = walk_onboarding()
+    if not onboarding_done:
         note_missing("the app's own screens (still on the setup screens after 8 steps)")
     open_app()
     if report_app_crashes(f"startup-{MODE}"):
@@ -598,6 +599,8 @@ def capture_pass():
     # One run, one job: CAPTURE_CHART=0 leaves the chart out but keeps the tab walk.
     if os.environ.get("CAPTURE_CHART", "1") == "0":
         print("chart pass skipped: CAPTURE_CHART=0", flush=True)
+    elif not onboarding_done and not in_app():
+        note_missing("chart (onboarding did not complete)")
     else:
 
         shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
@@ -609,7 +612,7 @@ def capture_pass():
         # Force-stop and launch together, then check whether MainActivity received the extra.
         seed_ts = shell("date '+%m-%d %H:%M:%S.000'").strip()
         print("chart seed launch at", seed_ts, flush=True)
-        launch = adb("shell", f"am start -S -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
+        launch = adb("shell", f"am start -S -W -n {LAUNCH} "
                    "--es oneui_preview chart_seed")
         print("chart seed start:", launch.returncode, launch.stdout, launch.stderr, flush=True)
         time.sleep(5)
@@ -619,9 +622,20 @@ def capture_pass():
             return "\n".join(line for line in full.splitlines()
                              if re.search(r"ChartSeed|MainActivityNav|NavOwner", line, re.IGNORECASE))
 
-        seed_log = chart_log()
-        preview_values = re.findall(r"MainActivityNav:\s+preview extra=(\S+)", seed_log)
-        if launch.returncode == 0 and preview_values and preview_values[-1] == "chart_seed":
+        seed_log = ""
+        preview_values = []
+        seed_values = []
+        confirmed = False
+        for _ in range(8 if launch.returncode == 0 else 1):
+            seed_log = chart_log()
+            preview_values = re.findall(r"MainActivityNav:\s+preview extra=(\S+)", seed_log)
+            seed_values = re.findall(r"ChartSeed:\s+seed=(.*?)\s*$", seed_log, re.MULTILINE)
+            confirmed = (launch.returncode == 0 and preview_values[-1:] == ["chart_seed"]
+                         and seed_values[-1:] == ["14 values"])
+            if confirmed:
+                break
+            time.sleep(1)
+        if confirmed:
             dismiss_sheets()
             shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
             time.sleep(2)
@@ -630,12 +644,13 @@ def capture_pass():
             else:
                 note_missing("seeded chart (app did not stay in foreground)")
             seed_log = chart_log()
-            shell(f"am start -S -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
+            shell(f"am start -S -W -n {LAUNCH} "
                   f"--es oneui_preview chart_seed_clear")
             time.sleep(2)
         else:
             note_missing(f"seeded chart (start exit={launch.returncode}, preview extra="
-                         f"{preview_values[-1] if preview_values else 'not logged'})")
+                         f"{preview_values[-1] if preview_values else 'not logged'}, "
+                         f"ChartSeed={seed_values[-1] if seed_values else 'not logged'})")
 
         with open(os.path.join(OUT, f"logcat-chartseed-{MODE}.txt"), "w") as f:
             f.write(seed_log)

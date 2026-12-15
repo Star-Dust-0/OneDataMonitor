@@ -112,8 +112,8 @@ jobs:
           CAPTURE_SHEETS: '0'
           CAPTURE_BATTERY: '0'
           # 0 stops the run after the screens: the chart gets a run of its own.
-          CAPTURE_CHART: '0'
-          CAPTURE_TABS: '1'
+          CAPTURE_CHART: '1'
+          CAPTURE_TABS: '0'
         with:
           api-level: 34
           arch: x86_64
