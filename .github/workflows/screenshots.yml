@@ -26,6 +26,7 @@ on:
         options:
           - chart
           - folded_home
+          - combined
         default: chart
   push:
     branches:
@@ -146,6 +147,7 @@ jobs:
         env:
           APK_PATH: app-debug.apk
           CAPTURE_FOLDED_HOME: ${{ inputs.capture_target == 'folded_home' && '1' || '0' }}
+          CAPTURE_COMBINED: ${{ inputs.capture_target == 'combined' && '1' || '0' }}
           CAPTURE_BASELINE_APP_USAGE: ${{ inputs.baseline_sha != '' && '1' || '0' }}
           CAPTURE_BASELINE_LOG_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_log_only && '1' || '0' }}
           CAPTURE_BASELINE_LIGHT_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_light_only && '1' || '0' }}
@@ -194,10 +196,23 @@ jobs:
         run: |
           if [[ "$TARGET" == 'folded_home' ]]; then
             test -s evidence/screen-home-scrolled-light.png || { echo '::error::Collapsed Home frame was not captured'; exit 1; }
-          elif [[ "$TARGET" == 'chart' ]]; then
+          elif [[ "$TARGET" == 'chart' || "$TARGET" == 'combined' ]]; then
+            missing=0
+            if [[ "$TARGET" == 'combined' ]]; then
+              for frame in screen-home-light screen-home-scrolled-light screen-app-usage-light screen-app-usage-dark; do
+                if [[ ! -s "evidence/$frame.png" || ! -s "evidence/ui-$frame.xml" ]]; then
+                  echo "::error::Missing capture or UI dump: $frame"
+                  missing=1
+                fi
+              done
+            fi
             for mode in light dark; do
-              test -s "evidence/screen-home-chart-seeded-$mode.png" || { echo "::error::Seeded chart was not verified in $mode"; exit 1; }
+              if [[ ! -s "evidence/screen-home-chart-seeded-$mode.png" ]]; then
+                echo "::error::Seeded chart was not verified in $mode"
+                missing=1
+              fi
             done
+            exit "$missing"
           fi
 
       - name: Report screens that came out empty
