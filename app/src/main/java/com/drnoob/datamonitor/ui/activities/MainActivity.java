@@ -445,16 +445,35 @@ public class MainActivity extends AppCompatActivity {
         StringBuilder children = new StringBuilder();
         NavHostFragment host = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.main_nav_host_fragment);
+        String containerViews = "";
         if (host != null) {
             for (Fragment fragment : host.getChildFragmentManager().getFragments()) {
                 children.append(fragment.getClass().getSimpleName())
                         .append(fragment.isAdded() ? "(added)" : "(not added)")
-                        .append(fragment.isVisible() ? "(visible) " : "(hidden) ");
+                        .append(fragment.isHidden() ? "(isHidden)" : "")
+                        .append(fragment.getView() == null ? "(noView)" : "(view)")
+                        .append(fragment.isVisible() ? "(visible) " : "(invisible) ")
+                        .append(fragment.getLifecycle().getCurrentState().name())
+                        .append(' ');
+            }
+            // The container's own children, which is where an orphaned page view would show up.
+            View hostView = host.getView();
+            if (hostView instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) hostView;
+                StringBuilder names = new StringBuilder();
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View child = group.getChildAt(i);
+                    names.append(child.getClass().getSimpleName())
+                            .append('#').append(child.getId())
+                            .append(' ');
+                }
+                containerViews = " containerChildren=" + group.getChildCount() + "[" + names + "]";
             }
         }
         Log.d("MainActivityNav", when + ": destination="
                 + (destination == null ? "null" : destination.getId())
-                + " children=[" + children + "]");
+                + " stateSaved=" + host.getChildFragmentManager().isStateSaved()
+                + " children=[" + children + "]" + containerViews);
     }
 
     private void setScreenTitle(CharSequence title) {
