@@ -249,6 +249,7 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         }
 
         mOverview = view.findViewById(R.id.overview);
+        debugChartSeed = com.drnoob.datamonitor.ui.widget.DebugPreview.chartSeed(mContext);
         mOverviewLoading = view.findViewById(R.id.overview_loading);
 
         mMobileMon = mOverview.findViewById(R.id.progress_mobile_mon);
@@ -725,8 +726,39 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         return tag instanceof ChartColumn ? ((ChartColumn) tag).label : null;
     }
 
+    /** DEBUG preview: the seven day columns, fourteen values, mobile and wifi per day. */
+    private static float[] debugChartSeed;
+
+    private static int chartSeedIndex(android.view.View bar) {
+        int id = bar.getId();
+        if (id == R.id.progress_mobile_mon) return 0;
+        if (id == R.id.progress_wifi_mon) return 1;
+        if (id == R.id.progress_mobile_tue) return 2;
+        if (id == R.id.progress_wifi_tue) return 3;
+        if (id == R.id.progress_mobile_wed) return 4;
+        if (id == R.id.progress_wifi_wed) return 5;
+        if (id == R.id.progress_mobile_thurs) return 6;
+        if (id == R.id.progress_wifi_thurs) return 7;
+        if (id == R.id.progress_mobile_fri) return 8;
+        if (id == R.id.progress_wifi_fri) return 9;
+        if (id == R.id.progress_mobile_sat) return 10;
+        if (id == R.id.progress_wifi_sat) return 11;
+        if (id == R.id.progress_mobile_sun) return 12;
+        if (id == R.id.progress_wifi_sun) return 13;
+        return -1;
+    }
+
     /** A chart column: the bar fills the bottom of its day slot by the given percentage. */
-    private static void setChartBar(final android.view.View bar, final float progress, final String label) {
+    private static void setChartBar(final android.view.View bar, float progress, String label) {
+        if (debugChartSeed != null) {
+            int index = chartSeedIndex(bar);
+            if (index >= 0 && index < debugChartSeed.length) {
+                // Same scale the live chart uses: 500 MB is 20 on the bar, plus 2 of headroom.
+                float mb = debugChartSeed[index];
+                progress = mb / 25f + 2f;
+                label = String.format(java.util.Locale.US, "%.1f GB", mb / 1024f);
+            }
+        }
         bar.setTag(new ChartColumn(progress, label));
         final float pct = Math.max(0f, Math.min(100f, progress)) / 100f;
         // The slot's height is only known after layout, so apply it then, and once more on the
