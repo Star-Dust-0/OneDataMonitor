@@ -223,6 +223,20 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onDestinationChanged(@NotNull NavController navController, @NotNull NavDestination navDestination, @Nullable Bundle bundle) {
                         changeBanner(navDestination);
+                        if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
+                            StringBuilder fragments = new StringBuilder();
+                            NavHostFragment host = (NavHostFragment) getSupportFragmentManager()
+                                    .findFragmentById(R.id.main_nav_host_fragment);
+                            if (host != null) {
+                                for (androidx.fragment.app.Fragment f : host.getChildFragmentManager().getFragments()) {
+                                    fragments.append(f.getClass().getSimpleName())
+                                            .append(f.isVisible() ? "(visible) " : "(hidden) ");
+                                }
+                            }
+                            Log.d("MainActivityNav", "destination id=" + navDestination.getId()
+                                    + " label=" + navDestination.getLabel()
+                                    + " host children=" + fragments);
+                        }
                     }
                 });   // working
 
@@ -230,6 +244,18 @@ public class MainActivity extends AppCompatActivity {
                 // and pops back to the start destination. A hand-written listener here replaced
                 // it and only moved the title, leaving the previous page on screen.
                 NavigationUI.setupWithNavController(binding.bottomNavigationView, controller);
+                if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
+                    // Same wiring the library installed, plus a line saying whether the tap
+                    // actually moved the NavController. Replaced by a plain call in release.
+                    binding.bottomNavigationView.setOnItemSelectedListener(item -> {
+                        boolean handled = NavigationUI.onNavDestinationSelected(item, controller);
+                        NavDestination current = controller.getCurrentDestination();
+                        Log.d("MainActivityNav", "bar item " + item.getItemId()
+                                + " handled=" + handled
+                                + " current=" + (current == null ? "null" : current.getId()));
+                        return handled;
+                    });
+                }
 
                 DatabaseHandler databaseHandler = new DatabaseHandler(MainActivity.this);
                 if (databaseHandler.getUsageList() != null && databaseHandler.getUsageList().size() > 0) {
@@ -392,6 +418,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setScreenTitle(CharSequence title) {
+        if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
+            Log.d("MainActivityNav", "setScreenTitle(" + title + ")", new Throwable("caller"));
+        }
         if (binding != null && binding.mainRoot != null) {
             binding.mainRoot.setTitle(title);
             // the app bar draws the title, the toolbar carries it for screen readers
