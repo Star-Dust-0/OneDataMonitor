@@ -4,11 +4,6 @@
         <!-- One UI design library styles, taken from its OneUITheme so its components get their
              own look while the app keeps the Material3 theme our widgets need. -->
         <item name="collapsingToolbarLayoutStyle">@style/Widget.Design.Light.CollapsingToolbar</item>
-        <!-- The folded title is the toolbar's own title, not CollapsingToolbarLayout's: the
-             library sets mainToolbar.title for the collapsed state. Left to the Material
-             default it drew in the regular weight, so it takes the One UI 21sp bold appearance
-             the rest of the app's screen titles use. -->
-        <item name="titleTextAppearance">@style/OneUiSmallTitle</item>
         <item name="bottomNavigationStyle">@style/Widget.Design.Light.BottomNavigationView</item>
         <item name="bottomNavigationTextStyle">@style/Widget.Design.Light.BottomNavigationView.Text</item>
         <item name="tabStyle">@style/OneUI.TabLayoutStyle.Light</item>
