@@ -48,6 +48,8 @@
     <color name="switch_off_track">#5A5A5E</color>
     <color name="bottom_sheet_handle">#5A5A5E</color>
     <color name="widget_background">#F00A0A0C</color>
+    <!-- basic_token_sys_surface_container_higher_dark -> basic_token_gray_60 -->
+    <color name="color_wall_of_thanks_loading_background">#FF636368</color>
     <color name="info_banner_bg">#16264A</color>
     <color name="error_banner_bg">#3B201F</color>
     <color name="warning_banner_bg">#3D2A15</color>
