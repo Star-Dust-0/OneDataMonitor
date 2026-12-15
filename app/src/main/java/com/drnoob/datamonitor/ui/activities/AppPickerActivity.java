@@ -50,7 +50,6 @@ import com.drnoob.datamonitor.core.task.DatabaseHandler;
 import com.drnoob.datamonitor.databinding.ActivityAppPickerBinding;
 import com.drnoob.datamonitor.utils.CrashReporter;
 import com.drnoob.datamonitor.utils.SharedPreferences;
-import com.google.android.material.elevation.SurfaceColors;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -94,14 +93,8 @@ public class AppPickerActivity extends AppCompatActivity {
         binding = ActivityAppPickerBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        setSupportActionBar(binding.toolbar);
-        getSupportActionBar().setTitle(getString(R.string.title_app_picker));
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        getSupportActionBar().setDisplayShowHomeEnabled(true);
-
-        binding.toolbar.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(this));
-        binding.searchView.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(this));
-        getWindow().setStatusBarColor(SurfaceColors.SURFACE_2.getColor(this));
+        // The bar and its back button come from the layout's One UI bar.
+        getWindow().setStatusBarColor(getResources().getColor(R.color.background, getTheme()));
 
         /*
         In versions lower than O_MR1, windowLightNavigationBar cannot be applied, which results in the
