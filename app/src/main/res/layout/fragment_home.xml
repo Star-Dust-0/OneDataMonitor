@@ -38,7 +38,7 @@
                 android:fontFamily="sec"
                 android:text="@string/label_mobile_data"
                 android:textColor="@color/text_secondary"
-                android:textSize="13.5sp" />
+                android:textSize="14sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -55,7 +55,7 @@
                     android:fontFamily="sec"
                     android:text="@string/app_data_usage_placeholder"
                     android:textColor="@color/text_primary"
-                    android:textSize="40sp"
+                    android:textSize="34sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -150,7 +150,7 @@
                 android:fontFamily="sec"
                 android:text="@string/label_today"
                 android:textColor="@color/text_secondary"
-                android:textSize="13.5sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -593,7 +593,7 @@
                 android:fontFamily="sec"
                 android:text="@string/heading_week_overview"
                 android:textColor="@color/text_primary"
-                android:textSize="15.5sp"
+                android:textSize="16sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toStartOf="@+id/overview_refresh"
                 app:layout_constraintStart_toStartOf="parent"
@@ -631,7 +631,7 @@
                     android:gravity="center_vertical"
                     android:text="@string/label_mobile_data"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -642,7 +642,7 @@
                     android:gravity="center_vertical"
                     android:text="@string/label_wifi"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
 
             </LinearLayout>
 

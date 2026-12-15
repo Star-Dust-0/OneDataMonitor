@@ -29,7 +29,7 @@
             android:maxLines="1"
             android:text="@string/title_data_usage"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/widget_percent"
@@ -38,7 +38,7 @@
             android:maxLines="1"
             android:text="21%"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -90,5 +90,5 @@
         android:maxLines="1"
         android:text="mobile · of 20 GB"
         android:textColor="@color/oneui_widget_text_secondary"
-        android:textSize="10sp" />
+        android:textSize="12sp" />
 </LinearLayout>

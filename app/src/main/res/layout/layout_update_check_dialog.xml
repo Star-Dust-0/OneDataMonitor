@@ -34,7 +34,7 @@
             android:paddingEnd="24dp"
             android:text="@string/checking_for_update"
             android:textColor="@color/text_primary"
-            android:textSize="20sp"
+            android:textSize="22sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"

@@ -37,7 +37,7 @@
             android:maxLines="1"
             android:text="of 20 GB"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -64,7 +64,7 @@
             android:maxLines="1"
             android:text="21% used"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="10sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
     <TextView

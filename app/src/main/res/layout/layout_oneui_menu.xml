@@ -19,7 +19,7 @@
         android:paddingEnd="22dp"
         android:text="@string/settings"
         android:textColor="@color/text_primary"
-        android:textSize="15.5sp" />
+        android:textSize="16sp" />
 
     <View
         android:layout_width="match_parent"
@@ -38,6 +38,6 @@
         android:paddingEnd="22dp"
         android:text="@string/about"
         android:textColor="@color/text_primary"
-        android:textSize="15.5sp" />
+        android:textSize="16sp" />
 
 </LinearLayout>

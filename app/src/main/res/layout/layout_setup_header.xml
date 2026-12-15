@@ -33,7 +33,7 @@
         android:letterSpacing="-0.01"
         android:text="@string/title_setup"
         android:textColor="@color/text_primary"
-        android:textSize="26sp"
+        android:textSize="22sp"
         android:textStyle="bold" />
 
     <TextView

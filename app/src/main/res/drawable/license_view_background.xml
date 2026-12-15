@@ -4,7 +4,7 @@
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/surface"/>
-            <corners android:radius="15dp"/>
+            <corners android:radius="@dimen/radius_bar"/>
         </shape>
         <color android:color="@color/surface"/>
     </item>

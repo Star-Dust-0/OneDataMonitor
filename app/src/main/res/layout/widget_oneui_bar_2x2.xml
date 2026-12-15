@@ -29,7 +29,7 @@
         android:maxLines="1"
         android:text="1.24 GB"
         android:textColor="@color/oneui_widget_text_primary"
-        android:textSize="24sp"
+        android:textSize="22sp"
         android:textStyle="bold" />
 
     <ImageView
