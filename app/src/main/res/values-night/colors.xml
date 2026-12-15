@@ -82,7 +82,7 @@
     <color name="oneui_widget_divider">#1FFFFFFF</color>
     <color name="oneui_widget_text_primary">#FFFFFF</color>
     <color name="oneui_widget_text_secondary">#98989D</color>
-    <color name="oneui_widget_track">#56565A</color>
+    <color name="oneui_widget_track">#1B1B1B</color>
 
     <!-- One UI 9 design tokens, dark -->
     <color name="oneui_card">#CC1D1D21</color>
