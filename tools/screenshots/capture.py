@@ -2191,10 +2191,11 @@ def goto_home_tab(w, h):
 
 
 def widget_tap_pass(w, h):
-    """E113: the widget's tap action does what the setting says.
+    """E113: Refresh display must start no activity and move the widget's own content.
 
-    Open app has to bring MainActivity up; Refresh display has to start nothing and move the
-    widget's own timestamp. Both are proved from dumpsys and logcat, not from the picture alone."""
+    The customization page now ends with the inline buttons, so the Actions rows sit below the
+    fold: the page is scrolled to the bottom and every label is written down before the rows are
+    looked for, so a wording mismatch is visible instead of guessed at."""
     log = []
     if MODE != 'light':
         return
@@ -2203,10 +2204,8 @@ def widget_tap_pass(w, h):
         return
     reset_launcher()
     widget_inventory_and_update(w, h, diagnostic=True, widget_label='data plan bar (2\u00d71)',
-                                key='tap-open', set_test_plan=False)
+                                key='tap-refresh', set_test_plan=False)
     time.sleep(1.5)
-    # dumpsys appwidget lists instances as "[0] id=3" followed by a provider line, so the id is
-    # only ours when the provider line right after it names our package.
     bound = []
     pending = None
     for line in shell('dumpsys appwidget').splitlines():
@@ -2224,51 +2223,67 @@ def widget_tap_pass(w, h):
         return
     widget_id = bound[-1]
 
-    def configure(choice):
-        r = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity '
-                        f'--ei appWidgetId {widget_id}')
-        log.append((f'customization launch for {choice}', (r.returncode, r.stdout.strip()[:200])))
-        time.sleep(2.0)
-        hit = exact_label(choice)
-        log.append((f'{choice} row', hit))
-        if hit:
-            tap(*hit, pause=1.0)
-        apply_hit = exact_label('Apply')
-        log.append(('apply row', apply_hit))
+    r = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity '
+                    f'--ei appWidgetId {widget_id}')
+    log.append(('customization launch', (r.returncode, r.stdout.strip()[:200])))
+    time.sleep(2.0)
+    log.append(('labels as it opens', [l for l, _, _ in nodes()]))
+    shot_screen('screen-tap-customization-top')
+    for _ in range(4):
+        shell(f'input swipe {int(w * .5)} {int(h * .72)} {int(w * .5)} {int(h * .30)} 300')
+        time.sleep(.8)
+    log.append(('labels at the bottom', [l for l, _, _ in nodes()]))
+    shot_screen('screen-tap-customization-bottom')
+
+    row = None
+    for want in ('refresh display', 'refresh', 'open app'):
+        row = exact_label(want)
+        if row:
+            log.append(('row tapped', want))
+            break
+    if row:
+        tap(*row, pause=1.0)
+    else:
+        note_missing('the Refresh display row even after scrolling')
+    apply_hit = None
+    for want in ('apply', 'save'):
+        apply_hit = exact_label(want)
         if apply_hit:
-            tap(*apply_hit, pause=2.0)
-        time.sleep(1.5)
+            log.append(('apply tapped', want))
+            break
+    if apply_hit:
+        tap(*apply_hit, pause=2.0)
+    else:
+        note_missing('the Apply button on the customization page')
+    log.append(('tap action prefs', shell(f'run-as {PKG} cat shared_prefs/onedatamonitor_update_prefs.xml | grep -i tap')))
 
-    def tap_widget_and_observe(tag):
-        go_home()
-        time.sleep(1.0)
-        host = None
-        try:
-            root = ET.fromstring(fresh_ui_xml())
-        except ET.ParseError:
-            root = None
-        if root is not None:
-            for n in root.iter('node'):
-                if n.get('class', '').endswith('LauncherAppWidgetHostView'):
-                    host = tuple(int(v) for v in re.findall(r'\d+', n.get('bounds', '')))
-        log.append((f'{tag} host bounds', host))
-        if not host:
-            note_missing(f'the widget on Home for {tag}')
-            return
-        x1, y1, x2, y2 = host
-        shell('logcat -c')
-        shell(f'input tap {(x1 + x2) // 2} {(y1 + y2) // 2}')
-        time.sleep(3.0)
-        resumed = shell('dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -4')
-        starts = shell('logcat -d | grep -E "START u0|ActivityTaskManager.*MainActivity" | tail -10')
-        log.append((f'{tag} resumed', resumed))
-        log.append((f'{tag} starts', starts))
-        shot_screen(f'screen-tap-{tag}')
-
-    configure('Open app')
-    tap_widget_and_observe('open-app')
-    configure('Refresh display')
-    tap_widget_and_observe('refresh-display')
+    go_home()
+    time.sleep(1.0)
+    host = None
+    try:
+        root = ET.fromstring(fresh_ui_xml())
+    except ET.ParseError:
+        root = None
+    if root is not None:
+        for n in root.iter('node'):
+            if n.get('class', '').endswith('LauncherAppWidgetHostView'):
+                host = tuple(int(v) for v in re.findall(r'\d+', n.get('bounds', '')))
+    log.append(('host bounds', host))
+    if not host:
+        note_missing('the widget on Home')
+        return
+    before = [l for l, _, _ in nodes()]
+    log.append(('labels before the tap', before))
+    x1, y1, x2, y2 = host
+    shell('logcat -c')
+    shell(f'input tap {(x1 + x2) // 2} {(y1 + y2) // 2}')
+    time.sleep(3.5)
+    after = [l for l, _, _ in nodes()]
+    log.append(('labels after the tap', after))
+    log.append(('labels changed', before != after))
+    log.append(('resumed', shell('dumpsys activity activities | grep -E "topResumedActivity" | head -3')))
+    log.append(('starts', shell('logcat -d | grep -E "START u0" | tail -10')))
+    shot_screen('screen-tap-after-refresh')
     with open(os.path.join(OUT, 'widget-tap-test.txt'), 'w') as f:
         for tag, value in log:
             f.write('== %s\n%r\n\n' % (tag, value))

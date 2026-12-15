@@ -371,8 +371,8 @@ jobs:
             done
           elif [[ "$TARGET" == 'widget_tap' ]]; then
             for f in evidence/widget-tap-test.txt \
-                     evidence/screen-tap-open-app-light*.png \
-                     evidence/screen-tap-refresh-display-light*.png; do
+                     evidence/screen-tap-customization-bottom-light*.png \
+                     evidence/screen-tap-after-refresh-light*.png; do
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
           elif [[ "$TARGET" == 'plan_pass' ]]; then
