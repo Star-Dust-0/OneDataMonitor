@@ -58,6 +58,7 @@ on:
           - bar_pass
           - smoke
           - final_pass
+          - exclude_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -281,6 +282,7 @@ jobs:
           CAPTURE_BAR_PASS: ${{ inputs.capture_target == 'bar_pass' && '1' || '0' }}
           CAPTURE_SMOKE: ${{ inputs.capture_target == 'smoke' && '1' || '0' }}
           CAPTURE_FINAL_PASS: ${{ inputs.capture_target == 'final_pass' && '1' || '0' }}
+          CAPTURE_EXCLUDE_PASS: ${{ inputs.capture_target == 'exclude_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -376,6 +378,15 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'exclude_pass' ]]; then
+            for f in evidence/screen-exclude-selection-light*.png \
+                     evidence/screen-exclude-selection-dark*.png \
+                     evidence/screen-exclude-delete-sheet-light*.png \
+                     evidence/screen-exclude-delete-sheet-dark*.png \
+                     evidence/screen-exclude-page-light*.png \
+                     evidence/screen-exclude-page-dark*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
           elif [[ "$TARGET" == 'final_pass' ]]; then
             for f in evidence/screen-final2-home-light*.png \
