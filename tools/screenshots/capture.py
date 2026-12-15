@@ -1346,6 +1346,9 @@ def run_hidden_surface(page):
         try:
             for _ in range(7):
                 time.sleep(1)
+                if page == 'donate' and 'ContainerActivity' in focus_line() and exact_label('Donate'):
+                    shot('screen-donate')
+                    break
                 if page == 'wall' and 'WallOfThanksActivity' in focus_line() and package_row('donate'):
                     shot('screen-wall-of-thanks-donate-diagnostic')
                     break
@@ -1465,6 +1468,22 @@ def capture_pass():
         if os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
+        return
+    if os.environ.get('CAPTURE_WIDGET_FOLLOWUP') == '1':
+        with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
+            f.write(shell('cmd uimode night'))
+            f.write(shell('dumpsys uimode'))
+        if MODE == 'light':
+            # Save a 5 GB plan first, so the placed 4x2 shows the real plan footer instead of
+            # the no-plan fallback, then place it on Home.
+            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data overview (4×2)',key='plan-overview-4x2',set_test_plan=True)
+            test_hidden_surfaces(('donate',))
+        else:
+            # Same saved plan, dark theme: one 4x2 and one 4x1, each on its own Home.
+            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data overview (4×2)',key='dark-overview-4x2',set_test_plan=False)
+            reset_launcher()
+            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data numbers (4×1)',key='dark-numbers-4x1',set_test_plan=False)
+            test_hidden_surfaces(('donate',))
         return
     if os.environ.get('CAPTURE_WIDGET_DIAGNOSTIC') == '1':
         verify = os.environ.get('CAPTURE_WIDGET_VERIFY') == '1'
