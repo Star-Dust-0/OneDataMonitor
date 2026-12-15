@@ -531,6 +531,9 @@ public class DataPlanFragment extends Fragment {
     }
     /** The bar's save action: the code the toolbar button used to run. */
     private void savePlan() {
+        // A scratch calendar for the custom-reset date; it was a local of onViewCreated before the
+        // action moved into the bar.
+        Calendar calendar = Calendar.getInstance();
                 String previousPlanType = PreferenceManager.getDefaultSharedPreferences(requireContext())
                         .getString(DATA_RESET, "null");
                 if (binding.dataLimit.getText().toString().length() <= 0) {
