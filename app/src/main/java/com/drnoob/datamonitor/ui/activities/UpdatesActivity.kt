@@ -13,7 +13,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import com.drnoob.datamonitor.R
 import com.drnoob.datamonitor.utils.AppUpdater
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import java.util.Locale
 
@@ -39,11 +38,6 @@ class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             window.navigationBarColor = bgColor
         }
-
-        val toolbar = findViewById<MaterialToolbar>(R.id.updates_toolbar)
-        setSupportActionBar(toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.setDisplayShowHomeEnabled(true)
 
         statusIcon = findViewById(R.id.update_status_icon)
         checkingSpinner = findViewById(R.id.update_checking_spinner)
