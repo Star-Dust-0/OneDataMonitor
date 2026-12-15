@@ -150,7 +150,10 @@ class WallOfThanksActivity : AppCompatActivity() {
         val lastUpdate = SharedPreferences.getUserPrefs(this).getLong(WALL_OF_THANKS_LAST_UPDATE, 0L)
         val now = System.currentTimeMillis()
         val gson = Gson()
-        val type = object : TypeToken<List<DonorModel>>() {}.type
+        // Same shape as every other Gson call site in the app: ask TypeToken for the parameterised
+        // type instead of subclassing it, because R8 full mode strips the generic signature of an
+        // anonymous subclass and TypeToken then throws "Missing type parameter" at runtime.
+        val type = TypeToken.getParameterized(List::class.java, DonorModel::class.java).type
 
         if (shouldForceRefresh ||
             lastUpdate == 0L ||
