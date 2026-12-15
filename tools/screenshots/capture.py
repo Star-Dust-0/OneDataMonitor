@@ -62,6 +62,29 @@ def dump_crash_log(tag="startup"):
     return data.strip()
 
 
+SEEN_CRASHES = set()
+
+
+def report_app_crashes(tag):
+    """Save the raw theme log; return whether this app crashed in the current buffer."""
+    data = dump_crash_log(tag)
+    for block in re.split(r"(?m)^.*FATAL EXCEPTION:.*$", data)[1:]:
+        if not re.search(rf"Process: {re.escape(PKG)}, PID: \d+", block):
+            continue
+        lines = [line.split("AndroidRuntime:", 1)[1].strip()
+                 for line in block.splitlines() if "AndroidRuntime:" in line]
+        lines = [line for line in lines if line]
+        error = next((line for line in lines if not line.startswith(("Process:", "at "))),
+                     "Unknown exception: see saved crash log")
+        frame = next((line[3:] for line in lines if line.startswith("at com.drnoob.datamonitor.")),
+                     next((line[3:] for line in lines if line.startswith("at ")), "unknown frame"))
+        if block not in SEEN_CRASHES:
+            SEEN_CRASHES.add(block)
+            print(f"the app crashed: {error} at {frame}", file=sys.stderr, flush=True)
+            print(f"::warning::App crashed during {tag}; see the screenshot artifact", flush=True)
+    return bool(re.search(rf"Process: {re.escape(PKG)}, PID: \d+", data))
+
+
 def dump_full_log(tag="startup"):
     # Logcat is not guaranteed to be valid UTF-8; decode with replacement so the
     # dump never dies on a stray byte.
@@ -506,6 +529,32 @@ def battery_sheet_pass():
     shot_screen("screen-after-battery-sheet")
 
 
+def baseline_app_usage_pass(w, h):
+    """Capture only the old App usage tab, using its actual bottom-bar item bounds."""
+    if not in_app() or focused_package() != PKG:
+        note_missing("baseline App usage (the app did not get past onboarding)")
+        return
+    candidates = [(x, y) for label, x, y in nodes()
+                  if label in ("app usage", "app data usage", "app usage app usage",
+                               "app data usage app data usage") and y > h * 0.75]
+    if candidates:
+        tap(*max(candidates, key=lambda point: point[1]), pause=3.0)
+    elif not tap_bottom_tab(2):
+        note_missing("baseline App usage (bottom navigation not found)")
+        return
+    dismiss_dialogs()
+    texts = [label for label, _, _ in nodes()]
+    print("baseline App usage first texts:", " | ".join(texts[:15]), flush=True)
+    if focused_package() == PKG:
+        shot("screen-app-usage")
+        shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.40)} 400")
+        time.sleep(2)
+        if focused_package() == PKG:
+            shot("screen-app-usage-scrolled")
+    else:
+        note_missing("baseline App usage (app left foreground after opening the tab)")
+
+
 def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
@@ -528,18 +577,22 @@ def capture_pass():
     if not walk_onboarding():
         note_missing("the app's own screens (still on the setup screens after 8 steps)")
     open_app()
+    if report_app_crashes(f"startup-{MODE}"):
+        dump_full_log(f"startup-{MODE}")
+        shot("crash-on-startup")
+        # Retry once after preserving the first failure. Start the next theme even if this fails.
+        adb("logcat", "-b", "crash", "-c")
+        shell(f"am start -S -W -n {LAUNCH}")
+        reopened = open_app()
+        crashed_again = report_app_crashes(f"restart-{MODE}")
+        if not reopened or crashed_again:
+            note_missing(f"{MODE} screens (app did not stay open after restart)")
+            return
+    if os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1":
+        baseline_app_usage_pass(w, h)
+        return
     shot_screen("screen-home")
     activity_top(f"home-{MODE}")
-    crash = dump_crash_log("startup")
-    ours = PKG in crash
-    if crash and not ours:
-        print("crash buffer has other apps' crashes only - ignoring", flush=True)
-    if crash and ours:
-        dump_full_log("startup")
-        print("APP CRASHED ON STARTUP - see evidence/logcat-crash-startup.txt", file=sys.stderr, flush=True)
-        shot("crash-on-startup")
-        # Nothing below is worth capturing when the app cannot open.
-        return
 
     # --- the home chart, fully in frame ----------------------------------
     # One run, one job: CAPTURE_CHART=0 leaves the chart out but keeps the tab walk.
@@ -870,11 +923,17 @@ def main():
     # One pass per theme: every screen is captured light and dark.
     for mode, night in (("light", "no"), ("dark", "yes")):
         globals()["MODE"] = mode
+        # Don't let a previous activity or pending UI callback survive the theme flip.
+        shell(f"am force-stop {PKG}")
+        adb("logcat", "-b", "all", "-c")
         shell(f"cmd uimode night {night}")
         time.sleep(4)
-        adb("logcat", "-c")   # each theme's log covers only that theme
         print("theme", mode, flush=True)
-        capture_pass()
+        try:
+            capture_pass()
+        finally:
+            report_app_crashes(f"end-{MODE}")
+            dump_full_log(f"end-{MODE}")
 
 
 if __name__ == "__main__":
