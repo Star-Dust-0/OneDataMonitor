@@ -60,12 +60,13 @@ import com.drnoob.datamonitor.databinding.ActivitySetupBinding;
 import com.drnoob.datamonitor.utils.CrashReporter;
 import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textview.MaterialTextView;
 
 import org.jetbrains.annotations.NotNull;
 
 import java.lang.reflect.InvocationTargetException;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 public class SetupActivity extends AppCompatActivity {
     private static final String TAG = SetupActivity.class.getSimpleName();
@@ -737,7 +738,7 @@ public class SetupActivity extends AppCompatActivity {
                     onResume();
                 }
                 else {
-                    Snackbar snackbar = Snackbar.make(getView(), R.string.error_permission_denied, Snackbar.LENGTH_SHORT);
+                    SemToast.makeText(getView().getContext(), R.string.error_permission_denied, Toast.LENGTH_SHORT).show();
                     FrameLayout footer = getView().findViewById(R.id.usage_permission_footer);
                     if (footer.getVisibility() == View.VISIBLE) {
                         snackbar.setAnchorView(R.id.usage_permission_footer);

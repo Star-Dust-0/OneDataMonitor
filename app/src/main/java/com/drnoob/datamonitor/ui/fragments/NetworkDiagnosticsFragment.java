@@ -79,7 +79,6 @@ import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.adapters.data.DiagnosticsHistoryModel;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
 import com.drnoob.datamonitor.utils.SharedPreferences;
-import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.Gson;
 
@@ -107,6 +106,8 @@ import fr.bmartel.speedtest.inter.ISpeedTestListener;
 import fr.bmartel.speedtest.model.SpeedTestError;
 import fr.bmartel.speedtest.utils.SpeedTestUtils;
 import io.ipinfo.api.model.IPResponse;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 @Keep
 public class NetworkDiagnosticsFragment extends Fragment {
@@ -144,7 +145,7 @@ public class NetworkDiagnosticsFragment extends Fragment {
     private boolean shouldShowErrorOnResume = false;
     private Bundle resultBundle;
     private Intent resultIntent;
-    private Snackbar errorSnackbar;
+    private SemToast errorSnackbar;
 
     public native String getApiKey();
     public native String getToken();
@@ -329,8 +330,7 @@ public class NetworkDiagnosticsFragment extends Fragment {
                                             catch (Exception e) {
                                                 e.printStackTrace();
                                             }
-                                            errorSnackbar = Snackbar.make(view, errorMessage, Snackbar.LENGTH_SHORT)
-                                                    .setAnchorView(requireActivity().findViewById(R.id.bottomNavigationView));
+                                            errorSnackbar = SemToast.makeText(view.getContext(), errorMessage, Toast.LENGTH_SHORT);
                                             if (!isTestPaused) {
                                                 errorSnackbar.show();
                                             }
@@ -355,9 +355,7 @@ public class NetworkDiagnosticsFragment extends Fragment {
                     );
                 }
                 else {
-                    Snackbar.make(view, getString(R.string.no_network_connection),
-                            Snackbar.LENGTH_SHORT).setAnchorView(requireActivity()
-                            .findViewById(R.id.bottomNavigationView)).show();
+                    SemToast.makeText(view.getContext(), getString(R.string.no_network_connection), Toast.LENGTH_SHORT).show();
                 }
 
             }
@@ -735,10 +733,7 @@ public class NetworkDiagnosticsFragment extends Fragment {
                             break;
 
                         case "connection_error":
-                            Snackbar.make(requireView(),
-                                    activity.getString(R.string.connection_error), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(activity.findViewById(R.id.bottomNavigationView))
-                                    .show();
+                            SemToast.makeText(requireView().getContext(), activity.getString(R.string.connection_error), Toast.LENGTH_SHORT).show();
 
                             runDiagnostics.setClickable(true);
                             runDiagnostics.setEnabled(true);
@@ -1053,10 +1048,7 @@ public class NetworkDiagnosticsFragment extends Fragment {
                                                 }
                                             })
                                             .start();
-                                    Snackbar.make(requireView(),
-                                            activity.getString(R.string.connection_error), Snackbar.LENGTH_SHORT)
-                                            .setAnchorView(activity.findViewById(R.id.bottomNavigationView))
-                                            .show();
+                                    SemToast.makeText(requireView().getContext(), activity.getString(R.string.connection_error), Toast.LENGTH_SHORT).show();
                                 }
                             });
                         }
