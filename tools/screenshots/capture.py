@@ -693,7 +693,12 @@ def capture_app_limit_flow():
             note_missing('the app picker row inside the add sheet')
             return
         shot('screen-app-limit-picker')
-        row = package_row('app_name')
+        row = None
+        for _ in range(8):
+            row = package_row('app_name')
+            if row:
+                break
+            time.sleep(.8)
         if not row or not tap_rect(row[0], 1.2):
             note_missing('an app row in the picker')
             return
@@ -1859,13 +1864,21 @@ def undo_sheet_flow():
         print('undo flow written', flush=True)
 
 
-def exclude_spinner_pass():
+def exclude_spinner_pass(w, h):
     """E77: the exclude-apps screen photographed while its app list is still loading.
 
     The load is short, so this takes frames with no pause between them and records whether a
-    progress view is in the tree at that moment; a frame without the spinner is reported as such."""
-    if not tap_label('exclude apps', .05):
-        note_missing('the exclude apps row in settings')
+    progress view is in the tree at that moment; a frame without the spinner is reported as such.
+    The row lives on Home, not in Settings."""
+    row = wait_for_row('Exclude apps', w, h)
+    for _ in range(3):
+        if row:
+            break
+        shell(f'input swipe {w // 2} {int(h * .70)} {w // 2} {int(h * .40)} 450')
+        time.sleep(1)
+        row = wait_for_row('Exclude apps', w, h, 2)
+    if not row or not tap(*row, pause=0):
+        note_missing('the exclude apps row on Home')
         return
     for i in range(5):
         n = frame(f'screen-exclude-apps-loading-{i}')
@@ -1968,7 +1981,7 @@ def e72_fields_pass(w, h):
         f.write(shell('wm size'))
         f.write(shell('wm density'))
     # 1. The settings list with a switch in the ON state: that track is the accent.
-    if ensure_main_screen():
+    if goto_home_tab(w, h):
         open_overflow()
         if tap_label('settings', 2.6):
             for label in ('save results', 'disable haptics'):
@@ -1983,12 +1996,13 @@ def e72_fields_pass(w, h):
                 ('row-title', lambda nd: (nd.get('text') or '').strip().casefold() in ('save results', 'disable haptics')),
             ))
             shot_screen('screen-settings')
-            exclude_spinner_pass()
-            system_back()
         else:
             note_missing('the settings row in the overflow menu')
-    # 2. SetupFragment's toast, then DonateFragment's, both on the main screens.
-    if ensure_main_screen():
+    # 2. The exclude screen's loading frames, reached from Home where the row actually is.
+    if goto_home_tab(w, h):
+        exclude_spinner_pass(w, h)
+    # 3. SetupFragment's toast, the Home progress bars and the Home title.
+    if goto_home_tab(w, h):
         plan_save_toast(w, h)
         home_progress_pass(w, h)
         home_title_pass(w, h)
@@ -2014,6 +2028,25 @@ def ensure_main_screen():
     if not ok:
         note_missing('the app main screen after the setup steps')
     return ok
+
+
+def goto_home_tab(w, h):
+    """Relaunches the app and lands on its Home tab.
+
+    Back presses out of a sub-screen were leaving the app in a state with no bottom bar, which
+    silently skipped the plan, the toast and the Home frames in the previous field run."""
+    shell(f'am force-stop {PKG}')
+    time.sleep(1.2)
+    if not open_app():
+        note_missing('the app after a relaunch')
+        return False
+    if not in_app() or not bottom_bar_rect():
+        walk_onboarding()
+    if not tap_bottom_tab(0):
+        note_missing('the Home tab after a relaunch')
+        return False
+    time.sleep(1.5)
+    return True
 
 
 def capture_pass():
