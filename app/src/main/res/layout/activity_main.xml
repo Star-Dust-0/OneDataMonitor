@@ -44,7 +44,10 @@
         android:layout_marginBottom="8dp"
         android:background="@drawable/oneui_nav_bg"
         android:elevation="8dp"
+        app:itemActiveIndicatorStyle="@style/Theme.DataMonitor.BottomNavIndicator"
         app:itemIconSize="24dp"
+        app:itemTextAppearanceActive="@style/OneUiNavLabelActive"
+        app:itemTextAppearanceInactive="@style/OneUiNavLabel"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_menu" />
 
