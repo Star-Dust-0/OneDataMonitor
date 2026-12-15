@@ -136,9 +136,21 @@ class WallOfThanksActivity : AppCompatActivity() {
             true
         }
 
+        binding.wallRetry.setOnClickListener {
+            binding.wallError.visibility = View.GONE
+            binding.scrollView.visibility = View.VISIBLE
+            refreshData(true)
+        }
+
         binding.learnMore.setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.wall_of_thanks_about))))
         }
+    }
+
+    /** The page shows this instead of the donor rows when there is nothing to show. */
+    private fun showLoadError() {
+        binding.wallError.visibility = View.VISIBLE
+        binding.scrollView.visibility = View.GONE
     }
 
     private fun refreshData(shouldForceRefresh: Boolean) {
@@ -249,6 +261,12 @@ class WallOfThanksActivity : AppCompatActivity() {
                         .setAnchorView(binding.donate)
                     dismissOnClick(snackbar)
                     snackbar.show()
+                    // Nothing cached to fall back on: say so in the page instead of leaving the
+                    // skeleton rows running for ever.
+                    if (SharedPreferences.getAppPrefs(this)
+                            .getString(WALL_OF_THANKS_ALL_DONORS, null).isNullOrBlank()) {
+                        showLoadError()
+                    }
                 }
             )
             queue.add(request).retryPolicy = DefaultRetryPolicy(0, 0,
@@ -278,6 +296,8 @@ class WallOfThanksActivity : AppCompatActivity() {
 
     private fun refreshList(featuredDonorsList: MutableList<DonorModel>,
                             allDonorsList: MutableList<DonorModel>, isUpdatedData: Boolean) {
+        binding.wallError.visibility = View.GONE
+        binding.scrollView.visibility = View.VISIBLE
         if (isUpdatedData) {
             binding.topDonorsList.animate()
                 .alpha(0f)
