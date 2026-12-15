@@ -2190,6 +2190,79 @@ def goto_home_tab(w, h):
     return True
 
 
+def widget_tap_pass(w, h):
+    """E113: the widget's tap action does what the setting says.
+
+    Open app has to bring MainActivity up; Refresh display has to start nothing and move the
+    widget's own timestamp. Both are proved from dumpsys and logcat, not from the picture alone."""
+    log = []
+    if MODE != 'light':
+        return
+    if not open_app():
+        note_missing('the app before the tap test')
+        return
+    reset_launcher()
+    widget_inventory_and_update(w, h, diagnostic=True, widget_label='data plan bar (2\u00d71)',
+                                key='tap-open', set_test_plan=False)
+    time.sleep(1.5)
+    bound = re.findall(r'appWidgetId=(\d+)', shell('dumpsys appwidget'))
+    log.append(('bound widget ids', bound))
+    if not bound:
+        note_missing('a bound widget id for the tap test')
+        return
+    widget_id = bound[-1]
+
+    def configure(choice):
+        r = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity '
+                        f'--ei appWidgetId {widget_id}')
+        log.append((f'customization launch for {choice}', (r.returncode, r.stdout.strip()[:200])))
+        time.sleep(2.0)
+        hit = exact_label(choice)
+        log.append((f'{choice} row', hit))
+        if hit:
+            tap(*hit, pause=1.0)
+        apply_hit = exact_label('Apply')
+        log.append(('apply row', apply_hit))
+        if apply_hit:
+            tap(*apply_hit, pause=2.0)
+        time.sleep(1.5)
+
+    def tap_widget_and_observe(tag):
+        go_home()
+        time.sleep(1.0)
+        host = None
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            root = None
+        if root is not None:
+            for n in root.iter('node'):
+                if n.get('class', '').endswith('LauncherAppWidgetHostView'):
+                    host = tuple(int(v) for v in re.findall(r'\d+', n.get('bounds', '')))
+        log.append((f'{tag} host bounds', host))
+        if not host:
+            note_missing(f'the widget on Home for {tag}')
+            return
+        x1, y1, x2, y2 = host
+        shell('logcat -c')
+        shell(f'input tap {(x1 + x2) // 2} {(y1 + y2) // 2}')
+        time.sleep(3.0)
+        resumed = shell('dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -4')
+        starts = shell('logcat -d | grep -E "START u0|ActivityTaskManager.*MainActivity" | tail -10')
+        log.append((f'{tag} resumed', resumed))
+        log.append((f'{tag} starts', starts))
+        shot_screen(f'screen-tap-{tag}')
+
+    configure('Open app')
+    tap_widget_and_observe('open-app')
+    configure('Refresh display')
+    tap_widget_and_observe('refresh-display')
+    with open(os.path.join(OUT, 'widget-tap-test.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('widget tap test written', flush=True)
+
+
 def plan_pass(w, h):
     """E118: the Add data plan page in dark, as it opens, with the keyboard up, and with the
     Monthly row pressed. Light has no part in this set."""
@@ -2454,6 +2527,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_WIDGET_TAP') == '1':
+        widget_tap_pass(w, h)
         return
     if os.environ.get('CAPTURE_PLAN_PASS') == '1':
         plan_pass(w, h)
