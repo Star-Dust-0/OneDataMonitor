@@ -12,7 +12,8 @@
             android:key="app_theme"
             android:title="@string/settings_app_theme"
             app:summary="Following system theme"
-            android:widgetLayout="@layout/preference_right_arrow" />
+            android:widgetLayout="@layout/preference_right_arrow"
+            app:iconSpaceReserved="false" />
 
     </com.drnoob.datamonitor.core.base.PreferenceCategory>
 
@@ -26,28 +27,32 @@
             android:key="language_picker"
             android:title="@string/settings_language"
             app:summary="@string/language_summary"
-            android:widgetLayout="@layout/preference_right_arrow" />
+            android:widgetLayout="@layout/preference_right_arrow"
+            app:iconSpaceReserved="false" />
 
         <com.drnoob.datamonitor.core.base.Preference
             android:icon="@drawable/ic_diagnostics"
             android:key="network_diagnostics"
             android:title="@string/settings_network_diagnostics"
             app:summary="@string/network_diagnostics_summary"
-            android:widgetLayout="@layout/preference_right_arrow" />
+            android:widgetLayout="@layout/preference_right_arrow"
+            app:iconSpaceReserved="false" />
 
         <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
             android:icon="@drawable/ic_baseline_history_24"
             android:key="save_results"
             android:title="@string/settings_save_results"
             app:summary="@string/save_results_summary"
-            app:defaultValue="true"/>
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"/>
 
         <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
             android:icon="@drawable/ic_haptics"
             android:key="disable_haptics"
             android:title="@string/settings_disable_haptics"
             app:summary="@string/disable_haptics_summary"
-            app:defaultValue="false"/>
+            app:defaultValue="false"
+            app:iconSpaceReserved="false"/>
 
     </com.drnoob.datamonitor.core.base.PreferenceCategory>
 
