@@ -133,7 +133,7 @@ public class ContainerActivity extends AppCompatActivity {
         binding.containerRoot.getToolbar()
                 .setTitleTextAppearance(this, R.style.OneUiSmallTitle);
         int bgColor = getResources().getColor(R.color.background, getTheme());
-        binding.containerRoot.getAppBarLayout().setBackgroundColor(bgColor);
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.containerRoot, bgColor);
         getWindow().setStatusBarColor(bgColor);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
