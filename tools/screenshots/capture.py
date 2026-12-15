@@ -1038,34 +1038,37 @@ def e44_surfaces(w, h):
             shot('app-usage-filter-not-reached')
     else:
         shot('app-usage-body-not-reached')
-    if not in_app():
-        system_back()
-    if not home_ready():
-        tap_bottom_tab(0)
-    if home_ready():
-        open_overflow()
-        if tap_label('settings', 1.8):
-            contributors = wait_for_row('Contributors', w, h, 6)
-            if contributors:
-                tap(*contributors, pause=1.8)
-                wall = exact_label('Wall of Thanks')
-                if wall:
-                    tap(*wall, pause=2)
-            if not package_row('donate') or not exact_label('Wall of Thanks'):
-                # Inspect the unchanged debug APK's actual activity when there is no visible entry.
-                system_back()
-                r = adb('shell', f'run-as {PKG} am start --user 0 -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WallOfThanksActivity')
-                print('Wall of Thanks diagnostic launch:',r.returncode,r.stdout,r.stderr,flush=True)
-                time.sleep(1.5)
-            if package_row('donate'):
-                shot('screen-wall-of-thanks-donate')
-                system_back()
-            else:
-                shot('wall-of-thanks-not-reached')
     if MODE == 'light':
         if not in_app():
             open_app()
         widget_inventory_and_update(w, h)
+    # There is no route to Contributors in current Settings. Test the existing non-exported
+    # activity with a separately-installed, same-signature instrument, not as a user route.
+    if os.path.exists('surface-preview.apk'):
+        install = adb('install', '-r', 'surface-preview.apk')
+        print('CI preview instrumentation install:', install.returncode, install.stdout, flush=True)
+        if install.returncode == 0:
+            log = os.path.join(OUT, f'wall-of-thanks-instrumentation-{MODE}.txt')
+            with open(log, 'wb') as output:
+                proc = subprocess.Popen(('adb','shell','am','instrument','-w',
+                    'com.onedatamonitor.capture/.SurfacePreview'), stdout=output, stderr=subprocess.STDOUT)
+                try:
+                    for _ in range(7):
+                        time.sleep(1)
+                        if 'WallOfThanksActivity' in focus_line() and package_row('donate'):
+                            shot('screen-wall-of-thanks-donate-diagnostic')
+                            break
+                        if proc.poll() is not None:
+                            break
+                    else:
+                        shot('wall-of-thanks-preview-not-reached')
+                finally:
+                    shell(f'am force-stop {PKG}')
+                    try:
+                        proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        proc.terminate()
+                        proc.wait(timeout=5)
 
 
 def capture_pass():
