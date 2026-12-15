@@ -2190,6 +2190,79 @@ def goto_home_tab(w, h):
     return True
 
 
+def exclude_pass(w, h):
+    """The Exclude apps selection bar and its confirm sheet.
+
+    Delete only exists in selection mode with something in the list, so an app is added first:
+    Setup -> Exclude apps -> + -> pick an app -> long-press the row -> Delete."""
+    shell(f'am force-stop {PKG}')
+    time.sleep(1.0)
+    go_home()
+    if not open_app():
+        note_missing('the app before the exclude pass')
+        return
+    time.sleep(1.5)
+    if not tap_bottom_tab(1):
+        note_missing('the setup tab for the exclude pass')
+        return
+    time.sleep(1.2)
+    if not (tap_label('exclude apps', 2.6) or tap_label('exclude', 2.4)):
+        note_missing('the Exclude apps row')
+        return
+    time.sleep(1.6)
+    print('exclude page labels:', [l for l, _, _ in nodes()], flush=True)
+    shot_screen('screen-exclude-page')
+    # + in the app bar, then the app picker.
+    added = False
+    for want in ('add application', 'add', '+'):
+        hit = exact_label(want)
+        if hit:
+            tap(*hit, pause=2.0)
+            added = True
+            break
+    if not added:
+        row = package_row('add_app') or package_row('menu_add')
+        if row:
+            tap_rect(row[0], 2.0)
+            added = True
+    if not added:
+        note_missing('the add button on the Exclude apps page')
+        return
+    time.sleep(1.6)
+    print('picker labels:', [l for l, _, _ in nodes()], flush=True)
+    picked = False
+    for want in ('chrome', 'gmail', 'youtube', 'photos', 'maps'):
+        hit = exact_label(want)
+        if hit:
+            tap(*hit, pause=1.8)
+            picked = True
+            break
+    if not picked:
+        note_missing('an app in the exclude picker')
+        return
+    time.sleep(1.6)
+    print('after picking:', [l for l, _, _ in nodes()], flush=True)
+    long_press(w * .5, h * .32)
+    time.sleep(1.4)
+    labels = [l for l, _, _ in nodes()]
+    print('selection mode labels:', labels, flush=True)
+    if not any('delete' in l for l in labels):
+        note_missing('selection mode with a Delete action')
+        return
+    frame('screen-exclude-selection')
+    hit = exact_label('delete')
+    if hit:
+        tap(*hit, pause=1.8)
+        labels = [l for l, _, _ in nodes()]
+        print('after Delete:', labels, flush=True)
+        if any('cancel' in l for l in labels):
+            frame('screen-exclude-delete-sheet')
+        else:
+            note_missing('the confirm sheet after Delete')
+    else:
+        note_missing('the Delete action')
+
+
 def final_pass(w, h):
     """E128 captures plus the two screens the smoke pass did not reach.
 
@@ -2787,6 +2860,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_EXCLUDE_PASS') == '1':
+        exclude_pass(w, h)
         return
     if os.environ.get('CAPTURE_FINAL_PASS') == '1':
         final_pass(w, h)
