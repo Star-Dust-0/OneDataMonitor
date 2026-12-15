@@ -42,6 +42,7 @@ import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.SwitchPreferenceCompat;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
@@ -49,7 +50,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import dev.oneuiproject.oneui.widget.SemToast;
 import android.widget.Toast;
 
-public class SettingsFragment extends PreferenceFragmentCompat {
+public class SettingsFragment extends OneUiPreferenceFragment {
     private static final String TAG = SettingsFragment.class.getSimpleName();
     private Preference mAppThemePicker, mLanguagePicker, mDiagnosticsSettings,
             mAppUpdates, mAbout;

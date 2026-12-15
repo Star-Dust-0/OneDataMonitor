@@ -47,6 +47,7 @@ import androidx.preference.PreferenceFragmentCompat;
 
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.adapters.data.LanguageModel;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.PreferenceCategory;
 import com.drnoob.datamonitor.ui.activities.MainActivity;
@@ -83,7 +84,7 @@ public class LanguageFragment extends Fragment {
         });
     }
 
-    public static class Language extends PreferenceFragmentCompat {
+    public static class Language extends OneUiPreferenceFragment {
         private List<LanguageModel> availableLanguages = refreshAvailableLanguages();
         private String currentLanguage;
 
