@@ -68,7 +68,6 @@ import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
-import com.drnoob.datamonitor.Widget.DataUsageWidget;
 import com.drnoob.datamonitor.databinding.FragmentDataPlanBinding;
 import com.drnoob.datamonitor.utils.DataUsageMonitor;
 import com.drnoob.datamonitor.utils.NotificationService;
@@ -519,12 +518,7 @@ public class DataPlanFragment extends Fragment {
             public void onClick(View view) {
                 Intent i = new Intent(getContext(), NotificationService.NotificationUpdater.class);
                 getContext().sendBroadcast(i);
-                AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                getContext().sendBroadcast(intent);
+                com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
 
                 String time, timeText;
 
