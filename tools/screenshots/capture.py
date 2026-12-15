@@ -2190,6 +2190,39 @@ def goto_home_tab(w, h):
     return True
 
 
+def plan_pass(w, h):
+    """E118: the Add data plan page in dark, as it opens, with the keyboard up, and with the
+    Monthly row pressed. Light has no part in this set."""
+    if MODE != 'dark':
+        return
+    if not open_app():
+        note_missing('the app before the plan pass')
+        return
+    if not tap_bottom_tab(1):
+        note_missing('the setup tab for the plan pass')
+        return
+    plan = wait_for_row('Add data plan', w, h) or wait_for_row('Edit data plan', w, h, 2)
+    if not plan:
+        note_missing('the data plan row')
+        return
+    tap(*plan, pause=2.0)
+    shot_screen('screen-plan-page')
+    field = package_row('data_limit')
+    if field and tap_rect(field[0], 1.4):
+        time.sleep(1.2)
+        frame('screen-plan-keyboard')
+        system_back()
+        time.sleep(1.0)
+    else:
+        note_missing('the amount field on the plan page')
+    monthly = exact_label('Monthly')
+    if monthly:
+        tap(*monthly, pause=1.4)
+        frame('screen-plan-monthly')
+    else:
+        note_missing('the Monthly row on the plan page')
+
+
 def bottom_pass(w, h):
     """E107: the floating bottom bar. Home scrolled to the very bottom (the last card has to sit
     above the bar with no empty band under it), then the bar again with another tab selected so
@@ -2412,6 +2445,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_PLAN_PASS') == '1':
+        plan_pass(w, h)
         return
     if os.environ.get('CAPTURE_BOTTOM_PASS') == '1':
         bottom_pass(w, h)
