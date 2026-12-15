@@ -35,6 +35,7 @@ on:
           - e44_surfaces
           - e46_final
           - build_only
+          - postfix_surfaces
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -174,7 +175,7 @@ jobs:
           cp app/build/outputs/mapping/debug/mapping.txt evidence/mapping-debug.txt 2>/dev/null || true
 
       - name: Build separate test instrumentation for the hidden Wall of Thanks
-        if: inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final' || inputs.capture_target == 'build_only'
+        if: inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final' || inputs.capture_target == 'build_only' || inputs.capture_target == 'postfix_surfaces'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -202,6 +203,7 @@ jobs:
           CAPTURE_APP_USAGE_ONLY: ${{ inputs.capture_target == 'app_usage' && '1' || '0' }}
           CAPTURE_E44: ${{ (inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final') && '1' || '0' }}
           CAPTURE_E46: ${{ inputs.capture_target == 'e46_final' && '1' || '0' }}
+          CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
           CAPTURE_SUBPAGES: ${{ (inputs.capture_target == 'e41_fab' || inputs.capture_target == 'subpage_chrome') && '1' || '0' }}
           CAPTURE_SUBPAGE_CHROME: ${{ inputs.capture_target == 'subpage_chrome' && '1' || '0' }}
           CAPTURE_SUBPAGES_LIGHT_ONLY: ${{ inputs.capture_target == 'e41_fab' && '1' || '0' }}

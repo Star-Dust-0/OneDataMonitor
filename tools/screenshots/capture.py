@@ -1238,13 +1238,47 @@ def e44_surfaces(w, h, final=False):
         capture_crash_report()
     # Use the actual installed app code from a separately signed test harness. This is not
     # a claim that either hidden screen is reachable from menus in the current build.
-    if os.path.exists('surface-preview.apk'):
-        install = adb('install', '-r', 'surface-preview.apk')
-        print('CI preview instrumentation install:', install.returncode, install.stdout, flush=True)
-        pages = ('wall', 'limit', 'contributors') if final else ('wall',)
-        if install.returncode == 0:
-            for page in pages:
-                run_hidden_surface(page)
+    test_hidden_surfaces(('wall','limit','contributors') if final else ('wall',))
+
+
+def test_hidden_surfaces(pages):
+    if not os.path.exists('surface-preview.apk'):
+        print('The signed diagnostic test APK is missing',flush=True)
+        return
+    install = adb('install', '-r', 'surface-preview.apk')
+    print('CI preview instrumentation install:', install.returncode, install.stdout, flush=True)
+    if install.returncode == 0:
+        for page in pages:
+            run_hidden_surface(page)
+
+
+def capture_limit_picker():
+    add = package_row('menu_add_app')
+    if not add or not tap_rect(add[0],.8) or not package_row('data_type_switcher'):
+        dump_ui(raw_frame('app-limit-add-sheet-not-reached'))
+        return
+    dump_ui(raw_frame('screen-app-limit-mb-gb-diagnostic'))
+    picker = package_row('app_picker')
+    text = exact_label('Select an app')
+    clicked = False
+    if text:
+        tap(*text,pause=.9)
+        clicked = True
+    elif picker:
+        clicked = tap_rect(picker[0], .9)
+    if clicked:
+        for _ in range(4):
+            if package_row('app_type_switcher'):
+                dump_ui(raw_frame('screen-app-limit-app-picker-user-diagnostic'))
+                target = exact_label('System apps')
+                if target:
+                    tap(*target,pause=.75)
+                    dump_ui(raw_frame('screen-app-limit-app-picker-system-diagnostic'))
+                    return
+                dump_ui(raw_frame('app-limit-system-tab-not-reached'))
+                return
+            time.sleep(.6)
+    dump_ui(raw_frame('app-limit-picker-not-reached'))
 
 
 def run_hidden_surface(page):
@@ -1260,23 +1294,15 @@ def run_hidden_surface(page):
                     break
                 if page == 'contributors' and 'ContainerActivity' in focus_line() and exact_label('App Contributors'):
                     shot('screen-app-contributors-oneui-bar-diagnostic')
+                    w,h = size()
+                    for i in range(2):
+                        shell(f'input swipe {w//2} {int(h*.83)} {w//2} {int(h*.36)} 500')
+                        time.sleep(1.2)
+                        shot(f'screen-app-contributors-scrolled-{i+1}-diagnostic')
                     break
                 if page == 'limit' and 'ContainerActivity' in focus_line() and exact_label('App data limit'):
                     if capture_fragment('screen-app-data-limit-diagnostic','App data limit',require_toolbar_add=True):
-                        add = package_row('menu_add_app')
-                        if add and tap_rect(add[0],.8) and package_row('data_type_switcher'):
-                            dump_ui(raw_frame('screen-app-limit-mb-gb-diagnostic'))
-                            gb = exact_label('GB')
-                            if gb:
-                                tap(*gb,pause=.4)
-                                dump_ui(raw_frame('screen-app-limit-gb-selected-diagnostic'))
-                            picker = package_row('app_picker')
-                            if picker and tap_rect(picker[0],1.5) and package_row('app_type_switcher'):
-                                dump_ui(raw_frame('screen-app-limit-app-picker-diagnostic'))
-                                system = exact_label('System apps')
-                                if system:
-                                    tap(*system,pause=.7)
-                                    dump_ui(raw_frame('screen-app-limit-picker-system-diagnostic'))
+                        capture_limit_picker()
                     break
                 if proc.poll() is not None:
                     break
@@ -1382,6 +1408,9 @@ def capture_pass():
         if os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
+        return
+    if os.environ.get('CAPTURE_POSTFIX') == '1':
+        test_hidden_surfaces(('wall', 'limit', 'contributors'))
         return
     if os.environ.get("CAPTURE_E44") == "1":
         e44_surfaces(w, h, final=os.environ.get("CAPTURE_E46") == "1")
