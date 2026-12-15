@@ -597,23 +597,20 @@ public class MainActivity extends AppCompatActivity {
 
     /** One UI grid menu behind the ⋮ button: Settings and a real About screen. */
     private void showOverflowMenu(View anchor) {
-        dev.oneuiproject.oneui.dialog.GridMenuDialog dialog =
-                new dev.oneuiproject.oneui.dialog.GridMenuDialog(this);
-        dialog.inflateMenu(R.menu.oneui_grid_menu);
-        dialog.setAnchor(anchor);
-        dialog.setOnItemClickListener(item -> {
-            if (item.itemId == R.id.menu_settings) {
+        com.drnoob.datamonitor.ui.widget.OneUiPopupMenu menu =
+                new com.drnoob.datamonitor.ui.widget.OneUiPopupMenu(this);
+        menu.add(R.id.menu_settings, getString(R.string.settings));
+        menu.add(R.id.menu_about, getString(R.string.about));
+        menu.setOnItemClickListener(itemId -> {
+            if (itemId == R.id.menu_settings) {
                 startActivity(new Intent(MainActivity.this, ContainerActivity.class)
                         .putExtra(GENERAL_FRAGMENT_ID, BOTTOM_NAVBAR_ITEM_SETTINGS));
-                return true;
-            } else if (item.itemId == R.id.menu_about) {
+            } else if (itemId == R.id.menu_about) {
                 startActivity(new Intent(MainActivity.this, ContainerActivity.class)
                         .putExtra(GENERAL_FRAGMENT_ID, ABOUT_FRAGMENT));
-                return true;
             }
-            return false;
         });
-        dialog.show();
+        menu.show(anchor);
     }
 
     private void changeBanner(NavDestination navDestination) {
