@@ -453,6 +453,21 @@ def permission_pass():
     shell(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
 
 
+def walk_onboarding(max_steps=8):
+    """Gets past the first-launch setup screens so the app's own screens are reachable."""
+    for i in range(1, max_steps + 1):
+        if in_app():
+            print("reached the app after", i - 1, "onboarding steps", flush=True)
+            return True
+        dismiss_dialogs()
+        if tap_label("continue", 2.0) or tap_label("next", 2.0) or tap_label("grant", 2.0) \
+                or tap_label("allow", 2.0) or tap_label("skip", 1.6) or tap_label("done", 1.6):
+            continue
+        w, h = size()
+        tap(w * 0.5, h * 0.86, 2.0)
+    return in_app()
+
+
 def battery_sheet_pass():
     """Checks the battery-optimisation sheet on a cleared install: it must show its rows, close
     on BACK, and not come back on the next launch."""
@@ -460,14 +475,21 @@ def battery_sheet_pass():
     shell(f"pm clear {PKG}")
     time.sleep(2)
     shell(f"am start -W -n {LAUNCH}")
-    time.sleep(7)
+    time.sleep(6)
+    # A cleared install opens the setup screens first; the battery sheet belongs to the app's own
+    # screens, so walk past them before looking for it.
+    walk_onboarding()
+    time.sleep(2)
     shot("screen-battery-sheet")   # shot(), not shot_screen(): that one would close it first
     labels = [label for label, _, _ in nodes()]
     print("battery sheet labels:", len(labels), flush=True)
     shell("input keyevent KEYCODE_BACK")
     time.sleep(2.5)
+    had_sheet = any("drag handle" in label for label in labels)
+    if not had_sheet:
+        note_missing("the battery sheet after a cleared install (no drag handle in the tree)")
     after = [label for label, _, _ in nodes()]
-    if any("drag handle" in label for label in after):
+    if had_sheet and any("drag handle" in label for label in after):
         note_missing("BACK did not close the battery sheet")
     else:
         print("BACK closed the battery sheet", flush=True)
