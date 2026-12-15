@@ -30,6 +30,7 @@ import android.graphics.RectF;
 import android.view.View;
 import android.widget.RemoteViews;
 
+import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
@@ -90,8 +91,18 @@ public final class OneUiWidgetHelper {
     }
 
     public static Bitmap renderProgressBarBitmap(int percent, int barColor, int trackColor) {
+        return renderProgressBarBitmap(percent, barColor, trackColor, 560, 24);
+    }
+
+    /**
+     * Draws the bar at the aspect ratio it is shown at. The bitmap used to be a fixed 560 x 24 and
+     * the ImageView stretched it with fitXY, which turned the round ends into ellipses: a stadium
+     * only stays a stadium when the bitmap and the view have the same width-to-height ratio.
+     */
+    public static Bitmap renderProgressBarBitmap(int percent, int barColor, int trackColor,
+                                                 int widthDp, int heightDp) {
         int width = 560;
-        int height = 24;
+        int height = Math.max(2, Math.round(width * (float) heightDp / (float) widthDp));
         Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
         float radius = height / 2f;
@@ -233,7 +244,7 @@ public final class OneUiWidgetHelper {
         boolean lightBg = isLightColor(resolvedBg);
         int textPrimary = lightBg ? 0xFF111114 : 0xFFFAFAFC;
         int textSecondary = lightBg ? 0xFF6E6E73 : 0xFF9B9BA0;
-        int trackColor = lightBg ? 0x26000000 : 0x2EFFFFFF;
+        int trackColor = ContextCompat.getColor(context, R.color.oneui_widget_track);
 
         boolean needsChart = (style == STYLE_BAR_4X2);
         WidgetSnapshot s = loadSnapshot(context, needsChart);
@@ -255,7 +266,8 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
                 views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : s.cycleLabel);
-                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
+                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor,
+                        Math.round(PROGRESS_2X1_WIDTH_DP), Math.round(PROGRESS_2X1_HEIGHT_DP)));
                 views.setTextViewText(R.id.widget_subtitle,
                         s.hasPlan ? ("mobile · of " + s.limitText) : ("mobile · " + s.cycleLabel));
                 views.setTextColor(R.id.widget_title, textSecondary);
@@ -266,7 +278,8 @@ public final class OneUiWidgetHelper {
             case STYLE_BAR_2X2:
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
-                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
+                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor,
+                        Math.round(PROGRESS_2X2_WIDTH_DP), Math.round(PROGRESS_2X2_HEIGHT_DP)));
                 views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : s.cycleLabel);
                 views.setTextViewText(R.id.widget_plan_left, s.hasPlan ? s.remainingText : "");
                 views.setTextColor(R.id.widget_title, textSecondary);
@@ -279,7 +292,8 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
                 views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : s.cycleLabel);
                 views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : "");
-                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
+                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor,
+                        Math.round(PROGRESS_4X1_WIDTH_DP), Math.round(PROGRESS_4X1_HEIGHT_DP)));
                 views.setTextColor(R.id.widget_plan_limit, textSecondary);
                 views.setTextColor(R.id.widget_percent, textSecondary);
                 break;
@@ -293,7 +307,8 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : "");
                 views.setViewVisibility(R.id.widget_plan_limit, s.hasPlan ? View.VISIBLE : View.GONE);
                 views.setViewVisibility(R.id.widget_percent, s.hasPlan ? View.VISIBLE : View.GONE);
-                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
+                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor,
+                        Math.round(PROGRESS_4X2_WIDTH_DP), Math.round(PROGRESS_4X2_HEIGHT_DP)));
                 views.setTextViewText(R.id.widget_mobile_legend, "Mobile " + s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_legend, "Wi-Fi " + s.wifiText);
                 views.setTextViewText(R.id.widget_days_left, s.daysLeftText);
@@ -385,6 +400,19 @@ public final class OneUiWidgetHelper {
     private static final float CHART_HEIGHT_RATIO = 0.2589f;  // tallest bar = 26.1% of the height
     private static final float CARD_WIDTH_DP = 366f;
     private static final float CARD_HEIGHT_DP = 224f;
+    // The bar height follows the widget's row count, not its width: Samsung's 2x1 and 4x1 use a
+    // ~17dp bar and its 2x2 and 4x2 a ~33dp one, even though the 2x2 and 4x2 cards are 148dp and
+    // 339dp wide. Scaled by our cards (1.085x wider), that is 18dp for one row and 35dp for two.
+    // The width is the card width minus the layout's side padding, and the bitmap is drawn at that
+    // same width-to-height ratio so fitXY cannot turn the round ends into ellipses.
+    private static final float PROGRESS_2X1_WIDTH_DP = 156f;   // 183.6 - 14 x 2
+    private static final float PROGRESS_2X2_WIDTH_DP = 148f;   // 183.6 - 18 x 2
+    private static final float PROGRESS_4X1_WIDTH_DP = 331f;   // 367.2 - 18 x 2
+    private static final float PROGRESS_4X2_WIDTH_DP = 334f;   // 367.2 - 16 x 2
+    private static final float PROGRESS_2X1_HEIGHT_DP = 18f;   // one row
+    private static final float PROGRESS_4X1_HEIGHT_DP = 18f;
+    private static final float PROGRESS_2X2_HEIGHT_DP = 35f;   // two rows
+    private static final float PROGRESS_4X2_HEIGHT_DP = 35.4f;
 
     /**
      * The chart view's size in pixels, taken from the reference proportions applied to our card.
