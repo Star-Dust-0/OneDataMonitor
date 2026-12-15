@@ -59,7 +59,9 @@
     <color name="chip_unselected">#E7E7EA</color>
     <color name="arrow_back">@color/text_primary</color>
     <color name="color_wall_of_thanks_item_background">#30FFFFFF</color>
-    <color name="color_wall_of_thanks_loading_background">#60FFFFFF</color>
+    <!-- Placeholder blocks while the wall of thanks loads: the SESL surface-container-higher
+         token (basic_token_sys_surface_container_higher_light -> basic_token_gray_40). -->
+    <color name="color_wall_of_thanks_loading_background">#FFA3A3A7</color>
 
     <!-- OneUI 9 Semantic Tokens -->
     <color name="oneui_card_bg">#DBFFFFFF</color>
