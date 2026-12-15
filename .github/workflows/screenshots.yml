@@ -73,6 +73,7 @@ jobs:
           # 0 keeps this run to the screens; the settings walk and the preview sheets are a
           # separate, longer pass.
           CAPTURE_SHEETS: '0'
+          CAPTURE_BATTERY: '0'
         with:
           api-level: 34
           arch: x86_64
