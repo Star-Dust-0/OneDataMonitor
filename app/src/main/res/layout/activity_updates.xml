@@ -93,7 +93,7 @@
                     android:id="@+id/update_download_progress"
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="match_parent"
-                    android:layout_height="10dp"
+                    android:layout_height="12dp"
                     android:layout_marginTop="16dp"
                     android:max="100"
                     android:progress="0"

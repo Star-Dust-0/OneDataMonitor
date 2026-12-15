@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The custom session screen's only action: clear the chosen date and time range. It sits in the
+     One UI bar instead of in the text button the bar used to carry. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/menu_reset"
+        android:title="@string/action_reset"
+        app:showAsAction="always" />
+</menu>
