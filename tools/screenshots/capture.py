@@ -1623,21 +1623,6 @@ def capture_limit_picker():
                             ('system-tab', lambda nd: (nd.get('text') or '').strip() == 'System apps'),
                             ('user-tab', lambda nd: (nd.get('text') or '').strip() == 'User apps'),
                         ))
-                    # Go back to the user list, pick an app and press OK, so the limit really
-                    # exists. Without this the list stays empty and the undo flow has nothing
-                    # to swipe.
-                    back_to_user = exact_label('User apps')
-                    if back_to_user:
-                        tap(*back_to_user, pause=.75)
-                    app_choice = exact_label('OneDataMonitor')
-                    if app_choice:
-                        tap(*app_choice, pause=.9)
-                        ok = exact_label('OK')
-                        if ok:
-                            tap(*ok, pause=1.4)
-                            dump_ui(raw_frame('screen-app-limit-saved'))
-                            print('app limit saved, rows now:',
-                                  [l for l, _, _ in nodes()], flush=True)
                     return
                 dump_ui(raw_frame('app-limit-system-tab-not-reached'))
                 return
@@ -1826,12 +1811,6 @@ def undo_sheet_flow():
         for _ in range(5):
             labels = [l for l, _, _ in nodes()]
             if 'app data limit' in labels and 'select an app' not in labels:
-                break
-            if PKG not in (focus_line() or ''):
-                # Never walk out of the app: relaunch and try the screen again.
-                note_missing('the app limit screen while backing up')
-                shell(f'am start -n {PKG}/{PKG}.ui.activities.MainActivity')
-                time.sleep(2.0)
                 break
             system_back()
             time.sleep(1.0)
