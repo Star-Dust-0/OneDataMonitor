@@ -5,10 +5,7 @@
 package com.drnoob.datamonitor.core.base;
 
 import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.VectorDrawable;
 import android.view.View;
@@ -59,45 +56,67 @@ public final class OneUiRow {
 
         float density = context.getResources().getDisplayMetrics().density;
         int circle = Math.round(CIRCLE_DP * density);
-        int glyph = Math.round(GLYPH_DP * density);
-        int inset = (circle - glyph) / 2;
 
-        // The circle and the glyph go into one bitmap, so the glyph is clipped to the circle by
-        // construction. A layer list let the glyph keep its own intrinsic size and spill over the
-        // edge of the circle.
-        Bitmap disc = Bitmap.createBitmap(circle, circle, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(disc);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(colourFor(context, key));
-        canvas.drawCircle(circle / 2f, circle / 2f, circle / 2f, paint);
-
-        Drawable shape = source.mutate();
-        shape.setTint(Color.WHITE);
-        shape.setBounds(inset, inset, circle - inset, circle - inset);
-        shape.draw(canvas);
-
-        icon.setImageBitmap(disc);
-        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        // The icon is drawn by a drawable that centres a circle in whatever box it gets, so a box
+        // that is not square can no longer turn the circle into a capsule.
+        icon.setImageDrawable(new OneUiIconDrawable(colourFor(context, key), source.mutate(), circle));
+        icon.setScaleType(ImageView.ScaleType.FIT_XY);
         icon.setPadding(0, 0, 0, 0);
-        // The row reserves its own square for the icon, and it was not 28dp: the circle came out at
-        // 18.3dp on a plain row and 24dp on a switch row. Both the view and the slot it sits in take
-        // the reference size.
-        sizeTo(icon, circle);
-        if (icon.getParent() instanceof View) {
-            sizeTo((View) icon.getParent(), circle);
-        }
-        icon.setVisibility(View.VISIBLE);
-    }
 
-    private static void sizeTo(View view, int size) {
-        ViewGroup.LayoutParams params = view.getLayoutParams();
-        if (params != null && (params.width != size || params.height != size)) {
-            params.width = size;
-            params.height = size;
-            view.setLayoutParams(params);
+        // The row gave the icon a narrow box with an end margin: a 28dp bitmap in it came out
+        // 12.2dp wide and 28.2dp tall. The icon takes 28dp of its own and gives up its margins, so
+        // the box is the icon. The box's own parent is left alone - resizing it moved the icon
+        // column 6dp to the left.
+        ViewGroup.LayoutParams params = icon.getLayoutParams();
+        if (params instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+            margins.leftMargin = 0;
+            margins.rightMargin = 0;
+            margins.topMargin = 0;
+            margins.bottomMargin = 0;
+            margins.width = circle;
+            margins.height = circle;
+            icon.setLayoutParams(margins);
         }
-        view.setMinimumWidth(size);
-        view.setMinimumHeight(size);
+        else if (params != null) {
+            params.width = circle;
+            params.height = circle;
+            icon.setLayoutParams(params);
+        }
+        icon.setMinimumWidth(circle);
+        icon.setMinimumHeight(circle);
+        icon.setVisibility(View.VISIBLE);
+
+        // Some rows put the icon in a box of its own size. If that box is narrower than 28dp the
+        // icon comes out smaller, so once it is laid out the box is widened by exactly the
+        // difference. It runs once per bind and does nothing when the box already fits.
+        final View slot = icon.getParent() instanceof View ? (View) icon.getParent() : null;
+        if (slot != null && slot != holder.itemView) {
+            final int target = circle;
+            icon.post(new Runnable() {
+                @Override
+                public void run() {
+                    int width = icon.getWidth();
+                    int height = icon.getHeight();
+                    if (width <= 0 || height <= 0 || (width == target && height == target)) {
+                        return;
+                    }
+                    ViewGroup.LayoutParams slotParams = slot.getLayoutParams();
+                    if (slotParams == null) {
+                        return;
+                    }
+                    if (width != target) {
+                        int base = slotParams.width > 0 ? slotParams.width : slot.getWidth();
+                        slotParams.width = base + (target - width);
+                    }
+                    if (height != target) {
+                        int base = slotParams.height > 0 ? slotParams.height : slot.getHeight();
+                        slotParams.height = base + (target - height);
+                    }
+                    slot.setLayoutParams(slotParams);
+                }
+            });
+        }
     }
 
     /**
