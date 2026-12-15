@@ -30,6 +30,7 @@ on:
           - app_usage
           - app_usage_bisect
           - titles
+          - e41_fab
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -41,6 +42,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   capture:
@@ -108,8 +110,26 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
 
+      - name: Fetch the existing E41 APK without building
+        if: inputs.capture_target == 'e41_fab'
+        uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          run-id: 49495473390
+          github-token: ${{ github.token }}
+          path: prior-apk
+
+      - name: Verify and stage the original E41 binary
+        if: inputs.capture_target == 'e41_fab'
+        run: |
+          test "$(cat prior-apk/apk-source-sha.txt)" = 0bad3958c5c09c1a6d9e8596c0e90ac597018c17
+          echo '83811530cbcea65e63a48a915fe22ccd33bbd341ba69de919767b4cb9a2c5a2d  prior-apk/app-debug.apk' | sha256sum -c
+          mkdir -p evidence
+          cp prior-apk/app-debug.apk .
+          cp prior-apk/apk-{source-sha,sha256}.txt evidence/
+
       - name: Build the debug APK
-        if: inputs.capture_target != 'app_usage_bisect'
+        if: inputs.capture_target != 'app_usage_bisect' && inputs.capture_target != 'e41_fab'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -137,7 +157,7 @@ jobs:
           cat evidence/apk-sha256.txt
 
       - name: Collect build diagnostics
-        if: always() && inputs.baseline_sha == '' && inputs.capture_target != 'app_usage_bisect'
+        if: always() && inputs.baseline_sha == '' && inputs.capture_target != 'app_usage_bisect' && inputs.capture_target != 'e41_fab'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -161,6 +181,8 @@ jobs:
           CAPTURE_FOLDED_HOME: ${{ inputs.capture_target == 'folded_home' && '1' || '0' }}
           CAPTURE_COMBINED: ${{ inputs.capture_target == 'combined' && '1' || '0' }}
           CAPTURE_APP_USAGE_ONLY: ${{ inputs.capture_target == 'app_usage' && '1' || '0' }}
+          CAPTURE_SUBPAGES: ${{ inputs.capture_target == 'e41_fab' && '1' || '0' }}
+          CAPTURE_SUBPAGES_LIGHT_ONLY: ${{ inputs.capture_target == 'e41_fab' && '1' || '0' }}
           CAPTURE_TITLES: ${{ inputs.capture_target == 'titles' && '1' || '0' }}
           CAPTURE_BASELINE_APP_USAGE: ${{ inputs.baseline_sha != '' && '1' || '0' }}
           CAPTURE_BASELINE_LOG_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_log_only && '1' || '0' }}

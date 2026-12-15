@@ -731,6 +731,73 @@ def scroll_home(w, h):
         time.sleep(1.5)
 
 
+def exact_label(text):
+    want = text.lower()
+    return next(((x, y) for label, x, y in nodes() if label == want), None)
+
+
+def wait_for_row(label, w, h, attempts=8):
+    for _ in range(attempts):
+        hit = exact_label(label)
+        if hit:
+            return hit
+        shell(f"input swipe {w//2} {int(h*.79)} {w//2} {int(h*.35)} 500")
+        time.sleep(.9)
+    return exact_label(label)
+
+
+def capture_fragment(name, title, require_fab=False):
+    dismiss_sheets()
+    if not exact_label(title) or focused_package() != PKG:
+        print(f"{name}: wrong foreground or title", nodes(), flush=True)
+        shot(f"{name}-not-reached")
+        return False
+    if require_fab:
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+            fab = next(n for n in root.iter('node') if n.get('resource-id','').endswith('/add_app_fab'))
+            print('Actual FAB:', fab.get('text'), fab.get('bounds'), flush=True)
+        except (ET.ParseError, StopIteration):
+            shot(f"{name}-fab-missing")
+            return False
+    shot(name)
+    return True
+
+
+def subpage_pass(w, h):
+    if not tap_bottom_tab(1) or not exact_label('Setup'):
+        shot('setup-not-reached')
+        return
+    print('Setup tab reached through bottom navigation', flush=True)
+    alert = wait_for_row('App data usage alert', w, h)
+    if alert:
+        print('Path: Setup > Monitor data usage > App data usage alert', flush=True)
+        tap(*alert, pause=2)
+        capture_fragment('screen-app-data-limit', 'App data limit', require_fab=True)
+        shell('input keyevent KEYCODE_BACK')
+        time.sleep(1.5)
+    else:
+        print('Setup > Monitor data usage: App data usage alert row not present after scrolling', flush=True)
+    exclude = wait_for_row('Exclude apps', w, h)
+    if not exclude:
+        shot('exclude-row-not-reached')
+    else:
+        shot('route-setup-exclude-apps')
+        print('Path: Setup > General > Exclude apps', flush=True)
+        tap(*exclude, pause=2)
+        capture_fragment('screen-exclude-apps', 'Exclude apps', require_fab=True)
+        shell('input keyevent KEYCODE_BACK')
+        time.sleep(1.5)
+    if not alert:
+        # The E41 preference is hidden in XML. If the app process identity can start its own
+        # activity on this debug emulator, capture its actual pixels and label this diagnostic.
+        r = adb('shell', f'run-as {PKG} am start --user 0 -W -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity --ei GENERAL_FRAGMENT_ID 170')
+        print("Debug-only launch of the same APK hidden App data limit:",r.returncode,r.stdout,r.stderr,flush=True)
+        time.sleep(2)
+        if 'Error' not in (r.stdout or '') and r.returncode == 0:
+            capture_fragment('screen-app-data-limit-diagnostic', 'App data limit', require_fab=True)
+
+
 def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
@@ -779,6 +846,9 @@ def capture_pass():
         if os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
+        return
+    if os.environ.get("CAPTURE_SUBPAGES") == "1":
+        subpage_pass(w, h)
         return
     folded_home = os.environ.get("CAPTURE_FOLDED_HOME") == "1"
     combined = os.environ.get("CAPTURE_COMBINED") == "1"
@@ -1193,7 +1263,8 @@ def main():
     wait_ready()
     prepare_emulator()
     themes = (("light", "no"), ("dark", "yes"))
-    if (os.environ.get("CAPTURE_FOLDED_HOME") == "1"
+    if (os.environ.get("CAPTURE_SUBPAGES_LIGHT_ONLY") == "1"
+            or os.environ.get("CAPTURE_FOLDED_HOME") == "1"
             or (os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1"
                 and os.environ.get("CAPTURE_BASELINE_LIGHT_ONLY") == "1")):
         themes = themes[:1]
