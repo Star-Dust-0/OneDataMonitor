@@ -44,9 +44,6 @@
     <style name="BottomSheet" parent="@style/OneUI.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Theme.DataMonitor.BottomSheetStyle</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
-        <!-- The library's 0.65 leaves the screen behind a sheet readable in the dark theme: a
-             black scrim over an already dark screen barely changes it. 0.8 does. -->
-        <item name="android:backgroundDimAmount">0.8</item>
     </style>
 
     <style name="OneUiSwitchCompat.Dark" parent="OneUiSwitchCompat">
