@@ -2183,6 +2183,15 @@ def icon_check_pass(w, h):
         shell(f'input swipe {int(w * .5)} {int(h * .28)} {int(w * .5)} {int(h * .66)} 260')
         time.sleep(.6)
     shot_screen('screen-icons-settings')
+    if MODE == 'light':
+        # One screen that is neither Settings nor Crash Report: a library-level colour change
+        # could move any preference page, so About is the control.
+        if tap_label('about', 2.4):
+            shot_screen('screen-icons-about')
+            shell('input keyevent KEYCODE_BACK')
+            time.sleep(1.2)
+        else:
+            note_missing('the About row for the icon check')
     r = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity '
                     '--es datamonitor.crashReport CI_preview')
     print('icon check crash report launch:', r.returncode, r.stdout, flush=True)

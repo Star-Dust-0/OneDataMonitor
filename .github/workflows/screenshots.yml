@@ -367,7 +367,9 @@ jobs:
                      evidence/ui-screen-icons-settings-light*.txt \
                      evidence/ui-screen-icons-settings-dark*.txt \
                      evidence/ui-screen-icons-crash-report-light*.txt \
-                     evidence/ui-screen-icons-crash-report-dark*.txt; do
+                     evidence/ui-screen-icons-crash-report-dark*.txt \
+                     evidence/screen-icons-about-light*.png \
+                     evidence/ui-screen-icons-about-light*.txt; do
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
           elif [[ "$TARGET" == 'e72_fields' ]]; then
