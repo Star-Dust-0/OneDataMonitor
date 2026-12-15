@@ -258,13 +258,26 @@ public class MainActivity extends AppCompatActivity {
                 // top-level screens with nothing to restore, so each tap is single top with a
                 // pop back to the start destination and no state saved or restored.
                 final int startDestinationId = controller.getGraph().getStartDestinationId();
+                final NavHostFragment navHost = navHostFragment;
                 binding.bottomNavigationView.setOnItemSelectedListener(item -> {
+                    // A page fragment can come back from a restored state without a view: it sits at
+                    // CREATED, the previous page's view stays in the container, and the destination
+                    // shows the old screen under the new title. Clear such a shell first, then let
+                    // the navigate below build the destination again.
+                    boolean clearedShell = false;
+                    for (Fragment fragment : navHost.getChildFragmentManager().getFragments()) {
+                        if (fragment.getView() == null) {
+                            navHost.getChildFragmentManager().beginTransaction()
+                                    .remove(fragment).commitNowAllowingStateLoss();
+                            clearedShell = true;
+                        }
+                    }
                     NavDestination current = controller.getCurrentDestination();
-                    if (current != null && current.getId() == item.getItemId()) {
+                    if (!clearedShell && current != null && current.getId() == item.getItemId()) {
                         return true;
                     }
                     NavOptions options = new NavOptions.Builder()
-                            .setLaunchSingleTop(true)
+                            .setLaunchSingleTop(!clearedShell)
                             .setPopUpTo(startDestinationId, false)
                             .build();
                     try {
