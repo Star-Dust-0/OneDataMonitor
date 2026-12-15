@@ -35,6 +35,7 @@
         android:textColor="@color/white"
         android:layout_margin="@dimen/margin_small"
         android:textAppearance="@style/TextAppearance.Material3.HeadlineSmall"
+        android:fontFamily="sec"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintBottom_toBottomOf="parent"
