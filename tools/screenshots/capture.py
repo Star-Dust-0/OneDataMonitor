@@ -764,7 +764,94 @@ def capture_fragment(name, title, require_fab=False):
     return True
 
 
+def package_row(test_id):
+    try:
+        for node in ET.fromstring(fresh_ui_xml()).iter('node'):
+            if node.get('resource-id', '').endswith('/' + test_id):
+                m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get('bounds', ''))
+                if m:
+                    return tuple(map(int, m.groups())), node.get('text', '')
+    except ET.ParseError:
+        pass
+    return None
+
+
+def tap_up():
+    hit = node_rect(lambda label: label in ('navigate up', 'back', 'close'))
+    if hit:
+        tap_rect(hit)
+        return True
+    print('No identified toolbar back control; not counting system BACK as a toolbar pass', flush=True)
+    return False
+
+
+def system_back():
+    shell('input keyevent KEYCODE_BACK')
+    time.sleep(1.5)
+
+
+def verify_container_chrome(w, h):
+    open_overflow()
+    if tap_rect(node_rect(lambda label: label == 'settings')):
+        capture_fragment('screen-settings', 'Settings')
+        if tap_up() and home_ready():
+            shot('screen-settings-toolbar-back-home')
+        else:
+            shot('screen-settings-toolbar-back-unverified')
+            if not home_ready():
+                system_back()
+    else:
+        shot('settings-menu-not-reached')
+        system_back()
+    if home_ready():
+        open_overflow()
+        if tap_rect(node_rect(lambda label: label == 'about')):
+            capture_fragment('screen-about', 'About')
+            system_back()
+        else:
+            shot('about-menu-not-reached')
+            system_back()
+    if tap_bottom_tab(3):
+        if tap_rect(node_rect(lambda label: label == 'history')):
+            capture_fragment('screen-diagnostics-history', 'Diagnostics History')
+            system_back()
+        else:
+            shot('diagnostics-history-row-not-reached')
+    if not home_ready():
+        tap_bottom_tab(0)
+
+
+def check_exclude_selection(w, h):
+    row = package_row('app_name')
+    if not row:
+        fab = package_row('add_app_fab')
+        if fab and tap_rect(fab[0], 4.5):
+            picked = package_row('app_name')
+            if not picked:
+                if tap_label('show system apps', 2) or (open_overflow() and tap_label('show system apps', 2)):
+                    picked = package_row('app_name')
+            if picked:
+                print('Adding one app on this test emulator via the normal app picker:', picked[1], flush=True)
+                tap_rect(picked[0], 2.5)
+                row = package_row('app_name')
+    if not row:
+        shot('exclude-selection-precondition-missing')
+        return
+    x1,y1,x2,y2 = row[0]
+    long_press((x1+x2)//2, (y1+y2)//2, 900)
+    time.sleep(1.5)
+    print('Exclude after long press:', nodes(), flush=True)
+    shot('screen-exclude-selection')
+    if tap_up() and exact_label('Exclude apps'):
+        shot('screen-exclude-after-toolbar-close')
+    else:
+        shot('exclude-toolbar-close-unverified')
+
+
 def subpage_pass(w, h):
+    chrome = os.environ.get('CAPTURE_SUBPAGE_CHROME') == '1'
+    if chrome:
+        verify_container_chrome(w, h)
     if not tap_bottom_tab(1) or not exact_label('Setup'):
         shot('setup-not-reached')
         return
@@ -785,9 +872,9 @@ def subpage_pass(w, h):
         shot('route-setup-exclude-apps')
         print('Path: Setup > General > Exclude apps', flush=True)
         tap(*exclude, pause=2)
-        capture_fragment('screen-exclude-apps', 'Exclude apps', require_fab=True)
-        shell('input keyevent KEYCODE_BACK')
-        time.sleep(1.5)
+        if capture_fragment('screen-exclude-apps', 'Exclude apps', require_fab=True) and chrome:
+            check_exclude_selection(w, h)
+        system_back()
     if not alert:
         # The E41 preference is hidden in XML. If the app process identity can start its own
         # activity on this debug emulator, capture its actual pixels and label this diagnostic.
