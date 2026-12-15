@@ -55,8 +55,11 @@
 
             <TextView
                 android:id="@+id/widget_mobile_value"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:ellipsize="end"
                 android:maxLines="1"
                 android:text="1.24 GB"
                 android:textColor="@color/oneui_widget_text_primary"
@@ -97,8 +100,11 @@
 
             <TextView
                 android:id="@+id/widget_wifi_value"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:ellipsize="end"
                 android:maxLines="1"
                 android:text="1.62 GB"
                 android:textColor="@color/oneui_widget_text_primary"
