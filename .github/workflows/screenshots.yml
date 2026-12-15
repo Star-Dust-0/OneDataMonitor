@@ -31,6 +31,7 @@ on:
           - app_usage_bisect
           - titles
           - e41_fab
+          - subpage_chrome
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -181,7 +182,8 @@ jobs:
           CAPTURE_FOLDED_HOME: ${{ inputs.capture_target == 'folded_home' && '1' || '0' }}
           CAPTURE_COMBINED: ${{ inputs.capture_target == 'combined' && '1' || '0' }}
           CAPTURE_APP_USAGE_ONLY: ${{ inputs.capture_target == 'app_usage' && '1' || '0' }}
-          CAPTURE_SUBPAGES: ${{ inputs.capture_target == 'e41_fab' && '1' || '0' }}
+          CAPTURE_SUBPAGES: ${{ (inputs.capture_target == 'e41_fab' || inputs.capture_target == 'subpage_chrome') && '1' || '0' }}
+          CAPTURE_SUBPAGE_CHROME: ${{ inputs.capture_target == 'subpage_chrome' && '1' || '0' }}
           CAPTURE_SUBPAGES_LIGHT_ONLY: ${{ inputs.capture_target == 'e41_fab' && '1' || '0' }}
           CAPTURE_TITLES: ${{ inputs.capture_target == 'titles' && '1' || '0' }}
           CAPTURE_BASELINE_APP_USAGE: ${{ inputs.baseline_sha != '' && '1' || '0' }}
@@ -242,6 +244,21 @@ jobs:
                   missing=1
                 fi
               done
+            done
+            exit "$missing"
+          elif [[ "$TARGET" == 'subpage_chrome' ]]; then
+            missing=0
+            for mode in light dark; do
+              for frame in screen-settings screen-settings-toolbar-back-home screen-about screen-diagnostics-history screen-exclude-apps screen-exclude-selection screen-exclude-after-toolbar-close; do
+                if [[ ! -s "evidence/$frame-$mode.png" || ! -s "evidence/ui-$frame-$mode.xml" ]]; then
+                  echo "::error::Missing capture or UI dump: $frame-$mode"
+                  missing=1
+                fi
+              done
+              if [[ ! -s "evidence/screen-app-data-limit-$mode.png" && ! -s "evidence/screen-app-data-limit-diagnostic-$mode.png" ]]; then
+                echo "::error::App data limit not reached: $mode"
+                missing=1
+              fi
             done
             exit "$missing"
           elif [[ "$TARGET" == 'titles' ]]; then
