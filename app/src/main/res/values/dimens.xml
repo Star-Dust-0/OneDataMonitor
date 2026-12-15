@@ -64,5 +64,6 @@
          full round. Nothing in res/drawable carries a literal radius any more. -->
     <dimen name="radius_card">26dp</dimen>
     <dimen name="radius_bar">20dp</dimen>
+    <dimen name="radius_small">4dp</dimen>
     <dimen name="radius_full">100dp</dimen>
 </resources>
