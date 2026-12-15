@@ -140,6 +140,7 @@
          skip-collapsed behaviour, the One UI enter/exit animation, the 0.65 dim and the nav bar insets
          all live in OneUI.BottomSheetDialog, not in Theme.Design.BottomSheetDialog. -->
     <style name="BottomSheet" parent="@style/OneUI.BottomSheetDialog.Light">
+        <item name="bottomSheetDragHandleStyle">@style/Theme.DataMonitor.NoDragHandle</item>
         <item name="bottomSheetStyle">@style/Theme.DataMonitor.BottomSheetStyle</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
@@ -353,5 +354,18 @@
     <style name="ShapeAppearance.DataMonitor.Large" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/radius_large</item>
+    </style>
+
+    <!-- The One UI sheet dialog theme sets bottomSheetDragHandleStyle, so Material's
+         BottomSheetDialog inflates its own drag handle above the sheet content. The reference
+         card has none. This style is what that view gets: no height, no minimum, hidden, so the
+         handle costs nothing and draws nothing. It must stay defined - without it the library's
+         own handle style is used, and that one resolves Material3 attributes that a
+         non-Material3 theme chain does not define. -->
+    <style name="Theme.DataMonitor.NoDragHandle" parent="">
+        <item name="android:layout_height">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+        <item name="android:visibility">gone</item>
     </style>
 </resources>
