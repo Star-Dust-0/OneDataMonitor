@@ -127,4 +127,6 @@
     <color name="oneui_settings_icon_orange">#FFBE4A</color>
     <color name="oneui_settings_icon_green">#66C142</color>
     <color name="oneui_settings_icon_purple">#6869A2</color>
+    <color name="sesl_fragment_fgcolor">@color/background</color>
+    <color name="sesl_fragment_bgcolor">@color/background</color>
 </resources>
