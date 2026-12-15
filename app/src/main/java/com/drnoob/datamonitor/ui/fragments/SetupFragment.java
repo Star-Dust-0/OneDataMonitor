@@ -95,6 +95,7 @@ import com.drnoob.datamonitor.Common;
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.core.Values;
 import com.drnoob.datamonitor.core.base.DatePicker;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.SwitchPreferenceCompat;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
@@ -125,7 +126,7 @@ public class SetupFragment extends Fragment {
         // Required empty public constructor
     }
 
-    public static class SetupPreference extends PreferenceFragmentCompat {
+    public static class SetupPreference extends OneUiPreferenceFragment {
         private static final String TAG = SetupPreference.class.getSimpleName();
         private final int CALENDAR_YEAR = 2000;
 

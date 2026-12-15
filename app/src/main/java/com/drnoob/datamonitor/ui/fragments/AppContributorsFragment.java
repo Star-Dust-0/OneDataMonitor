@@ -35,6 +35,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.drnoob.datamonitor.R;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.adapters.TranslatorAdapter;
 import com.drnoob.datamonitor.adapters.data.TranslatorModel;
 
@@ -330,7 +331,7 @@ public class AppContributorsFragment extends Fragment {
         return translators;
     }
 
-    public static class Contributors extends PreferenceFragmentCompat {
+    public static class Contributors extends OneUiPreferenceFragment {
 
         @Override
         public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
