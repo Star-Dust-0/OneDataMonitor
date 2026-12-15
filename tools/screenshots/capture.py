@@ -1046,7 +1046,22 @@ def widget_inventory_and_update(w, h, diagnostic=False):
                 break
         if host is not None:
             break
-        shell(f'input swipe {w//2} {int(h*.38)} {w//2} {int(h*.79)} 450')
+        if diagnostic:
+            # The prior replay found the target clipped at the bottom. An upward finger
+            # movement brings later entries into view; reverse only if clipped at the top.
+            target = next((n for n in r.iter('node') if n.get('class','').endswith('LauncherAppWidgetHostView')
+                           and norm(n.get('content-desc','')) == norm(labels[3])), None)
+            if target is not None:
+                a,b,c,d = map(int,re.findall(r'\d+',target.get('bounds','')))
+                print('4x2 target not fully in view:',(a,b,c,d),flush=True)
+            else:
+                b,d = h,h
+            if d < h*.46:
+                shell(f'input swipe {w//2} {int(h*.43)} {w//2} {int(h*.73)} 450')
+            else:
+                shell(f'input swipe {w//2} {int(h*.78)} {w//2} {int(h*.47)} 450')
+        else:
+            shell(f'input swipe {w//2} {int(h*.38)} {w//2} {int(h*.79)} 450')
         time.sleep(1)
     if host is None:
         shot('widget-placement-preview-not-reached')
