@@ -915,6 +915,14 @@ def change_plan(w, h, amount):
         shot(f'plan-entry-not-reached-{amount}')
         return False
     tap(*plan, pause=2)
+    if package_row('data_reset') and package_row('custom_reset'):
+        shot(f'screen-data-plan-reset-rows-{amount}')
+        custom = package_row('custom_reset')
+        if custom and tap_rect(custom[0], .5):
+            shot(f'screen-data-plan-custom-reset-{amount}')
+        monthly = package_row('monthly')
+        if monthly:
+            tap_rect(monthly[0], .5)
     field = package_row('data_limit')
     if not field or not tap_rect(field[0], .8):
         shot(f'plan-input-not-reached-{amount}')
@@ -1148,7 +1156,7 @@ def set_then_reopen_radio(label, group, target, stem, w, h):
 def e47_radio_pass(w,h):
     if not tap_bottom_tab(0) or not tap_bottom_tab(1):
         return
-    set_then_reopen_radio('Widget refresh interval','refresh_interval_group','interval_5_min',
+    set_then_reopen_radio('Widget refresh interval','refresh_interval_group','interval_5_min' if MODE == 'light' else 'interval_10_min',
                          'screen-widget-refresh-radio',w,h)
     # Both individual notifications need to be on before their combined mode is available.
     if tap_bottom_tab(0) and tap_bottom_tab(1):
@@ -1158,7 +1166,7 @@ def e47_radio_pass(w,h):
     notif = 'Refresh interval for notifications'
     if set_preference_switch(combine,True,w,h):
         set_then_reopen_radio('Combined notification icon','combined_notification_icon_group',
-                             'icon_data_usage_percent','screen-combined-notification-icon-radio',w,h)
+                             'icon_data_usage_percent' if MODE == 'light' else 'icon_network_speed','screen-combined-notification-icon-radio',w,h)
         if tap_bottom_tab(0) and tap_bottom_tab(1) and open_radio_preference(notif,w,h):
             snapshot_radio_sheet('screen-notification-interval-combined-on','refresh_interval_group')
             system_back()
