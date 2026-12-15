@@ -550,6 +550,18 @@ def capture_pass():
     dismiss_sheets()
     shot_screen("screen-home-chart")
 
+    # --- the same chart with seeded data ---------------------------------
+    shell(f"am start -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
+          f"--es oneui_preview chart_seed")
+    time.sleep(4)
+    dismiss_sheets()
+    shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
+    time.sleep(2)
+    shot_screen("screen-home-chart-seeded")
+    shell(f"am start -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity "
+          f"--es oneui_preview chart_seed_clear")
+    time.sleep(2)
+
     # --- bottom navigation ------------------------------------------------
     # (file name, bottom-bar label, text only that screen shows)
     tabs = [
