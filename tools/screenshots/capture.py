@@ -2055,17 +2055,28 @@ def e72_fields_pass(w, h):
 
 
 def ensure_main_screen():
-    """Gets to the app's own tabbed screens: a fresh install opens the setup steps first, and
-    nothing that needs the bottom bar (the plan, Home, settings) can be reached until they end."""
+    """Gets to the app's own tabbed screens.
+
+    A plain launch does land on MainActivity with the bottom bar - the diagnostic pass proved it -
+    so a miss here means the app was left in a sub-screen or a sheet, not that onboarding is
+    unfinished. The recovery is therefore the same relaunch goto_home_tab uses, and a failure
+    leaves a frame behind instead of only a line in the log."""
     if in_app() and bottom_bar_rect():
         return True
     grant_setup_permissions()
+    shell(f'am force-stop {PKG}')
+    time.sleep(1.2)
     if not open_app():
+        shot('main-screen-not-reached')
+        note_missing('the app after a relaunch')
         return False
+    time.sleep(2)
     if not in_app() or not bottom_bar_rect():
         walk_onboarding()
+        time.sleep(1.5)
     ok = bool(in_app() and bottom_bar_rect())
     if not ok:
+        shot('main-screen-not-reached')
         note_missing('the app main screen after the setup steps')
     return ok
 
