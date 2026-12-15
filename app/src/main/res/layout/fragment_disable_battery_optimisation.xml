@@ -148,7 +148,7 @@
             android:id="@+id/next"
             style="@style/Theme.DataMonitor.MaterialButton"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
+            android:layout_height="52dp"
             android:clickable="true"
             android:gravity="center"
             android:text="@string/action_next"

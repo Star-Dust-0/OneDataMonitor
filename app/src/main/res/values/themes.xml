@@ -65,6 +65,9 @@
     <style name="Theme.DataMonitor.MaterialButton" parent="Widget.Material3.Button">
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
+        <!-- 52dp is oneui-design's OneUI.ContainedButton minHeight (styles.xml, Buttons block).
+             Every filled and tonal button in the app is this one height. -->
+        <item name="android:minHeight">52dp</item>
         <!-- 18dp is the One UI button radius (Samsung's own button drawable guide). -->
         <item name="cornerRadius">18dp</item>
         <item name="backgroundTint">@color/primary</item>
@@ -242,7 +245,7 @@
     <style name="Theme.DataMonitor.OneUiButton" parent="Widget.Material3.Button">
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
-        <item name="android:minHeight">44dp</item>
+        <item name="android:minHeight">52dp</item>
         <item name="cornerRadius">18dp</item>
         <item name="backgroundTint">@color/primary</item>
         <item name="android:textColor">@color/white</item>
