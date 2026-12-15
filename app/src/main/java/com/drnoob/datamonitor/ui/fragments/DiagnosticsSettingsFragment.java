@@ -48,13 +48,14 @@ import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.ProcessDialog;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.snackbar.Snackbar;
 
 import fr.bmartel.speedtest.SpeedTestReport;
 import fr.bmartel.speedtest.SpeedTestSocket;
 import fr.bmartel.speedtest.inter.ISpeedTestListener;
 import fr.bmartel.speedtest.model.SpeedTestError;
 import fr.bmartel.speedtest.utils.SpeedTestUtils;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
     public static final int TYPE_DOWNLOAD_URL = 1;
@@ -419,7 +420,7 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
         protected void onPostExecute(String s) {
             super.onPostExecute(s);
             if (s != null) {
-                Snackbar snackbar;
+                SemToast snackbar;
                 if (s.equalsIgnoreCase("valid")) {
                     if (type == TYPE_DOWNLOAD_URL) {
                         PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
@@ -442,23 +443,16 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
                         }
                     });
                     dialog.dismiss();
-                    snackbar = Snackbar.make(getView(),
-                            context.getString(R.string.label_custom_server_save_success),
-                            Snackbar.LENGTH_SHORT);
+                    snackbar = SemToast.makeText(getView().getContext(), context.getString(R.string.label_custom_server_save_success), Toast.LENGTH_SHORT);
                 }
                 else if (s.equalsIgnoreCase("invalid")) {
-                    snackbar = Snackbar.make(getDialogView().getRootView(),
-                            context.getString(R.string.error_invaliid_url),
-                            Snackbar.LENGTH_SHORT);
+                    snackbar = SemToast.makeText(getDialogView().getRootView().getContext(), context.getString(R.string.error_invaliid_url), Toast.LENGTH_SHORT);
                 }
                 else {
-                    snackbar = Snackbar.make(getDialogView().getRootView(),
-                            context.getString(R.string.error_url_verification_failed),
-                            Snackbar.LENGTH_SHORT);
+                    snackbar = SemToast.makeText(getDialogView().getRootView().getContext(), context.getString(R.string.error_url_verification_failed), Toast.LENGTH_SHORT);
                 }
                 processDialog.dismiss();
                 processDialog.cancel();
-                dismissOnClick(snackbar);
                 snackbar.show();
             }
             else {

@@ -80,7 +80,6 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.elevation.SurfaceColors;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.text.DateFormat;
 import java.text.ParseException;
@@ -90,6 +89,8 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.TimeZone;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 public class DataPlanFragment extends Fragment {
     public static final String TAG = DataPlanFragment.class.getSimpleName();
@@ -532,10 +533,7 @@ public class DataPlanFragment extends Fragment {
                             startMillis > System.currentTimeMillis()) ||
                             (binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset &&
                             endMillis < System.currentTimeMillis())) {
-                        Snackbar snackbar = Snackbar.make(binding.getRoot(),
-                                requireContext().getString(R.string.error_invalid_plan_duration),
-                                Snackbar.LENGTH_SHORT);
-                        dismissOnClick(snackbar);
+                        SemToast.makeText(binding.getRoot().getContext(), requireContext().getString(R.string.error_invalid_plan_duration), Toast.LENGTH_SHORT).show();
                         snackbar.show();
                     }
                     else {

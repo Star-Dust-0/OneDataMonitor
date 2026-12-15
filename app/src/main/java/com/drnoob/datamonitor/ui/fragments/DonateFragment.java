@@ -45,9 +45,10 @@ import androidx.preference.PreferenceFragmentCompat;
 
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.core.base.Preference;
-import com.google.android.material.snackbar.Snackbar;
 
 import org.jetbrains.annotations.NotNull;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 public class DonateFragment extends Fragment {
     private static final String TAG = DonateFragment.class.getSimpleName();
@@ -85,7 +86,7 @@ public class DonateFragment extends Fragment {
 
     public static class Donate extends PreferenceFragmentCompat {
         Preference mBitcoin, mEthereum, mLitecoin, mMonero, mBhim;
-        Snackbar snackbar;
+        SemToast snackbar;
 
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -101,9 +102,7 @@ public class DonateFragment extends Fragment {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
                     copyAddress("btc address", getString(R.string.btc_address));
-                    snackbar = Snackbar.make(getActivity().findViewById(R.id.container_root),
-                            R.string.btc_address_copied, Snackbar.LENGTH_SHORT);
-                    dismissOnClick(snackbar);
+                    snackbar = SemToast.makeText(getActivity().findViewById(R.id.container_root).getContext(), R.string.btc_address_copied, Toast.LENGTH_SHORT);
                     snackbar.show();
                     return false;
                 }
@@ -113,9 +112,7 @@ public class DonateFragment extends Fragment {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
                     copyAddress("eth address", getString(R.string.eth_address));
-                    snackbar = Snackbar.make(getActivity().findViewById(R.id.container_root),
-                            R.string.eth_address_copied, Snackbar.LENGTH_SHORT);
-                    dismissOnClick(snackbar);
+                    snackbar = SemToast.makeText(getActivity().findViewById(R.id.container_root).getContext(), R.string.eth_address_copied, Toast.LENGTH_SHORT);
                     snackbar.show();
                     return false;
                 }
@@ -125,9 +122,7 @@ public class DonateFragment extends Fragment {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
                     copyAddress("ltc address", getString(R.string.ltc_address));
-                    snackbar = Snackbar.make(getActivity().findViewById(R.id.container_root),
-                            R.string.ltc_address_copied, Snackbar.LENGTH_SHORT);
-                    dismissOnClick(snackbar);
+                    snackbar = SemToast.makeText(getActivity().findViewById(R.id.container_root).getContext(), R.string.ltc_address_copied, Toast.LENGTH_SHORT);
                     snackbar.show();
                     return false;
                 }
@@ -137,9 +132,7 @@ public class DonateFragment extends Fragment {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
                     copyAddress("xmr address", getString(R.string.xmr_address));
-                    snackbar = Snackbar.make(getActivity().findViewById(R.id.container_root),
-                            R.string.xmr_address_copied, Snackbar.LENGTH_SHORT);
-                    dismissOnClick(snackbar);
+                    snackbar = SemToast.makeText(getActivity().findViewById(R.id.container_root).getContext(), R.string.xmr_address_copied, Toast.LENGTH_SHORT);
                     snackbar.show();
                     return false;
                 }
@@ -156,12 +149,10 @@ public class DonateFragment extends Fragment {
                     } catch (Exception e) {
                         e.printStackTrace();
                         if (e instanceof ActivityNotFoundException) {
-                            Snackbar.make(getActivity().findViewById(R.id.container_host_fragment),
-                                    getString(R.string.upi_app_not_found), Snackbar.LENGTH_SHORT).show();
+                            SemToast.makeText(getActivity().findViewById(R.id.container_host_fragment).getContext(), getString(R.string.upi_app_not_found), Toast.LENGTH_SHORT).show();
                         }
                         else {
-                            Snackbar.make(getActivity().findViewById(R.id.container_host_fragment),
-                                    getString(R.string.upi_unknown_error), Snackbar.LENGTH_SHORT).show();
+                            SemToast.makeText(getActivity().findViewById(R.id.container_host_fragment).getContext(), getString(R.string.upi_unknown_error), Toast.LENGTH_SHORT).show();
                         }
                     }
                     return false;

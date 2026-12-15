@@ -46,12 +46,13 @@ import com.drnoob.datamonitor.utils.VibrationUtils
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.elevation.SurfaceColors
-import com.google.android.material.snackbar.Snackbar
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.TimeZone
+import android.widget.Toast
+import dev.oneuiproject.oneui.widget.SemToast
 
 class CustomSessionFragment: Fragment() {
     companion object {
@@ -186,8 +187,7 @@ class CustomSessionFragment: Fragment() {
                 startTimeMillis < 0 ||
                 endTimeMillis < 0 ||
                 startTimeMillis > endTimeMillis) {
-                Snackbar.make(binding.root, getString(R.string.error_invalid_session), Snackbar.LENGTH_SHORT)
-                    .setAnchorView(R.id.apply_filter).show()
+                SemToast.makeText(requireContext(), getString(R.string.error_invalid_session), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
