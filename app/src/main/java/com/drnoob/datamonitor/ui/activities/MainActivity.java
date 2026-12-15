@@ -464,16 +464,25 @@ public class MainActivity extends AppCompatActivity {
         // the library default rather than the page colour: on a light page it comes out black
         // with the dark collapsed title on top of it. Point both scrims at the page background
         // so the folded bar is the same surface as the expanded one.
+        // The folded bar paints itself dark: the dump shows the folded bar's band as the app bar
+        // wrapper, the collapsing bar and the toolbar, all three in the same rectangle, so the
+        // colour is painted by one of them and not by a scrim. Paint the band itself.
+        int background = getResources().getColor(R.color.background, getTheme());
         View collapsingBar = binding.mainRoot.findViewById(R.id.toolbarlayout_collapsing_toolbar);
         if (collapsingBar != null) {
-            int background = getResources().getColor(R.color.background, getTheme());
-            // Painting the bar itself as well as its scrim: the scrim setter alone left the folded
-            // bar black, so the colour is coming from the bar's own background.
             collapsingBar.setBackgroundColor(background);
             if (collapsingBar instanceof CollapsingToolbarLayout) {
                 ((CollapsingToolbarLayout) collapsingBar).setContentScrimColor(background);
                 ((CollapsingToolbarLayout) collapsingBar).setStatusBarScrimColor(background);
             }
+        }
+        View appBarBand = binding.mainRoot.findViewById(R.id.toolbarlayout_app_bar);
+        if (appBarBand != null) {
+            appBarBand.setBackgroundColor(background);
+        }
+        View mainToolbar = binding.mainRoot.findViewById(R.id.toolbarlayout_main_toolbar);
+        if (mainToolbar != null) {
+            mainToolbar.setBackgroundColor(background);
         }
     }
 
