@@ -959,32 +959,33 @@ def change_plan(w, h, amount):
     return True
 
 
-def grab_widget_host_evidence(stamp, start_pids):
+def grab_widget_host_evidence(stamp, start_pids, key=""):
+    key = key + "-" if key else ""
     final_pids = shell(f'pidof {LAUNCHER}').split()
     pids = sorted({p for p in start_pids + final_pids if p.isdecimal()})
-    with open(os.path.join(OUT, 'launcher-capture-meta.txt'),'w') as f:
+    with open(os.path.join(OUT, key+'launcher-capture-meta.txt'),'w') as f:
         f.write(f'launcher={LAUNCHER}\nstart={stamp}\npre-drag-pids={start_pids}\npost-drag-pids={final_pids}\n')
         f.write(shell('getprop ro.build.fingerprint'))
-    with open(os.path.join(OUT, 'android-appwidget-after-placement.txt'),'w') as f:
+    with open(os.path.join(OUT, key+'android-appwidget-after-placement.txt'),'w') as f:
         f.write(shell('dumpsys appwidget'))
     print('Launcher process IDs',pids,'at anchor',stamp,flush=True)
     for pid in pids:
         r=adb('logcat','-b','all',f'--pid={pid}','-d','-T',stamp,text=False)
         data=r.stdout or b''
-        with open(os.path.join(OUT,f'launcher-{pid}-all-lines.log'),'wb') as f:
+        with open(os.path.join(OUT,f'{key}launcher-{pid}-all-lines.log'),'wb') as f:
             f.write(data)
-        with open(os.path.join(OUT,f'launcher-{pid}-first-200-lines.txt'),'w',encoding='utf-8') as f:
+        with open(os.path.join(OUT,f'{key}launcher-{pid}-first-200-lines.txt'),'w',encoding='utf-8') as f:
             f.write(''.join(data.decode('utf-8','replace').splitlines(keepends=True)[:200]))
         print('Unfiltered launcher log:',pid,'exit:',r.returncode,'lines:',len(data.splitlines()),flush=True)
         if r.returncode:
             print((r.stderr or b'').decode('utf-8','replace'),flush=True)
     # Keep a complete process-agnostic window for framework errors emitted by system_server.
     all_logs = adb('logcat','-b','all','-d','-T',stamp,text=False)
-    with open(os.path.join(OUT,'widget-placement-all-processes.log'),'wb') as f:
+    with open(os.path.join(OUT,key+'widget-placement-all-processes.log'),'wb') as f:
         f.write(all_logs.stdout or b'')
 
 
-def widget_inventory_and_update(w, h, diagnostic=False):
+def widget_inventory_and_update(w, h, diagnostic=False, widget_label=None, key="", set_test_plan=True):
     labels = ('data plan bar (2×1)', 'data plan bar (2×2)', 'data plan bar (4×1)',
               'data plan & chart (4×2)', 'data numbers (2×1)', 'data numbers (2×2)',
               'data numbers (4×1)', 'data overview (4×2)')
@@ -993,10 +994,13 @@ def widget_inventory_and_update(w, h, diagnostic=False):
         f.write(state)
     found = sorted(set(re.findall(rf'{re.escape(PKG)}/[\w.]+', state)))
     print('AppWidget registered component IDs:', found, flush=True)
-    if not change_plan(w, h, 5):
+    if set_test_plan and not change_plan(w, h, 5):
         print('Initial plan did not save; still checking the launcher picker', flush=True)
     resolve_launcher()
     go_home()
+    picker_stamp = shell("date '+%m-%d %H:%M:%S.000'").strip() if diagnostic else ""
+    picker_pids = shell(f"pidof {LAUNCHER}").split() if diagnostic else []
+    wanted_label = widget_label or labels[3]
     for fy in (.60, .48, .33):
         long_press(w*.5, h*fy)
         if tap_label('widgets', 2.2):
@@ -1020,9 +1024,9 @@ def widget_inventory_and_update(w, h, diagnostic=False):
         print('Picker labels:', [(v,x,y) for v,x,y in entries if any(norm(v)==norm(l) for l in labels)], flush=True)
         new = {l for l in labels if any(norm(v)==norm(l) for v,_,_ in entries)}
         if k == 0 or new - seen:
-            shot(f'widget-picker-inventory-{k+1}')
+            shot(f'{key+"-" if key else ""}widget-picker-inventory-{k+1}')
         seen.update(new)
-        if len(seen) == 8:
+        if len(seen) == 8 or (widget_label and wanted_label in seen):
             break
         shell(f'input swipe {w//2} {int(h*.82)} {w//2} {int(h*.37)} 450')
         time.sleep(1)
@@ -1034,7 +1038,7 @@ def widget_inventory_and_update(w, h, diagnostic=False):
             r = ET.fromstring(fresh_ui_xml())
         except ET.ParseError:
             break
-        for wanted in ((labels[3],) if diagnostic else (labels[1], labels[3], labels[7], labels[5], labels[2])):
+        for wanted in ((wanted_label,) if diagnostic else (labels[1], labels[3], labels[7], labels[5], labels[2])):
             for node in r.iter('node'):
                 if not node.get('class','').endswith('LauncherAppWidgetHostView') or norm(node.get('content-desc','')) != norm(wanted):
                     continue
@@ -1050,7 +1054,7 @@ def widget_inventory_and_update(w, h, diagnostic=False):
             # The prior replay found the target clipped at the bottom. An upward finger
             # movement brings later entries into view; reverse only if clipped at the top.
             target = next((n for n in r.iter('node') if n.get('class','').endswith('LauncherAppWidgetHostView')
-                           and norm(n.get('content-desc','')) == norm(labels[3])), None)
+                           and norm(n.get('content-desc','')) == norm(wanted_label)), None)
             if target is not None:
                 a,b,c,d = map(int,re.findall(r'\d+',target.get('bounds','')))
                 print('4x2 target not fully in view:',(a,b,c,d),flush=True)
@@ -1064,7 +1068,9 @@ def widget_inventory_and_update(w, h, diagnostic=False):
             shell(f'input swipe {w//2} {int(h*.38)} {w//2} {int(h*.79)} 450')
         time.sleep(1)
     if host is None:
-        shot('widget-placement-preview-not-reached')
+        shot((key+'-' if key else '')+'widget-placement-preview-not-reached')
+        if diagnostic:
+            grab_widget_host_evidence(picker_stamp,picker_pids, key+'-picker' if key else 'picker')
         return
     x1,y1,x2,y2 = map(int,re.findall(r'\d+',host.get('bounds','')))
     print('Dragging launcher widget preview',text,(x1,y1,x2,y2),flush=True)
@@ -1080,10 +1086,11 @@ def widget_inventory_and_update(w, h, diagnostic=False):
     bound_before = shell('dumpsys appwidget')
     with open(os.path.join(OUT, 'android-appwidget-bound-before.txt'), 'w') as f:
         f.write(bound_before)
-    shot('widget-plan-before')
+    shot((key+'-' if key else '')+'widget-plan-before')
     print('Widget before plan edit:', nodes(), flush=True)
     if diagnostic:
-        grab_widget_host_evidence(stamp,start_pids)
+        grab_widget_host_evidence(stamp,start_pids,key)
+        grab_widget_host_evidence(picker_stamp,picker_pids,key+'-picker' if key else 'picker')
         return
     if open_app() and change_plan(w, h, 11):
         go_home()
@@ -1455,7 +1462,12 @@ def capture_pass():
         baseline_app_usage_pass(w, h)
         return
     if os.environ.get('CAPTURE_WIDGET_DIAGNOSTIC') == '1':
-        widget_inventory_and_update(w,h,diagnostic=True)
+        if os.environ.get('CAPTURE_E59_WIDGET_REPLAY') == '1':
+            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data overview (4×2)',key='overview-4x2',set_test_plan=False)
+            reset_launcher()
+            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data numbers (4×1)',key='numbers-4x1',set_test_plan=False)
+        else:
+            widget_inventory_and_update(w,h,diagnostic=True)
         return
     if os.environ.get('CAPTURE_POSTFIX') == '1':
         if MODE == 'light':
