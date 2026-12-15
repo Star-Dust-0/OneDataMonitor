@@ -44,6 +44,9 @@ import android.text.TextWatcher;
 import android.text.style.ImageSpan;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
@@ -56,7 +59,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.core.view.MenuProvider;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.Lifecycle;
 import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
@@ -73,7 +78,6 @@ import com.drnoob.datamonitor.utils.AppDataUsageMonitor;
 import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabItem;
 import com.google.android.material.tabs.TabLayout;
@@ -108,7 +112,8 @@ public class AppDataLimitFragment extends Fragment {
     AppDataLimitAdapter searchAdapter;
     RecyclerView mListView;
     TextView mEmptyList;
-    ExtendedFloatingActionButton mAddApp;
+    /** The add action now lives in the bar; this is the click the menu item replays. */
+    private View.OnClickListener mAddAppClickListener;
     LoadAppsData loadAppsData = new LoadAppsData();
     Type type = TypeToken.getParameterized(List.class, AppDataUsageModel.class).getType();
 
@@ -124,7 +129,23 @@ public class AppDataLimitFragment extends Fragment {
 
         mListView = view.findViewById(R.id.list);
         mEmptyList = view.findViewById(R.id.app_data_limit_empty_list);
-        mAddApp = view.findViewById(R.id.add_app_fab);
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.app_data_limit_menu, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                if (menuItem.getItemId() == R.id.menu_add_app) {
+                    if (mAddAppClickListener != null) {
+                        mAddAppClickListener.onClick(requireView());
+                    }
+                    return true;
+                }
+                return false;
+            }
+        }, requireActivity(), Lifecycle.State.RESUMED);
         mDeleteComfirm = view.findViewById(R.id.delete_confirm);
         mProgress = view.findViewById(R.id.load_apps_progress);
 
@@ -187,23 +208,6 @@ public class AppDataLimitFragment extends Fragment {
             Log.e(TAG, "onCreateView: started " );
         }
 
-        mListView.setOnScrollChangeListener(new View.OnScrollChangeListener() {
-            @Override
-            public void onScrollChange(View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {
-//                mListView.setBackgroundColor(getResources().getColor(R.color.warning, null));
-//                Log.e(TAG, "onScrollChange: " + scrollY );
-                if (oldScrollY < -15 && mAddApp.isExtended()) {
-                    mAddApp.shrink();
-                }
-                else if (oldScrollY > 15 && !mAddApp.isExtended()) {
-                    mAddApp.extend();
-                }
-                else if (mListView.computeVerticalScrollOffset() == 0 && !mAddApp.isExtended()) {
-                    mAddApp.extend();
-                }
-            }
-        });
-
         ItemTouchHelper.SimpleCallback simpleCallback = new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
             Drawable background;
             Drawable xMark;
@@ -241,7 +245,6 @@ public class AppDataLimitFragment extends Fragment {
                 oldDx = 0F;
                 final int position = viewHolder.getAdapterPosition();
                 final AppDataUsageModel swipedModel = mList.get(position);
-                float orig = mAddApp.getTranslationY();
                 snackbar = Snackbar.make(view, swipedModel.getAppName() +
                         " has been removed from list", Snackbar.LENGTH_SHORT);
                 SpannableStringBuilder buildetTextRight = new SpannableStringBuilder();
@@ -277,10 +280,6 @@ public class AppDataLimitFragment extends Fragment {
                 snackbar.addCallback(new Snackbar.Callback() {
                     @Override
                     public void onDismissed(Snackbar transientBottomBar, int event) {
-                        if (!isSnackBarShowing) {
-                            mAddApp.animate().translationY(0).setDuration(200);
-                        }
-//                        mAddApp.animate().translationY(0);
                         isSnackBarShowing = false;
                         if (!isUndoPressed) {
                             toRemoveList.add(swipedModel);
@@ -298,7 +297,6 @@ public class AppDataLimitFragment extends Fragment {
                             @Override
                             public void run() {
                                 if (!snackbar.isShown()) {
-                                    mAddApp.animate().translationY(0).setDuration(200);
                                     if (mList.size() < 1) {
                                         mEmptyList.setVisibility(View.VISIBLE);
                                     }
@@ -310,12 +308,6 @@ public class AppDataLimitFragment extends Fragment {
 
                     @Override
                     public void onShown(Snackbar sb) {
-                        float translation = snackbar.getView().getBottom() - snackbar.getView().getTop() + 20;
-                        mAddApp.animate().translationY(translation * -1).setDuration(200);
-                        if (isSnackBarShowing) {
-//                            mAddApp.animate().translationY(translation * -1);
-                        }
-                        Log.e(TAG, "onShown: " + mAddApp.getTranslationY() );
                         super.onShown(sb);
                     }
                 });
@@ -582,7 +574,7 @@ public class AppDataLimitFragment extends Fragment {
         itemTouchHelper = new ItemTouchHelper(simpleCallback);
         itemTouchHelper.attachToRecyclerView(mListView);
 
-        mAddApp.setOnClickListener(new View.OnClickListener() {
+        mAddAppClickListener = new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
@@ -828,7 +820,7 @@ public class AppDataLimitFragment extends Fragment {
                 dialog.setContentView(dialogView);
                 dialog.show();
             }
-        });
+        };
 
         return view;
     }

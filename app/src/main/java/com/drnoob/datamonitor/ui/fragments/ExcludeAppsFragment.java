@@ -70,6 +70,8 @@ public class ExcludeAppsFragment extends Fragment {
     private static final String TAG = ExcludeAppsFragment.class.getSimpleName();
 
     FragmentExcludeAppsBinding binding;
+    /** True while a list is in selection mode, which hides the add action from the bar. */
+    private boolean isSelectionMode;
     ActivityResultLauncher<Intent> appSelecterLauncher;
     List<AppModel> excludedAppsList;
     List<AppModel> toRemoveAppsList;
@@ -130,11 +132,26 @@ public class ExcludeAppsFragment extends Fragment {
         requireActivity().addMenuProvider(new MenuProvider() {
             @Override
             public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                // The add action lives in the bar: One UI does not put a floating button on a
+                // list screen, and this was the last floating button in the app.
+                menuInflater.inflate(R.menu.exclude_apps_menu, menu);
+            }
 
+            @Override
+            public void onPrepareMenu(@NonNull Menu menu) {
+                MenuItem add = menu.findItem(R.id.menu_add_app);
+                if (add != null) {
+                    // Selection mode owns the bar; adding apps is a list action.
+                    add.setVisible(!isSelectionMode);
+                }
             }
 
             @Override
             public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                if (menuItem.getItemId() == R.id.menu_add_app) {
+                    appSelecterLauncher.launch(new Intent(getActivity(), AppPickerActivity.class));
+                    return true;
+                }
                 if (menuItem.getItemId() == R.id.menu_delete) {
                     requireContext();
                     new com.drnoob.datamonitor.ui.widget.OneUiConfirmSheet(requireContext())
@@ -165,13 +182,6 @@ public class ExcludeAppsFragment extends Fragment {
             }
         }, requireActivity(), Lifecycle.State.RESUMED);
 
-        binding.addAppFab.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                appSelecterLauncher.launch(new Intent(getActivity(), AppPickerActivity.class));
-            }
-        });
-
         binding.appsList.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.appsList.setHasFixedSize(false);
 
@@ -180,34 +190,8 @@ public class ExcludeAppsFragment extends Fragment {
         mLiveData.getIsAppSelectionView().observe(requireActivity(), new Observer<Boolean>() {
             @Override
             public void onChanged(Boolean aBoolean) {
-                if (aBoolean) {
-                    binding.addAppFab.animate()
-                            .translationYBy(500)
-                            .start();
-                }
-                else {
-                    binding.addAppFab.animate()
-                            .translationY(0)
-                            .start();
-                }
-            }
-        });
-
-        /*
-        Shrink or expand the FAB according to user scroll
-         */
-        binding.appsList.setOnScrollChangeListener(new View.OnScrollChangeListener() {
-            @Override
-            public void onScrollChange(View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {
-                if (oldScrollY < -15 && binding.addAppFab.isExtended()) {
-                    binding.addAppFab.shrink();
-                }
-                else if (oldScrollY > 15 && !binding.addAppFab.isExtended()) {
-                    binding.addAppFab.extend();
-                }
-                else if (binding.appsList.computeVerticalScrollOffset() == 0 && !binding.addAppFab.isExtended()) {
-                    binding.addAppFab.extend();
-                }
+                isSelectionMode = aBoolean != null && aBoolean;
+                requireActivity().invalidateOptionsMenu();
             }
         });
 
@@ -229,7 +213,7 @@ public class ExcludeAppsFragment extends Fragment {
         else {
             Snackbar snackbar;
             snackbar = Snackbar.make(binding.getRoot(), requireContext().getString(R.string.app_already_present),
-                            Snackbar.LENGTH_SHORT).setAnchorView(binding.addAppFab);
+                            Snackbar.LENGTH_SHORT);
             dismissOnClick(snackbar);
             snackbar.show();
         }

@@ -112,24 +112,10 @@
         android:elevation="@dimen/elevation_default"
         android:gravity="center_vertical"
         android:padding="@dimen/margin_medium"
-        android:text="No apps added. Click the below button to add an appication."
+        android:text="No apps added. Use the + action in the bar to add an application."
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@+id/add_app_fab"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
-
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/add_app_fab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="@dimen/margin_mid_large"
-        android:layout_marginBottom="@dimen/margin_mid_large"
-        android:text="Add Application"
-        android:textAllCaps="false"
-        android:textColor="@color/white"
-        app:icon="@drawable/ic_baseline_add_24"
-        app:iconTint="@color/white"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
