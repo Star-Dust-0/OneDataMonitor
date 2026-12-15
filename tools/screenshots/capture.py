@@ -534,6 +534,17 @@ def capture_pass():
         tap_bottom_tab(0)
 
     # --- settings, widget style, the slider, the theme sheet, updates ----
+    # CAPTURE_SHEETS=0 keeps the run to the plain screens: the settings walk and the preview
+    # restarts are what make it long, and they are worth a run of their own.
+    if os.environ.get("CAPTURE_SHEETS", "1") == "0":
+        print("settings walk and sheets skipped: CAPTURE_SHEETS=0", flush=True)
+        dump_crash_log("end")
+        dump_full_log(MODE)
+        dump_warnings(MODE)
+        activity_top(f"end-{MODE}")
+        print("done", flush=True)
+        return
+
     go_home()
     open_app()
     open_overflow()
