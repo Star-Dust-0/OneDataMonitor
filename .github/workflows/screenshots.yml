@@ -29,6 +29,10 @@ on:
           - combined
           - app_usage_bisect
         default: chart
+      wipe_emulator:
+        description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
+        type: boolean
+        default: false
   push:
     branches:
       - oneui9
@@ -173,6 +177,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: false
+          emulator-options: ${{ inputs.wipe_emulator && '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -wipe-data' || '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none' }}
           script: python3 -u tools/screenshots/${{ inputs.capture_target == 'app_usage_bisect' && 'bisect_app_usage.py' || 'capture.py' }}
 
       - name: Check bisect capture evidence
