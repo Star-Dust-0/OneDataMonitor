@@ -3034,6 +3034,161 @@ def e134_pass(w, h):
     print('e134 pass done', flush=True)
 
 
+def e140_pass(w, h):
+    """E139/E140: divider starts, one app bar on the two sub-pages, the back behaviour, the Home
+    scroll clearance under the bar, and the bar itself.
+
+    Each phase is independent and every screen is recorded with the labels and the focus it
+    actually had, so a phase that cannot be reached is reported rather than assumed."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e140', tag, current, flush=True)
+        return current
+
+    def bars():
+        """Every toolbar in the tree, with its bounds: one app bar means one entry."""
+        found = []
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return found
+        for node in root.iter('node'):
+            rid = node.get('resource-id') or ''
+            cls = node.get('class') or ''
+            if rid.endswith('toolbarlayout_main_toolbar') or cls.endswith('SemToolbar'):
+                found.append((rid.split('/')[-1] or cls.split('.')[-1], node.get('bounds')))
+        return found
+
+    def arrow():
+        """The back control's bounds, so its colour can be sampled from the frame."""
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return None
+        for node in root.iter('node'):
+            desc = (node.get('content-desc') or '').lower()
+            if desc in ('navigate up', 'back', 'navigate back'):
+                return node.get('bounds')
+        return None
+
+    def subpage(name, open_it):
+        if not restart():
+            note(name, 'the app was not reached')
+            return
+        open_it()
+        time.sleep(1.8)
+        frame(f'screen-e140-{name}')
+        note(f'{name} bars', bars())
+        note(f'{name} arrow', arrow())
+        note(f'{name} focus', focus_line().strip()[:120])
+
+    def open_plan():
+        if tap_bottom_tab(1):
+            time.sleep(1.2)
+            row = wait_for_row('Edit data plan', w, h, 6) or wait_for_row('Add data plan', w, h, 4)
+            if row:
+                tap(*row, pause=2.2)
+            else:
+                note('plan row', 'no data plan row on the Setup tab')
+        else:
+            note('plan row', 'the Setup tab was not reached')
+
+    def open_custom_session():
+        adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity '
+                    '--ei GENERAL_FRAGMENT_ID 310')
+
+    # 1. The two sub-pages: one app bar each, and the back arrow's colour.
+    subpage('plan', open_plan)
+    subpage('custom-session', open_custom_session)
+
+    # 2. Back behaviour, done rather than read: App usage -> back -> back.
+    try:
+        if not restart():
+            note('back', 'the app was not reached')
+        else:
+            if not tap_bottom_tab(2):
+                note('back', 'the App usage tab was not reached')
+            else:
+                time.sleep(1.8)
+                note('back before', [focus_line().strip()[:110], bool(bottom_bar_rect())])
+                shell('input keyevent KEYCODE_BACK')
+                time.sleep(1.8)
+                note('back once', [focus_line().strip()[:110], bool(bottom_bar_rect()), labels()[:6]])
+                frame('screen-e140-back-once')
+                shell('input keyevent KEYCODE_BACK')
+                time.sleep(1.8)
+                pid = shell(f'pidof {PKG}').strip()
+                note('back twice', [focus_line().strip()[:110], f'pidof {PKG}={pid or "(none)"}'])
+                frame('screen-e140-back-twice')
+    except Exception as exc:
+        log.append(('back exception', repr(exc)))
+        print('e140 back exception', repr(exc), flush=True)
+
+    # 3. Home scrolled to the bottom, and the bar over it.
+    try:
+        if not restart():
+            note('home bottom', 'the app was not reached')
+        else:
+            if not tap_bottom_tab(0):
+                note('home bottom', 'the Home tab was not reached')
+            else:
+                time.sleep(1.6)
+                for _ in range(5):
+                    shell(f'input swipe {w // 2} {int(h * .80)} {w // 2} {int(h * .28)} 400')
+                    time.sleep(.7)
+                time.sleep(1.2)
+                frame('screen-e140-home-bottom')
+                note('home bottom labels', labels()[-10:])
+                bar = bottom_bar_rect()
+                note('home bottom bar rect', [bar, [round(v * 160 / 420, 1) for v in bar] if bar else None])
+    except Exception as exc:
+        log.append(('home exception', repr(exc)))
+        print('e140 home exception', repr(exc), flush=True)
+
+    # 4. Settings, About and the Setup tab: the divider start against the row text start.
+    for name, opener in (('settings', lambda: (open_overflow(), time.sleep(.8), tap_label('settings', 2.6))),
+                         ('about', lambda: (open_overflow(), time.sleep(.8), tap_label('settings', 2.6),
+                                            time.sleep(1.0), tap_label('about', 2.6)))):
+        if not restart():
+            note(name, 'the app was not reached')
+            continue
+        opener()
+        time.sleep(1.4)
+        shot_screen(f'screen-e140-{name}')
+        note(f'{name} labels', labels()[:6])
+    if restart():
+        if tap_bottom_tab(1):
+            time.sleep(1.4)
+            for _ in range(4):
+                shell(f'input swipe {w // 2} {int(h * .75)} {w // 2} {int(h * .35)} 350')
+                time.sleep(.6)
+            shot_screen('screen-e140-setup-bottom')
+            note('setup bottom labels', labels()[:6])
+        else:
+            note('setup', 'the Setup tab was not reached')
+    else:
+        note('setup', 'the app was not reached')
+
+    with open(os.path.join(OUT, f'e140-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e140 pass done', flush=True)
+
+
 def smoke_pass(w, h):
     """E128: the theme parent changed, so every screen is opened once and recorded before any
     capture: what is in front, how many labels it has, and whether the app logged a crash."""
@@ -3537,6 +3692,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E140_PASS') == '1':
+        e140_pass(w, h)
         return
     if os.environ.get('CAPTURE_E134_PASS') == '1':
         e134_pass(w, h)

@@ -62,6 +62,7 @@ on:
           - e130_pass
           - divider_pass
           - e134_pass
+          - e140_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -289,6 +290,7 @@ jobs:
           CAPTURE_E130_PASS: ${{ inputs.capture_target == 'e130_pass' && '1' || '0' }}
           CAPTURE_DIVIDER_PASS: ${{ inputs.capture_target == 'divider_pass' && '1' || '0' }}
           CAPTURE_E134_PASS: ${{ inputs.capture_target == 'e134_pass' && '1' || '0' }}
+          CAPTURE_E140_PASS: ${{ inputs.capture_target == 'e140_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -385,6 +387,21 @@ jobs:
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
             done
+          elif [[ "$TARGET" == 'e140_pass' ]]; then
+            for f in evidence/e140-report-light.txt \
+                     evidence/e140-report-dark.txt \
+                     evidence/screen-e140-plan-light*.png \
+                     evidence/screen-e140-plan-dark*.png \
+                     evidence/screen-e140-custom-session-light*.png \
+                     evidence/screen-e140-custom-session-dark*.png \
+                     evidence/screen-e140-home-bottom-light*.png \
+                     evidence/screen-e140-settings-light*.png \
+                     evidence/screen-e140-settings-dark*.png \
+                     evidence/screen-e140-setup-bottom-light*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            compgen -G "evidence/screen-e140-about-light*.png" >/dev/null || echo '::notice::The About frame was not reached'
+            compgen -G "evidence/screen-e140-back-once-light*.png" >/dev/null || echo '::notice::The back behaviour was not reached'
           elif [[ "$TARGET" == 'e134_pass' ]]; then
             for f in evidence/e134-report-light.txt \
                      evidence/e134-report-dark.txt \
