@@ -295,7 +295,10 @@
     <string name="check_for_update">Check for updates</string>
     <string name="check_for_update_summary">Check the latest version</string>
     <!-- The one credit the original developer keeps on this page: he built and developed the app. -->
-    <string name="app_credit_line">DataMonitor was originally developed by Dr.NooB (itsdrnoob).</string>
+    <string name="app_credit_line">A forked version of DataMonitor, originally built and developed by Dr.NooB (itsdrnoob).</string>
+    <!-- The phrase inside app_credit_line that carries the link, kept as its own string so the
+         span is found by name and not by hard-coded indices. -->
+    <string name="app_credit_name" translatable="false">Dr.NooB (itsdrnoob)</string>
     <string name="current_version">Current version: %1$s</string>
     <string name="new_version">New version: %1$s</string>
     <string name="label_changelogs">Find out what\'s new</string>
