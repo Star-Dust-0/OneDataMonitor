@@ -150,6 +150,16 @@ jobs:
           disable-animations: false
           script: python3 -u tools/screenshots/capture.py
 
+      - name: Check bisect capture evidence
+        if: always() && inputs.baseline_sha != ''
+        env:
+          LIGHT_ONLY: ${{ inputs.baseline_light_only }}
+        run: |
+          test -s evidence/screen-app-usage-light.png || { echo '::error::App usage Light was not reached; inspect the artifact'; exit 1; }
+          if [[ "$LIGHT_ONLY" != 'true' ]]; then
+            test -s evidence/screen-app-usage-dark.png || { echo '::error::App usage Dark was not reached; inspect the artifact'; exit 1; }
+          fi
+
       - name: Report screens that came out empty
         if: always()
         # A capture can succeed while the screen in it is blank. Every frame is saved with

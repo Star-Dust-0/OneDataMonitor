@@ -371,6 +371,9 @@ def dismiss_sheets():
 
 def in_app():
     """True when the app's own bottom bar is on screen, i.e. onboarding is behind us."""
+    if (os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1"
+            and focused_package() == PKG and bottom_bar_rect()):
+        return True
     labels = [l for l, _, _ in nodes()]
     return any("diagnostic" in l for l in labels) and any("home" in l for l in labels)
 
@@ -531,16 +534,33 @@ def battery_sheet_pass():
 
 def baseline_app_usage_pass(w, h):
     """Capture only the old App usage tab, using its actual bottom-bar item bounds."""
-    if not in_app() or focused_package() != PKG:
-        note_missing("baseline App usage (the app did not get past onboarding)")
+    bar = bottom_bar_rect()
+    if focused_package() != PKG or not bar:
+        note_missing("baseline App usage (app bottom navigation not reached)")
+        shot("baseline-navigation-missing")
         return
-    candidates = [(x, y) for label, x, y in nodes()
-                  if label in ("app usage", "app data usage", "app usage app usage",
-                               "app data usage app data usage") and y > h * 0.75]
-    if candidates:
-        tap(*max(candidates, key=lambda point: point[1]), pause=3.0)
-    elif not tap_bottom_tab(2):
-        note_missing("baseline App usage (bottom navigation not found)")
+    x1, y1, x2, y2 = bar
+    nav_labels = [(label, x, y) for label, x, y in nodes() if x1 <= x <= x2 and y1 <= y <= y2]
+    print("baseline bottom bar:", " | ".join(label for label, _, _ in nav_labels), flush=True)
+    app_labels = {"app usage", "app data usage"}
+    app_labels |= {f"{label} {label}" for label in app_labels}
+    direct = [(x, y) for label, x, y in nav_labels if label in app_labels]
+    more = [(x, y) for label, x, y in nav_labels
+            if label in {"more", "more more", "more options", "more options more options"}]
+    if direct:
+        tap(*max(direct, key=lambda point: point[1]), pause=3.0)
+    elif more:
+        tap(*max(more, key=lambda point: point[1]), pause=2.0)
+        choices = [(x, y) for label, x, y in nodes() if label in app_labels]
+        if not choices:
+            note_missing("baseline App usage (not found in bottom-bar More menu)")
+            shot("baseline-navigation-missing")
+            return
+        print("baseline App usage selected from bottom-bar More", flush=True)
+        tap(*max(choices, key=lambda point: point[1]), pause=3.0)
+    else:
+        note_missing("baseline App usage (no identified tab or bottom-bar More target)")
+        shot("baseline-navigation-missing")
         return
     dismiss_dialogs()
     texts = [label for label, _, _ in nodes()]
