@@ -64,12 +64,14 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <View
+        <ImageView
             android:layout_width="1dp"
             android:layout_height="22dp"
             android:layout_marginStart="10dp"
             android:layout_marginEnd="14dp"
-            android:background="@color/oneui_widget_divider" />
+            android:background="@color/oneui_widget_divider" 
+            android:contentDescription="@null"
+            android:importantForAccessibility="no" />
 
         <LinearLayout
             android:layout_width="0dp"
