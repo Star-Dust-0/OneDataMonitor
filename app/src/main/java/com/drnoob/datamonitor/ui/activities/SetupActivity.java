@@ -31,6 +31,7 @@ import static com.drnoob.datamonitor.core.Values.SETUP_VALUE;
 import static com.drnoob.datamonitor.core.Values.USAGE_ACCESS_DISABLED;
 
 import android.Manifest;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -71,8 +72,23 @@ public class SetupActivity extends AppCompatActivity {
 
     com.drnoob.datamonitor.databinding.ActivitySetupBinding binding;
 
+    /**
+     * DEBUG only: MainActivity is not exported, so a screenshot run has to launch this activity,
+     * and the preview extra the run asks for has to travel with it to the screen it wants.
+     */
+    private static String debugPreview;
+
+    static Intent mainActivityIntent(Context context) {
+        Intent intent = new Intent(context, MainActivity.class);
+        if (debugPreview != null) {
+            intent.putExtra(com.drnoob.datamonitor.ui.widget.DebugPreview.EXTRA, debugPreview);
+        }
+        return intent;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        debugPreview = com.drnoob.datamonitor.ui.widget.DebugPreview.requested(this);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             SplashScreen.installSplashScreen(this);
         }
@@ -207,13 +223,13 @@ public class SetupActivity extends AppCompatActivity {
         try {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                 if (isUsageAccessGranted(this) && isReadPhoneStateGranted(this)) {
-                    startActivity(new Intent(this, MainActivity.class));
+                    startActivity(mainActivityIntent(this));
                     finish();
                 }
             }
             else {
                 if (isUsageAccessGranted(this)) {
-                    startActivity(new Intent(this, MainActivity.class));
+                    startActivity(mainActivityIntent(this));
                     finish();
                 }
             }
@@ -256,7 +272,7 @@ public class SetupActivity extends AppCompatActivity {
                         try {
                             if (isUsageAccessGranted(getContext())) {
                                 if (isReadPhoneStateGranted(getContext())) {
-                                    startActivity(new Intent(getContext(), MainActivity.class));
+                                    startActivity(mainActivityIntent(getContext()));
                                     getActivity().finish();
                                 }
                                 else {
@@ -279,7 +295,7 @@ public class SetupActivity extends AppCompatActivity {
                     else {
                         try {
                             if (isUsageAccessGranted(getContext())) {
-                                startActivity(new Intent(getContext(), MainActivity.class));
+                                startActivity(mainActivityIntent(getContext()));
                                 getActivity().finish();
                             }
                             else {
@@ -390,7 +406,7 @@ public class SetupActivity extends AppCompatActivity {
                         try {
                             if (isUsageAccessGranted(getContext())) {
                                 if (isReadPhoneStateGranted(getContext())) {
-                                    startActivity(new Intent(getContext(), MainActivity.class));
+                                    startActivity(mainActivityIntent(getContext()));
                                     getActivity().finish();
                                 }
                                 else {
@@ -413,7 +429,7 @@ public class SetupActivity extends AppCompatActivity {
                     else {
                         try {
                             if (isUsageAccessGranted(getContext())) {
-                                startActivity(new Intent(getContext(), MainActivity.class));
+                                startActivity(mainActivityIntent(getContext()));
                                 getActivity().finish();
                             }
                             else {
@@ -491,7 +507,7 @@ public class SetupActivity extends AppCompatActivity {
 //            else {
 //                try {
 //                    if (isUsageAccessGranted(getContext())) {
-//                        startActivity(new Intent(getContext(), MainActivity.class));
+//                        startActivity(mainActivityIntent(getContext()));
 //                        getActivity().finish();
 //                    }
 //                } catch (PackageManager.NameNotFoundException e) {
@@ -550,7 +566,7 @@ public class SetupActivity extends AppCompatActivity {
                         try {
                             if (isUsageAccessGranted(getContext())) {
                                 if (isReadPhoneStateGranted(getContext())) {
-                                    startActivity(new Intent(getContext(), MainActivity.class));
+                                    startActivity(mainActivityIntent(getContext()));
                                     getActivity().finish();
                                 }
                                 else {
@@ -573,7 +589,7 @@ public class SetupActivity extends AppCompatActivity {
                     else {
                         try {
                             if (isUsageAccessGranted(getContext())) {
-                                startActivity(new Intent(getContext(), MainActivity.class));
+                                startActivity(mainActivityIntent(getContext()));
                                 getActivity().finish();
                             }
                             else {
@@ -620,7 +636,7 @@ public class SetupActivity extends AppCompatActivity {
             else {
                 try {
                     if (isUsageAccessGranted(getContext())) {
-                        startActivity(new Intent(getContext(), MainActivity.class));
+                        startActivity(mainActivityIntent(getContext()));
                         getActivity().finish();
                     }
                 } catch (PackageManager.NameNotFoundException e) {
@@ -643,7 +659,7 @@ public class SetupActivity extends AppCompatActivity {
         public void onCreate(@Nullable @org.jetbrains.annotations.Nullable Bundle savedInstanceState) {
             super.onCreate(savedInstanceState);
             if (isReadPhoneStateGranted(getContext())) {
-                startActivity(new Intent(getContext(), MainActivity.class));
+                startActivity(mainActivityIntent(getContext()));
                 getActivity().finish();
             }
             else {
@@ -695,7 +711,7 @@ public class SetupActivity extends AppCompatActivity {
                 @Override
                 public void onClick(View view) {
                     if (isReadPhoneStateGranted(getContext())) {
-                        startActivity(new Intent(getContext(), MainActivity.class));
+                        startActivity(mainActivityIntent(getContext()));
                         getActivity().finish();
                     }
                 }
@@ -734,7 +750,7 @@ public class SetupActivity extends AppCompatActivity {
                 btnPrimary.setBackgroundResource(R.drawable.button_primary_default_disabled);
                 btnPrimary.setText(R.string.action_permission_granted);
                 btnPrimary.setTextColor(getResources().getColor(R.color.text_secondary, null));
-                startActivity(new Intent(getContext(), MainActivity.class));
+                startActivity(mainActivityIntent(getContext()));
                 getActivity().finish();
             }
         }
