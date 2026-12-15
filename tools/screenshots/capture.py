@@ -115,12 +115,40 @@ def dump_warnings(tag):
     print("view/inflate warnings", tag, len(lines), "lines", flush=True)
 
 
+def fresh_ui_xml():
+    # uiautomator can fail during activity recreation without overwriting the last dump.
+    # Delete the previous dump first so stale App usage/Home labels can't validate a frame.
+    result = adb("shell", "rm -f /sdcard/ui.xml && uiautomator dump /sdcard/ui.xml")
+    if result.returncode or "dumped to" not in (result.stdout or ""):
+        return ""
+    return adb("exec-out", "cat", "/sdcard/ui.xml").stdout or ""
+
+
+def visible_ui_content():
+    try:
+        return [node for node in ET.fromstring(fresh_ui_xml()).iter("node")
+                if node.get("package") == PKG and node.get("bounds") not in (None, "[0,0][0,0]")]
+    except ET.ParseError:
+        return []
+
+
+def app_usage_body_ready():
+    ids = {node.get("resource-id", "").rsplit("/", 1)[-1] for node in visible_ui_content()}
+    return {"current_session_total", "filter_app_usage"}.issubset(ids)
+
+
+def chart_body_ready():
+    if "MainActivity" not in focus_line() or PKG not in focus_line():
+        return False
+    labels = {node.get("text", "").strip().casefold() for node in visible_ui_content()}
+    return {"mon", "sun"}.issubset(labels) and any("week" in label and "overview" in label for label in labels)
+
+
 def dump_ui(tag):
     """Saves the uiautomator tree of the frame just captured as evidence/ui-<tag>.xml,
     plus a readable list of its labels, so an empty screenshot can be told apart from a
     screen whose text is merely invisible (wrong colours)."""
-    shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
-    xml = adb("exec-out", "cat", "/sdcard/ui.xml").stdout or ""
+    xml = fresh_ui_xml()
     with open(os.path.join(OUT, f"ui-{tag}.xml"), "w") as f:
         f.write(xml)
     labels = []
@@ -196,8 +224,7 @@ def shot(name):
 
 def nodes():
     """Every visible node with a label and its centre, from a uiautomator dump."""
-    shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
-    xml = adb("exec-out", "cat", "/sdcard/ui.xml").stdout or ""
+    xml = fresh_ui_xml()
     found = []
     try:
         root = ET.fromstring(xml)
@@ -235,8 +262,7 @@ def find(fragment):
 
 def bottom_bar_rect():
     """The bottom navigation bar's on-screen rect, read from the uiautomator dump."""
-    shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
-    xml = adb("exec-out", "cat", "/sdcard/ui.xml").stdout or ""
+    xml = fresh_ui_xml()
     try:
         root = ET.fromstring(xml)
     except ET.ParseError:
@@ -276,8 +302,7 @@ def node_rect(pred):
 
     The overflow button has no text of its own, so a label search cannot find it; its
     content-desc ("More options") can."""
-    shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
-    xml = adb("exec-out", "cat", "/sdcard/ui.xml").stdout or ""
+    xml = fresh_ui_xml()
     try:
         root = ET.fromstring(xml)
     except ET.ParseError:
@@ -304,8 +329,7 @@ def top_right_button():
 
     It carries no text and no content-desc on this app, so a label search never found it and
     a fixed corner tap landed too high above it."""
-    shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
-    xml = adb("exec-out", "cat", "/sdcard/ui.xml").stdout or ""
+    xml = fresh_ui_xml()
     w, h = size()
     best = None
     try:
@@ -615,6 +639,10 @@ def baseline_app_usage_pass(w, h):
     texts = [label for label, _, _ in nodes()]
     print("baseline App usage first texts:", " | ".join(texts[:15]), flush=True)
     if focused_package() == PKG:
+        if os.environ.get("CAPTURE_COMBINED") == "1" and not app_usage_body_ready():
+            note_missing("App usage content (no current total and filter in a fresh app UI tree)")
+            shot("app-usage-content-missing")
+            return
         shot("screen-app-usage")
         shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.40)} 400")
         time.sleep(2)
@@ -760,10 +788,11 @@ def capture_pass():
             dismiss_sheets()
             shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
             time.sleep(2)
-            if focused_package() == PKG:
+            if chart_body_ready():
                 shot("screen-home-chart-seeded")
             else:
-                note_missing("seeded chart (app did not stay in foreground)")
+                note_missing("seeded chart (fresh foreground UI tree lacks the weekly chart)")
+                shot("chart-seeded-content-missing")
             seed_log = chart_log()
             shell(f"am start -S -W -n {LAUNCH} "
                   f"--es oneui_preview chart_seed_clear")
