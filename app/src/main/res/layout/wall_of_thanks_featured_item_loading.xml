@@ -8,7 +8,7 @@
     android:layout_marginStart="@dimen/margin_mid_large"
     android:layout_marginEnd="@dimen/margin_mid_large"
     android:layout_marginBottom="@dimen/margin_small"
-    android:background="@drawable/bg_wall_of_thanks_top_item"
+    android:background="@drawable/oneui_card_bg"
     android:padding="@dimen/margin_small">
 
     <com.google.android.material.imageview.ShapeableImageView
