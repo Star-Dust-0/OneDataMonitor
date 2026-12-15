@@ -303,7 +303,9 @@ public final class OneUiWidgetHelper {
                 views.setTextColor(R.id.widget_mobile_legend, textSecondary);
                 views.setTextColor(R.id.widget_wifi_legend, textSecondary);
                 views.setTextColor(R.id.widget_days_left, textSecondary);
-                Bitmap chartBitmap = renderWeeklyChartBitmap(s.weeklyTotals, barColor, wifiColor);
+                int[] chartSize = chartSizePx(context, manager, appWidgetId);
+                Bitmap chartBitmap = renderWeeklyChartBitmap(s.weeklyTotals, barColor, wifiColor,
+                        chartSize[0], chartSize[1]);
                 views.setImageViewBitmap(R.id.widget_weekly_chart, chartBitmap);
                 break;
 
@@ -374,9 +376,45 @@ public final class OneUiWidgetHelper {
         }
     }
 
+    /**
+     * The chart view's size in pixels: the widget's own width minus the card padding, and the space
+     * left under the fixed rows. Falls back to the old fixed bitmap size when the launcher has not
+     * reported options yet.
+     */
+    private static int[] chartSizePx(Context context, AppWidgetManager manager, int appWidgetId) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int widthDp = 0;
+        int heightDp = 0;
+        try {
+            android.os.Bundle options = manager.getAppWidgetOptions(appWidgetId);
+            widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+            heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+        }
+        catch (Exception e) {
+            e.printStackTrace();
+        }
+        if (widthDp <= 0) return new int[]{324, 156};
+        int chartWidth = (int) ((widthDp - 40) * density);
+        int chartHeight = (int) ((heightDp - 118) * density);
+        if (chartHeight < (int) (28 * density)) {
+            chartHeight = (int) (28 * density);
+        }
+        return new int[]{chartWidth, chartHeight};
+    }
+
     private static Bitmap renderWeeklyChartBitmap(long[] totals, int primaryBarColor, int highlightColor) {
-        int width = 324;
-        int height = 156;
+        return renderWeeklyChartBitmap(totals, primaryBarColor, highlightColor, 324, 156);
+    }
+
+    /**
+     * Renders the weekly chart at the size it will be shown at. Drawing it at a fixed 324x156 and
+     * letting the ImageView stretch it with fitXY squashed the bars into flat discs, because the
+     * chart view is much wider than it is tall.
+     */
+    private static Bitmap renderWeeklyChartBitmap(long[] totals, int primaryBarColor, int highlightColor,
+                                                  int width, int height) {
+        width = Math.max(7, width);
+        height = Math.max(7, height);
         Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
 

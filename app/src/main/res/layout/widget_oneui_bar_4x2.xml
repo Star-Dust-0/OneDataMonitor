@@ -43,7 +43,6 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:ellipsize="end"
         android:maxLines="1"
         android:text="1.24 GB"
         android:textColor="@color/oneui_widget_text_primary"
