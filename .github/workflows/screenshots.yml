@@ -27,6 +27,7 @@ on:
           - chart
           - folded_home
           - combined
+          - app_usage_bisect
         default: chart
   push:
     branches:
@@ -41,6 +42,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ inputs.capture_target == 'app_usage_bisect' && '0' || '1' }}
 
       - name: Validate baseline SHA
         if: inputs.baseline_sha != ''
@@ -100,6 +103,7 @@ jobs:
             gradle-${{ runner.os }}-
 
       - name: Build the debug APK
+        if: inputs.capture_target != 'app_usage_bisect'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -127,7 +131,7 @@ jobs:
           cat evidence/apk-sha256.txt
 
       - name: Collect build diagnostics
-        if: always() && inputs.baseline_sha == ''
+        if: always() && inputs.baseline_sha == '' && inputs.capture_target != 'app_usage_bisect'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -145,6 +149,8 @@ jobs:
 
       - uses: reactivecircus/android-emulator-runner@v2
         env:
+          GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
           APK_PATH: app-debug.apk
           CAPTURE_FOLDED_HOME: ${{ inputs.capture_target == 'folded_home' && '1' || '0' }}
           CAPTURE_COMBINED: ${{ inputs.capture_target == 'combined' && '1' || '0' }}
@@ -167,7 +173,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: false
-          script: python3 -u tools/screenshots/capture.py
+          script: python3 -u tools/screenshots/${{ inputs.capture_target == 'app_usage_bisect' && 'bisect_app_usage.py' || 'capture.py' }}
 
       - name: Check bisect capture evidence
         if: always() && inputs.baseline_sha != ''
@@ -216,7 +222,7 @@ jobs:
           fi
 
       - name: Report screens that came out empty
-        if: always()
+        if: always() && inputs.capture_target != 'app_usage_bisect'
         # A capture can succeed while the screen in it is blank. Every frame is saved with
         # its uiautomator tree (evidence/ui-<frame>.txt); this fails the run when a whole
         # theme produced no text at all.
