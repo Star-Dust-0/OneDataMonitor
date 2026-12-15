@@ -169,6 +169,12 @@ public class CrashReportActivity extends AppCompatActivity {
             github = (Preference) findPreference("report_github");
             mail = (Preference) findPreference("report_mail");
 
+            // With no address configured there is nobody to mail the logs to, so the row is hidden
+            // rather than opening a mail app with an empty recipient.
+            if (mail != null && getString(R.string.email).trim().isEmpty()) {
+                mail.setVisible(false);
+            }
+
             telegramClients.add("org.telegram.messenger");
             telegramClients.add("org.telegram.plus");
             telegramClients.add("tw.nekomimi.nekogram");
