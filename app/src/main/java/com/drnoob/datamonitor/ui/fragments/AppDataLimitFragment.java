@@ -52,7 +52,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -104,7 +103,8 @@ public class AppDataLimitFragment extends Fragment {
     private TabItem mDataTypeMB, mDataTypeGB;
     private FrameLayout mDeleteComfirm;
     private ItemTouchHelper itemTouchHelper;
-    private ProgressBar mProgress;
+    // SeslProgressBar (the library's spinner) extends View, not ProgressBar, so the field is a View.
+    private View mProgress;
     AppDataLimitAdapter mAdapter;
     AppDataLimitAdapter adapter;
     AppDataLimitAdapter searchAdapter;
