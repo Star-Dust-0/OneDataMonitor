@@ -20,6 +20,13 @@ on:
         description: 'For a bisect, check AppDataUsageFragment onCreateView without screenshots'
         type: boolean
         default: false
+      capture_target:
+        description: 'Scroll Home for the collapsed bar, or test the seeded chart only'
+        type: choice
+        options:
+          - chart
+          - folded_home
+        default: chart
   push:
     branches:
       - oneui9
@@ -134,6 +141,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           APK_PATH: app-debug.apk
+          CAPTURE_FOLDED_HOME: ${{ inputs.capture_target == 'folded_home' && '1' || '0' }}
           CAPTURE_BASELINE_APP_USAGE: ${{ inputs.baseline_sha != '' && '1' || '0' }}
           CAPTURE_BASELINE_LOG_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_log_only && '1' || '0' }}
           CAPTURE_BASELINE_LIGHT_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_light_only && '1' || '0' }}
@@ -173,6 +181,19 @@ jobs:
           test -s evidence/screen-app-usage-light.png || { echo '::error::App usage Light was not reached; inspect the artifact'; exit 1; }
           if [[ "$LIGHT_ONLY" != 'true' ]]; then
             test -s evidence/screen-app-usage-dark.png || { echo '::error::App usage Dark was not reached; inspect the artifact'; exit 1; }
+          fi
+
+      - name: Check focused screen evidence
+        if: always() && inputs.baseline_sha == '' && github.event_name == 'workflow_dispatch'
+        env:
+          TARGET: ${{ inputs.capture_target }}
+        run: |
+          if [[ "$TARGET" == 'folded_home' ]]; then
+            test -s evidence/screen-home-scrolled-light.png || { echo '::error::Collapsed Home frame was not captured'; exit 1; }
+          elif [[ "$TARGET" == 'chart' ]]; then
+            for mode in light dark; do
+              test -s "evidence/screen-home-chart-seeded-$mode.png" || { echo "::error::Seeded chart was not verified in $mode"; exit 1; }
+            done
           fi
 
       - name: Report screens that came out empty

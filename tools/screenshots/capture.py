@@ -602,6 +602,17 @@ def baseline_app_usage_pass(w, h):
         note_missing("baseline App usage (app left foreground after opening the tab)")
 
 
+def home_ready():
+    # Check actual Home content, not just tab labels. An overlay can hide or rename the bar.
+    return focused_package() == PKG and bool(find_norm("mobile data"))
+
+
+def scroll_home(w, h):
+    for _ in range(2):
+        shell(f"input swipe {int(w * 0.5)} {int(h * 0.78)} {int(w * 0.5)} {int(h * 0.30)} 450")
+        time.sleep(1.5)
+
+
 def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
@@ -639,15 +650,33 @@ def capture_pass():
     if os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1":
         baseline_app_usage_pass(w, h)
         return
+    folded_home = os.environ.get("CAPTURE_FOLDED_HOME") == "1"
+    if folded_home or os.environ.get("CAPTURE_CHART", "1") != "0":
+        if not home_ready():
+            print("Home not verified after startup; retrying the normal launcher once", flush=True)
+            retry = adb("shell", f"am start -S -W -n {LAUNCH}")
+            print("normal launcher restart:", retry.returncode, retry.stdout, retry.stderr, flush=True)
+            time.sleep(5)
+            if not home_ready():
+                walk_onboarding(max_steps=5)
+        if not home_ready():
+            note_missing(f"Home in {MODE} (could not verify the main screen after retry)")
+            shot("home-precondition-missing")
+            return
     shot_screen("screen-home")
     activity_top(f"home-{MODE}")
+    if folded_home:
+        scroll_home(w, h)
+        if home_ready():
+            shot("screen-home-scrolled")
+        else:
+            note_missing("folded Home (app screen not verified after scroll)")
+        return
 
     # --- the home chart, fully in frame ----------------------------------
     # One run, one job: CAPTURE_CHART=0 leaves the chart out but keeps the tab walk.
     if os.environ.get("CAPTURE_CHART", "1") == "0":
         print("chart pass skipped: CAPTURE_CHART=0", flush=True)
-    elif not onboarding_done and not in_app():
-        note_missing("chart (onboarding did not complete)")
     else:
 
         shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.35)} 400")
@@ -1001,8 +1030,9 @@ def capture_pass():
 def main():
     # One pass per theme: every screen is captured light and dark.
     themes = (("light", "no"), ("dark", "yes"))
-    if (os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1"
-            and os.environ.get("CAPTURE_BASELINE_LIGHT_ONLY") == "1"):
+    if (os.environ.get("CAPTURE_FOLDED_HOME") == "1"
+            or (os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1"
+                and os.environ.get("CAPTURE_BASELINE_LIGHT_ONLY") == "1")):
         themes = themes[:1]
     for mode, night in themes:
         globals()["MODE"] = mode
