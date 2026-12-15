@@ -93,6 +93,7 @@
     <string name="daily">Daily</string>
     <string name="monthly">Monthly</string>
     <string name="heading_data_limit">Data limit</string>
+    <string name="heading_data_limit_amount">Amount</string>
     <string name="data_limit_placeholder" translatable="false">0.00</string>
     <string name="data_type_mb">MB</string>
     <string name="data_type_gb">GB</string>
