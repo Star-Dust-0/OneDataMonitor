@@ -6,6 +6,8 @@
     <dimen name="margin_null">0dp</dimen>
     <dimen name="elevation_null">0dp</dimen>
     <dimen name="margin_extra_small">5dp</dimen>
+    <!-- Page inset: the distance from the screen edge to the card edge, one value for every page. -->
+    <dimen name="page_inset">10dp</dimen>
     <dimen name="margin_small">10dp</dimen>
     <dimen name="margin_medium">15dp</dimen>
     <dimen name="radius_large">100dp</dimen>
