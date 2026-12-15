@@ -50,6 +50,20 @@ public class DebugPreview {
         return activity.getIntent().getStringExtra(EXTRA);
     }
 
+    /**
+     * Seeds or clears the chart when the intent asks for it. The overview reads the seed while it
+     * inflates, which happens as soon as the activity sets its content view, so this has to run
+     * before that rather than with the other previews at the end of onCreate.
+     */
+    public static void applyChartSeedFromIntent(Activity activity) {
+        String preview = requested(activity);
+        if (CHART_SEED.equals(preview)) {
+            seedChart(activity);
+        } else if (CHART_SEED_CLEAR.equals(preview)) {
+            clearChartSeed(activity);
+        }
+    }
+
     /** Writes the fake chart numbers, so the overview shows seven columns of different heights. */
     public static void seedChart(Context context) {
         if (!BuildConfig.DEBUG || context == null) {
