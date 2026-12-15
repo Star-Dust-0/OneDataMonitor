@@ -49,5 +49,10 @@ class ContributorsFragment: PreferenceFragmentCompat() {
             false
         }
 
+        // Wall of Thanks is served by the original author's backend, which this fork does not
+        // use. The row stays in the preference XML and the activity stays in the app; only the
+        // entry point is hidden until a backend of our own exists.
+        wallOfThanks.isVisible = false
+
     }
 }
