@@ -23,7 +23,7 @@ import com.drnoob.datamonitor.R;
  * at @color/background gives every preference screen the same background as the page in both
  * themes, and leaves screens that are not preference lists alone.
  */
-public class OneUiPreferenceFragment extends PreferenceFragmentCompat {
+public abstract class OneUiPreferenceFragment extends PreferenceFragmentCompat {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
