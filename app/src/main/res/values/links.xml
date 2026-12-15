@@ -17,6 +17,7 @@
     <string name="protobuf_license" translatable="false">https://github.com/protocolbuffers/protobuf/blob/main/LICENSE</string>
     <string name="glide_license" translatable="false">https://github.com/bumptech/glide/blob/master/LICENSE</string>
 
+    <string name="paypal_address" translatable="false"></string>
     <string name="ltc_address" translatable="false"></string>
     <string name="eth_address" translatable="false"></string>
     <string name="btc_address" translatable="false"></string>
