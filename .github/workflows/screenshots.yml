@@ -359,18 +359,18 @@ jobs:
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
             done
-        elif [[ "$TARGET" == 'icon_check' ]]; then
-          for f in evidence/screen-icons-settings-light*.png \
-                   evidence/screen-icons-settings-dark*.png \
-                   evidence/screen-icons-crash-report-light*.png \
-                   evidence/screen-icons-crash-report-dark*.png \
-                   evidence/ui-screen-icons-settings-light*.txt \
-                   evidence/ui-screen-icons-settings-dark*.txt \
-                   evidence/ui-screen-icons-crash-report-light*.txt \
-                   evidence/ui-screen-icons-crash-report-dark*.txt; do
-            [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
-          done
-        elif [[ "$TARGET" == 'e72_fields' ]]; then
+          elif [[ "$TARGET" == 'icon_check' ]]; then
+            for f in evidence/screen-icons-settings-light*.png \
+                     evidence/screen-icons-settings-dark*.png \
+                     evidence/screen-icons-crash-report-light*.png \
+                     evidence/screen-icons-crash-report-dark*.png \
+                     evidence/ui-screen-icons-settings-light*.txt \
+                     evidence/ui-screen-icons-settings-dark*.txt \
+                     evidence/ui-screen-icons-crash-report-light*.txt \
+                     evidence/ui-screen-icons-crash-report-dark*.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'e72_fields' ]]; then
             for f in evidence/screen-settings-switch-on-light*.png \
                      evidence/screen-settings-switch-on-dark*.png \
                      evidence/screen-settings-light*.png \
