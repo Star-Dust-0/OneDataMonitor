@@ -1443,6 +1443,10 @@ def capture_pass():
         widget_inventory_and_update(w,h,diagnostic=True)
         return
     if os.environ.get('CAPTURE_POSTFIX') == '1':
+        if MODE == 'light':
+            widget_inventory_and_update(w,h,diagnostic=True)
+        else:
+            change_plan(w,h,13)
         test_hidden_surfaces(('wall', 'limit', 'contributors'))
         return
     if os.environ.get("CAPTURE_E44") == "1":
