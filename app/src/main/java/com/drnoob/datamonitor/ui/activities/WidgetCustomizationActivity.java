@@ -167,31 +167,24 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
             updatePreview();
         });
 
-        View refreshAction = findViewById(R.id.widget_action_refresh);
-        if (refreshAction != null) {
-            refreshAction.setOnClickListener(v -> {
+        // The widget's tap action is a choice, not a pair of shortcuts: the two rows are radio
+        // bullets in one card, chosen in place, and the widget reads the saved value when it
+        // builds its click intent.
+        dev.oneuiproject.oneui.widget.RadioItemViewGroup tapGroup =
+                findViewById(R.id.widget_tap_action_group);
+        if (tapGroup != null) {
+            tapGroup.check(OneUiWidgetHelper.TAP_ACTION_REFRESH
+                    .equals(OneUiWidgetHelper.getTapAction(this, appWidgetId))
+                    ? R.id.widget_tap_refresh : R.id.widget_tap_open);
+            tapGroup.setOnCheckedChangeListener((group, checkedId) -> {
+                String action = checkedId == R.id.widget_tap_refresh
+                        ? OneUiWidgetHelper.TAP_ACTION_REFRESH : OneUiWidgetHelper.TAP_ACTION_OPEN;
+                OneUiWidgetHelper.setTapAction(this, appWidgetId, action);
                 if (appWidgetId != android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID) {
                     OneUiWidgetHelper.updateWidgetById(this, appWidgetId);
-                    SemToast.makeText(this, R.string.widget_action_refreshed, Toast.LENGTH_SHORT).show();
                 } else {
                     OneUiWidgetHelper.updateAllOneUiWidgets(this);
-                    SemToast.makeText(this, R.string.widget_action_refreshed, Toast.LENGTH_SHORT).show();
                 }
-            });
-        }
-        View openAction = findViewById(R.id.widget_action_open_app);
-        if (openAction != null) {
-            openAction.setOnClickListener(v -> {
-                // Hand the launcher the id back first, so reconfiguring is complete
-                // before the app opens on top of it.
-                if (appWidgetId != android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID) {
-                    setResult(RESULT_OK, new android.content.Intent()
-                            .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId));
-                }
-                startActivity(new android.content.Intent(this, MainActivity.class)
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-                                | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP));
-                finish();
             });
         }
 

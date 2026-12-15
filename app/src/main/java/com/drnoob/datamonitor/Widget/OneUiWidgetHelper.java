@@ -51,6 +51,10 @@ public final class OneUiWidgetHelper {
     public static final String PREF_WIDGET_BG_ALPHA = "oneui_widget_bg_alpha";
     public static final String PREF_WIDGET_BAR_COLOR = "oneui_widget_bar_color";
     public static final String PREF_WIDGET_WIFI_COLOR = "oneui_widget_wifi_color";
+    /** What a tap on the widget does: open the app, or refresh the widget in place. */
+    public static final String PREF_WIDGET_TAP_ACTION = "oneui_widget_tap_action";
+    public static final String TAP_ACTION_OPEN = "open";
+    public static final String TAP_ACTION_REFRESH = "refresh";
 
     public static final int STYLE_BAR_2X1 = 1;
     public static final int STYLE_BAR_2X2 = 2;
@@ -373,14 +377,64 @@ public final class OneUiWidgetHelper {
                 break;
         }
 
-        Intent appIntent = new Intent(context, MainActivity.class);
-        appIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent appPi = PendingIntent.getActivity(
-                context, style * 100 + appWidgetId, appIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        views.setOnClickPendingIntent(R.id.widget_root, appPi);
+        PendingIntent tapPi;
+        if (TAP_ACTION_REFRESH.equals(getTapAction(context, appWidgetId))) {
+            // Refresh in place: the tap goes back through the provider, which re-reads the usage
+            // and re-renders this widget, so nothing opens on top of the home screen.
+            Class<?> provider = providerClassFor(context, appWidgetId);
+            Intent refreshIntent = new Intent(context,
+                    provider != null ? provider : OneUiBar4x2Widget.class)
+                    .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, new int[]{appWidgetId});
+            tapPi = PendingIntent.getBroadcast(
+                    context, style * 100 + appWidgetId, refreshIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        } else {
+            Intent appIntent = new Intent(context, MainActivity.class);
+            appIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            tapPi = PendingIntent.getActivity(
+                    context, style * 100 + appWidgetId, appIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
+        views.setOnClickPendingIntent(R.id.widget_root, tapPi);
 
         manager.updateAppWidget(appWidgetId, views);
+    }
+
+    /** The provider that owns this widget id, so a refresh broadcast re-renders its own style. */
+    private static Class<?> providerClassFor(Context context, int appWidgetId) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        Class<?>[] providers = new Class<?>[]{
+                OneUiBar2x1Widget.class, OneUiBar2x2Widget.class,
+                OneUiBar4x1Widget.class, OneUiBar4x2Widget.class,
+                OneUiNumbers2x1Widget.class, OneUiNumbers2x2Widget.class,
+                OneUiNumbers4x1Widget.class, OneUiNumbers4x2Widget.class
+        };
+        for (Class<?> provider : providers) {
+            int[] ids = manager.getAppWidgetIds(new ComponentName(context, provider));
+            if (ids == null) {
+                continue;
+            }
+            for (int id : ids) {
+                if (id == appWidgetId) {
+                    return provider;
+                }
+            }
+        }
+        return null;
+    }
+
+    public static String getTapAction(android.content.Context context, int appWidgetId) {
+        android.content.SharedPreferences prefs = androidx.preference.PreferenceManager
+                .getDefaultSharedPreferences(context);
+        return prefs.getString(keyFor(PREF_WIDGET_TAP_ACTION, appWidgetId),
+                prefs.getString(PREF_WIDGET_TAP_ACTION, TAP_ACTION_OPEN));
+    }
+
+    public static void setTapAction(android.content.Context context, int appWidgetId, String action) {
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putString(keyFor(PREF_WIDGET_TAP_ACTION, appWidgetId), action)
+                .apply();
     }
 
     private static int getLayoutForStyle(int style) {
