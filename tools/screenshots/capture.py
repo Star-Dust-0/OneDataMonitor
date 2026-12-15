@@ -700,15 +700,21 @@ def baseline_app_usage_pass(w, h):
     texts = [label for label, _, _ in nodes()]
     print("baseline App usage first texts:", " | ".join(texts[:15]), flush=True)
     if focused_package() == PKG:
-        if os.environ.get("CAPTURE_COMBINED") == "1" and not app_usage_body_ready():
+        app_usage_only = os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1"
+        if (app_usage_only or os.environ.get("CAPTURE_COMBINED") == "1") and not app_usage_body_ready():
             note_missing("App usage content (no current total and filter in a fresh app UI tree)")
             shot("app-usage-content-missing")
             return
         shot("screen-app-usage")
-        shell(f"input swipe {int(w * 0.5)} {int(h * 0.70)} {int(w * 0.5)} {int(h * 0.40)} 400")
+        print("first scroll gesture: inside App usage, after the expanded frame", flush=True)
+        shell(f"input swipe {int(w * 0.5)} {int(h * 0.64)} {int(w * 0.5)} {int(h * 0.37)} 450")
         time.sleep(2)
         if focused_package() == PKG:
             shot("screen-app-usage-scrolled")
+            if app_usage_only:
+                time.sleep(3)
+                if app_usage_body_ready():
+                    shot("screen-app-usage-settled")
     else:
         note_missing("baseline App usage (app left foreground after opening the tab)")
 
@@ -768,7 +774,9 @@ def capture_pass():
         if not reopened or crashed_again:
             note_missing(f"{MODE} screens (app did not stay open after restart)")
             return
-    if os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1":
+    if os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1" or os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
+        if os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
+            print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
         return
     folded_home = os.environ.get("CAPTURE_FOLDED_HOME") == "1"
@@ -1186,7 +1194,8 @@ def main():
         finally:
             report_app_crashes(f"end-{MODE}")
             dump_full_log(f"end-{MODE}")
-            if os.environ.get("CAPTURE_COMBINED") == "1":
+            if (os.environ.get("CAPTURE_COMBINED") == "1"
+                    or os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1"):
                 # Preserve the original unfiltered dump, including events/system/crash buffers.
                 raw = adb("logcat", "-b", "all", "-d", text=False)
                 data = raw.stdout or b""

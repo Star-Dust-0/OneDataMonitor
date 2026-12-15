@@ -27,6 +27,7 @@ on:
           - chart
           - folded_home
           - combined
+          - app_usage
           - app_usage_bisect
         default: chart
       wipe_emulator:
@@ -158,6 +159,7 @@ jobs:
           APK_PATH: app-debug.apk
           CAPTURE_FOLDED_HOME: ${{ inputs.capture_target == 'folded_home' && '1' || '0' }}
           CAPTURE_COMBINED: ${{ inputs.capture_target == 'combined' && '1' || '0' }}
+          CAPTURE_APP_USAGE_ONLY: ${{ inputs.capture_target == 'app_usage' && '1' || '0' }}
           CAPTURE_BASELINE_APP_USAGE: ${{ inputs.baseline_sha != '' && '1' || '0' }}
           CAPTURE_BASELINE_LOG_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_log_only && '1' || '0' }}
           CAPTURE_BASELINE_LIGHT_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_light_only && '1' || '0' }}
@@ -207,6 +209,17 @@ jobs:
         run: |
           if [[ "$TARGET" == 'folded_home' ]]; then
             test -s evidence/screen-home-scrolled-light.png || { echo '::error::Collapsed Home frame was not captured'; exit 1; }
+          elif [[ "$TARGET" == 'app_usage' ]]; then
+            missing=0
+            for mode in light dark; do
+              for frame in "screen-app-usage-$mode" "screen-app-usage-scrolled-$mode" "screen-app-usage-settled-$mode"; do
+                if [[ ! -s "evidence/$frame.png" || ! -s "evidence/ui-$frame.xml" ]]; then
+                  echo "::error::Missing capture or UI dump: $frame"
+                  missing=1
+                fi
+              done
+            done
+            exit "$missing"
           elif [[ "$TARGET" == 'chart' || "$TARGET" == 'combined' ]]; then
             missing=0
             if [[ "$TARGET" == 'combined' ]]; then
