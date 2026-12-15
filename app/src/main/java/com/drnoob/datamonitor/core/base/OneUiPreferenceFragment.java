@@ -47,13 +47,13 @@ public abstract class OneUiPreferenceFragment extends PreferenceFragmentCompat {
             // supplies ?android:attr/listDivider), and that one draws the line at its own inset -
             // 25.9dp on the Setup tab, about 2dp inside the row text. Drop it and use RowDivider,
             // which places the line at the row's text start instead. Keeping both would draw two.
-            for (int i = getListView().getItemDecorationCount() - 1; i >= 0; i--) {
-                RecyclerView.ItemDecoration decoration = getListView().getItemDecorationAt(i);
-                // Only the library's divider. Anything else the fragment installed stays: taking
-                // the whole list apart took the card corners with it.
-                if (decoration.getClass().getName().contains("Divider")) {
-                    getListView().removeItemDecorationAt(i);
-                }
+            // Every decoration the fragment installed goes, not only the ones whose class name
+            // says "Divider": after E138 the measured line still sat at the old inset, so whatever
+            // draws it is not the class this filter can name. The card corner no longer depends on
+            // a library decoration - Preference.applyOneUiCardBackground draws it - so the list can
+            // be cleared here without squaring the cards.
+            while (getListView().getItemDecorationCount() > 0) {
+                getListView().removeItemDecorationAt(0);
             }
             getListView().addItemDecoration(new RowDivider(getListView()));
         }
@@ -129,7 +129,10 @@ public abstract class OneUiPreferenceFragment extends PreferenceFragmentCompat {
                 int start = row.getPaddingStart();
                 View title = row.findViewById(android.R.id.title);
                 if (title != null) {
-                    start = xInRow(row, title);
+                    // The title's box left plus the title's own start padding: that is where the
+                    // glyphs begin, which is what "the row text start" means. The box alone sits
+                    // one padding to the left of the first letter.
+                    start = xInRow(row, title) + title.getPaddingStart();
                 }
                 int end = row.getWidth() - row.getPaddingEnd();
                 int bottom = row.getBottom();
