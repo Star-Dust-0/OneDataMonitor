@@ -53,6 +53,7 @@ on:
           - about_pass
           - bottom_pass
           - plan_pass
+          - widget_tap
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -271,6 +272,7 @@ jobs:
           CAPTURE_ABOUT_PASS: ${{ inputs.capture_target == 'about_pass' && '1' || '0' }}
           CAPTURE_BOTTOM_PASS: ${{ inputs.capture_target == 'bottom_pass' && '1' || '0' }}
           CAPTURE_PLAN_PASS: ${{ inputs.capture_target == 'plan_pass' && '1' || '0' }}
+          CAPTURE_WIDGET_TAP: ${{ inputs.capture_target == 'widget_tap' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -366,6 +368,12 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'widget_tap' ]]; then
+            for f in evidence/widget-tap-test.txt \
+                     evidence/screen-tap-open-app-light*.png \
+                     evidence/screen-tap-refresh-display-light*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
           elif [[ "$TARGET" == 'plan_pass' ]]; then
             for f in evidence/screen-plan-page-dark*.png \
