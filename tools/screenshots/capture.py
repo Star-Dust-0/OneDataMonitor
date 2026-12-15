@@ -1946,6 +1946,40 @@ def home_title_pass(w, h):
     time.sleep(1.2)
 
 
+def links_pass(w, h):
+    """E87: the About screen's links. The URL that actually opens is read from logcat, because
+    the label can say one thing and the intent another."""
+    open_overflow()
+    if not tap_label('settings', 2.6):
+        note_missing('the settings row before About')
+        return
+    if not (tap_label('about', 2.6) or tap_label('about the app', 2.4)):
+        note_missing('the About row in settings')
+        return
+    shot_screen('screen-about')
+    labels = [l for l, _, _ in nodes()]
+    print('About labels:', labels, flush=True)
+    row = None
+    for want in ('github', 'repository', 'source code', 'source'):
+        row = exact_label(want)
+        if row:
+            break
+    if not row:
+        note_missing('the repository row on About')
+        return
+    shell('logcat -c')
+    tap(*row, pause=3)
+    time.sleep(1.5)
+    with open(os.path.join(OUT, f'about-link-intents-{MODE}.txt'), 'w') as f:
+        f.write('===== focus after the tap\n')
+        f.write(focus_line())
+        f.write('\n===== VIEW intents in logcat\n')
+        f.write(shell('logcat -d | grep -iE "android.intent.action.VIEW|START u0" | tail -40'))
+    shot_screen('screen-about-after-repo-tap')
+    system_back()
+    time.sleep(1)
+
+
 def wall_skeleton_pass():
     """The Wall of Thanks with the network cut, so the placeholder rows stay up.
 
@@ -2002,7 +2036,11 @@ def e72_fields_pass(w, h):
     # 2. The exclude screen's loading frames, reached from Home where the row actually is.
     if goto_home_tab(w, h):
         exclude_spinner_pass(w, h)
-    # 3. SetupFragment's toast, the Home progress bars and the Home title.
+    # 3. The About screen's repo link, and whether the contributors list still offers Wall of Thanks.
+    if goto_home_tab(w, h):
+        links_pass(w, h)
+    test_hidden_surfaces(('contributors',))
+    # 4. SetupFragment's toast, the Home progress bars and the Home title.
     if goto_home_tab(w, h):
         plan_save_toast(w, h)
         home_progress_pass(w, h)
