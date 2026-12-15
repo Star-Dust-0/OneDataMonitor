@@ -235,10 +235,16 @@ public final class OneUiWidgetHelper {
                 prefs.getInt(PREF_WIDGET_BG_COLOR, 0));
         int bgOpacity = prefs.getInt(keyFor(PREF_WIDGET_BG_ALPHA, appWidgetId),
                 prefs.getInt(PREF_WIDGET_BG_ALPHA, 94));
-        int barColor = prefs.getInt(keyFor(PREF_WIDGET_BAR_COLOR, appWidgetId),
-                prefs.getInt(PREF_WIDGET_BAR_COLOR, 0xFFF5822A));
+        String barKey = keyFor(PREF_WIDGET_BAR_COLOR, appWidgetId);
+        int barColor = prefs.getInt(barKey,
+                prefs.getInt(PREF_WIDGET_BAR_COLOR, ContextCompat.getColor(context, R.color.oneui_widget_progress_fill)));
+        // The weekly bars are their own colour in the reference (blue, with a green bar for the
+        // accent day) while the progress fill is green. A bar colour the user picked still wins.
+        int chartBarColor = prefs.contains(barKey) || prefs.contains(PREF_WIDGET_BAR_COLOR)
+                ? barColor
+                : ContextCompat.getColor(context, R.color.oneui_widget_chart_bar);
         int wifiColor = prefs.getInt(keyFor(PREF_WIDGET_WIFI_COLOR, appWidgetId),
-                prefs.getInt(PREF_WIDGET_WIFI_COLOR, 0xFF4CD964));
+                prefs.getInt(PREF_WIDGET_WIFI_COLOR, ContextCompat.getColor(context, R.color.oneui_widget_accent)));
 
         int resolvedBg = resolveBackgroundColor(context, bgColorPref, bgOpacity);
         boolean lightBg = isLightColor(resolvedBg);
@@ -319,7 +325,7 @@ public final class OneUiWidgetHelper {
                 views.setTextColor(R.id.widget_wifi_legend, textSecondary);
                 views.setTextColor(R.id.widget_days_left, textSecondary);
                 int[] chartSize = chartSizePx(context);
-                Bitmap chartBitmap = renderWeeklyChartBitmap(s.weeklyTotals, barColor, wifiColor,
+                Bitmap chartBitmap = renderWeeklyChartBitmap(s.weeklyTotals, chartBarColor, wifiColor,
                         chartSize[0], chartSize[1]);
                 views.setImageViewBitmap(R.id.widget_weekly_chart, chartBitmap);
                 break;

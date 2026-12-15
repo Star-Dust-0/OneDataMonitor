@@ -110,8 +110,10 @@
     <color name="oneui_chart_wifi_start">#00FF38</color>
     <color name="oneui_chart_wifi_end">#66DAFF</color>
 
-    <!-- See values/colors.xml: the fragment library's page colours follow @color/background, which
-         in the night theme is #010102 - what these screens already measured. -->
-    <color name="sesl_fragment_fgcolor">@color/background</color>
-    <color name="sesl_fragment_bgcolor">@color/background</color>
+    <!-- Dark keeps the widget colours it already had; only light follows the new reference. -->
+    <color name="oneui_widget_progress_fill">#F5822A</color>
+    <color name="oneui_widget_chart_bar">#F5822A</color>
+    <color name="oneui_widget_accent">#4CD964</color>
+    <color name="oneui_widget_dot_mobile">#F5822A</color>
+    <color name="oneui_widget_dot_wifi">#4CD964</color>
 </resources>
