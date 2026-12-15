@@ -12,7 +12,6 @@
             android:key="itsdrnoob"
             android:summary="@string/itsdrnoob_summary"
             android:title="@string/itsdrnoob"
-            app:icon="@drawable/itsdrnoob"
             app:widgetLayout="@layout/preference_right_github">
 
             <intent
@@ -25,7 +24,6 @@
             android:key="atharvshinde"
             android:summary="@string/atharvshinde_summary"
             android:title="@string/atharvshinde"
-            app:icon="@drawable/atharvshinde"
             app:widgetLayout="@layout/preference_right_github">
 
             <intent
@@ -38,7 +36,6 @@
             android:key="ecogaming"
             android:summary="@string/ecogaming_summary"
             android:title="@string/ecogaming"
-            app:icon="@drawable/ersen0"
             app:widgetLayout="@layout/preference_right_github">
 
             <intent
@@ -51,7 +48,6 @@
             android:key="buttercookie42"
             android:summary="@string/buttercookie42_summary"
             android:title="@string/buttercookie42"
-            app:icon="@drawable/buttercookie42"
             app:widgetLayout="@layout/preference_right_github">
 
             <intent
@@ -64,7 +60,6 @@
             android:key="comradekingu"
             android:summary="@string/comradekingu_summary"
             android:title="@string/comradekingu"
-            app:icon="@drawable/comradekingu"
             app:widgetLayout="@layout/preference_right_github">
 
             <intent
