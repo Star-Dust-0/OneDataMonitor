@@ -523,6 +523,7 @@ public class MainActivity extends AppCompatActivity {
                     : host.getChildFragmentManager().findFragmentByTag(entryId);
             entry = controller.getCurrentBackStackEntry().getDestination().getId()
                     + "/" + controller.getCurrentBackStackEntry().getLifecycle().getCurrentState()
+                    + " max=" + controller.getCurrentBackStackEntry().getMaxLifecycle()
                     + " entryId=" + entryId
                     + " fragmentForEntry=" + (byTag == null ? "null" : byTag.getClass().getSimpleName());
         }
@@ -1208,8 +1209,6 @@ public class MainActivity extends AppCompatActivity {
             isDataLoading = false;
             if (getAppContext() != null) {
                 onDataLoaded(getAppContext());
-            } else {
-
             }
             MainActivity.FetchApps fetchApps = new MainActivity.FetchApps(mContext);
             fetchApps.execute();

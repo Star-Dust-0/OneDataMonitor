@@ -464,7 +464,18 @@ public class AppDataUsageFragment extends Fragment {
 
     }
 
+    /** True when the page has a view, so the loaded numbers have somewhere to go. */
+    public static boolean hasView() {
+        return mTotalUsage != null && mAppsView != null && mLoading != null;
+    }
+
     public static void onDataLoaded(Context context) {
+        // The load can finish before the page has a view, or while it has none at all, and every
+        // view below is only set in onCreateView.
+        if (!hasView()) {
+            Log.d(TAG, "onDataLoaded: no view yet, leaving the numbers for onCreateView");
+            return;
+        }
         try {
             totalDataUsage = getTotalDataUsage(context);
             mTotalUsage.setText(context.getString(R.string.total_usage, totalDataUsage));
