@@ -27,12 +27,18 @@ import static com.drnoob.datamonitor.core.Values.UPDATE_VERSION;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
 import android.view.View;
+import androidx.annotation.NonNull;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
@@ -82,6 +88,7 @@ public class AboutFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_about, container, false);
 
         mAppVersion = view.findViewById(R.id.app_version);
+        bindCreditLine(view);
 
         mAppVersion.setText("Version " + BuildConfig.VERSION_NAME);
         android.widget.TextView appPackage = view.findViewById(R.id.app_package);
@@ -107,6 +114,43 @@ public class AboutFragment extends Fragment {
         }
 
         return view;
+    }
+
+    /**
+     * The one credit the original developer keeps on this page. His name is a link to the original
+     * repository, styled as One UI styles a link in body text: the accent colour, no underline.
+     */
+    private void bindCreditLine(View view) {
+        TextView credit = view.findViewById(R.id.app_credit);
+        if (credit == null || getContext() == null) {
+            return;
+        }
+        String text = getString(R.string.app_credit_line);
+        String name = getString(R.string.app_credit_name);
+        SpannableString spanned = new SpannableString(text);
+        int start = text.indexOf(name);
+        if (start < 0) {
+            credit.setText(text);
+            return;
+        }
+        final int colour = androidx.core.content.ContextCompat.getColor(getContext(), R.color.primary);
+        ClickableSpan link = new ClickableSpan() {
+            @Override
+            public void onClick(@NonNull View widget) {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.github_original_repo))));
+            }
+
+            @Override
+            public void updateDrawState(@NonNull TextPaint ds) {
+                super.updateDrawState(ds);
+                ds.setUnderlineText(false);
+                ds.setColor(colour);
+            }
+        };
+        spanned.setSpan(link, start, start + name.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        credit.setText(spanned);
+        credit.setMovementMethod(LinkMovementMethod.getInstance());
+        credit.setHighlightColor(android.graphics.Color.TRANSPARENT);
     }
 
     /**
