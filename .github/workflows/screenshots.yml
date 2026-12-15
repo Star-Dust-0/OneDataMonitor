@@ -43,6 +43,7 @@ on:
           - e64_screens
           - e68_fields
           - all_widgets
+          - sheets_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -218,7 +219,7 @@ jobs:
           cp app/build/outputs/mapping/debug/mapping.txt evidence/mapping-debug.txt 2>/dev/null || true
 
       - name: Build separate test instrumentation for the hidden Wall of Thanks
-        if: inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final' || inputs.capture_target == 'build_only' || inputs.capture_target == 'postfix_surfaces' || inputs.capture_target == 'widget_home_verify' || inputs.capture_target == 'widget_followup' || inputs.capture_target == 'e64_screens' || inputs.capture_target == 'e68_fields' || inputs.capture_target == 'all_widgets'
+        if: inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final' || inputs.capture_target == 'build_only' || inputs.capture_target == 'postfix_surfaces' || inputs.capture_target == 'widget_home_verify' || inputs.capture_target == 'widget_followup' || inputs.capture_target == 'e64_screens' || inputs.capture_target == 'e68_fields' || inputs.capture_target == 'all_widgets' || inputs.capture_target == 'sheets_pass'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -251,6 +252,7 @@ jobs:
           CAPTURE_E64_SCREENS: ${{ inputs.capture_target == 'e64_screens' && '1' || '0' }}
           CAPTURE_E68_FIELDS: ${{ inputs.capture_target == 'e68_fields' && '1' || '0' }}
           CAPTURE_ALL_WIDGETS: ${{ inputs.capture_target == 'all_widgets' && '1' || '0' }}
+          CAPTURE_SHEETS_PASS: ${{ inputs.capture_target == 'sheets_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -318,6 +320,22 @@ jobs:
                      evidence/screen-donate-dark*.png; do
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
+          elif [[ "$TARGET" == 'sheets_pass' ]]; then
+            for f in evidence/screen-server-download-sheet-light*.png \
+                     evidence/screen-server-download-custom-light*.png \
+                     evidence/screen-server-upload-sheet-light*.png \
+                     evidence/screen-server-upload-custom-light*.png \
+                     evidence/screen-server-download-sheet-dark*.png \
+                     evidence/screen-server-download-custom-dark*.png \
+                     evidence/screen-server-upload-sheet-dark*.png \
+                     evidence/screen-server-upload-custom-dark*.png \
+                     evidence/screen-custom-session-date-sheet-light*.png \
+                     evidence/screen-custom-session-date-sheet-dark*.png \
+                     evidence/uimode-light.txt \
+                     evidence/uimode-dark.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            compgen -G "evidence/screen-plan-start-date-sheet-light*.png" >/dev/null || echo '::notice::The data plan date sheet was not reached'
           elif [[ "$TARGET" == 'all_widgets' ]]; then
             for key in all-2x1-bar all-2x2-bar all-4x1-bar all-4x2-chart all-2x1-numbers all-2x2-numbers all-4x1-numbers all-4x2-overview plan-chart-4x2; do
               test -s "evidence/$key-launcher-capture-meta.txt"

@@ -615,9 +615,16 @@ def sheet_cells():
     return cells
 
 
+def frame(name):
+    """Screenshots a frame without dismissing the sheet we are photographing."""
+    n = raw_frame(name)
+    dump_ui(n)
+    return n
+
+
 def capture_date_sheet(prefix, picks=()):
     """Shoots the open date sheet, reports which days it enables, then taps the given days."""
-    shot(prefix)
+    frame(prefix)
     cells = sheet_cells()
     enabled = [d for d, _, c in cells if c == 'true']
     disabled = [d for d, _, c in cells if c != 'true']
@@ -630,6 +637,31 @@ def capture_date_sheet(prefix, picks=()):
         tap_rect(hit, .9)
         cells = sheet_cells()
     return cells
+
+
+def capture_server_sheet(kind):
+    """Opens one diagnostics server sheet and shows its custom URL field."""
+    if not tap_label(kind + ' server', 2.0):
+        note_missing('the ' + kind + ' server row')
+        return
+    frame('screen-server-' + kind + '-sheet')
+    if not tap_label('custom server', 1.5):
+        note_missing('the Custom server option in the ' + kind + ' sheet')
+    frame('screen-server-' + kind + '-custom')
+    shell('input keyevent KEYCODE_BACK')
+    time.sleep(1.2)
+
+
+def capture_server_sheets():
+    """The diagnostics screen's two server sheets, with their custom URL boxes."""
+    shell(f"am force-stop {PKG}")
+    time.sleep(1.2)
+    shell(f"am start -n {LAUNCH} --es oneui_preview download_server")
+    time.sleep(5)
+    dismiss_dialogs()
+    shot('screen-network-diagnostics')
+    capture_server_sheet('download')
+    capture_server_sheet('upload')
 
 
 def capture_app_limit_flow():
@@ -712,10 +744,17 @@ def capture_plan_dates():
         if not open_app():
             note_missing('the app before the data plan date rows')
             return
-        if not tap_bottom_tab(1):
-            note_missing('the data plan tab')
-            return
-        plan = wait_for_row('Add data plan', w, h) or wait_for_row('Edit data plan', w, h, 2)
+        dismiss_sheets()
+        dismiss_dialogs()
+        plan = None
+        for attempt in (1, 2, 3):
+            if not tap_bottom_tab(1):
+                time.sleep(1.5)
+                continue
+            plan = wait_for_row('Add data plan', w, h) or wait_for_row('Edit data plan', w, h, 2)
+            if plan:
+                break
+            print('data plan attempt', attempt, 'labels:', [l for l, _, _ in nodes()], flush=True)
         if not plan or not tap(*plan, pause=2):
             note_missing('the data plan entry')
             return
@@ -1672,6 +1711,15 @@ def capture_pass():
         if os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
+        return
+    if os.environ.get('CAPTURE_SHEETS_PASS') == '1':
+        with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
+            f.write(shell('cmd uimode night'))
+            f.write(shell('dumpsys uimode'))
+        if MODE == 'light':
+            capture_plan_dates()
+        capture_server_sheets()
+        test_hidden_surfaces(('custom_session',))
         return
     if os.environ.get('CAPTURE_ALL_WIDGETS') == '1':
         with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
