@@ -2190,6 +2190,44 @@ def goto_home_tab(w, h):
     return True
 
 
+def about_pass(w, h):
+    """The About rebuild: light gets Settings, About, Contributors and Crash Report; dark gets
+    About alone, which is the only screen the redesign changed in that theme."""
+    go_home()
+    if not open_app():
+        note_missing('the app before the about pass')
+        return
+    open_overflow()
+    if not tap_label('settings', 2.6):
+        note_missing('the settings row in the overflow menu')
+        return
+    time.sleep(1.0)
+    if MODE == 'light':
+        shot_screen('screen-final-settings')
+    if not (tap_label('about', 2.6) or tap_label('about the app', 2.4)):
+        note_missing('the About row in settings')
+        return
+    shot_screen('screen-final-about')
+    if MODE != 'light':
+        return
+    shell('input keyevent KEYCODE_BACK')
+    time.sleep(1.2)
+    if tap_label('app contributors', 2.4) or tap_label('contributors', 2.4):
+        shot_screen('screen-final-contributors')
+        shell(f'input swipe {int(w * .5)} {int(h * .72)} {int(w * .5)} {int(h * .42)} 300')
+        time.sleep(1.2)
+        shot_screen('screen-final-contributors-scrolled')
+        shell('input keyevent KEYCODE_BACK')
+        time.sleep(1.2)
+    else:
+        note_missing('the contributors row in settings')
+    r = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity '
+                    '--es datamonitor.crashReport CI_preview')
+    print('about pass crash report launch:', r.returncode, flush=True)
+    time.sleep(2.0)
+    shot_screen('screen-final-crash-report')
+
+
 def icon_check_pass(w, h):
     """E95: the settings-row icon fix. Exactly two screens per theme and nothing else.
 
@@ -2330,6 +2368,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_ABOUT_PASS') == '1':
+        about_pass(w, h)
         return
     if os.environ.get('CAPTURE_WIDGET_FILL') == '1':
         with open(os.path.join(OUT, f'uimode-{MODE}.txt'), 'w') as f:
