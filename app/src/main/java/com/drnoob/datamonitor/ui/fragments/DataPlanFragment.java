@@ -56,7 +56,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.TimePicker;
 
@@ -318,9 +317,10 @@ public class DataPlanFragment extends Fragment {
                 break;
         }
 
-        binding.dataReset.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+        binding.dataReset.setOnCheckedChangeListener(
+                new dev.oneuiproject.oneui.widget.RadioItemViewGroup.OnCheckedChangeListener() {
             @Override
-            public void onCheckedChanged(RadioGroup radioGroup, int i) {
+            public void onCheckedChanged(dev.oneuiproject.oneui.widget.RadioItemViewGroup radioGroup, int i) {
                 if (i == R.id.custom_reset) {
                     binding.customDateView.setAlpha(0f);
                     binding.customDateView.setVisibility(View.VISIBLE);
