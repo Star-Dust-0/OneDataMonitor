@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sheet's own surface. A flat colour here draws square corners over the rounded card, so the
+     container paints the same 26dp top-rounded shape as bottom_sheet_background. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/oneui_popup" />
+    <corners android:topLeftRadius="26dp" android:topRightRadius="26dp" />
+</shape>
