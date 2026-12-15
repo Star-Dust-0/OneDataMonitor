@@ -441,7 +441,7 @@ public class AppDataUsageFragment extends Fragment {
     private static void refreshData() {
         mLoading.animate().alpha(1.0f);
         mAppsView.animate().alpha(0.0f);
-        mEmptyList.animate().alpha(0.0f);
+        mEmptyList.setVisibility(View.GONE);
         mDataRefresh.setRefreshing(true);
         mAppsView.removeAllViews();
         mList.clear();
@@ -488,10 +488,13 @@ public class AppDataUsageFragment extends Fragment {
         mLoading.animate().alpha(0.0f);
         mAppsView.animate().alpha(1.0f);
         mDataRefresh.setRefreshing(false);
+        // The empty state is the shared One UI layout, hidden by default, so it is shown and
+        // hidden by visibility: the alpha the old TextView carried does not survive an <include>.
         if (mList.size() <= 0) {
-            mEmptyList.animate().alpha(1.0f);
+            mEmptyList.setVisibility(View.VISIBLE);
         }
         else {
+            mEmptyList.setVisibility(View.GONE);
             setSession(mList.get(0).getSession());
             setType(mList.get(0).getType());
         }
