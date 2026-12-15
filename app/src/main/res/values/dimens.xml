@@ -8,6 +8,18 @@
     <dimen name="margin_extra_small">5dp</dimen>
     <!-- Page inset: the distance from the screen edge to the card edge, one value for every page. -->
     <dimen name="page_inset">10dp</dimen>
+
+    <!-- Divider inset: a divider starts where its row's text starts, never at the card edge.
+         Android resources cannot add dimens together, so the formula is written here and the token
+         is named for the row anatomy it serves, not for the screen that uses it. Change the anatomy
+         of a row type and this one value moves every divider that serves it.
+           row_icon42 = row paddingStart 14dp + icon frame 42dp + text gap 14dp
+           row_icon40 = row paddingStart 18dp + icon frame 40dp + text gap 14dp
+           row_plain  = row paddingStart 20dp + no icon -->
+    <dimen name="divider_inset_row_icon42">70dp</dimen>
+    <dimen name="divider_inset_row_icon40">72dp</dimen>
+    <dimen name="divider_inset_row_plain">20dp</dimen>
+
     <dimen name="margin_small">10dp</dimen>
     <dimen name="margin_medium">15dp</dimen>
     <dimen name="radius_large">100dp</dimen>

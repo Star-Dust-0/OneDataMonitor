@@ -88,7 +88,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginStart="20dp"
+                    android:layout_marginStart="@dimen/divider_inset_row_plain"
                     android:layout_marginEnd="20dp"
                     android:background="@color/oneui_divider" />
 
@@ -110,7 +110,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginStart="20dp"
+                    android:layout_marginStart="@dimen/divider_inset_row_plain"
                     android:layout_marginEnd="20dp"
                     android:background="@color/oneui_divider" />
 
