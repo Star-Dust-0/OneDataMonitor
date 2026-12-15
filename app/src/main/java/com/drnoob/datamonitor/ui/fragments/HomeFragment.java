@@ -250,6 +250,10 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
 
         mOverview = view.findViewById(R.id.overview);
         debugChartSeed = com.drnoob.datamonitor.ui.widget.DebugPreview.chartSeed(mContext);
+        if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
+            android.util.Log.d("ChartSeed", "seed=" + (debugChartSeed == null ? "null"
+                    : debugChartSeed.length + " values"));
+        }
         mOverviewLoading = view.findViewById(R.id.overview_loading);
 
         mMobileMon = mOverview.findViewById(R.id.progress_mobile_mon);
@@ -773,6 +777,11 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                 android.view.ViewGroup.LayoutParams lp = bar.getLayoutParams();
                 lp.height = Math.max(2, (int) (parent.getHeight() * pct));
                 bar.setLayoutParams(lp);
+                if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
+                    android.util.Log.d("ChartSeed", "bar=" + bar.getId()
+                            + " pct=" + pct + " parentH=" + parent.getHeight()
+                            + " height=" + lp.height);
+                }
             }
         };
         bar.post(new Runnable() {
