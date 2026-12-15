@@ -8,7 +8,7 @@
     android:minHeight="110dp"
     android:background="@drawable/widget_oneui_card_bg"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -25,7 +25,7 @@
             android:maxLines="1"
             android:text="Data usage · Today"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/widget_percent"
@@ -34,14 +34,14 @@
             android:maxLines="1"
             android:text="21%"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="14sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:layout_weight="1"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -59,19 +59,19 @@
                 android:maxLines="1"
                 android:text="1.24 GB"
                 android:textColor="@color/oneui_widget_text_primary"
-                android:textSize="33sp"
+                android:textSize="26sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/widget_plan_limit"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="4dp"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="of 20 GB"
                 android:textColor="@color/oneui_widget_text_secondary"
-                android:textSize="16sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- 151 x 58 dp: the reference chart at 44.7% of the card width and 26.1% of its height.
@@ -79,7 +79,7 @@
         <ImageView
             android:id="@+id/widget_weekly_chart"
             android:layout_width="151dp"
-            android:layout_height="58dp"
+            android:layout_height="24dp"
             android:scaleType="fitXY" />
     </LinearLayout>
 
@@ -88,14 +88,14 @@
         android:id="@+id/widget_progress"
         android:layout_width="match_parent"
         android:layout_height="10dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="6dp"
         android:scaleType="fitXY"
         android:src="@drawable/widget_oneui_progress_orange" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -115,7 +115,7 @@
             android:maxLines="1"
             android:text="@string/label_mobile_data"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="12sp" />
+            android:textSize="10sp" />
 
         <ImageView
             android:id="@+id/widget_wifi_dot"
@@ -134,7 +134,7 @@
             android:maxLines="1"
             android:text="@string/label_wifi"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="12sp" />
+            android:textSize="10sp" />
 
         <TextView
             android:id="@+id/widget_days_left"
@@ -146,6 +146,6 @@
             android:maxLines="1"
             android:text="27 days left"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="12sp" />
+            android:textSize="10sp" />
     </LinearLayout>
 </LinearLayout>
