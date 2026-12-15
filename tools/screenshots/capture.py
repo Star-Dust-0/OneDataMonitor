@@ -1881,6 +1881,35 @@ def home_progress_pass(w, h):
     ))
 
 
+def home_title_pass(w, h):
+    """The Home large title, before and after a scroll, with the top-of-screen text bounds
+    recorded so its left edge can be measured in dp instead of eyeballed."""
+    if not open_app():
+        note_missing('the app before the Home title frames')
+        return
+    if not tap_bottom_tab(0):
+        note_missing('the Home tab before the title frames')
+    time.sleep(1.8)
+
+    def top_text(nd):
+        try:
+            y1 = int(re.findall(r'\d+', nd.get('bounds', ''))[1])
+        except Exception:
+            return False
+        return bool((nd.get('text') or '').strip()) and y1 < 700
+
+    n = raw_frame('screen-home-title')
+    dump_ui(n)
+    probe_nodes('home-title', n, (('top-text', top_text),))
+    shell(f'input swipe {w // 2} {int(h * .62)} {w // 2} {int(h * .34)} 400')
+    time.sleep(1.5)
+    n = raw_frame('screen-home-title-scrolled')
+    dump_ui(n)
+    probe_nodes('home-title-scrolled', n, (('top-text', top_text),))
+    shell(f'input swipe {w // 2} {int(h * .34)} {w // 2} {int(h * .72)} 400')
+    time.sleep(1.2)
+
+
 def wall_skeleton_pass():
     """The Wall of Thanks with the network cut, so the placeholder rows stay up.
 
@@ -1940,6 +1969,7 @@ def e72_fields_pass(w, h):
     if open_app():
         plan_save_toast(w, h)
         home_progress_pass(w, h)
+        home_title_pass(w, h)
     # 3. The two restyled fields, the picker's selected pill, and the swipe Undo sheet.
     test_hidden_surfaces(('limit',))
     capture_crash_report()
