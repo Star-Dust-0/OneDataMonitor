@@ -226,29 +226,10 @@ public class MainActivity extends AppCompatActivity {
                     }
                 });   // working
 
+                // The library's own wiring: it swaps the destination, keeps a single top entry
+                // and pops back to the start destination. A hand-written listener here replaced
+                // it and only moved the title, leaving the previous page on screen.
                 NavigationUI.setupWithNavController(binding.bottomNavigationView, controller);
-                // One UI navigation motion: the new page slides in from the right over the
-                // old one, which drifts left and dims; back plays it in reverse.
-                binding.bottomNavigationView.setOnItemSelectedListener(item -> {
-                    int id = item.getItemId();
-                    NavDestination current = controller.getCurrentDestination();
-                    if (current != null && current.getId() == id) {
-                        return true;
-                    }
-                    // No horizontal slide between tabs: the One UI reference switches pages
-                    // without a sideways transition.
-                    androidx.navigation.NavOptions options = new androidx.navigation.NavOptions.Builder()
-                            .setLaunchSingleTop(true)
-                            .setRestoreState(true)
-                            .setPopUpTo(controller.getGraph().getStartDestinationId(), false)
-                            .build();
-                    try {
-                        controller.navigate(id, null, options);
-                        return true;
-                    } catch (IllegalArgumentException e) {
-                        return false;
-                    }
-                });
 
                 DatabaseHandler databaseHandler = new DatabaseHandler(MainActivity.this);
                 if (databaseHandler.getUsageList() != null && databaseHandler.getUsageList().size() > 0) {
