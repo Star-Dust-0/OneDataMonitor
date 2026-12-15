@@ -88,6 +88,7 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         com.drnoob.datamonitor.Common.applySystemBarInsets(this, findViewById(android.R.id.content));
 
         int bgColor = getResources().getColor(R.color.background, getTheme());
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.getRoot(), bgColor);
         getWindow().setStatusBarColor(bgColor);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             getWindow().setNavigationBarColor(bgColor);

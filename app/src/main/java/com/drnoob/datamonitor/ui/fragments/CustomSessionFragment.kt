@@ -90,6 +90,8 @@ class CustomSessionFragment: Fragment() {
     @SuppressLint("SimpleDateFormat")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(
+            binding.screenRoot, requireContext().resources.getColor(R.color.background, requireContext().theme))
         // The screen draws its own One UI bar, so reset is a bar item rather than the text button
         // the bar used to carry.
         requireActivity().addMenuProvider(object : MenuProvider {
