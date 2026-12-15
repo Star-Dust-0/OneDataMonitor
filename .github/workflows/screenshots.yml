@@ -42,6 +42,7 @@ on:
           - widget_followup
           - e64_screens
           - e68_fields
+          - all_widgets
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -217,7 +218,7 @@ jobs:
           cp app/build/outputs/mapping/debug/mapping.txt evidence/mapping-debug.txt 2>/dev/null || true
 
       - name: Build separate test instrumentation for the hidden Wall of Thanks
-        if: inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final' || inputs.capture_target == 'build_only' || inputs.capture_target == 'postfix_surfaces' || inputs.capture_target == 'widget_home_verify' || inputs.capture_target == 'widget_followup' || inputs.capture_target == 'e64_screens' || inputs.capture_target == 'e68_fields'
+        if: inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final' || inputs.capture_target == 'build_only' || inputs.capture_target == 'postfix_surfaces' || inputs.capture_target == 'widget_home_verify' || inputs.capture_target == 'widget_followup' || inputs.capture_target == 'e64_screens' || inputs.capture_target == 'e68_fields' || inputs.capture_target == 'all_widgets'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -249,6 +250,7 @@ jobs:
           CAPTURE_WIDGET_FOLLOWUP: ${{ inputs.capture_target == 'widget_followup' && '1' || '0' }}
           CAPTURE_E64_SCREENS: ${{ inputs.capture_target == 'e64_screens' && '1' || '0' }}
           CAPTURE_E68_FIELDS: ${{ inputs.capture_target == 'e68_fields' && '1' || '0' }}
+          CAPTURE_ALL_WIDGETS: ${{ inputs.capture_target == 'all_widgets' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -316,6 +318,23 @@ jobs:
                      evidence/screen-donate-dark*.png; do
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
+          elif [[ "$TARGET" == 'all_widgets' ]]; then
+            for key in all-2x1-bar all-2x2-bar all-4x1-bar all-4x2-chart all-2x1-numbers all-2x2-numbers all-4x1-numbers all-4x2-overview plan-chart-4x2; do
+              test -s "evidence/$key-launcher-capture-meta.txt"
+              test -s "evidence/$key-android-appwidget-after-placement.txt"
+              test -s "evidence/$key-widget-placement-all-processes.log"
+              compgen -G "evidence/$key-widget-plan-before-light*.png" >/dev/null || { echo "::error::Missing Home frame for $key"; exit 1; }
+              if grep -qi "can't load widget" evidence/ui-$key-widget-plan-before-light*.txt 2>/dev/null; then
+                echo "::error::$key rendered Can't load widget on Home"; exit 1
+              fi
+              if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
+                echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
+              fi
+            done
+            test -s evidence/screen-app-data-limit-diagnostic-light.png
+            test -s evidence/screen-app-data-limit-diagnostic-dark.png
+            compgen -G "evidence/screen-app-limit-add-sheet-*.png" >/dev/null || echo '::notice::The app data limit add sheet was not reached'
+            compgen -G "evidence/screen-app-limit-selected-*.png" >/dev/null || echo '::notice::The delete bar was not reached (a limit row could not be added)'
           elif [[ "$TARGET" == 'e68_fields' ]]; then
             for f in evidence/screen-donate-light*.png \
                      evidence/screen-donate-dark*.png \

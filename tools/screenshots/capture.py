@@ -545,6 +545,18 @@ PREVIEWS = (
 )
 
 
+ALL_WIDGETS = (
+    ('all-2x1-bar', 'data plan bar (2×1)'),
+    ('all-2x2-bar', 'data plan bar (2×2)'),
+    ('all-4x1-bar', 'data plan bar (4×1)'),
+    ('all-4x2-chart', 'data plan & chart (4×2)'),
+    ('all-2x1-numbers', 'data numbers (2×1)'),
+    ('all-2x2-numbers', 'data numbers (2×2)'),
+    ('all-4x1-numbers', 'data numbers (4×1)'),
+    ('all-4x2-overview', 'data overview (4×2)'),
+)
+
+
 def preview_pass(only=None):
     """Captures the sheets that no plain walk through the app can reach."""
     for extra, name in PREVIEWS:
@@ -618,6 +630,54 @@ def capture_date_sheet(prefix, picks=()):
         tap_rect(hit, .9)
         cells = sheet_cells()
     return cells
+
+
+def capture_app_limit_flow():
+    """Adds one app limit so the grey delete bar can be photographed.
+
+    The bar only exists while a limit row is selected, so this is a chain of taps; every
+    step that cannot be reached is reported instead of raised."""
+    try:
+        add = package_row('menu_add_app')
+        if not add or not tap_rect(add[0], 1.2):
+            note_missing('the add action on App data limit')
+            return
+        shot('screen-app-limit-add-sheet')
+        picked = False
+        picker_row = package_row('app_picker')
+        if picker_row:
+            picked = tap_rect(picker_row[0], 1.2)
+        if not picked:
+            text = exact_label('Select an app')
+            picked = bool(text and tap(*text, pause=1.2))
+        if not picked:
+            note_missing('the app picker row inside the add sheet')
+            return
+        shot('screen-app-limit-picker')
+        row = package_row('app_name')
+        if not row or not tap_rect(row[0], 1.2):
+            note_missing('an app row in the picker')
+            return
+        field = package_row('data_limit')
+        if field and tap_rect(field[0], .8):
+            shell('input keyevent KEYCODE_MOVE_END ' + ' '.join(['KEYCODE_DEL'] * 6))
+            shell('input text 1')
+            system_back()
+        shot('screen-app-limit-filled')
+        ok = package_row('ok')
+        if not ok or not tap_rect(ok[0], 1.8):
+            note_missing('the OK action in the add sheet')
+            return
+        shot('screen-app-limit-list')
+        first = package_row('app_name')
+        if not first:
+            note_missing('the new limit row')
+            return
+        long_press((first[0][0] + first[0][2]) // 2, (first[0][1] + first[0][3]) // 2, 900)
+        shot('screen-app-limit-selected')
+        print('Delete bar present:', package_row('delete'), flush=True)
+    except Exception as exc:
+        print('App limit flow failed:', repr(exc), flush=True)
 
 
 def capture_custom_session():
@@ -1505,6 +1565,7 @@ def run_hidden_surface(page):
                     break
                 if page == 'limit' and 'ContainerActivity' in focus_line() and exact_label('App data limit'):
                     if capture_fragment('screen-app-data-limit-diagnostic','App data limit',require_toolbar_add=True):
+                        capture_app_limit_flow()
                         capture_limit_picker()
                     break
                 if proc.poll() is not None:
@@ -1611,6 +1672,24 @@ def capture_pass():
         if os.environ.get("CAPTURE_APP_USAGE_ONLY") == "1":
             print("App usage-only capture: no scroll on Home before opening the tab", flush=True)
         baseline_app_usage_pass(w, h)
+        return
+    if os.environ.get('CAPTURE_ALL_WIDGETS') == '1':
+        with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
+            f.write(shell('cmd uimode night'))
+            f.write(shell('dumpsys uimode'))
+        if MODE == 'light':
+            # Every one of the eight widgets, placed on Home one at a time, no previews.
+            for key, label in ALL_WIDGETS:
+                reset_launcher()
+                widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+            # Then the chart widget again with a real 5 GB plan, so its numbers are not the
+            # no-plan fallback.
+            if open_app():
+                change_plan(w,h,5)
+            reset_launcher()
+            widget_inventory_and_update(w,h,diagnostic=True,widget_label='data plan & chart (4×2)',key='plan-chart-4x2',set_test_plan=False)
+        # The app data limit sheet, its flat app row and the delete bar.
+        test_hidden_surfaces(('limit',))
         return
     if os.environ.get('CAPTURE_E68_FIELDS') == '1':
         with open(os.path.join(OUT,f'uimode-{MODE}.txt'),'w') as f:
