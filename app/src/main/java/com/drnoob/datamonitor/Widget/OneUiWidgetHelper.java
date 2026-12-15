@@ -457,7 +457,9 @@ public final class OneUiWidgetHelper {
     //   7 bars + 6 gaps = 399 px = 44.7% of the width
     //   tallest bar 112 px = 26.1% of the height
     private static final float CHART_WIDTH_RATIO = 0.4126f;   // 7 bars + 6 gaps = 41.3% of the width
-    private static final float CHART_HEIGHT_RATIO = 0.2589f;  // tallest bar = 26.1% of the height
+    private static final float CHART_HEIGHT_RATIO = 0.1071f;  // 24dp of the 224dp card: the chart
+                                                              // gives height back to the value, which
+                                                              // stays the largest text in the card
     private static final float CARD_WIDTH_DP = 366f;
     private static final float CARD_HEIGHT_DP = 224f;
     // The bar height follows the widget's row count, not its width: Samsung's 2x1 and 4x1 use a
