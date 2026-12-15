@@ -9,6 +9,11 @@
     <!-- Page inset: the distance from the screen edge to the card edge, one value for every page. -->
     <dimen name="page_inset">10dp</dimen>
 
+    <!-- The floating bottom bar's own height, and the space a scrolling page under it leaves:
+         bar height + 16dp. Both read the same token, so a bar height change moves the page inset. -->
+    <dimen name="bottom_bar_height">80dp</dimen>
+    <dimen name="page_bottom_inset_bar">96dp</dimen>
+
     <!-- Divider inset: a divider starts where its row's text starts, never at the card edge.
          Android resources cannot add dimens together, so the formula is written here and the token
          is named for the row anatomy it serves, not for the screen that uses it. Change the anatomy

@@ -192,6 +192,25 @@ public class MainActivity extends AppCompatActivity {
                 // ToolbarLayout installs its toolbar as the support action bar itself, and it
                 // applies the system bar insets to its own app bar, content and footer.
                 setupTopBar();
+                // Back goes to the Home tab first and only leaves the app from Home. This is the
+                // dispatcher callback, not onBackPressed: with enableOnBackInvokedCallback the
+                // predictive back gesture never reaches an overridden onBackPressed, so a
+                // super.onBackPressed() there finished the activity from any tab.
+                getOnBackPressedDispatcher().addCallback(this,
+                        new androidx.activity.OnBackPressedCallback(true) {
+                            @Override
+                            public void handleOnBackPressed() {
+                                if (binding.bottomNavigationView.getSelectedItemId()
+                                        != R.id.bottom_menu_home) {
+                                    binding.bottomNavigationView
+                                            .setSelectedItemId(R.id.bottom_menu_home);
+                                    return;
+                                }
+                                // Home: let the system do what it does, which is finish.
+                                setEnabled(false);
+                                getOnBackPressedDispatcher().onBackPressed();
+                            }
+                        });
                 int bgColor = getResources().getColor(R.color.background, getTheme());
                 binding.mainRoot.getAppBarLayout().setBackgroundColor(bgColor);
                 getWindow().setStatusBarColor(bgColor);
@@ -707,16 +726,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    @Override
-    public void onBackPressed() {
-        if (value == DATA_USAGE_SYSTEM) {
-            value = 0;
-            finish();
-        } else {
-            super.onBackPressed();
-            binding.bottomNavigationView.setSelectedItemId(R.id.bottom_menu_home);
-        }
-    }
 
     @Override
     protected void onResume() {
