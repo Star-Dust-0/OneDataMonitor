@@ -694,17 +694,27 @@ def capture_pass():
     shot_screen("screen-home")
     activity_top(f"home-{MODE}")
     if folded_home or (combined and MODE == "light"):
-        scroll_home(w, h)
+        if combined:
+            # Fold first without sending the hero card all the way off the screen.
+            shell(f"input swipe {int(w * 0.5)} {int(h * 0.68)} {int(w * 0.5)} {int(h * 0.56)} 500")
+            time.sleep(1.5)
+        else:
+            scroll_home(w, h)
         if focused_package() == PKG and (find_norm("week's overview") or home_ready()):
             shot("screen-home-scrolled")
         else:
             note_missing("folded Home (app screen not verified after scroll)")
         if folded_home:
             return
+        scroll_home(w, h)
+        if focused_package() == PKG and (find_norm("week's overview") or home_ready()):
+            shot("screen-home-scrolled-farther")
+        else:
+            note_missing("farther-scrolled Home (app screen not verified)")
     if combined:
         # Capture the redesigned tab first, so a failed chart seed won't lose this evidence.
         baseline_app_usage_pass(w, h)
-        if not tap_bottom_tab(0, pause=3.0) or not home_ready():
+        if not home_ready() and (not tap_bottom_tab(0, pause=3.0) or not home_ready()):
             note_missing("chart (could not return to Home from App usage)")
             return
 
@@ -1082,6 +1092,13 @@ def main():
         finally:
             report_app_crashes(f"end-{MODE}")
             dump_full_log(f"end-{MODE}")
+            if os.environ.get("CAPTURE_COMBINED") == "1":
+                with open(os.path.join(OUT, f"logcat-full-end-{MODE}.txt"), errors="replace") as full:
+                    chart_lines = [line for line in full if "ChartSeed" in line]
+                with open(os.path.join(OUT, f"logcat-chartseed-all-{MODE}.txt"), "w") as f:
+                    f.writelines(chart_lines)
+                for line in chart_lines:
+                    print(line.rstrip(), flush=True)
             lifecycle = adb("logcat", "-b", "events", "-d").stdout or ""
             with open(os.path.join(OUT, f"logcat-events-{MODE}.txt"), "w") as f:
                 f.write(lifecycle)
