@@ -2219,6 +2219,14 @@ def plan_pass(w, h):
     if monthly:
         tap(*monthly, pause=1.4)
         frame('screen-plan-monthly')
+        # The ripple fades long before a tap-and-capture can catch it, so the finger is held
+        # down with a raw motion event and the frame is taken while it is still down.
+        x, y = monthly
+        shell(f'input motionevent DOWN {x} {y}')
+        time.sleep(0.6)
+        frame('screen-plan-pressed')
+        shell(f'input motionevent UP {x} {y}')
+        time.sleep(0.6)
     else:
         note_missing('the Monthly row on the plan page')
 
@@ -2256,6 +2264,7 @@ def bottom_pass(w, h):
     open_overflow()
     if tap_label('settings', 2.6):
         time.sleep(1.0)
+        shot_screen('screen-bottom-settings')
         if tap_label('about', 2.6) or tap_label('about the app', 2.4):
             shot_screen('screen-bottom-about')
         else:
