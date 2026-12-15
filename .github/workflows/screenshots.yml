@@ -44,6 +44,7 @@ on:
           - e68_fields
           - all_widgets
           - sheets_pass
+          - e72_fields
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -219,7 +220,7 @@ jobs:
           cp app/build/outputs/mapping/debug/mapping.txt evidence/mapping-debug.txt 2>/dev/null || true
 
       - name: Build separate test instrumentation for the hidden Wall of Thanks
-        if: inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final' || inputs.capture_target == 'build_only' || inputs.capture_target == 'postfix_surfaces' || inputs.capture_target == 'widget_home_verify' || inputs.capture_target == 'widget_followup' || inputs.capture_target == 'e64_screens' || inputs.capture_target == 'e68_fields' || inputs.capture_target == 'all_widgets' || inputs.capture_target == 'sheets_pass'
+        if: inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final' || inputs.capture_target == 'build_only' || inputs.capture_target == 'postfix_surfaces' || inputs.capture_target == 'widget_home_verify' || inputs.capture_target == 'widget_followup' || inputs.capture_target == 'e64_screens' || inputs.capture_target == 'e68_fields' || inputs.capture_target == 'all_widgets' || inputs.capture_target == 'sheets_pass' || inputs.capture_target == 'e72_fields'
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -253,6 +254,7 @@ jobs:
           CAPTURE_E68_FIELDS: ${{ inputs.capture_target == 'e68_fields' && '1' || '0' }}
           CAPTURE_ALL_WIDGETS: ${{ inputs.capture_target == 'all_widgets' && '1' || '0' }}
           CAPTURE_SHEETS_PASS: ${{ inputs.capture_target == 'sheets_pass' && '1' || '0' }}
+          CAPTURE_E72_FIELDS: ${{ inputs.capture_target == 'e72_fields' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -336,6 +338,30 @@ jobs:
               [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
             done
             compgen -G "evidence/screen-plan-start-date-sheet-light*.png" >/dev/null || echo '::notice::The data plan date sheet was not reached'
+          elif [[ "$TARGET" == 'e72_fields' ]]; then
+            for f in evidence/screen-settings-switch-on-light*.png \
+                     evidence/screen-settings-switch-on-dark*.png \
+                     evidence/screen-settings-light*.png \
+                     evidence/screen-settings-dark*.png \
+                     evidence/screen-app-limit-mb-gb-diagnostic-light*.png \
+                     evidence/screen-app-limit-mb-gb-diagnostic-dark*.png \
+                     evidence/screen-undo-sheet-light*.png \
+                     evidence/screen-undo-sheet-dark*.png \
+                     evidence/undo-flow-light.txt \
+                     evidence/undo-flow-dark.txt \
+                     evidence/probes-light.jsonl \
+                     evidence/probes-dark.jsonl \
+                     evidence/display-light.txt \
+                     evidence/display-dark.txt \
+                     evidence/uimode-light.txt \
+                     evidence/uimode-dark.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            compgen -G "evidence/screen-app-limit-app-picker-system-diagnostic-*.png" >/dev/null || echo '::notice::The System apps tab was not reached'
+            compgen -G "evidence/screen-toast-setup-plan-saved-*.png" >/dev/null || echo '::notice::The SetupFragment toast frame is missing'
+            compgen -G "evidence/toast-setup-plan-saved-*.txt" >/dev/null || echo '::notice::The SetupFragment toast dumps are missing'
+            compgen -G "evidence/screen-wall-of-thanks-skeleton-*.png" >/dev/null || echo '::notice::The Wall of Thanks skeleton was not reached'
+            compgen -G "evidence/screen-crash-report-checkbox-first-tap-diagnostic-*.png" >/dev/null || echo '::notice::The Crash Report checkbox was not reached'
           elif [[ "$TARGET" == 'all_widgets' ]]; then
             for key in all-2x1-bar all-2x2-bar all-4x1-bar all-4x2-chart all-2x1-numbers all-2x2-numbers all-4x1-numbers all-4x2-overview plan-chart-4x2; do
               test -s "evidence/$key-launcher-capture-meta.txt"
