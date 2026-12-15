@@ -39,6 +39,7 @@ import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceFragmentCompat;
 
 import com.drnoob.datamonitor.R;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
 
@@ -94,7 +95,7 @@ public class LicenseFragment extends Fragment {
         return view;
     }
 
-    public static class LicenseCategory extends PreferenceFragmentCompat {
+    public static class LicenseCategory extends OneUiPreferenceFragment {
         Preference mAppLicense, mOssLicense;
 
         @Override

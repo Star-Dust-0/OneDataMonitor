@@ -44,6 +44,7 @@ import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.core.Values;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.ProcessDialog;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -57,7 +58,7 @@ import fr.bmartel.speedtest.utils.SpeedTestUtils;
 import dev.oneuiproject.oneui.widget.SemToast;
 import android.widget.Toast;
 
-public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
+public class DiagnosticsSettingsFragment extends OneUiPreferenceFragment {
     public static final int TYPE_DOWNLOAD_URL = 1;
     public static final int TYPE_UPLOAD_URL = 2;
 

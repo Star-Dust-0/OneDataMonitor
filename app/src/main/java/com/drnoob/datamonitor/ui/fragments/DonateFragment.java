@@ -44,6 +44,7 @@ import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceFragmentCompat;
 
 import com.drnoob.datamonitor.R;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 
 import org.jetbrains.annotations.NotNull;
@@ -84,7 +85,7 @@ public class DonateFragment extends Fragment {
         return view;
     }
 
-    public static class Donate extends PreferenceFragmentCompat {
+    public static class Donate extends OneUiPreferenceFragment {
         Preference mBitcoin, mEthereum, mLitecoin, mMonero, mBhim;
         SemToast snackbar;
 
