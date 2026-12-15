@@ -602,8 +602,9 @@ def capture_pass():
         shot_screen("screen-setup-again")
 
     # --- what the navigation actually did --------------------------------
-    nav = (subprocess.run(("adb", "logcat", "-d", "-s", "MainActivityNav"),
-                          capture_output=True, check=False).stdout or b"").decode("utf-8", "replace")
+    full = (subprocess.run(("adb", "logcat", "-d"), capture_output=True, check=False).stdout
+            or b"").decode("utf-8", "replace")
+    nav = "\n".join(line for line in full.splitlines() if "MainActivityNav" in line)
     with open(os.path.join(OUT, f"logcat-nav-{MODE}.txt"), "w") as f:
         f.write(nav)
     print("nav log", MODE, len(nav), "bytes", flush=True)
