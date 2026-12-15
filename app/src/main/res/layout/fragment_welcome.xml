@@ -197,7 +197,7 @@
             android:id="@+id/get_started"
             style="@style/Theme.DataMonitor.MaterialButton"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
+            android:layout_height="52dp"
             android:clickable="true"
             android:gravity="center"
             android:text="@string/get_started"
@@ -208,7 +208,7 @@
         <TextView
             android:id="@+id/skip_setup"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="52dp"
             android:layout_marginTop="8dp"
             android:background="@drawable/oneui_card_single"
             android:clickable="true"
