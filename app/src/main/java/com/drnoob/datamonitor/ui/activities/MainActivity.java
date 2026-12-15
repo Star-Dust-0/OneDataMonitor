@@ -232,7 +232,7 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onDestinationChanged(@NotNull NavController navController, @NotNull NavDestination navDestination, @Nullable Bundle bundle) {
                         changeBanner(navDestination);
-                        binding.mainNavHostFragment.post(this::applyBarSpace);
+                        binding.mainNavHostFragment.post(MainActivity.this::applyBarSpace);
                         MenuItem barItem = binding.bottomNavigationView.getMenu()
                                 .findItem(navDestination.getId());
                         if (barItem != null) {
