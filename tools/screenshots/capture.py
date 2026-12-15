@@ -460,6 +460,7 @@ def walk_onboarding(max_steps=8):
             print("reached the app after", i - 1, "onboarding steps", flush=True)
             return True
         dismiss_dialogs()
+        dismiss_sheets()   # a sheet over the setup screens swallows every tap
         if tap_label("continue", 2.0) or tap_label("next", 2.0) or tap_label("grant", 2.0) \
                 or tap_label("allow", 2.0) or tap_label("skip", 1.6) or tap_label("done", 1.6):
             continue
@@ -521,17 +522,11 @@ def capture_pass():
     print("screen", w, h, flush=True)
 
     # --- first launch -----------------------------------------------------
+    # The walk runs before anything is captured: a run that starts on the setup screens
+    # photographs onboarding and its "home" frame has three labels.
     open_app()
-    for i in range(1, 9):
-        if in_app():
-            print("reached the app after", i - 1, "onboarding steps", flush=True)
-            break
-        shot(f"onboarding-{i}")
-        dismiss_dialogs()
-        if tap_label("continue", 2.0) or tap_label("next", 2.0) or tap_label("grant", 2.0) \
-                or tap_label("allow", 2.0) or tap_label("skip", 1.6):
-            continue
-        tap(w * 0.5, h * 0.86, 2.0)
+    if not walk_onboarding():
+        note_missing("the app's own screens (still on the setup screens after 8 steps)")
     open_app()
     shot_screen("screen-home")
     activity_top(f"home-{MODE}")
