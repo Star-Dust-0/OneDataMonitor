@@ -3213,6 +3213,82 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e175_updates(w, h):
+    """The Updates page after E175, light and dark.
+
+    Reached the way a person reaches it: Settings, then the App updates row. The pass proves the
+    page by the focused activity being UpdatesActivity, and records the labels and the view
+    hierarchy so the insets can be measured from the tree rather than eyeballed off the frame."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e175', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def settled(name, delay=1.6):
+        time.sleep(delay)
+        frame(name)
+        dump(name)
+        note(name)
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.2)
+        return ok
+
+    def exact_tap(word, pause=3.0):
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return False
+        for node in root.iter('node'):
+            if (node.get('text') or '').strip().lower() == word.lower():
+                m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+                if m:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                    return True
+        return False
+
+    try:
+        if restart() and tap_bottom_tab(1):
+            time.sleep(2.0)
+            if open_overflow() and tap_label('settings', 2.8):
+                time.sleep(2.6)
+                if exact_tap('app updates', 3.2):
+                    time.sleep(3.0)
+                    note('updates page')
+                    settled('screen-e175-updates', 1.6)
+                    focus = focus_line()
+                    note('focus', focus)
+                    note('updates page reached', 'UpdatesActivity' in focus)
+                else:
+                    note('updates', f'the App updates row was not tappable: {labels()[:10]}')
+            else:
+                note('settings', f'the Settings row was not reached: {labels()[:8]}')
+    except Exception as exc:
+        log.append(('exception', repr(exc)))
+        print('e175 exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e175-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e175 pass done', flush=True)
+
+
+
 def e169_pass(w, h):
     """E169, E170 and E171 in one round, in the order they matter.
 
@@ -7975,6 +8051,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E175_UPDATES') == '1':
+        e175_updates(w, h)
         return
     if os.environ.get('CAPTURE_E169_PASS') == '1':
         e169_pass(w, h)
