@@ -79,7 +79,7 @@
                         android:contentDescription="@null"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_arrow_right"
-                        app:tint="@color/text_primary" />
+                        app:tint="@color/text_secondary" />
 
                 </RelativeLayout>
 
@@ -152,7 +152,7 @@
                             android:contentDescription="@null"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_arrow_right"
-                        app:tint="@color/text_primary" />
+                        app:tint="@color/text_secondary" />
 
                     </RelativeLayout>
 
@@ -187,7 +187,7 @@
                             android:contentDescription="@null"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_arrow_right"
-                        app:tint="@color/text_primary" />
+                        app:tint="@color/text_secondary" />
 
                     </RelativeLayout>
 
