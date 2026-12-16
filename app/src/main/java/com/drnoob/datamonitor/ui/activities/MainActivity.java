@@ -727,14 +727,31 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
+    /**
+     * Whether the launch-time usage-access check has already run in this process.
+     *
+     * <p>Static on purpose. It has to survive a configuration change, so a rotation is not mistaken
+     * for a fresh launch and does not send the user back to the wizard, and it has to reset with the
+     * process, which is exactly what a cold start is. A saved-instance-state check would tie the
+     * decision to the view lifecycle instead of to the launch.
+     */
+    private static boolean launchUsageCheckDone;
+
     @Override
     protected void onResume() {
         super.onResume();
         try {
-            if (!isUsageAccessGranted(MainActivity.this)) {
-                startActivity(new Intent(this, SetupActivity.class)
-                        .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                        .putExtra(SETUP_VALUE, USAGE_ACCESS_DISABLED));
+            // The wizard takes over on a fresh launch with no usage access, which is the first-run
+            // path. It must not fire on a later resume in the same session: revoking the permission
+            // while the app is open should leave the user on Home with the banner and the last real
+            // numbers, not throw them back into setup.
+            if (!launchUsageCheckDone) {
+                launchUsageCheckDone = true;
+                if (!isUsageAccessGranted(MainActivity.this)) {
+                    startActivity(new Intent(this, SetupActivity.class)
+                            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            .putExtra(SETUP_VALUE, USAGE_ACCESS_DISABLED));
+                }
             }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                 if (!isReadPhoneStateGranted(MainActivity.this)) {
