@@ -79,6 +79,7 @@ on:
           - e150_pass
           - e151_pass
           - e152_pass
+          - e153_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -323,6 +324,7 @@ jobs:
           CAPTURE_E150_PASS: ${{ inputs.capture_target == 'e150_pass' && '1' || '0' }}
           CAPTURE_E151_PASS: ${{ inputs.capture_target == 'e151_pass' && '1' || '0' }}
           CAPTURE_E152_PASS: ${{ inputs.capture_target == 'e152_pass' && '1' || '0' }}
+          CAPTURE_E153_PASS: ${{ inputs.capture_target == 'e153_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -418,6 +420,17 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'e153_pass' ]]; then
+            [[ -s evidence/e153-report-light.txt ]] || { echo "::error::Missing evidence/e153-report-light.txt"; exit 1; }
+            [[ -s evidence/e153-report-dark.txt ]] || { echo "::error::Missing evidence/e153-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e153-time-picker-light*.png \
+                     evidence/screen-e153-time-picker-hour-changed-light*.png \
+                     evidence/screen-e153-time-picker-minute-changed-light*.png \
+                     evidence/screen-e153-confirm-sheet-light*.png \
+                     evidence/screen-e153-confirm-sheet-dark*.png \
+                     evidence/screen-e153-filter-sheet-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'e152_pass' ]]; then
             [[ -s evidence/e152-report-light.txt ]] || { echo "::error::Missing evidence/e152-report-light.txt"; exit 1; }
