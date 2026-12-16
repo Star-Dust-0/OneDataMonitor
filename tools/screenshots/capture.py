@@ -3264,6 +3264,41 @@ def e181_crash(w, h):
                 out.append((line.split('#')[-1].strip()[:60], m.group(1) if m else '?'))
         return out
 
+    def row_metrics(tree):
+        # Absolute bounds for the two rows and their first text child, so they can be compared to
+        # each other rather than to a spec: same height, same text inset, same mark position.
+        VIEW = re.compile(r'^(\s*)(\S+)\{[0-9a-f]+ [^}]*?(-?\d+),(-?\d+)-(-?\d+),(-?\d+)')
+        ID = re.compile(r'#[0-9a-f]+ (app:id/[A-Za-z0-9_]+)')
+        stack = []
+        rows = []
+        for line in tree.split('\n'):
+            m = VIEW.match(line)
+            if not m:
+                continue
+            depth = len(m.group(1))
+            l_, t_, r_, b_ = map(int, m.groups()[2:6])
+            idm = ID.search(line)
+            rid = idm.group(1).split('/')[-1] if idm else ''
+            while stack and stack[-1][0] >= depth:
+                stack.pop()
+            ax, ay = (stack[-1][1], stack[-1][2]) if stack else (0, 0)
+            stack.append((depth, ax + l_, ay + t_))
+            rows.append((depth, m.group(2).split('.')[-1], rid, ax + l_, ay + t_, ax + r_, ay + b_))
+        out = {}
+        for name in ('crash_logs_row', 'device_info_logs_row'):
+            for i, (d, cls, rid, x, y, r, b) in enumerate(rows):
+                if rid == name:
+                    child = None
+                    for d2, cls2, rid2, x2, y2, r2, b2 in rows[i + 1:]:
+                        if d2 <= d:
+                            break
+                        if cls2 == 'TextView':
+                            child = (x2 - x, y2 - y, r2 - x2, b2 - y2)
+                            break
+                    out[name] = dict(height_px=b - y, text_inset_px=child)
+                    break
+        return out
+
     def clipboard():
         for cmd in ('dumpsys clipboard', 'cmd clipboard get'):
             out = shell(cmd)
@@ -3313,6 +3348,7 @@ def e181_crash(w, h):
                     note('crash report page')
                     note('rows before', rows_state())
                     note('row flags', row_flags(tree))
+                    note('row metrics px', row_metrics(tree))
                     settled('screen-e181-crash-report-before', 1.2)
                     before = rows_state()
                     if contains_tap('crash logs', 2.8):
