@@ -3358,6 +3358,19 @@ def e169_pass(w, h):
                 current = labels()
                 note('placeholder visible', any('%1$s' in l for l in current))
                 note('dash visible', any('\u2014' in l for l in current))
+                note('plan row labels',
+                     [l for l in current if 'quota' in l.lower() or 'plan' in l.lower()
+                      or 'remaining' in l.lower()])
+                # The plan rows are the only ones of the 21 a person can reach, so they get their
+                # own frame: scrolled down until the plan card is on screen, then recorded.
+                for scroll in (1, 2):
+                    shell('input swipe 540 1700 540 900 320')
+                    time.sleep(1.6)
+                    current = labels()
+                    if any('quota' in l.lower() or 'remaining' in l.lower() for l in current):
+                        break
+                settled('screen-e169-plan-row', 1.2)
+                note('plan row has format string', any('%1$s' in l for l in labels()))
             else:
                 note('banner', f'the banner was not on Home: {labels()[:8]}')
         shell(f'appops set {PKG} GET_USAGE_STATS allow')
