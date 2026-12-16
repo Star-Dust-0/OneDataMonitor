@@ -932,6 +932,12 @@ public class MainActivity extends AppCompatActivity {
 
         @Override
         protected Object doInBackground(Object[] objects) {
+            if (!com.drnoob.datamonitor.Common.hasUsageAccess(mContext)) {
+                // Nothing can be read, and onPreExecute already cleared the lists, so the page keeps
+                // the empty state it already has for "no data yet" instead of dying in this thread.
+                Log.d(TAG, "doInBackground: usage access missing, leaving the list empty");
+                return null;
+            }
             Long sent = 0L,
                     systemSent = 0L,
                     received = 0L,
