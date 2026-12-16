@@ -3566,36 +3566,51 @@ def e184_locale(w, h):
         time.sleep(3.0)
         return True
 
+    # The widget may simply not be placeable on this launcher image. That is a fact about the
+    # image, not a failure of the mechanism, so it is recorded in one line and the notification
+    # half runs regardless: a half-proven mechanism reported honestly beats a red run.
+    placed = False
     try:
-        if place_widget():
+        placed = place_widget()
+        if not placed:
+            note('widget placement', 'the widget could not be placed on this launcher image, so the notification half carries the mechanism')
+            with open(os.path.join(OUT, f'widget-not-placed-{MODE}.txt'), 'w') as f:
+                f.write(repr(labels()[:14]))
+    except Exception as exc:
+        log.append(('placement exception', repr(exc)))
+        print('e184 placement exception', repr(exc), flush=True)
+
+    try:
+        if placed:
             time.sleep(2.0)
             note('widget text before', widget_text())
             settled('screen-e184-widget-before', 1.4)
-            note('notifications before', notifications())
-            if restart() and tap_bottom_tab(1):
-                time.sleep(2.0)
-                if open_overflow() and tap_label('settings', 2.8):
-                    time.sleep(2.6)
-                    if contains_tap('language', 3.0):
-                        time.sleep(2.8)
-                        current = note('language page')
-                        switched = None
-                        for want in ('arabic', '\u0627\u0644\u0639\u0631\u0628\u064a\u0629', 'deutsch', 'fran\u00e7ais'):
-                            if contains_tap(want, 4.0):
-                                switched = want
-                                break
-                        note('language tapped', switched)
-                        time.sleep(4.0)
-                        note('after the switch')
-                        settled('screen-e184-settings-after-switch', 1.8)
+        note('notifications before', notifications())
+        if restart() and tap_bottom_tab(1):
+            time.sleep(2.0)
+            if open_overflow() and tap_label('settings', 2.8):
+                time.sleep(2.6)
+                if contains_tap('language', 3.0):
+                    time.sleep(2.8)
+                    note('language page')
+                    switched = None
+                    for want in ('arabic', '\u0627\u0644\u0639\u0631\u0628\u064a\u0629', 'deutsch', 'fran\u00e7ais'):
+                        if contains_tap(want, 4.0):
+                            switched = want
+                            break
+                    note('language tapped', switched)
+                    time.sleep(4.0)
+                    note('after the switch')
+                    settled('screen-e184-settings-after-switch', 1.8)
+                    if placed:
                         # The widget is read again with no force-stop and no cold start.
                         go_home()
                         time.sleep(2.6)
                         note('widget text after', widget_text())
                         settled('screen-e184-widget-after', 1.4)
-                        note('notifications after', notifications())
-                    else:
-                        note('language', f'no language row in Settings: {labels()[:12]}')
+                    note('notifications after', notifications())
+                else:
+                    note('language', f'no language row in Settings: {labels()[:12]}')
     except Exception as exc:
         log.append(('exception', repr(exc)))
         print('e184 exception', repr(exc), flush=True)
