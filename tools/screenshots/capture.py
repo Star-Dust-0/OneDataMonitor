@@ -4417,8 +4417,11 @@ def e177_dates(w, h):
                 if sheet_visible():
                     settled('screen-e177-monthly-sheet', 1.4)
                     note('month header present', [l for l in current if 'january' in l.lower() or '2026' in l])
-                    note('day 31 present', any(l.strip() == '31' for l in current))
-                    if exact_tap('31', 2.6):
+                    # The grid's cells are described in full, "saturday, january 31, 2026", so an
+                    # exact match on '31' finds nothing even though the day is drawn.
+                    day31 = [l for l in current if 'january 31, 2026' in l]
+                    note('day 31 present', day31[:2])
+                    if day31 and contains_tap('january 31, 2026', 2.6):
                         time.sleep(1.4)
                         if exact_tap('ok', 3.0):
                             time.sleep(2.6)
