@@ -125,7 +125,6 @@ public class ContainerActivity extends AppCompatActivity {
         // the activity.
         binding.containerRoot.setShowNavigationButtonAsBack(false);
         binding.containerRoot.setShowNavigationButton(true);
-        binding.containerRoot.setNavigationButtonIcon(getDrawable(R.drawable.ic_arrow_back));
         binding.containerRoot.setNavigationButtonTooltip(
                 getString(androidx.appcompat.R.string.abc_action_bar_up_description));
         binding.containerRoot.setNavigationButtonOnClickListener(

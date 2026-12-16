@@ -58,7 +58,6 @@
         <item name="snackbarTextViewStyle">@style/Theme.SnackBar.Text</item>
         <item name="android:splitMotionEvents">false</item>
         <item name="android:windowEnableSplitTouch">false</item>
-        <item name="homeAsUpIndicator">@drawable/ic_arrow_back</item>
         <item name="textInputStyle">@style/OneUiTextInput</item>
         <item name="chipStyle">@style/OneUiChip</item>
         <!-- One UI switches. Left to the Material3 theme, the switch drew the SESL thumb
@@ -161,7 +160,6 @@
 
     <style name="LicenseActionBar" parent="Widget.AppCompat.Light.ActionBar.Solid">
         <item name="background">@color/background</item>
-        <item name="homeAsUpIndicator">@drawable/ic_arrow</item>
         <item name="colorControlNormal">@color/text_primary</item>
     </style>
 
