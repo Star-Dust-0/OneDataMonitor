@@ -292,7 +292,6 @@
     <string name="telegram_chat" translatable="false">https://t.me/datamonitor</string>
     <string name="rate_app">Rate the app on Google Play</string>
     <string name="rate_app_summary">Your feedback is appreciated</string>
-    <string name="check_for_update_summary">Check the latest version</string>
     <!-- The one credit the original developer keeps on this page: he built and developed the app. -->
     <string name="app_credit_line">A forked version of DataMonitor, originally built and developed by Dr.NooB (itsdrnoob).</string>
     <!-- The phrase inside app_credit_line that carries the link, kept as its own string so the
