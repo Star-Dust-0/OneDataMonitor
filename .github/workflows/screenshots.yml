@@ -454,6 +454,9 @@ jobs:
             compgen -G "evidence/screen-e177-monthly-sheet-light*.png" >/dev/null || echo '::notice::The monthly sheet was not reached'
             compgen -G "evidence/screen-e177-plan-start-date-sheet-light*.png" >/dev/null || echo '::notice::The plan start date sheet was not reached'
             compgen -G "evidence/screen-e178-alert-dialog-light*.png" >/dev/null || echo '::notice::The alert dialog was not reached'
+            for mode in light dark; do
+              compgen -G "evidence/screen-e180-crash-report-after-$mode*.png" >/dev/null || echo "::notice::The crash report rows were not reached ($mode)"
+            done
           elif [[ "$TARGET" == 'e176_timepicker' ]]; then
             for mode in light dark; do
               [[ -s evidence/e176-report-$mode.txt ]] || { echo "::error::Missing evidence/e176-report-$mode.txt"; exit 1; }
