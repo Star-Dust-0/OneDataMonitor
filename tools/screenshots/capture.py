@@ -3280,17 +3280,33 @@ def e186_sheets(w, h):
                 return True
         return False
 
-    for name, tab, row in SHEETS:
-        try:
+    # A tab tap is not proof of a page. Each tab is proven by a row that exists only on it, before
+    # anything on that page is touched, and a card is only framed when the dump actually holds a
+    # sheet.
+    PAGE_PROOF = {1: 'widget refresh interval', 2: 'filter', 3: 'run diagnostics'}
+
+    def prove_tab(tab):
+        for _ in range(3):
             if not restart() or not tap_bottom_tab(tab):
-                note(f'{name} tab', 'the tab was not tappable')
                 continue
             time.sleep(2.8)
+            if find(PAGE_PROOF.get(tab, '')):
+                return True
+        note(f'tab {tab}', f'the page was never proven: {labels()[:10]}')
+        return False
+
+    for name, tab, row in SHEETS:
+        try:
+            if not prove_tab(tab):
+                continue
             if not tap_scrolled(row, 3.0):
                 note(f'{name} row', f'no row for {row!r}: {labels()[:12]}')
                 continue
             time.sleep(2.8)
-            settled(f'screen-e186-{name}')
+            if sheet_visible():
+                settled(f'screen-e186-{name}')
+            else:
+                note(f'{name} sheet', f'the sheet did not open: {labels()[:12]}')
             shell('input keyevent KEYCODE_BACK')
             time.sleep(1.6)
         except Exception as exc:
