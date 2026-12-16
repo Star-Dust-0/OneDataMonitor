@@ -66,6 +66,13 @@
          A layout must never carry a format string (%1$s) as its default text: on any path that
          skips filling it, the user sees the raw placeholder. -->
     <string name="value_unavailable">—</string>
+    <!-- Labelled placeholders for the plan card. The three rows are the only ones a person can
+         reach in the pre-fill state: with a data plan set and usage access revoked,
+         updateDataBalance() returns before writing them. Default locale only on purpose - the
+         state appears only when the permission is revoked, and it is not worth 24 translations. -->
+    <string name="home_plan_usage_unavailable">— used | —</string>
+    <string name="home_daily_quota_unavailable">Daily quota: —</string>
+    <string name="home_plan_validity_unavailable">Valid till — | —</string>
     <string name="label_sent">sent</string>
     <string name="label_received">received</string>
     <string name="action_open_app_settings">Open the app settings</string>
