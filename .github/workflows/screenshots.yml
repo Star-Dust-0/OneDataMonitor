@@ -85,6 +85,7 @@ on:
           - e158_pass
           - e160_pass
           - e161_pass
+          - e162_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -335,6 +336,7 @@ jobs:
           CAPTURE_E158_PASS: ${{ inputs.capture_target == 'e158_pass' && '1' || '0' }}
           CAPTURE_E160_PASS: ${{ inputs.capture_target == 'e160_pass' && '1' || '0' }}
           CAPTURE_E161_PASS: ${{ inputs.capture_target == 'e161_pass' && '1' || '0' }}
+          CAPTURE_E162_PASS: ${{ inputs.capture_target == 'e162_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -430,6 +432,17 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'e162_pass' ]]; then
+            [[ -s evidence/e162-report-light.txt ]] || { echo "::error::Missing evidence/e162-report-light.txt"; exit 1; }
+            [[ -s evidence/e162-report-dark.txt ]] || { echo "::error::Missing evidence/e162-report-dark.txt"; exit 1; }
+            [[ -s evidence/screen-e162-crash-buffer-after-mid-session-revoke-light.txt ]] || { echo "::error::Missing the crash buffer after the mid-session revoke"; exit 1; }
+            for f in evidence/screen-e162-cold-start-no-access-light*.png \
+                     evidence/screen-e162-home-granted-light*.png \
+                     evidence/screen-e162-home-banner-light*.png \
+                     evidence/screen-e162-home-banner-dark*.png \
+                     evidence/screen-e162-grant-access-page-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'e161_pass' ]]; then
             [[ -s evidence/e161-report-light.txt ]] || { echo "::error::Missing evidence/e161-report-light.txt"; exit 1; }
