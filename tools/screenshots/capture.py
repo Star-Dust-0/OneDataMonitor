@@ -3213,6 +3213,162 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e149b_pass(w, h):
+    """E149b: the two things the E149 pass could not settle — the Home banner, which only refreshes
+    in onResume and therefore needs a tab round trip after the permission changes, and the delete
+    sheet, whose picker lists only this app so the tap target is the app itself.
+
+    Also retries the custom session page, whose chip tap missed in the last run."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e149b', tag, current, flush=True)
+        return current
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    def round_trip():
+        """Leaves Home and comes back, which is what runs onResume and therefore the banner."""
+        tap_bottom_tab(2)
+        time.sleep(1.6)
+        tap_bottom_tab(0)
+        time.sleep(2.6)
+
+    # 1. The Home banner: access on, then revoked with a tab round trip, then restored the same way.
+    try:
+        if MODE == 'light':
+            shell(f'appops set {PKG} GET_USAGE_STATS allow')
+            time.sleep(0.8)
+            if restart() and tap_bottom_tab(0):
+                time.sleep(2.4)
+                frame('screen-e149b-home-granted')
+                note('home granted')
+                shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+                time.sleep(1.0)
+                round_trip()
+                frame('screen-e149b-home-revoked')
+                with open(os.path.join(OUT, f'screen-e149b-home-revoked-view-hierarchy-{MODE}.txt'), 'w') as f:
+                    f.write(shell('dumpsys activity top'))
+                note('home revoked')
+                shell(f'appops set {PKG} GET_USAGE_STATS allow')
+                time.sleep(1.0)
+                round_trip()
+                frame('screen-e149b-home-restored')
+                note('home restored')
+            else:
+                note('home', 'the Home tab was not reached')
+    except Exception as exc:
+        log.append(('home exception', repr(exc)))
+        print('e149b home exception', repr(exc), flush=True)
+
+    # 2. Exclude apps, the picker (only this app is listed), and the delete sheet.
+    try:
+        if restart() and tap_bottom_tab(1):
+            time.sleep(1.8)
+            hit = wait_for_row('Exclude apps', w, h, 3)
+            if not hit:
+                for _ in range(4):
+                    drag(w * 0.5, h * 0.80, w * 0.5, h * 0.28, 600)
+                    time.sleep(1.2)
+                    if tap_label('exclude apps', 2.6):
+                        hit = True
+                        break
+            elif tap(*hit, pause=2.6):
+                hit = True
+            if hit:
+                time.sleep(1.8)
+                added = False
+                for want in ('add application', 'add', '+'):
+                    h2 = exact_label(want)
+                    if h2:
+                        tap(*h2, pause=2.2)
+                        added = True
+                        break
+                if added:
+                    time.sleep(1.8)
+                    picked = False
+                    for want in ('onedatamonitor', 'com.onedatamonitor.app'):
+                        h3 = exact_label(want)
+                        if h3:
+                            tap(*h3, pause=2.2)
+                            picked = True
+                            break
+                    if picked:
+                        time.sleep(1.8)
+                        note('exclude after pick')
+                        long_press(w * .5, h * .32)
+                        time.sleep(1.6)
+                        current = note('exclude selection')
+                        if any('delete' in l for l in current):
+                            h4 = exact_label('delete')
+                            if h4:
+                                tap(*h4, pause=2.0)
+                                time.sleep(1.6)
+                                frame('screen-e149b-confirm-sheet')
+                                with open(os.path.join(OUT, f'screen-e149b-confirm-sheet-view-hierarchy-{MODE}.txt'), 'w') as f:
+                                    f.write(shell('dumpsys activity top'))
+                                note('confirm sheet')
+                                note('confirm sheet focus', focus_line().strip()[:140])
+                            else:
+                                note('confirm sheet', 'no Delete action')
+                        else:
+                            note('confirm sheet', 'no selection mode after the long press')
+                    else:
+                        note('confirm sheet', 'no app row in the picker')
+                else:
+                    note('exclude', 'no add button on the Exclude apps page')
+            else:
+                note('exclude', 'the Exclude apps row was not reached')
+    except Exception as exc:
+        log.append(('exclude exception', repr(exc)))
+        print('e149b exclude exception', repr(exc), flush=True)
+
+    # 3. The custom session page, retried.
+    try:
+        if MODE == 'light':
+            for attempt in range(1, 4):
+                if not restart() or not tap_bottom_tab(2):
+                    break
+                time.sleep(2.6)
+                if not tap_label('filter', 2.8):
+                    note('custom session', f'attempt {attempt}: no Filter control')
+                    continue
+                time.sleep(2.2)
+                if tap_label('add custom session', 3.0):
+                    time.sleep(2.2)
+                    if 'add custom session' in ' '.join(labels()).lower():
+                        capture('screen-e149b-custom-session')
+                        break
+                    note('custom session', f'attempt {attempt}: chip tap did not open the page')
+                else:
+                    note('custom session', f'attempt {attempt}: no Add custom session chip')
+    except Exception as exc:
+        log.append(('custom session exception', repr(exc)))
+        print('e149b custom session exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e149b-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e149b pass done', flush=True)
+
+
 def e149_pass(w, h):
     """E149 (bundle 7): the custom session card and its divider, the widget preview colours and a
     placed widget that must not have migrated, the Home banner with usage access off and its
@@ -5464,6 +5620,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E149B_PASS') == '1':
+        e149b_pass(w, h)
         return
     if os.environ.get('CAPTURE_E149_PASS') == '1':
         e149_pass(w, h)
