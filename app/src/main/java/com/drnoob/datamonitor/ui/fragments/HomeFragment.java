@@ -412,6 +412,11 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     }
 
     private void updateDataBalance() {
+        if (!hasUsageAccess()) {
+            // The plan card keeps its last numbers for the same reason as the totals above: a read
+            // with the permission gone throws, and mobileData would stay null and be dereferenced.
+            return;
+        }
         Long[] mobileData = null;
         int date = preferences.getInt(DATA_RESET_DATE, 1);
         String planDetailsTitle = requireContext().getString(R.string.label_plan_details_title_unknown);
@@ -661,9 +666,12 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     @Override
     public void onResume() {
         super.onResume();
+        // The banner goes first. Everything below reads network stats, and with the permission
+        // revoked that read throws, so telling the user before anything is read is the only order
+        // where the notice is guaranteed to be on screen.
+        refreshUsageAccessBanner();
         updateData();
         updateDataBalance();
-        refreshUsageAccessBanner();
     }
 
     /**
@@ -682,13 +690,21 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         if (banner == null) {
             return;
         }
-        boolean granted;
+        banner.setVisibility(hasUsageAccess() ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * Whether usage access is still granted.
+     *
+     * <p>When the answer cannot be read, this says granted: the alternative is accusing the user of
+     * losing a permission on a guess, and skipping the read would blank a screen that may be fine.
+     */
+    private boolean hasUsageAccess() {
         try {
-            granted = com.drnoob.datamonitor.Common.isUsageAccessGranted(requireContext());
+            return com.drnoob.datamonitor.Common.isUsageAccessGranted(requireContext());
         } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-            granted = true; // cannot tell, so do not accuse the user of a lost permission
+            return true;
         }
-        banner.setVisibility(granted ? View.GONE : View.VISIBLE);
     }
 
     @Override
@@ -697,33 +713,43 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     }
 
     private void updateData() {
+        if (!hasUsageAccess()) {
+            // Nothing is read with the permission gone: the read throws SecurityException and the
+            // activity cannot resume. The numbers already on screen are the last real ones, and the
+            // banner says so, which is honest; clearing them to zero would look like real data.
+            return;
+        }
         try {
             mobile = getDeviceMobileDataUsage(getContext(), SESSION_TODAY, 1);
             wifi = getDeviceWifiDataUsage(getContext(), SESSION_TODAY);
-
-            String[] mobileData = formatData(mobile[0], mobile[1]);
-            String[] wifiData = formatData(wifi[0], wifi[1]);
-            mMobileDataUsage.setText(mobileData[2]);
-            mWifiDataUsage.setText(wifiData[2]);
-
-            String mobileDataSent = getResources().getString(R.string.home_mobile_data_sent,
-                    mobileData[0]);
-            String mobileDataReceived = getResources().getString(R.string.home_mobile_data_received,
-                    mobileData[1]);
-            String wifiDataSent = getResources().getString(R.string.home_wifi_data_sent,
-                    wifiData[0]);
-            String wifiDataReceived = getResources().getString(R.string.home_wifi_data_received,
-                    wifiData[1]);
-
-            mMobileDataSent.setText(mobileDataSent);
-            mMobileDataReceived.setText(mobileDataReceived);
-            mWifiDataSent.setText(wifiDataSent);
-            mWifiFataReceived.setText(wifiDataReceived);
-
-
+        } catch (SecurityException e) {
+            // Revoked between the check above and the read itself. Same handling as the check: the
+            // numbers stay, the banner explains. This catch covers the two reads only, so no other
+            // failure changes behaviour.
+            refreshUsageAccessBanner();
+            return;
         } catch (ParseException | RemoteException e) {
             e.printStackTrace();
+            return;
         }
+        String[] mobileData = formatData(mobile[0], mobile[1]);
+        String[] wifiData = formatData(wifi[0], wifi[1]);
+        mMobileDataUsage.setText(mobileData[2]);
+        mWifiDataUsage.setText(wifiData[2]);
+
+        String mobileDataSent = getResources().getString(R.string.home_mobile_data_sent,
+                mobileData[0]);
+        String mobileDataReceived = getResources().getString(R.string.home_mobile_data_received,
+                mobileData[1]);
+        String wifiDataSent = getResources().getString(R.string.home_wifi_data_sent,
+                wifiData[0]);
+        String wifiDataReceived = getResources().getString(R.string.home_wifi_data_received,
+                wifiData[1]);
+
+        mMobileDataSent.setText(mobileDataSent);
+        mMobileDataReceived.setText(mobileDataReceived);
+        mWifiDataSent.setText(wifiDataSent);
+        mWifiFataReceived.setText(wifiDataReceived);
     }
 
     /** What a chart column shows: the fill percentage and the day's data volume. */
@@ -1150,6 +1176,11 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
             } catch (ParseException e) {
                 e.printStackTrace();
             } catch (RemoteException e) {
+                e.printStackTrace();
+            } catch (SecurityException e) {
+                // Usage access revoked: the same read as the totals above, on a background thread.
+                // list stays null, which is the error state onPostExecute already draws, so the
+                // chart shows its own notice instead of the app dying in a worker thread.
                 e.printStackTrace();
             }
 
