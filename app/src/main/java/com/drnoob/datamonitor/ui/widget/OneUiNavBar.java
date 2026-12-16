@@ -38,6 +38,19 @@ public class OneUiNavBar extends BottomNavigationView {
     public OneUiNavBar(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
 
+        // The last word on this bar's height, and the only lever that decides it.
+        //
+        // The SESL BottomNavigationView's four-argument constructor ends by calling
+        // setMinimumHeight(sesl_bottom_navigation_icon_mode_height) - 60dp in the branch this bar
+        // takes - and that runs inside super(), after View's constructor has already read
+        // android:minHeight from the layout. So the attribute loses, and layout_height is never
+        // read either: the widget's onMeasure builds an EXACTLY spec from getSuggestedMinimumHeight
+        // plus padding. That is why 80dp declared drew a 60dp bar and 63dp changed nothing.
+        // Setting the minimum here, after super() has returned, is strictly later than the
+        // override, so the drawn height becomes bottom_bar_height. Kept in the constructor rather
+        // than an onMeasure override so the next person finds it where the override happens.
+        setMinimumHeight(getResources().getDimensionPixelSize(R.dimen.bottom_bar_height));
+
         pill = new View(context);
         pill.setBackground(ContextCompat.getDrawable(context, R.drawable.oneui_nav_indicator));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(0, 0);
