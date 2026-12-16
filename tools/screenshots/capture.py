@@ -3729,6 +3729,43 @@ def e185_sheet(w, h):
         log.append(('confirm exception', repr(exc)))
         print('e185 confirm exception', repr(exc), flush=True)
 
+    # C. A two-button sheet, because E188 must not have traded one defect for another: the divider
+    # belongs between two buttons and has to still be drawn there.
+    try:
+        if restart() and tap_bottom_tab(2):
+            time.sleep(2.8)
+            if contains_tap('filter', 3.0):
+                time.sleep(2.6)
+                if tap_scrolled('exclude apps', 3.0):
+                    time.sleep(2.6)
+                    if contains_tap('add application', 2.8):
+                        time.sleep(2.6)
+                        if contains_tap('onedatamonitor', 3.0):
+                            time.sleep(2.2)
+                            row = find('onedatamonitor')
+                            if row:
+                                long_press(row[0], row[1], 1100)
+                                time.sleep(2.0)
+                                if contains_tap('delete', 2.6):
+                                    time.sleep(2.4)
+                                    if sheet_visible():
+                                        settled('screen-e185-two-button-sheet', 1.6)
+                                    else:
+                                        note('two button sheet', f'the sheet did not open: {labels()[:12]}')
+                                else:
+                                    note('delete', f'no Delete action: {labels()[:10]}')
+                        else:
+                            note('exclude app', f'no app to select: {labels()[:12]}')
+                    else:
+                        note('add application', f'no Add application action: {labels()[:10]}')
+                else:
+                    note('exclude apps', f'no Exclude apps row: {labels()[:12]}')
+            else:
+                note('filter', 'no Filter action on the App usage page')
+    except Exception as exc:
+        log.append(('two button exception', repr(exc)))
+        print('e185 two button exception', repr(exc), flush=True)
+
     with open(os.path.join(OUT, f'e185-report-{MODE}.txt'), 'w') as f:
         for tag, value in log:
             f.write('== %s\n%r\n\n' % (tag, value))
