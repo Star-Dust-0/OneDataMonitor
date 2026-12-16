@@ -3346,6 +3346,24 @@ def e181_crash(w, h):
         log.append(('exception', repr(exc)))
         print('e181 exception', repr(exc), flush=True)
 
+    # G. E182: the app picker's search glyph, framed from the same trip.
+    try:
+        if restart() and tap_bottom_tab(2):
+            time.sleep(2.6)
+            if contains_tap('filter', 3.0):
+                time.sleep(2.4)
+                if contains_tap('exclude apps', 3.0):
+                    time.sleep(2.4)
+                    if contains_tap('add application', 2.8):
+                        time.sleep(2.8)
+                        note('app picker')
+                        settled('screen-e182-app-picker-search', 1.4)
+                    else:
+                        note('app picker', f'no Add application row: {labels()[:10]}')
+    except Exception as exc:
+        log.append(('app picker exception', repr(exc)))
+        print('e181 app picker exception', repr(exc), flush=True)
+
     with open(os.path.join(OUT, f'e181-report-{MODE}.txt'), 'w') as f:
         for tag, value in log:
             f.write('== %s\n%r\n\n' % (tag, value))
