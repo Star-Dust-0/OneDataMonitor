@@ -210,7 +210,9 @@ public class AppDataLimitFragment extends Fragment {
         String s = SharedPreferences.getAppDataLimitPrefs(getContext()).getString("monitor_apps_list", null);
         Gson gson = new Gson();
         List<AppDataUsageModel> l = gson.fromJson(s, type);
-        if (mList.size() > 0) {
+        // The static mList is filled asynchronously by LoadAppsData, so it is still empty on the
+        // first visit; the saved limits are the list that decides whether the monitor is needed.
+        if (l != null && !l.isEmpty()) {
             getContext().startService(new Intent(getContext(), AppDataUsageMonitor.class));
             Log.e(TAG, "onCreateView: started " );
         }
