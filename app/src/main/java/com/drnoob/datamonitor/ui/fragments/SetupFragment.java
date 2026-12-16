@@ -1002,11 +1002,10 @@ public class SetupFragment extends Fragment {
             mUsageResetTime.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    int hour, minute, year, month, dayOfMonth;
-                    hour = PreferenceManager.getDefaultSharedPreferences(getContext())
-                            .getInt(DATA_RESET_HOUR, 0);
-                    minute = PreferenceManager.getDefaultSharedPreferences(getContext())
-                            .getInt(DATA_RESET_MIN, 0);
+                    // The five locals that used to live here are gone with the wheels that read
+                    // them: the monthly branch keeps only the picked day and the daily branch reads
+                    // resetHour and resetMinute further down. Keeping them shadowed the lambda
+                    // parameters below, which javac rejects, and none of them was read anyway.
 
                     if (PreferenceManager.getDefaultSharedPreferences(getContext()).getString(DATA_RESET, "null")
                             .equals(DATA_RESET_MONTHLY)) {
