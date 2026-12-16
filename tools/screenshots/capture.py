@@ -3213,6 +3213,84 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e161_pass(w, h):
+    """E160's background guards, which leave nothing on screen: the proof is logcat.
+
+    With usage access revoked the app is left in the background long enough for its scheduled
+    work to run, logcat is polled the whole time, and the collected window is written to evidence
+    with a count of the guard lines and of any FATAL EXCEPTION for this package. If nothing fires
+    in the window that is reported as well, because a quiet window is not proof either."""
+    log = []
+    banner_text = 'usage access has stopped'
+    window_seconds = 330
+    step = 30
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e161', tag, current, flush=True)
+        return current
+
+    def interesting(text):
+        keep = []
+        for line in text.splitlines():
+            if PKG in line or 'drnoob' in line:
+                if ('SecurityException' in line or 'FATAL' in line or 'usage access' in line.lower()
+                        or 'permission' in line.lower() or 'QuotaAlert' in line or 'Rollover' in line
+                        or 'Worker' in line or 'WorkManager' in line):
+                    keep.append(line)
+        return keep
+
+    try:
+        shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+        time.sleep(1.0)
+        shell('logcat -c')
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        open_app()
+        time.sleep(3.0)
+        note('app started with access revoked', any(banner_text in l for l in labels()))
+        go_home()
+        time.sleep(1.0)
+
+        collected = []
+        for elapsed in range(0, window_seconds, step):
+            time.sleep(step)
+            chunk = interesting(shell('logcat -d -v time -t 400'))
+            if chunk:
+                collected.extend(chunk)
+                print('e161 window', elapsed + step, 'lines', len(chunk), flush=True)
+
+        text = '\n'.join(collected)
+        with open(os.path.join(OUT, f'screen-e161-background-window-{MODE}.txt'), 'w') as f:
+            f.write(text if text else 'no matching line in the window')
+        guards = [l for l in collected if 'usage access' in l.lower() or 'permission' in l.lower()]
+        fatals = [l for l in collected if 'FATAL' in l or 'SecurityException' in l]
+        note('background window seconds', window_seconds)
+        note('matching lines', len(collected))
+        note('guard lines', len(guards))
+        note('fatal or SecurityException lines', fatals[-6:] if fatals else 'none')
+        note('first guard lines', guards[:6])
+    except Exception as exc:
+        log.append(('exception', repr(exc)))
+        print('e161 exception', repr(exc), flush=True)
+    finally:
+        try:
+            shell(f'appops set {PKG} GET_USAGE_STATS allow')
+            note('access restored')
+        except Exception:
+            pass
+
+    with open(os.path.join(OUT, f'e161-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e161 pass done', flush=True)
+
+
 def e160_pass(w, h):
     """E158 and E159: the frame that has been unphotographable all morning.
 
@@ -7148,6 +7226,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E161_PASS') == '1':
+        e161_pass(w, h)
         return
     if os.environ.get('CAPTURE_E160_PASS') == '1':
         e160_pass(w, h)

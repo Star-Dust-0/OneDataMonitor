@@ -84,6 +84,7 @@ on:
           - e157_pass
           - e158_pass
           - e160_pass
+          - e161_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -333,6 +334,7 @@ jobs:
           CAPTURE_E157_PASS: ${{ inputs.capture_target == 'e157_pass' && '1' || '0' }}
           CAPTURE_E158_PASS: ${{ inputs.capture_target == 'e158_pass' && '1' || '0' }}
           CAPTURE_E160_PASS: ${{ inputs.capture_target == 'e160_pass' && '1' || '0' }}
+          CAPTURE_E161_PASS: ${{ inputs.capture_target == 'e161_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -429,6 +431,10 @@ jobs:
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
             done
+          elif [[ "$TARGET" == 'e161_pass' ]]; then
+            [[ -s evidence/e161-report-light.txt ]] || { echo "::error::Missing evidence/e161-report-light.txt"; exit 1; }
+            [[ -s evidence/e161-report-dark.txt ]] || { echo "::error::Missing evidence/e161-report-dark.txt"; exit 1; }
+            [[ -s evidence/screen-e161-background-window-light.txt ]] || { echo "::error::Missing the background logcat window"; exit 1; }
           elif [[ "$TARGET" == 'e160_pass' ]]; then
             [[ -s evidence/e160-report-light.txt ]] || { echo "::error::Missing evidence/e160-report-light.txt"; exit 1; }
             [[ -s evidence/e160-report-dark.txt ]] || { echo "::error::Missing evidence/e160-report-dark.txt"; exit 1; }
