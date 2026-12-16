@@ -14,6 +14,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.content.Context;
 
 import dev.oneuiproject.oneui.widget.SemToast;
 
@@ -23,9 +24,15 @@ import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.Widget.OneUiWidgetHelper;
+import com.drnoob.datamonitor.utils.LocaleHelper;
 import com.google.android.material.button.MaterialButton;
 
 public class WidgetCustomizationActivity extends AppCompatActivity {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
 
     private static final int[] BG_COLORS = new int[]{
             0,                  // System Auto

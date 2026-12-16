@@ -59,6 +59,7 @@ import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.databinding.ActivitySetupBinding;
 import com.drnoob.datamonitor.utils.CrashReporter;
 import com.drnoob.datamonitor.utils.SharedPreferences;
+import com.drnoob.datamonitor.utils.LocaleHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
 
@@ -69,6 +70,11 @@ import dev.oneuiproject.oneui.widget.SemToast;
 import android.widget.Toast;
 
 public class SetupActivity extends AppCompatActivity {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
     private static final String TAG = SetupActivity.class.getSimpleName();
 
     com.drnoob.datamonitor.databinding.ActivitySetupBinding binding;

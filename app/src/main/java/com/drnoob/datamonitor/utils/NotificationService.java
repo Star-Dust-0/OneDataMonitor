@@ -59,6 +59,11 @@ import java.util.Arrays;
 
 public class NotificationService extends Service {
 
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
+
     private static final String TAG = NotificationService.class.getSimpleName();
     private AlarmManager mAlarmManager;
     private Intent mUpdaterIntent;
@@ -178,6 +183,7 @@ public class NotificationService extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
+            context = LocaleHelper.wrap(context);
             Log.d(TAG, "onReceive: NotificationUpdater");
 
             boolean isChecked = PreferenceManager.getDefaultSharedPreferences(context)
