@@ -125,6 +125,11 @@ public class LanguageFragment extends Fragment {
                                     .apply();
 
                             setLanguage(getActivity(), languageCode, countryCode);
+                            // The switch has to reach what is not a screen: the widgets rebuild from
+                            // each provider's wrapped context, and the posted notification is rebuilt
+                            // on its next update from the updater receiver's wrapped context.
+                            com.drnoob.datamonitor.Widget.OneUiWidgetHelper
+                                    .updateAllOneUiWidgets(getContext());
                             startActivity(new Intent(getActivity(), MainActivity.class)
                                     .putExtra(GENERAL_FRAGMENT_ID, APP_LANGUAGE_FRAGMENT)
                                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP));

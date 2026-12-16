@@ -9,14 +9,20 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.content.Context
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import com.drnoob.datamonitor.R
 import com.drnoob.datamonitor.utils.AppUpdater
+import com.drnoob.datamonitor.utils.LocaleHelper
 import com.google.android.material.button.MaterialButton
 import java.util.Locale
 
 class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
 
     private lateinit var statusIcon: ImageView
     private lateinit var checkingSpinner: ProgressBar

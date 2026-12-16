@@ -66,6 +66,11 @@ import java.util.Calendar;
 import java.util.Date;
 
 public class DataUsageMonitor extends Service {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
     private static final String TAG = DataUsageMonitor.class.getSimpleName();
     private static final DataMonitor dataMonitor = new DataMonitor();
     private static DataUsageMonitor mDataUsageMonitor;
@@ -169,6 +174,7 @@ public class DataUsageMonitor extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
+            context = LocaleHelper.wrap(context);
             boolean isWaningEnabled = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("data_usage_alert", false);
             if (isWaningEnabled) {
                 int trigger = PreferenceManager.getDefaultSharedPreferences(context).getInt(DATA_WARNING_TRIGGER_LEVEL, 85);

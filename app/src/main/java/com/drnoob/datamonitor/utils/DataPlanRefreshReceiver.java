@@ -61,6 +61,7 @@ public class DataPlanRefreshReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        context = LocaleHelper.wrap(context);
         /*
         Throw a notification when plan ends.
          */
