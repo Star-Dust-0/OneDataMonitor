@@ -19,10 +19,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      # The project compiles with Java 21 source and target, and the workflow that builds this
+      # branch every day runs on 21. Pinning 17 here failed the second dry run at
+      # compileReleaseJavaWithJavac with "error: invalid source release: 21".
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
 
       - name: Setup Android SDK & NDK
