@@ -205,9 +205,14 @@ public class AppDataUsageMonitor extends Service {
 
                                 if (totalDataUsed >= dataLimit) {
                                     if (isNotificationShown.equals("no")) {
+                                        // The reader typed the limit, so the usage is rendered in the
+                                        // limit's own unit and the two numbers compare at a glance.
+                                        boolean limitInGb = model.getDataType().equals("1");
                                         String limitText = model.getDataLimit() + " " + context.getString(
-                                                model.getDataType().equals("1") ? R.string.data_type_gb : R.string.data_type_mb);
-                                        if (showNotification(context, model.getAppName(), model.getPackageName(), totalData, limitText)) {
+                                                limitInGb ? R.string.data_type_gb : R.string.data_type_mb);
+                                        String usedText = String.format("%.2f", limitInGb ? totalDataUsed / 1024f : totalDataUsed)
+                                                + " " + context.getString(limitInGb ? R.string.data_type_gb : R.string.data_type_mb);
+                                        if (showNotification(context, model.getAppName(), model.getPackageName(), usedText, limitText)) {
                                             data = new String[] {data[0], data[1], data[2], "yes", String.valueOf(periodEnd)};
                                             jsonText = gson.toJson(data, String[].class);
                                             SharedPreferences.getAppDataLimitPrefs(context).edit().putString(model.getPackageName(), jsonText).apply();
