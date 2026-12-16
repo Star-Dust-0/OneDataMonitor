@@ -3216,12 +3216,14 @@ def e140_pass(w, h):
 def e176_timepicker(w, h):
     """The time picker sheet after E176 swapped in the library's SESL wheel.
 
-    Three things have to be proved here and only the first is a frame: that the wheels draw, that
-    setting a time lands on the page's own row, and that the wheels follow the 12/24 hour setting.
-    The 24-hour flag is read from DateFormat at fragment creation, so it is toggled at the device
-    level and the page reopened, which is the only way a person can change it too."""
+    Four things have to be proved and only the first is a frame: that the wheels draw, that setting
+    a time lands on the page's own row, whether the wheels draw scrollbars, and that they follow
+    the 12/24 hour setting. The 24-hour flag is read from DateFormat at fragment creation, so it is
+    toggled at the device level and the page reopened, which is the only way a person can change it.
+
+    The Add custom session chip lives on the App usage page behind the Filter sheet, not on Home.
+    Every step records the labels it landed on, so a failure names the screen it stopped at."""
     log = []
-    twelve = '12'
 
     def labels():
         return [l for l, _, _ in nodes()]
@@ -3264,6 +3266,13 @@ def e176_timepicker(w, h):
                     return True
         return False
 
+    def contains_tap(fragment, pause=3.0):
+        hit = find(fragment)
+        if hit:
+            tap(hit[0], hit[1], pause)
+            return True
+        return False
+
     def picker_bounds():
         out = shell('dumpsys activity top')
         for line in out.splitlines():
@@ -3274,40 +3283,52 @@ def e176_timepicker(w, h):
         return None
 
     def open_custom_session():
-        # The chip lives on the App usage page, behind the Filter sheet: Home, App usage, Filter,
-        # then Add custom session. Home has no such chip, which is what the first run got wrong.
-        for attempt in range(1, 4):
+        for attempt in (1, 2, 3):
             if not restart() or not tap_bottom_tab(2):
+                note(f'app usage tab {attempt}', 'the tab was not tappable')
                 continue
-            time.sleep(2.6)
-            if not tap_label('filter', 2.8):
-                note('filter', f'attempt {attempt}: the Filter action was not on the App usage page')
+            time.sleep(3.4)
+            note(f'app usage page {attempt}')
+            if not contains_tap('filter', 3.2):
+                note(f'filter {attempt}', 'no Filter action on the App usage page')
                 continue
-            time.sleep(2.2)
-            if tap_label('add custom session', 3.0):
-                time.sleep(2.2)
-                if 'add custom session' in ' '.join(labels()).lower():
-                    return True
-            note('custom session', f'attempt {attempt}: the chip did not open the page')
+            time.sleep(3.4)
+            sheet = note(f'filter sheet {attempt}')
+            if not any('session' in l.lower() for l in sheet):
+                shell(f'input swipe 540 1500 540 900 320')
+                time.sleep(1.8)
+                sheet = note(f'filter sheet scrolled {attempt}')
+            if not contains_tap('add custom session', 3.2):
+                note(f'chip {attempt}', 'the Add custom session chip was not in the sheet')
+                continue
+            time.sleep(3.0)
+            page = note(f'custom session page {attempt}')
+            if any('add custom session' in l.lower() for l in page) and any('navigate up' in l.lower() for l in page):
+                return True
+            note(f'custom session {attempt}', 'the chip did not open the page')
         return False
 
     def open_sheet():
-        if not tap_label('add time', 2.8):
+        if not contains_tap('add time', 3.0):
             note('add time', 'the Add time row was not tappable')
             return False
-        time.sleep(2.2)
-        if not tap_contains('start time', 3.0):
+        time.sleep(2.6)
+        note('custom session expanded')
+        if not contains_tap('start time', 3.2):
             note('start time', 'the start time row was not tappable')
             return False
-        time.sleep(2.4)
+        time.sleep(2.8)
         return True
 
     def set_device_24h(value):
         shell(f'settings put system time_12_24 {value}')
-        time.sleep(1.0)
+        time.sleep(1.2)
         note(f'device time_12_24 set to {value}', shell('settings get system time_12_24').strip())
 
+    twelve = ''
     try:
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.8)
         twelve = shell('settings get system time_12_24').strip()
         if twelve not in ('12', '24'):
             twelve = ''   # unset on this image: delete it again rather than writing 'null'
@@ -3316,40 +3337,46 @@ def e176_timepicker(w, h):
                 settled('screen-e176-time-picker')
                 bounds = picker_bounds()
                 note('picker bounds px', list(bounds) if bounds else 'the picker was not in the tree')
-                note('sheet labels', labels())
                 if bounds:
                     x1, y1, x2, y2 = bounds
                     cx = x1 + int((x2 - x1) * 0.28)
                     cy = y1 + (y2 - y1) // 2
-                    # A real drag on the hour wheel, so the wheel has to move for the value to land.
+                    before = note('row before the drag')
                     shell(f'input swipe {cx} {cy + 90} {cx} {cy - 90} 420')
-                    time.sleep(1.8)
+                    time.sleep(2.0)
                     settled('screen-e176-time-picker-after-drag', 1.2)
-                    if exact_tap('ok', 3.0):
-                        time.sleep(2.6)
-                        note('after ok', labels())
-                        settled('screen-e176-after-ok', 1.2)
-                        if exact_tap('save', 3.0) or tap_label('save', 3.0):
-                            time.sleep(2.6)
-                            note('after save', labels())
-                            settled('screen-e176-confirm', 1.2)
+                    if exact_tap('ok', 3.2):
+                        time.sleep(3.0)
+                        after = note('row after ok')
+                        settled('screen-e176-after-ok', 1.4)
+                        note('the value landed on the row', after != before)
+                        if exact_tap('save', 3.0):
+                            time.sleep(3.0)
+                            note('after save')
+                            settled('screen-e176-confirm', 1.4)
                         else:
-                            note('save', f'no Save action on the page: {labels()[:10]}')
+                            note('save', 'no Save action on the page')
                     else:
                         note('ok', f'the sheet had no OK to tap: {labels()[:10]}')
+                else:
+                    note('picker', 'the sheet opened without a SESL picker in the tree')
             # The 24-hour toggle: the flag is read at fragment creation, so the page is reopened.
             if MODE == 'light':
                 set_device_24h('24')
                 if open_custom_session():
                     if open_sheet():
                         settled('screen-e176-time-picker-24h')
-                        note('24h sheet labels', labels())
+                        note('24h sheet labels')
                         note('24h picker bounds px', list(picker_bounds() or []))
-                set_device_24h(twelve)
+                if twelve:
+                    shell(f'settings put system time_12_24 {twelve}')
+                else:
+                    shell('settings delete system time_12_24')
     except Exception as exc:
         log.append(('exception', repr(exc)))
         print('e176 exception', repr(exc), flush=True)
     finally:
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
         if twelve:
             shell(f'settings put system time_12_24 {twelve}')
         else:
@@ -3360,7 +3387,6 @@ def e176_timepicker(w, h):
         for tag, value in log:
             f.write('== %s\n%r\n\n' % (tag, value))
     print('e176 pass done', flush=True)
-
 
 
 def e175_updates(w, h):
