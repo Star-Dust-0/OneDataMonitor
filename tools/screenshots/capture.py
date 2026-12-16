@@ -3213,6 +3213,96 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e144c_pass(w, h):
+    """E144c: the phone-state permission page. The wizard only shows that step while
+    READ_PHONE_STATE is not granted, and on this emulator it is granted at install, which is why
+    every earlier walk finished at Home instead. The permission is revoked here first, then the
+    step is opened both through the app's own extra and by walking the wizard."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e144c', tag, current, flush=True)
+        return current
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    try:
+        if MODE == 'light':
+            note('phone permission before', shell(f'dumpsys package {PKG} | grep -A2 READ_PHONE_STATE').strip()[:400])
+            note('revoke', shell(f'pm revoke {PKG} android.permission.READ_PHONE_STATE').strip()[:200])
+            note('phone permission after', shell(f'dumpsys package {PKG} | grep -A2 READ_PHONE_STATE').strip()[:400])
+            shell(f'appops set {PKG} GET_USAGE_STATS allow')
+            original = read_app_prefs()
+            if 'is_setup_complete' not in original:
+                note('wizard', 'run-as could not read user_prefs.xml')
+            else:
+                write_app_prefs(re.sub(r'(<boolean name="is_setup_complete" value=")true(")', r'\1false\2', original))
+                # Route A: the app's own extra, with usage access already granted.
+                shell(f'am force-stop {PKG}')
+                time.sleep(1.6)
+                adb('shell', f'am start -W -n {LAUNCH} --ei SETUP_VALUE 181')
+                time.sleep(3.0)
+                note('phone route A focus', focus_line().strip()[:140])
+                frame('screen-e144c-phone-extra')
+                with open(os.path.join(OUT, f'screen-e144c-phone-extra-view-hierarchy-{MODE}.txt'), 'w') as f:
+                    f.write(shell('dumpsys activity top'))
+                note('phone route A')
+                # Route B: walk the wizard from the welcome page.
+                shell(f'am force-stop {PKG}')
+                time.sleep(1.6)
+                adb('shell', f'am start -W -n {LAUNCH}')
+                time.sleep(3.0)
+                for step in range(1, 9):
+                    current = note(f'wizard step {step}', [focus_line().strip()[:110]] + labels())
+                    text = ' '.join(current).lower()
+                    frame(f'screen-e144c-wizard-step{step}')
+                    if 'usageaccesssettings' in text or 'com.android.settings' in text:
+                        shell('input keyevent KEYCODE_BACK')
+                        time.sleep(2.4)
+                        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+                        time.sleep(0.6)
+                        if tap_label('next', 2.6):
+                            time.sleep(2.2)
+                        continue
+                    if 'get started' in text:
+                        tap_label('get started', 2.6)
+                        time.sleep(1.8)
+                        continue
+                    if 'grant permission' in text:
+                        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+                        time.sleep(0.6)
+                        tap_label('grant permission', 2.8)
+                        time.sleep(2.6)
+                        continue
+                    if 'next' in text:
+                        tap_label('next', 2.6)
+                        time.sleep(2.0)
+                        continue
+                    break
+                write_app_prefs(original)
+                shell(f'pm grant {PKG} android.permission.READ_PHONE_STATE')
+                shell(f'appops set {PKG} GET_USAGE_STATS allow')
+                shell(f'am force-stop {PKG}')
+                time.sleep(1.2)
+    except Exception as exc:
+        log.append(('phone exception', repr(exc)))
+        print('e144c phone exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e144c-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e144c pass done', flush=True)
+
+
 def e144b_pass(w, h):
     """E144b: the three pieces the E144 pass did not land — the custom session page in light, the
     widget config preview, and the first-run walk past the system Usage access screen to the
@@ -4433,6 +4523,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E144C_PASS') == '1':
+        e144c_pass(w, h)
         return
     if os.environ.get('CAPTURE_E144B_PASS') == '1':
         e144b_pass(w, h)
