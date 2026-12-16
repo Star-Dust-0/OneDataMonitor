@@ -192,10 +192,6 @@
     <string name="telegram_support">Telegram desteği</string>
     <string name="telegram_summary">Destek grubuna katılın</string>
     <string name="rate_app">Google Play\'de uygulamayı değerlendirin</string>
-    <string name="check_for_update">Güncellemeleri kontrol et</string>
-    <string name="current_version">Mevcut sürüm: %1$s</string>
-    <string name="new_version">Yeni sürüm: %1$s</string>
-    <string name="label_changelogs">Yenilikleri öğrenin</string>
     <string name="app_theme_summary">Uygulama temasını seçin</string>
     <string name="theme_light">Açık</string>
     <string name="theme_dark">Koyu</string>
@@ -240,13 +236,8 @@
     <string name="network_speed_upload">Yükleme: %1$s</string>
     <string name="network_signal_notification">Canlı ağ hızı</string>
     <string name="network_signal_summary">Beta özelliği</string>
-    <string name="no_update_available">En son sürümü çalıştırıyorsunuz.</string>
-    <string name="label_download_update">Güncellemeyi indir</string>
-    <string name="checking_for_update">Güncellemeler kontrol ediliyor…</string>
-    <string name="update_fetch_error">Güncellemeler alınamadı</string>
     <string name="settings_app_theme">Tema</string>
     <string name="network_diagnostics_info">Ağ tanılamaları yaklaşık 20-30 MB veri kullanabilir. Bunun planınızda mevcut olduğundan emin olun, aksi takdirde şebeke ücretleri uygulanabilir.</string>
-    <string name="label_update_available">Yeni sürüm mevcut!</string>
     <string name="new_update_available">Yeni bir sürüm mevcut!</string>
     <string name="system_theme_summary">Sistem teması izleniyor</string>
     <string name="hudaifa_abdullah_summary">Arapça</string>

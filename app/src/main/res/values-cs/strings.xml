@@ -213,15 +213,7 @@
     <string name="error_permission_denied">Oprávnění zamítnuto. Udělte jej prosím ručně.</string>
     <string name="rate_app">Ohodnoťte aplikaci na Google Play</string>
     <string name="rate_app_summary">Ceníme si vaší zpětné vazby</string>
-    <string name="check_for_update">Zkontrolovat aktualizace</string>
-    <string name="current_version">Aktuální verze: %1$s</string>
-    <string name="new_version">Nová verze: %1$s</string>
-    <string name="label_changelogs">Podívejte se, co je nového</string>
-    <string name="no_update_available">Máte nejnovější verzi.</string>
-    <string name="label_download_update">Stáhnout aktualizaci</string>
-    <string name="checking_for_update">Kontrola aktualizací…</string>
     <string name="new_update_available">Je dostupná nová verze!</string>
-    <string name="update_fetch_error">Nepodařilo se načíst aktualizace</string>
     <string name="light_theme_summary">Vybrán světlý motiv</string>
     <string name="dark_theme_summary">Vybrán tmavý motiv</string>
     <string name="hudaifa_abdullah_summary">Arabština</string>
@@ -233,7 +225,6 @@
     <string name="label_reset_every_month">%1$s v každém měsíci</string>
     <string name="telegram_support">Podpora na Telegramu</string>
     <string name="system_theme_summary">Podle systému</string>
-    <string name="label_update_available">Je dostupná nová verze!</string>
     <string name="settings_app_theme">Motiv</string>
     <string name="theme_dark">Tmavý</string>
     <string name="label_data_plan_saved">Ušetřená data</string>
