@@ -67,6 +67,7 @@ on:
           - e143b_pass
           - e144_pass
           - e144b_pass
+          - e144c_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -299,6 +300,7 @@ jobs:
           CAPTURE_E143B_PASS: ${{ inputs.capture_target == 'e143b_pass' && '1' || '0' }}
           CAPTURE_E144_PASS: ${{ inputs.capture_target == 'e144_pass' && '1' || '0' }}
           CAPTURE_E144B_PASS: ${{ inputs.capture_target == 'e144b_pass' && '1' || '0' }}
+          CAPTURE_E144C_PASS: ${{ inputs.capture_target == 'e144c_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -394,6 +396,12 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'e144c_pass' ]]; then
+            [[ -s evidence/e144c-report-light.txt ]] || { echo "::error::Missing evidence/e144c-report-light.txt"; exit 1; }
+            for f in evidence/screen-e144c-phone-extra-light*.png \
+                     evidence/screen-e144c-wizard-step*-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'e144b_pass' ]]; then
             [[ -s evidence/e144b-report-light.txt ]] || { echo "::error::Missing evidence/e144b-report-light.txt"; exit 1; }
