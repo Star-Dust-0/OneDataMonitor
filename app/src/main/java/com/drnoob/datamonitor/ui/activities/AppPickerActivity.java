@@ -97,6 +97,7 @@ public class AppPickerActivity extends AppCompatActivity {
         // painted onto it, as MainActivity does.
         int bgColor = getResources().getColor(R.color.background, getTheme());
         com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.screenRoot, bgColor);
+        com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.screenRoot, this);
         getWindow().setStatusBarColor(bgColor);
 
         /*

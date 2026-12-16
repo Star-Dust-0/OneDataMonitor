@@ -35,6 +35,7 @@ class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
 
         val bgColor = resources.getColor(R.color.background, theme)
         com.drnoob.datamonitor.Common.applyOneUiBarBackground(findViewById(R.id.screen_root), bgColor)
+        com.drnoob.datamonitor.Common.applyOneUiBackButton(findViewById(R.id.screen_root), this)
         window.statusBarColor = bgColor
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             window.navigationBarColor = bgColor
