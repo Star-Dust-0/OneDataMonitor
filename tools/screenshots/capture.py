@@ -3213,6 +3213,167 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e144b_pass(w, h):
+    """E144b: the three pieces the E144 pass did not land — the custom session page in light, the
+    widget config preview, and the first-run walk past the system Usage access screen to the
+    phone-state page. Each has a retry and a fallback route, and every attempt records what was
+    actually in front."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e144b', tag, current, flush=True)
+        return current
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    # 1. The custom session page in light: the chip tap is timing sensitive, so it is retried and
+    #    then reached the way the chip itself launches it.
+    try:
+        if MODE == 'light':
+            reached = False
+            for attempt in range(1, 4):
+                if not restart() or not tap_bottom_tab(2):
+                    note('custom session', 'the App usage tab was not reached')
+                    break
+                time.sleep(2.4)
+                if not tap_label('filter', 2.6):
+                    note('custom session', f'attempt {attempt}: no Filter control')
+                    continue
+                time.sleep(2.0)
+                if tap_label('add custom session', 3.0):
+                    time.sleep(2.0)
+                    if 'add custom session' in ' '.join(labels()).lower():
+                        frame('screen-e144b-custom-session')
+                        with open(os.path.join(OUT, f'screen-e144b-custom-session-view-hierarchy-{MODE}.txt'), 'w') as f:
+                            f.write(shell('dumpsys activity top'))
+                        note('custom session focus', focus_line().strip()[:140])
+                        note('custom session')
+                        reached = True
+                        break
+                    note('custom session', f'attempt {attempt}: chip tap did not open the page')
+                else:
+                    note('custom session', f'attempt {attempt}: no Add custom session chip')
+            if not reached:
+                adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity '
+                            f'--ei GENERAL_FRAGMENT_ID 310')
+                time.sleep(2.6)
+                frame('screen-e144b-custom-session')
+                with open(os.path.join(OUT, f'screen-e144b-custom-session-view-hierarchy-{MODE}.txt'), 'w') as f:
+                    f.write(shell('dumpsys activity top'))
+                note('custom session fallback focus', focus_line().strip()[:140])
+                note('custom session fallback')
+    except Exception as exc:
+        log.append(('custom session exception', repr(exc)))
+        print('e144b custom session exception', repr(exc), flush=True)
+
+    # 2. The widget config preview: a widget has to be placed first, and the placement is retried.
+    try:
+        if MODE == 'light':
+            bound = []
+            for attempt in range(1, 3):
+                reset_launcher()
+                widget_inventory_and_update(w, h, diagnostic=True, widget_label='data plan bar (2\u00d71)',
+                                            key='e144b-widget', set_test_plan=False)
+                bound = []
+                pending = None
+                for line in shell('dumpsys appwidget').splitlines():
+                    m = re.match(r'\s*\[\d+\] id=(\d+)', line)
+                    if m:
+                        pending = m.group(1)
+                        continue
+                    if pending and 'provider=' in line:
+                        if 'onedatamonitor' in line.lower():
+                            bound.append(pending)
+                        pending = None
+                print('e144b widget attempt', attempt, 'bound ids', bound, flush=True)
+                if bound:
+                    break
+            if bound:
+                adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity '
+                            f'--ei appWidgetId {bound[-1]}')
+                time.sleep(2.8)
+                capture('screen-e144b-widget-config')
+            else:
+                note('widget config', 'no bound widget id after two placements')
+    except Exception as exc:
+        log.append(('widget exception', repr(exc)))
+        print('e144b widget exception', repr(exc), flush=True)
+
+    # 3. The first-run walk, carried past the system Usage access screen: the Grant tap opens
+    #    com.android.settings, so BACK returns to the wizard and Next goes on to the phone step.
+    try:
+        if MODE == 'light':
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.2)
+            original = read_app_prefs()
+            if 'is_setup_complete' not in original:
+                note('wizard', 'run-as could not read user_prefs.xml')
+            else:
+                write_app_prefs(re.sub(r'(<boolean name="is_setup_complete" value=")true(")', r'\1false\2', original))
+                shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+                shell(f'am force-stop {PKG}')
+                time.sleep(2.0)
+                adb('shell', f'am start -W -n {LAUNCH}')
+                time.sleep(3.2)
+                for step in range(1, 11):
+                    current = note(f'wizard step {step}', [focus_line().strip()[:110]] + labels())
+                    text = ' '.join(current).lower()
+                    frame(f'screen-e144b-wizard-step{step}')
+                    if 'usageaccesssettings' in text or 'com.android.settings' in text:
+                        shell('input keyevent KEYCODE_BACK')
+                        time.sleep(2.4)
+                        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+                        time.sleep(0.6)
+                        if not tap_label('next', 2.6):
+                            note(f'wizard step {step}', 'no Next after returning from the system screen')
+                        time.sleep(2.2)
+                        continue
+                    if 'get started' in text:
+                        tap_label('get started', 2.6)
+                        time.sleep(1.8)
+                        continue
+                    if 'grant permission' in text:
+                        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+                        time.sleep(0.6)
+                        tap_label('grant permission', 2.8)
+                        time.sleep(2.6)
+                        continue
+                    if 'next' in text:
+                        tap_label('next', 2.6)
+                        time.sleep(2.0)
+                        continue
+                    break
+                write_app_prefs(original)
+                shell(f'appops set {PKG} GET_USAGE_STATS allow')
+                shell(f'am force-stop {PKG}')
+                time.sleep(1.2)
+    except Exception as exc:
+        log.append(('wizard exception', repr(exc)))
+        print('e144b wizard exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e144b-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e144b pass done', flush=True)
+
+
 def e144_pass(w, h):
     """E144/E145 (capture only): the widget preview card after it was allowed to size to its
     content, the diagnostics card's padding after the margin came off, and the custom session
@@ -4272,6 +4433,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E144B_PASS') == '1':
+        e144b_pass(w, h)
         return
     if os.environ.get('CAPTURE_E144_PASS') == '1':
         e144_pass(w, h)
