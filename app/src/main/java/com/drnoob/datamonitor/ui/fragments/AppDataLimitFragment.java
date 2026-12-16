@@ -710,6 +710,11 @@ public class AppDataLimitFragment extends Fragment {
                         if (selectedModel == null) {
                             selectedModel = searchAdapter.getSelectedAppModel();
                         }
+                        if (selectedModel == null) {
+                            // Neither list has a selection yet: nothing to add, and the code below
+                            // reads the package name off it.
+                            return;
+                        }
                         InputMethodManager manager = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
                         if (SharedPreferences.getAppDataLimitPrefs(getContext()).getString(selectedModel.getPackageName(), null) != null) {
 //                            dialog.dismiss();
