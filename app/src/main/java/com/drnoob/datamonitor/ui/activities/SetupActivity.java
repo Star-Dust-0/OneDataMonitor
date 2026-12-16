@@ -114,7 +114,18 @@ public class SetupActivity extends AppCompatActivity {
         // The bar draws itself; its navigation button is the back-to-previous-step control, which
         // the wizard hides on the first step below.
         binding.screenRoot.setShowNavigationButton(true);
-        binding.screenRoot.setNavigationButtonIcon(getDrawable(R.drawable.ic_arrow_back));
+        // Same back glyph as the other bars: the library's sesl_ic_ab_back_light chevron, tinted
+        // with the icon token. ic_arrow_back is the app's tailed arrow and is no longer used here,
+        // so the wizard pages stop being the only screens with a different back arrow.
+        android.graphics.drawable.Drawable setupNavIcon =
+                androidx.appcompat.content.res.AppCompatResources.getDrawable(this,
+                        androidx.appcompat.R.drawable.sesl_ic_ab_back_light);
+        if (setupNavIcon != null) {
+            setupNavIcon = setupNavIcon.mutate();
+            androidx.core.graphics.drawable.DrawableCompat.setTint(setupNavIcon,
+                    androidx.core.content.ContextCompat.getColor(this, R.color.text_primary));
+        }
+        binding.screenRoot.setNavigationButtonIcon(setupNavIcon);
         binding.screenRoot.setNavigationButtonTooltip(
                 getString(androidx.appcompat.R.string.abc_action_bar_up_description));
         binding.screenRoot.setNavigationButtonOnClickListener(
