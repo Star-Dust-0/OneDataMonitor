@@ -207,15 +207,7 @@ public class AppDataLimitFragment extends Fragment {
             }
         });
 
-        String s = SharedPreferences.getAppDataLimitPrefs(getContext()).getString("monitor_apps_list", null);
-        Gson gson = new Gson();
-        List<AppDataUsageModel> l = gson.fromJson(s, type);
-        // The static mList is filled asynchronously by LoadAppsData, so it is still empty on the
-        // first visit; the saved limits are the list that decides whether the monitor is needed.
-        if (l != null && !l.isEmpty()) {
-            getContext().startService(new Intent(getContext(), AppDataUsageMonitor.class));
-            Log.e(TAG, "onCreateView: started " );
-        }
+        startMonitorIfNeeded();
 
         ItemTouchHelper.SimpleCallback simpleCallback = new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
             Drawable background;
@@ -571,7 +563,7 @@ public class AppDataLimitFragment extends Fragment {
                         EditText search = dialogView.findViewById(R.id.search_app);
                         TabLayout appTypeSwitcher = dialogView.findViewById(R.id.app_type_switcher);
 
-                        if (mAppsList.size() < 1 || mSystemAppsList.size() < 1) {
+                        if (mAppsList.size() < 1 && mSystemAppsList.size() < 1) {
                             AppDataUsageModel model = null;
                             for (int i = 0; i < list.size(); i++) {
                                 model = list.get(i);
@@ -776,6 +768,7 @@ public class AppDataLimitFragment extends Fragment {
                                     String monitorAppsList = gson.toJson(mList, type);
                                     SharedPreferences.getAppDataLimitPrefs(getContext()).edit()
                                             .putString("monitor_apps_list", monitorAppsList).apply();
+                                    startMonitorIfNeeded();
                                 }
 
 //                                DatabaseHandler handler = new DatabaseHandler(getContext());
@@ -895,6 +888,23 @@ public class AppDataLimitFragment extends Fragment {
             else {
                 mEmptyList.setVisibility(View.GONE);
             }
+        }
+    }
+
+    /**
+     * The monitor runs exactly when at least one app has a saved limit. The static mList is filled
+     * asynchronously by LoadAppsData, so it cannot answer that question; the saved list can, and
+     * both the screen opening and a saved limit ask it here.
+     */
+    private void startMonitorIfNeeded() {
+        if (getContext() == null) {
+            return;
+        }
+        String saved = SharedPreferences.getAppDataLimitPrefs(getContext()).getString("monitor_apps_list", null);
+        List<AppDataUsageModel> savedLimits = new Gson().fromJson(saved, type);
+        if (savedLimits != null && !savedLimits.isEmpty()) {
+            getContext().startService(new Intent(getContext(), AppDataUsageMonitor.class));
+            Log.e(TAG, "startMonitorIfNeeded: started " );
         }
     }
 
