@@ -3224,7 +3224,7 @@ def e186_sheets(w, h):
     SHEETS = [
         ('filter', 2, 'filter'),
         ('widget-refresh', 1, 'widget refresh interval'),
-        ('notification-refresh', 1, 'notification refresh interval'),
+        ('notification-refresh', 1, 'refresh interval for notifications'),
         ('data-warning', 1, 'data warning trigger'),
         ('app-data-limit', 1, 'app data limit'),
         ('combined-icon', 1, 'combined notification icon'),
@@ -3261,11 +3261,13 @@ def e186_sheets(w, h):
         time.sleep(2.2)
         return ok
 
-    def find_scrolled(fragment, tries=6):
+    def find_scrolled(fragment, tries=10):
+        # Setup and Diagnostics both run past one screen, and a long swipe can carry a row past the
+        # top between two dumps. The steps are shorter than the screen for that reason.
         if find(fragment):
             return True
         for _ in range(tries):
-            shell(f'input swipe {int(w * .5)} {int(h * .72)} {int(w * .5)} {int(h * .32)} 300')
+            shell(f'input swipe {int(w * .5)} {int(h * .62)} {int(w * .5)} {int(h * .40)} 320')
             time.sleep(1.0)
             if find(fragment):
                 return True
