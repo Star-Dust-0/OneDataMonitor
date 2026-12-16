@@ -3221,14 +3221,16 @@ def e186_sheets(w, h):
     its hierarchy dumped, and the judgement is made on those afterwards."""
     log = []
 
+    # The path matters as much as the row: the server cards live in Settings -> Server, not on the
+    # Diagnostics tab, which is why a pass that only tapped tabs never found them.
     SHEETS = [
-        ('filter', 2, 'filter'),
-        ('widget-refresh', 1, 'widget refresh interval'),
-        ('notification-refresh', 1, 'refresh interval for notifications'),
-        ('data-warning', 1, 'data warning trigger'),
-        ('combined-icon', 1, 'combined notification icon'),
-        ('download-server', 3, 'download server'),
-        ('upload-server', 3, 'upload server'),
+        ('filter', 'appusage', 'filter'),
+        ('widget-refresh', 'setup', 'widget refresh interval'),
+        ('notification-refresh', 'setup', 'refresh interval for notifications'),
+        ('data-warning', 'setup', 'data warning trigger'),
+        ('combined-icon', 'setup', 'combined notification icon'),
+        ('download-server', 'server', 'download server'),
+        ('upload-server', 'server', 'upload server'),
     ]
 
     def labels():
@@ -3295,9 +3297,33 @@ def e186_sheets(w, h):
         note(f'tab {tab}', f'the page was never proven: {labels()[:10]}')
         return False
 
-    for name, tab, row in SHEETS:
+    def goto(kind):
+        """Walks to a page and proves it by a row that exists only there."""
+        if kind in ('setup', 'appusage'):
+            return prove_tab(1 if kind == 'setup' else 2)
+        if not prove_tab(1):
+            return False
+        if not (open_overflow() and tap_label('settings', 3.0)):
+            note('settings', f'the overflow menu did not reach Settings: {labels()[:10]}')
+            return False
+        time.sleep(2.8)
+        if not find('language'):
+            note('settings', f'Settings was not proven: {labels()[:12]}')
+            return False
+        if kind == 'settings':
+            return True
+        if not tap_scrolled('server', 3.0):
+            note('server row', f'no Server row in Settings: {labels()[:12]}')
+            return False
+        time.sleep(2.8)
+        if not find('download server'):
+            note('server page', f'the Server page was not proven: {labels()[:12]}')
+            return False
+        return True
+
+    for name, kind, row in SHEETS:
         try:
-            if not prove_tab(tab):
+            if not goto(kind):
                 continue
             if not tap_scrolled(row, 3.0):
                 note(f'{name} row', f'no row for {row!r}: {labels()[:12]}')
@@ -3317,12 +3343,20 @@ def e186_sheets(w, h):
     # invisible in the preference tree, so there is no row that reaches it: this frame proves the
     # card and its footer, not the way in, and the report says so in the same breath.
     try:
-        shell(f'am force-stop {PKG}')
-        time.sleep(1.0)
-        shell(f'am start -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity '
-              f'--ei GENERAL_FRAGMENT_ID 170')
-        time.sleep(3.2)
-        note('app data limit fragment', focused_activity())
+        reached_by_row = False
+        if goto('setup') and tap_scrolled('app data limit', 3.0):
+            time.sleep(3.0)
+            reached_by_row = 'app data limit' in ' '.join(labels()).lower()
+            note('app data limit page reached by its row', reached_by_row)
+        if not reached_by_row:
+            # The row was invisible before E191. The fragment cannot be launched from adb because
+            # ContainerActivity is exported false, so this path is only a fallback.
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.0)
+            shell(f'am start -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity '
+                  f'--ei GENERAL_FRAGMENT_ID 170')
+            time.sleep(3.2)
+            note('app data limit fragment', focused_activity())
         opened = False
         try:
             root = ET.fromstring(fresh_ui_xml())
