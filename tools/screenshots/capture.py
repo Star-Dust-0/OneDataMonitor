@@ -3213,6 +3213,154 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e156_pass(w, h):
+    """E156 plus the last open item: the App picker's menu frame proving the sentence-case string
+    on a build, and the Home banner reached the way a person reaches it.
+
+    The banner refreshes in HomeFragment.onResume, so the pass revokes usage access, leaves the
+    app and comes back through recents, which is the gesture that works for the unexported
+    MainActivity. The app's own launcher entry is SetupActivity, which shows the wizard when
+    access is missing, so a fresh launch cannot bring Home back."""
+    log = []
+    banner_text = 'usage access has stopped'
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e156', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.0)
+        return ok
+
+    def exclude_page():
+        if not restart() or not tap_bottom_tab(1):
+            note('exclude', 'the app or the bar was not reached')
+            return False
+        time.sleep(1.8)
+        hit = wait_for_row('Exclude apps', w, h, 3)
+        if hit and tap(*hit, pause=2.6):
+            return True
+        for _ in range(4):
+            drag(w * 0.5, h * 0.80, w * 0.5, h * 0.28, 600)
+            time.sleep(1.2)
+            if tap_label('exclude apps', 2.6):
+                return True
+        note('exclude', f'the Exclude apps row was not reached: {labels()[:8]}')
+        return False
+
+    def on_home():
+        for attempt in range(1, 4):
+            if not tap_bottom_tab(0):
+                time.sleep(1.5)
+                continue
+            time.sleep(2.2)
+            current = labels()
+            if any('today' in l for l in current) or any(banner_text in l for l in current):
+                return True
+            note('home tab', f'attempt {attempt}: {current[:6]}')
+        return False
+
+    def resume_via_recents():
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(0.9)
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(2.4)
+        return PKG in focus_line()
+
+    # 1. The App picker menu, for the sentence-case string on a build.
+    try:
+        if exclude_page():
+            time.sleep(1.8)
+            if tap_label('add application', 2.6):
+                time.sleep(2.4)
+                box = None
+                try:
+                    root = ET.fromstring(fresh_ui_xml())
+                    for node in root.iter('node'):
+                        desc = ((node.get('content-desc') or '') + ' ' + (node.get('text') or '')).lower()
+                        if 'more options' in desc:
+                            box = node.get('bounds')
+                            break
+                except ET.ParseError:
+                    box = None
+                note('overflow bounds', box)
+                if box:
+                    m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', box)
+                    if m:
+                        x1, y1, x2, y2 = map(int, m.groups())
+                        tap((x1 + x2) // 2, (y1 + y2) // 2, 2.6)
+                        time.sleep(2.0)
+                        frame('screen-e156-app-picker-menu')
+                        dump('screen-e156-app-picker-menu')
+                        note('app picker menu')
+                else:
+                    note('overflow menu', 'the overflow button was not found')
+            else:
+                note('app picker', 'no add button on the Exclude apps page')
+    except Exception as exc:
+        log.append(('app picker exception', repr(exc)))
+        print('e156 app picker exception', repr(exc), flush=True)
+
+    # 2. The Home banner.
+    try:
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.8)
+        if restart() and on_home():
+            frame('screen-e156-home-granted')
+            dump('screen-e156-home-granted')
+            note('home granted')
+            shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+            time.sleep(1.2)
+            go_home()
+            time.sleep(1.4)
+            note('resumed through recents', resume_via_recents())
+            seen = False
+            for attempt in range(1, 3):
+                if on_home() and any(banner_text in l for l in labels()):
+                    seen = True
+                    break
+                go_home()
+                time.sleep(1.2)
+                resume_via_recents()
+            note('banner visible after revoke', seen)
+            suffix = 'revoked' if seen else 'revoked-absent'
+            frame(f'screen-e156-home-{suffix}')
+            dump(f'screen-e156-home-{suffix}')
+            note('home revoked')
+            shell(f'appops set {PKG} GET_USAGE_STATS allow')
+            time.sleep(1.2)
+            go_home()
+            time.sleep(1.4)
+            resume_via_recents()
+            if on_home():
+                frame('screen-e156-home-restored')
+                note('banner still visible after restore',
+                     any(banner_text in l for l in labels()))
+        else:
+            note('home', 'the Home tab was not reached')
+    except Exception as exc:
+        log.append(('home exception', repr(exc)))
+        print('e156 home exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e156-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e156 pass done', flush=True)
+
+
 def e153_pass(w, h):
     """E153 and E154: the time picker as a OneUiSheet with its wheels working, the confirm
     sheet's new title inset, and one more titled sheet for the set.
@@ -6591,6 +6739,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E156_PASS') == '1':
+        e156_pass(w, h)
         return
     if os.environ.get('CAPTURE_E153_PASS') == '1':
         e153_pass(w, h)
