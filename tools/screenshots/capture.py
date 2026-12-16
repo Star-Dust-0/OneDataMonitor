@@ -3303,6 +3303,36 @@ def e186_sheets(w, h):
 
 
 
+def focused_activity():
+    """The activity the system says is resumed. A frame is only worth taking after this names it."""
+    out = shell('dumpsys activity activities')
+    for line in out.splitlines():
+        if 'mResumedActivity' in line or 'topResumedActivity' in line:
+            return line.strip()
+    return 'no resumed activity line in dumpsys activity activities'
+
+
+def sheet_visible():
+    """A dialog sheet lives in the uiautomator dump and not in dumpsys activity top."""
+    return 'design_bottom_sheet' in fresh_ui_xml()
+
+
+def tap_resource(suffix, pause=3.0):
+    """Tap a node by the tail of its resource id, which survives a label change."""
+    try:
+        root = ET.fromstring(fresh_ui_xml())
+    except ET.ParseError:
+        return False
+    for node in root.iter('node'):
+        if (node.get('resource-id') or '').endswith('/' + suffix):
+            m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+            if m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                return True
+    return False
+
+
 def e185_sheet(w, h):
     """E185: the time picker sheet and a confirm sheet, framed and dumped for measurement.
 
@@ -3407,17 +3437,23 @@ def e185_sheet(w, h):
         log.append(('time picker exception', repr(exc)))
         print('e185 time picker exception', repr(exc), flush=True)
 
-    # B. A confirm sheet: the device info body on the crash report, which is one tap from it.
+    # B. A confirm sheet: CrashReportActivity opens it from the device-info body, not from the
+    # checkbox row next to it. The activity is proven by name before the tap, and the sheet is
+    # proven present in the dump before anything is framed.
     try:
         if restart():
             shell(f'am start -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity')
             time.sleep(3.4)
-            note('crash report for the confirm sheet')
-            if contains_tap('device info', 3.0):
+            note('focused activity', focused_activity())
+            if tap_resource('device_info_logs_content', 3.0):
                 time.sleep(2.8)
-                settled('screen-e185-confirm-sheet')
+                note('focused activity after the tap', focused_activity())
+                if sheet_visible():
+                    settled('screen-e185-confirm-sheet')
+                else:
+                    note('confirm sheet', f'the sheet did not open: {labels()[:12]}')
             else:
-                note('device info', f'no device info row: {labels()[:10]}')
+                note('device info body', f'no device info body: {labels()[:10]}')
     except Exception as exc:
         log.append(('confirm exception', repr(exc)))
         print('e185 confirm exception', repr(exc), flush=True)
@@ -3786,9 +3822,15 @@ def e181_crash(w, h):
 def e177_dates(w, h):
     """E177 and E178: the reset sheets, the plan date sheets, the alert dialog, and the crash.
 
-    The crash probe is deliberately last, because it kills the activity: the data plan page's time
-    rows still cast the SESL wheel to the platform TimePicker, and SeslTimePicker extends
-    FrameLayout, so that cast throws. The logcat from that moment is the evidence, not a frame."""
+    The Setup reset row only opens a sheet once the plan carries a reset mode, and the plan page
+    refuses to save while its amount field is empty: with no amount the mode is never written, the
+    row falls to its default branch, and tapping it opens nothing. Three passes read that as a
+    broken sheet. This one types an amount, taps the mode by its own resource id, and reads the
+    stored mode back before it touches the row.
+
+    The crash probe is last on purpose, because it kills the activity: the plan page's time row
+    still casts the SESL wheel to the platform TimePicker, and SeslTimePicker extends FrameLayout,
+    so the cast throws and the logcat from that moment is the evidence."""
     log = []
     PREFS = f'shared_prefs/{PKG}_preferences.xml'
 
@@ -3804,6 +3846,8 @@ def e177_dates(w, h):
     def dump(name):
         with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
             f.write(shell('dumpsys activity top'))
+        with open(os.path.join(OUT, f'ui-{name}-{MODE}.xml'), 'w') as f:
+            f.write(fresh_ui_xml())
 
     def settled(name, delay=1.8):
         time.sleep(delay)
@@ -3850,8 +3894,7 @@ def e177_dates(w, h):
         return False
 
     def find_scrolled(fragment, tries=6):
-        # The Setup page and the Settings page both run past one screen, and the rows this pass
-        # needs sit below the fold: search, then scroll and search again.
+        # The Setup page runs past one screen and the reset row sits below the fold.
         if find(fragment):
             return True
         for _ in range(tries):
@@ -3873,10 +3916,12 @@ def e177_dates(w, h):
         return shell(f'run-as {PKG} cat {PREFS}')
 
     def pref_value(xml, key):
-        # The preference file holds <long name="key" value="123" />, so the key is an attribute
-        # rather than the element name, which is what the first version of this got wrong.
         m = re.search(r'<[a-z]+ name="%s" value="([^"]*)"' % re.escape(key), xml)
         return m.group(1) if m else 'absent from the preferences file'
+
+    def save_prefs(name, xml):
+        with open(os.path.join(OUT, f'{name}-{MODE}.txt'), 'w') as f:
+            f.write(xml)
 
     def plan_page():
         for attempt in (1, 2):
@@ -3892,6 +3937,29 @@ def e177_dates(w, h):
             note(f'plan {attempt}', 'the data plan row did not open the page')
         return False
 
+    def enter_limit():
+        # Without a typed amount savePlan() sets an error and returns, so the reset mode is never
+        # written and the Setup row opens nothing. This is the whole reason the sheets were never
+        # photographed.
+        if not tap_resource('data_limit', 1.6):
+            note('amount field', f'no data limit field: {labels()[:12]}')
+            return False
+        shell('input text 5')
+        time.sleep(1.0)
+        tap(int(w * .5), int(h * .12), 1.0)
+        time.sleep(0.8)
+        note('amount typed', [l for l in labels() if l.strip() in ('5', '5.0')] or labels()[:12])
+        return True
+
+    def save_plan(tag):
+        if exact_tap('save', 3.0) or contains_tap('save', 3.0):
+            time.sleep(2.6)
+            xml = prefs()
+            save_prefs(f'prefs-after-{tag}', xml)
+            return pref_value(xml, 'data_reset')
+        note(f'{tag} save', f'no Save on the plan page: {labels()[:12]}')
+        return 'not saved'
+
     def setup_page():
         if not restart() or not tap_bottom_tab(1):
             return False
@@ -3901,22 +3969,18 @@ def e177_dates(w, h):
 
     # A. The daily reset time sheet, which is the crash E177 fixes.
     try:
-        if plan_page():
-            if exact_tap('daily', 2.6) or contains_tap('daily', 2.6):
+        if plan_page() and enter_limit():
+            if tap_resource('daily', 2.6):
                 time.sleep(1.4)
-                note('daily chosen')
-                if exact_tap('save', 3.0) or contains_tap('save', 3.0):
-                    time.sleep(2.6)
-                    note('plan saved')
-                else:
-                    note('save', f'no Save on the plan page: {labels()[:10]}')
+                note('daily chosen', labels()[:14])
+                note('stored data_reset', save_plan('daily-plan'))
             else:
-                note('daily', f'no Daily row on the plan page: {labels()[:12]}')
+                note('daily chip', f'no Daily chip on the plan page: {labels()[:14]}')
         if setup_page():
             if tap_scrolled('reset usage time', 3.0):
                 time.sleep(2.8)
                 current = note('after the reset row')
-                if any('select' in l.lower() for l in current) or any('cancel' in l.lower() for l in current):
+                if sheet_visible():
                     settled('screen-e177-daily-time-sheet', 1.6)
                 else:
                     note('daily sheet', f'the sheet did not open: {current[:10]}')
@@ -3929,105 +3993,119 @@ def e177_dates(w, h):
 
     # C. The monthly reset sheet: January of this year, day 31, and the stored day.
     try:
-        if plan_page():
-            if exact_tap('monthly', 2.6) or contains_tap('monthly', 2.6):
+        if plan_page() and enter_limit():
+            if tap_resource('monthly', 2.6):
                 time.sleep(1.4)
-                if exact_tap('save', 3.0) or contains_tap('save', 3.0):
-                    time.sleep(2.6)
-                    note('monthly plan saved')
-        if setup_page():
-            before = pref_value(prefs(), 'data_usage_reset_date') if False else None
-            if contains_tap('reset usage time', 3.0):
-                time.sleep(3.0)
-                current = note('monthly sheet')
-                settled('screen-e177-monthly-sheet', 1.4)
-                note('month header present', [l for l in current if 'january' in l.lower() or '2026' in l])
-                note('day 31 present', any(l.strip() == '31' for l in current))
-                if exact_tap('31', 2.6):
-                    time.sleep(1.4)
-                    if exact_tap('ok', 3.0):
-                        time.sleep(2.6)
-                        note('after picking 31')
-                        xml = prefs()
-                        with open(os.path.join(OUT, f'prefs-after-monthly-{MODE}.txt'), 'w') as f:
-                            f.write(xml)
-                        note('stored data_usage_reset_date', pref_value(xml, 'data_usage_reset_date'))
-                    else:
-                        note('monthly ok', 'no OK to tap')
-                else:
-                    note('monthly day', 'day 31 was not tappable')
+                note('monthly chosen', labels()[:14])
+                note('stored data_reset monthly', save_plan('monthly-plan'))
             else:
-                note('reset row monthly', f'no reset row: {labels()[:12]}')
+                note('monthly chip', f'no Monthly chip on the plan page: {labels()[:14]}')
+        if setup_page():
+            if tap_scrolled('data usage reset date', 3.0):
+                time.sleep(2.8)
+                current = note('monthly sheet')
+                if sheet_visible():
+                    settled('screen-e177-monthly-sheet', 1.4)
+                    note('month header present', [l for l in current if 'january' in l.lower() or '2026' in l])
+                    note('day 31 present', any(l.strip() == '31' for l in current))
+                    if exact_tap('31', 2.6):
+                        time.sleep(1.4)
+                        if exact_tap('ok', 3.0):
+                            time.sleep(2.6)
+                            note('after picking 31')
+                            xml = prefs()
+                            save_prefs('prefs-after-monthly', xml)
+                            note('stored reset_date', pref_value(xml, 'reset_date'))
+                        else:
+                            note('monthly ok', 'no OK to tap')
+                    else:
+                        note('monthly day', 'day 31 was not tappable')
+                else:
+                    note('monthly sheet', f'the sheet did not open: {current[:10]}')
+            else:
+                note('reset row monthly', f'no reset date row on Setup: {labels()[:12]}')
     except Exception as exc:
         log.append(('monthly exception', repr(exc)))
         print('e177 monthly exception', repr(exc), flush=True)
 
-    # D. The plan start and end date sheets, and the value they store.
+    # D. The plan start and end date sheets, and the millis they store.
     try:
-        if plan_page():
+        if plan_page() and enter_limit():
             xml_before = prefs()
-            with open(os.path.join(OUT, f'prefs-before-plan-dates-{MODE}.txt'), 'w') as f:
-                f.write(xml_before)
-            note('stored start before', pref_value(xml_before, 'data_reset_custom_date_start'))
-            if tap_scrolled('start date', 3.0):
-                time.sleep(3.0)
-                note('start date sheet')
-                settled('screen-e177-plan-start-date-sheet', 1.4)
-                day = None
-                for want in ('15', '14', '13', '12'):
-                    if exact_tap(want, 2.2):
-                        day = want
-                        break
-                note('picked day', day)
-                if exact_tap('ok', 3.0):
-                    time.sleep(2.4)
-                    note('after start date ok', labels())
-            else:
-                note('start date', f'no start date row: {labels()[:12]}')
-            if tap_scrolled('end date', 3.0):
-                time.sleep(3.0)
-                note('end date sheet')
-                settled('screen-e177-plan-end-date-sheet', 1.4)
-                if exact_tap('cancel', 2.4):
-                    time.sleep(1.6)
-                    note('end date sheet cancelled')
-            else:
-                note('end date', f'no end date row: {labels()[:12]}')
-            if exact_tap('save', 3.0) or contains_tap('save', 3.0):
-                time.sleep(2.6)
-                note('plan saved with dates')
+            save_prefs('prefs-before-plan-dates', xml_before)
+            note('stored start before', pref_value(xml_before, 'custom_reset_date_start'))
+            note('stored end before', pref_value(xml_before, 'custom_reset_date_end'))
+            if tap_resource('custom_reset', 2.6):
+                time.sleep(1.6)
+                note('custom plan rows', labels()[:16])
+                if tap_resource('custom_start_date', 2.6):
+                    time.sleep(2.6)
+                    note('start date sheet', labels()[:16])
+                    if sheet_visible():
+                        settled('screen-e177-plan-start-date-sheet', 1.4)
+                        # A custom plan needs a start in the past, so day 1 of this month.
+                        if exact_tap('1', 2.2):
+                            time.sleep(1.2)
+                            if exact_tap('ok', 3.0):
+                                time.sleep(2.2)
+                                note('after start date ok', labels()[:16])
+                            else:
+                                note('start ok', 'no OK on the start date sheet')
+                        else:
+                            note('start day', 'day 1 was not tappable')
+                    else:
+                        note('start date sheet', f'the sheet did not open: {labels()[:12]}')
+                else:
+                    note('start date', f'no start date row: {labels()[:16]}')
+                if tap_resource('custom_end_date', 2.6):
+                    time.sleep(2.6)
+                    if sheet_visible():
+                        settled('screen-e177-plan-end-date-sheet', 1.4)
+                        # The end must be in the future; 31 of this month is, on the 16th.
+                        if exact_tap('31', 2.2):
+                            time.sleep(1.2)
+                            if exact_tap('ok', 3.0):
+                                time.sleep(2.2)
+                                note('after end date ok', labels()[:16])
+                            else:
+                                note('end ok', 'no OK on the end date sheet')
+                    else:
+                        note('end date sheet', f'the sheet did not open: {labels()[:12]}')
+                else:
+                    note('end date', f'no end date row: {labels()[:16]}')
+                note('stored data_reset custom', save_plan('plan-dates'))
                 xml_after = prefs()
-                with open(os.path.join(OUT, f'prefs-after-plan-dates-{MODE}.txt'), 'w') as f:
-                    f.write(xml_after)
-                note('stored start after', pref_value(xml_after, 'data_reset_custom_date_start'))
-                note('stored end after', pref_value(xml_after, 'data_reset_custom_date_end'))
+                save_prefs('prefs-after-plan-dates', xml_after)
+                note('stored start after', pref_value(xml_after, 'custom_reset_date_start'))
+                note('stored end after', pref_value(xml_after, 'custom_reset_date_end'))
+            else:
+                note('custom chip', f'no Custom chip on the plan page: {labels()[:14]}')
     except Exception as exc:
         log.append(('plan dates exception', repr(exc)))
         print('e177 plan dates exception', repr(exc), flush=True)
 
     # E. The alert dialog E178 restyles: Exclude apps, delete confirmation.
     try:
-        if MODE == 'light' or MODE == 'dark':
-            if restart() and tap_bottom_tab(2):
-                time.sleep(2.8)
-                if contains_tap('filter', 3.0):
+        if restart() and tap_bottom_tab(2):
+            time.sleep(2.8)
+            if contains_tap('filter', 3.0):
+                time.sleep(2.6)
+                if tap_scrolled('exclude apps', 3.0):
                     time.sleep(2.6)
-                    if tap_scrolled('exclude apps', 3.0):
+                    if contains_tap('add application', 2.8):
                         time.sleep(2.6)
-                        if contains_tap('add application', 2.8):
-                            time.sleep(2.6)
-                            if contains_tap('onedatamonitor', 3.0):
-                                time.sleep(2.2)
-                                row = find('onedatamonitor')
-                                if row:
-                                    long_press(row[0], row[1], 1100)
-                                    time.sleep(2.0)
-                                    note('exclude selection')
-                                    if contains_tap('delete', 2.6):
-                                        time.sleep(2.4)
-                                        settled('screen-e178-alert-dialog', 1.6)
-                                    else:
-                                        note('delete', f'no Delete action: {labels()[:10]}')
+                        if contains_tap('onedatamonitor', 3.0):
+                            time.sleep(2.2)
+                            row = find('onedatamonitor')
+                            if row:
+                                long_press(row[0], row[1], 1100)
+                                time.sleep(2.0)
+                                note('exclude selection')
+                                if contains_tap('delete', 2.6):
+                                    time.sleep(2.4)
+                                    settled('screen-e178-alert-dialog', 1.6)
+                                else:
+                                    note('delete', f'no Delete action: {labels()[:10]}')
                     else:
                         note('exclude', f'no Exclude apps row: {labels()[:12]}')
     except Exception as exc:
@@ -4051,34 +4129,27 @@ def e177_dates(w, h):
         if restart():
             shell(f'am start -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity')
             time.sleep(3.4)
-            if True:
-                    note('crash report launched directly: the app has no Settings row for it')
-                    note('checked states before', checked_states())
-                    settled('screen-e180-crash-report-before', 1.4)
-                    rows = [l for l in labels() if l and 'navigate up' not in l.lower()]
-                    target = None
-                    for want in ('system log', 'log', 'device', 'diagnostic'):
-                        if find(want):
-                            target = want
-                            break
-                    if target and contains_tap(target, 2.6):
-                        time.sleep(2.4)
-                        note(f'after tapping {target}')
-                        note('checked states after', checked_states())
-                        settled('screen-e180-crash-report-after', 1.4)
-                    else:
-                        note('crash report row', f'no row to tap: {rows[:8]}')
+            note('crash report launched directly: the app has no Settings row for it')
+            note('focused activity', focused_activity())
+            note('checked states before', checked_states())
+            settled('screen-e180-crash-report-before', 1.4)
+            if tap_resource('crash_logs_row', 2.6):
+                time.sleep(2.4)
+                note('checked states after', checked_states())
+                settled('screen-e180-crash-report-after', 1.4)
+            else:
+                note('crash report row', f'no crash logs row: {labels()[:8]}')
     except Exception as exc:
         log.append(('crash report exception', repr(exc)))
         print('e177 crash report exception', repr(exc), flush=True)
 
     # B. The remaining crash: the plan page's own time row still casts to the platform TimePicker.
     try:
-        if plan_page():
-            if exact_tap('custom', 2.6) or contains_tap('custom', 2.6):
+        if plan_page() and enter_limit():
+            if tap_resource('custom_reset', 2.6):
                 time.sleep(2.4)
-                current = note('custom plan rows')
-                if tap_scrolled('start time', 3.0):
+                current = note('custom plan rows for the crash probe')
+                if tap_resource('custom_start_time', 3.0):
                     time.sleep(3.0)
                     note('after the plan start time tap')
                     crash_buffer('plan-start-time')
@@ -4086,7 +4157,7 @@ def e177_dates(w, h):
                 else:
                     note('plan start time', f'no start time row: {current[:12]}')
             else:
-                note('custom', 'no Custom row on the plan page')
+                note('custom', 'no Custom chip on the plan page')
     except Exception as exc:
         log.append(('crash probe exception', repr(exc)))
         print('e177 crash probe exception', repr(exc), flush=True)
@@ -4095,7 +4166,6 @@ def e177_dates(w, h):
         for tag, value in log:
             f.write('== %s\n%r\n\n' % (tag, value))
     print('e177 pass done', flush=True)
-
 
 
 def e176_timepicker(w, h):
