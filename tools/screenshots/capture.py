@@ -3498,12 +3498,14 @@ def e181_crash(w, h):
         return False
 
     try:
-        if restart() and tap_bottom_tab(1):
-            time.sleep(2.0)
-            if open_overflow() and tap_label('settings', 2.8):
-                time.sleep(2.6)
-                if tap_scrolled('crash report', 3.0):
-                    time.sleep(3.0)
+        # The app only reaches this screen after a crash: CrashReporter starts CrashReportActivity
+        # with the log as an extra and there is no Settings row for it. The pass starts the same
+        # activity, which is what the crash path does, and says so in the report.
+        if restart():
+            shell(f'am start -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity')
+            time.sleep(3.4)
+            if True:
+                    note('crash report launched directly: the app has no Settings row for it')
                     tree = dump('screen-e181-crash-report')
                     note('crash report page')
                     note('rows before', rows_state())
@@ -3536,8 +3538,6 @@ def e181_crash(w, h):
                             note('after copy with both off')
                             clip2 = clipboard()
                             note('clipboard after both off', clip2[:400] if clip2 else 'unreadable')
-                else:
-                    note('crash report', f'no Crash report row in Settings: {labels()[:12]}')
     except Exception as exc:
         log.append(('exception', repr(exc)))
         print('e181 exception', repr(exc), flush=True)
@@ -3832,13 +3832,11 @@ def e177_dates(w, h):
                                 node.get('class', '').split('.')[-1]))
             return out
 
-        if restart() and tap_bottom_tab(1):
-            time.sleep(2.0)
-            if open_overflow() and tap_label('settings', 2.8):
-                time.sleep(2.6)
-                if tap_scrolled('crash report', 3.0):
-                    time.sleep(3.0)
-                    note('crash report page')
+        if restart():
+            shell(f'am start -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity')
+            time.sleep(3.4)
+            if True:
+                    note('crash report launched directly: the app has no Settings row for it')
                     note('checked states before', checked_states())
                     settled('screen-e180-crash-report-before', 1.4)
                     rows = [l for l in labels() if l and 'navigate up' not in l.lower()]
@@ -3854,8 +3852,6 @@ def e177_dates(w, h):
                         settled('screen-e180-crash-report-after', 1.4)
                     else:
                         note('crash report row', f'no row to tap: {rows[:8]}')
-                else:
-                    note('crash report', f'no Crash report row in Settings: {labels()[:12]}')
     except Exception as exc:
         log.append(('crash report exception', repr(exc)))
         print('e177 crash report exception', repr(exc), flush=True)
