@@ -65,6 +65,7 @@ public class CrashReportActivity extends AppCompatActivity {
     private static final String TAG = CrashReportActivity.class.getSimpleName();
 
     private static String mErrorLogs;
+    private static boolean includeCrashLogs = true;
     private static boolean includeDeviceInfo;
 
     ActivityCrashReportBinding binding;
@@ -103,6 +104,12 @@ public class CrashReportActivity extends AppCompatActivity {
         binding.deviceInfoLogsRow.setChecked(true);
         // The row is what the reader taps; the library row does not toggle itself on click, it only
         // carries the state down to the check mark inside it.
+        binding.crashLogsRow.setOnClickListener(v -> {
+            dev.oneuiproject.oneui.widget.CheckableLinearLayout row =
+                    (dev.oneuiproject.oneui.widget.CheckableLinearLayout) v;
+            row.toggle();
+            includeCrashLogs = row.isChecked();
+        });
         binding.deviceInfoLogsRow.setOnClickListener(v -> {
             dev.oneuiproject.oneui.widget.CheckableLinearLayout row =
                     (dev.oneuiproject.oneui.widget.CheckableLinearLayout) v;
@@ -111,6 +118,7 @@ public class CrashReportActivity extends AppCompatActivity {
         });
 
         mErrorLogs = getIntent().getStringExtra(CRASH_REPORT_KEY);
+        includeCrashLogs = binding.crashLogs.isChecked();
         includeDeviceInfo = binding.deviceInfoLogs.isChecked();
 
         binding.deviceInfoLogsContent.setOnClickListener(new View.OnClickListener() {
@@ -127,29 +135,15 @@ public class CrashReportActivity extends AppCompatActivity {
         binding.copyLogs.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if (mErrorLogs == null) {
+                String body = reportBody(mErrorLogs, includeDeviceInfo);
+                if (body == null) {
                     SemToast.makeText(binding.getRoot().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG).show();
-                } else {
-                    if (mErrorLogs != null) {
-                        StringBuilder stringBuilder = new StringBuilder(mErrorLogs);
-                        if (includeDeviceInfo) {
-                            stringBuilder.append("\n")
-                                    .append("\n")
-                                    .append("----------Device info----------" + "\n")
-                                    .append("Device Manufacturer: " + Build.MANUFACTURER + "\n")
-                                    .append("Device Brand: " + Build.BRAND + "\n")
-                                    .append("Device Model: " + Build.MODEL + "\n")
-                                    .append("Device Codename: " + Build.PRODUCT + "\n")
-                                    .append("Android version: " + Build.VERSION.RELEASE + ", " + Build.VERSION.SDK_INT + "\n");
-                        }
-                        ClipboardManager clipboardManager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                        ClipData clipData = ClipData.newPlainText("datamonitor-crash-logs", stringBuilder.toString());
-                        clipboardManager.setPrimaryClip(clipData);
-                        SemToast.makeText(binding.getRoot().getContext(), getString(R.string.label_crash_logs_copied), Toast.LENGTH_LONG).show();
-                    } else {
-                        SemToast.makeText(binding.getRoot().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG).show();
-                    }
+                    return;
                 }
+                ClipboardManager clipboardManager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                ClipData clipData = ClipData.newPlainText("datamonitor-crash-logs", body);
+                clipboardManager.setPrimaryClip(clipData);
+                SemToast.makeText(binding.getRoot().getContext(), getString(R.string.label_crash_logs_copied), Toast.LENGTH_LONG).show();
             }
         });
 
@@ -262,8 +256,12 @@ public class CrashReportActivity extends AppCompatActivity {
                         SemToast.makeText(getView().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG).show();
                         return false;
                     }
-                    String logs = getString(R.string.crash_logs_warning) + "\n\n" +
-                            getLogs(mErrorLogs, includeDeviceInfo, getContext());
+                    String report = getLogs(mErrorLogs, includeDeviceInfo, getContext());
+                    if (report == null) {
+                        SemToast.makeText(getView().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG).show();
+                        return false;
+                    }
+                    String logs = getString(R.string.crash_logs_warning) + "\n\n" + report;
                     Intent mailIntent = new Intent(Intent.ACTION_SENDTO);
                     String mailData = getString(R.string.mail_uri,
                             getString(R.string.email),
@@ -291,69 +289,60 @@ public class CrashReportActivity extends AppCompatActivity {
 
     private static String extractLogsToFile(String logs, boolean includeDeviceInfo, Context context)
             throws IOException {
-        if (logs == null) {
+        String body = reportBody(logs, includeDeviceInfo);
+        if (body == null) {
             return null;
         }
-        String fileName;
         String filePath = context.getExternalFilesDir(null) + File.separator + "logs";
         File dir = new File(filePath);
         if (!dir.exists()) {
             dir.mkdirs();
         }
         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyyMMdd_HHmm");
-        fileName = dateFormat.format(new Date()) + ".log";
+        String fileName = dateFormat.format(new Date()) + ".log";
         File logFile = new File(filePath + File.separator + fileName);
 
-        StringBuilder stringBuilder = new StringBuilder(logs);
-        if (includeDeviceInfo) {
-            stringBuilder.append("\n")
-                    .append("\n")
-                    .append("----------Device info----------" + "\n")
-                    .append("Device Manufacturer: " + Build.MANUFACTURER + "\n")
-                    .append("Device Brand: " + Build.BRAND + "\n")
-                    .append("Device Model: " + Build.MODEL + "\n")
-                    .append("Device Codename: " + Build.PRODUCT + "\n")
-                    .append("Android version: " + Build.VERSION.RELEASE + ", " + Build.VERSION.SDK_INT + "\n");
-        }
         OutputStream os = new FileOutputStream(logFile);
-        os.write(stringBuilder.toString().getBytes());
+        os.write(body.getBytes());
         os.close();
         return logFile.getAbsolutePath();
     }
 
     private static void copyLogs(String logs, boolean includeDeviceInfo, Context context) {
-        StringBuilder stringBuilder = new StringBuilder(logs);
-        if (includeDeviceInfo) {
-            stringBuilder.append("\n")
-                    .append("\n")
-                    .append("----------Device info----------" + "\n")
-                    .append("Device Manufacturer: " + Build.MANUFACTURER + "\n")
-                    .append("Device Brand: " + Build.BRAND + "\n")
-                    .append("Device Model: " + Build.MODEL + "\n")
-                    .append("Device Codename: " + Build.PRODUCT + "\n")
-                    .append("Android version: " + Build.VERSION.RELEASE + ", " + Build.VERSION.SDK_INT + "\n");
+        String body = reportBody(logs, includeDeviceInfo);
+        if (body == null) {
+            return;
         }
         ClipboardManager clipboardManager = (ClipboardManager) context.getSystemService(CLIPBOARD_SERVICE);
-        ClipData clipData = ClipData.newPlainText("datamonitor-crash-logs", stringBuilder.toString());
+        ClipData clipData = ClipData.newPlainText("datamonitor-crash-logs", body);
         clipboardManager.setPrimaryClip(clipData);
         SemToast.makeText(context, context.getString(R.string.label_crash_logs_copied), Toast.LENGTH_LONG).show();
     }
 
     private static String getLogs(String logs, boolean includeDeviceInfo, Context context) {
-        if (logs == null) {
-            return null;
+        return reportBody(logs, includeDeviceInfo);
+    }
+
+    /**
+     * The report text: the crash log when its row is checked, the device block when its row is
+     * checked. Null when both rows are off, which is the one case the screen has nothing to send.
+     */
+    private static String reportBody(String logs, boolean includeDeviceInfo) {
+        StringBuilder builder = new StringBuilder();
+        if (includeCrashLogs && logs != null) {
+            builder.append(logs);
         }
-        StringBuilder stringBuilder = new StringBuilder(logs);
         if (includeDeviceInfo) {
-            stringBuilder.append("\n")
-                    .append("\n")
-                    .append("----------Device info----------" + "\n")
+            if (builder.length() > 0) {
+                builder.append("\n").append("\n");
+            }
+            builder.append("----------Device info----------" + "\n")
                     .append("Device Manufacturer: " + Build.MANUFACTURER + "\n")
                     .append("Device Brand: " + Build.BRAND + "\n")
                     .append("Device Model: " + Build.MODEL + "\n")
                     .append("Device Codename: " + Build.PRODUCT + "\n")
                     .append("Android version: " + Build.VERSION.RELEASE + ", " + Build.VERSION.SDK_INT + "\n");
         }
-        return stringBuilder.toString();
+        return builder.length() == 0 ? null : builder.toString();
     }
 }
