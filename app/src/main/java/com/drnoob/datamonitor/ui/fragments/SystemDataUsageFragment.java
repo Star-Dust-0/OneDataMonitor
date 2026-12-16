@@ -188,6 +188,12 @@ public class SystemDataUsageFragment extends Fragment {
 
         @Override
         protected Object doInBackground(Object[] objects) {
+            if (!com.drnoob.datamonitor.Common.hasUsageAccess(mContext)) {
+                // Same shape as the app usage list: the list stays empty and onDataLoaded shows the
+                // empty state, rather than the read throwing in this thread.
+                Log.e(TAG, "doInBackground: usage access missing, leaving the list empty");
+                return null;
+            }
             Long sent = 0L,
                     received = 0L,
                     totalSystemSent = 0L,
