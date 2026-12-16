@@ -47,14 +47,15 @@
 
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="172dp"
+                android:layout_height="wrap_content"
+                android:minHeight="172dp"
                 android:background="@drawable/oneui_card_bg"
                 android:padding="18dp">
 
                 <LinearLayout
                     android:id="@+id/preview_widget_card"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="vertical"
                     android:padding="18dp">
