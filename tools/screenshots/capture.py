@@ -3213,6 +3213,174 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e144_pass(w, h):
+    """E144/E145 (capture only): the widget preview card after it was allowed to size to its
+    content, the diagnostics card's padding after the margin came off, and the custom session
+    chevrons next to a Settings row chevron in the same build, light and dark.
+
+    The numbers are measured from the frames and the view trees afterwards; the preview card is
+    also recorded with its own bounds so a card shorter than its 172dp minimum can be checked."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e144', tag, current, flush=True)
+        return current
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    # 1. Settings and About: the reference chevron on a real preference row.
+    try:
+        if restart():
+            open_overflow()
+            time.sleep(1.0)
+            if tap_label('settings', 2.6):
+                time.sleep(1.2)
+                capture('screen-e144-settings')
+                if tap_label('about', 2.6) or tap_label('about the app', 2.4):
+                    time.sleep(1.2)
+                    capture('screen-e144-about')
+            else:
+                note('settings', 'no Settings row in the overflow menu')
+        else:
+            note('settings', 'the app was not reached')
+    except Exception as exc:
+        log.append(('settings exception', repr(exc)))
+        print('e144 settings exception', repr(exc), flush=True)
+
+    # 2. The custom session page through the app's own route, so its chevrons can be compared
+    #    with the Settings row in the same build.
+    try:
+        if restart() and tap_bottom_tab(2):
+            time.sleep(2.0)
+            if tap_label('filter', 2.2):
+                time.sleep(1.8)
+                if tap_label('add custom session', 2.6):
+                    time.sleep(1.8)
+                    frame('screen-e144-custom-session')
+                    with open(os.path.join(OUT, f'screen-e144-custom-session-view-hierarchy-{MODE}.txt'), 'w') as f:
+                        f.write(shell('dumpsys activity top'))
+                    note('custom session focus', focus_line().strip()[:140])
+                    note('custom session')
+                else:
+                    note('custom session', 'no Add custom session chip in the filter sheet')
+            else:
+                note('custom session', 'no Filter control on the App usage screen')
+        else:
+            note('custom session', 'the App usage tab was not reached')
+    except Exception as exc:
+        log.append(('custom session exception', repr(exc)))
+        print('e144 custom session exception', repr(exc), flush=True)
+
+    # 3. The widget config preview card, with its bounds in the tree so its height is measurable.
+    try:
+        if MODE == 'light':
+            reset_launcher()
+            widget_inventory_and_update(w, h, diagnostic=True, widget_label='data plan bar (2\u00d71)',
+                                        key='e144-widget', set_test_plan=False)
+            bound = []
+            pending = None
+            for line in shell('dumpsys appwidget').splitlines():
+                m = re.match(r'\s*\[\d+\] id=(\d+)', line)
+                if m:
+                    pending = m.group(1)
+                    continue
+                if pending and 'provider=' in line:
+                    if 'onedatamonitor' in line.lower():
+                        bound.append(pending)
+                    pending = None
+            if bound:
+                adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity '
+                            f'--ei appWidgetId {bound[-1]}')
+                time.sleep(2.6)
+                capture('screen-e144-widget-config')
+            else:
+                note('widget config', 'no bound widget id')
+    except Exception as exc:
+        log.append(('widget exception', repr(exc)))
+        print('e144 widget exception', repr(exc), flush=True)
+
+    # 4. The diagnostics card, whose top margin came off test_view.
+    try:
+        if restart() and tap_bottom_tab(3):
+            time.sleep(2.0)
+            capture('screen-e144-diagnostics')
+        else:
+            note('diagnostics', 'the Diagnostics tab was not reached')
+    except Exception as exc:
+        log.append(('diagnostics exception', repr(exc)))
+        print('e144 diagnostics exception', repr(exc), flush=True)
+
+    # 5. The first-run walk by taps, recorded step by step: welcome -> battery -> usage -> phone.
+    #    Usage access is granted before any Grant tap so the activity does not fall back to the
+    #    usage page, which is what kept the phone-state screen out of every earlier pass.
+    try:
+        if MODE == 'light':
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.2)
+            original = read_app_prefs()
+            if 'is_setup_complete' not in original:
+                note('wizard', 'run-as could not read user_prefs.xml')
+            else:
+                write_app_prefs(re.sub(r'(<boolean name="is_setup_complete" value=")true(")', r'\1false\2', original))
+                shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+                shell(f'am force-stop {PKG}')
+                time.sleep(2.0)
+                adb('shell', f'am start -W -n {LAUNCH}')
+                time.sleep(3.2)
+                for step in range(1, 7):
+                    frame(f'screen-e144-wizard-step{step}')
+                    with open(os.path.join(OUT, f'screen-e144-wizard-step{step}-view-hierarchy-{MODE}.txt'), 'w') as f:
+                        f.write(shell('dumpsys activity top'))
+                    current = note(f'wizard step {step}', [focus_line().strip()[:100]] + labels())
+                    text = ' '.join(current).lower()
+                    if 'setupactivity' not in text and 'onedatamonitor' not in text:
+                        note(f'wizard step {step}', 'left the app')
+                        break
+                    if 'get started' in text:
+                        tap_label('get started', 2.6)
+                        continue
+                    if 'grant permission' in text or 'allow' in text:
+                        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+                        time.sleep(0.8)
+                        if tap_label('grant permission', 2.6):
+                            time.sleep(2.4)
+                            continue
+                    if 'next' in text:
+                        tap_label('next', 2.6)
+                        time.sleep(2.0)
+                        continue
+                    break
+                write_app_prefs(original)
+                shell(f'appops set {PKG} GET_USAGE_STATS allow')
+                shell(f'am force-stop {PKG}')
+                time.sleep(1.2)
+    except Exception as exc:
+        log.append(('wizard exception', repr(exc)))
+        print('e144 wizard exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e144-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e144 pass done', flush=True)
+
+
 def e143b_pass(w, h):
     """E143b (capture only, same APK): the three screens the E143 pass never reached, plus the
     chevron colours on a Settings row and an About row.
@@ -4071,6 +4239,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E144_PASS') == '1':
+        e144_pass(w, h)
         return
     if os.environ.get('CAPTURE_E143B_PASS') == '1':
         e143b_pass(w, h)
