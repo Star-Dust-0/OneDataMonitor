@@ -63,6 +63,7 @@ on:
           - divider_pass
           - e134_pass
           - e140_pass
+          - e143_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -291,6 +292,7 @@ jobs:
           CAPTURE_DIVIDER_PASS: ${{ inputs.capture_target == 'divider_pass' && '1' || '0' }}
           CAPTURE_E134_PASS: ${{ inputs.capture_target == 'e134_pass' && '1' || '0' }}
           CAPTURE_E140_PASS: ${{ inputs.capture_target == 'e140_pass' && '1' || '0' }}
+          CAPTURE_E143_PASS: ${{ inputs.capture_target == 'e143_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -386,6 +388,24 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'e143_pass' ]]; then
+            for f in evidence/e143-report-light.txt \
+                     evidence/e143-report-dark.txt \
+                     evidence/screen-e143-home-light*.png \
+                     evidence/screen-e143-home-dark*.png \
+                     evidence/screen-e143-app-usage-light*.png \
+                     evidence/screen-e143-diagnostics-light*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            for f in evidence/screen-e143-widget-config-light*.png \
+                     evidence/screen-e143-welcome-light*.png \
+                     evidence/screen-e143-battery-light*.png \
+                     evidence/screen-e143-permission-usage-light*.png \
+                     evidence/screen-e143-permission-phone-light*.png \
+                     evidence/screen-e143-home-error-light*.png \
+                     evidence/screen-e143-home-after-restore-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'e140_pass' ]]; then
             for f in evidence/e140-report-light.txt \

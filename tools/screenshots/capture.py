@@ -3213,6 +3213,167 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e143_pass(w, h):
+    """E143 (bundle 5): Home rows and their divider, App usage rows, the diagnostics card, the
+    widget config page, the four first-run screens, and the Home error state for real.
+
+    Every screen is captured with its UI dump and view tree; the numbers (text ink, divider x,
+    control heights) are measured from the frames afterwards, not read from the layout."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e143', tag, current, flush=True)
+        return current
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    # 1. Home: the row geometry, the in-card divider and the type scale.
+    try:
+        if restart() and tap_bottom_tab(0):
+            time.sleep(1.8)
+            capture('screen-e143-home')
+        else:
+            note('home', 'the Home tab was not reached')
+    except Exception as exc:
+        log.append(('home exception', repr(exc)))
+        print('e143 home exception', repr(exc), flush=True)
+
+    # 2. App usage: the row icon and the value text.
+    try:
+        if restart() and tap_bottom_tab(2):
+            time.sleep(2.4)
+            capture('screen-e143-app-usage')
+        else:
+            note('app usage', 'the App usage tab was not reached')
+    except Exception as exc:
+        log.append(('app usage exception', repr(exc)))
+        print('e143 app usage exception', repr(exc), flush=True)
+
+    # 3. Diagnostics: card padding, the Run button and the hint text.
+    try:
+        if restart() and tap_bottom_tab(3):
+            time.sleep(2.0)
+            capture('screen-e143-diagnostics')
+        else:
+            note('diagnostics', 'the Diagnostics tab was not reached')
+    except Exception as exc:
+        log.append(('diagnostics exception', repr(exc)))
+        print('e143 diagnostics exception', repr(exc), flush=True)
+
+    # 4. The widget config page: it needs a placed widget, so it is placed first (light only).
+    try:
+        if MODE == 'light':
+            reset_launcher()
+            widget_inventory_and_update(w, h, diagnostic=True, widget_label='data plan bar (2\u00d71)',
+                                        key='e143-widget', set_test_plan=False)
+            bound = []
+            pending = None
+            for line in shell('dumpsys appwidget').splitlines():
+                m = re.match(r'\s*\[\d+\] id=(\d+)', line)
+                if m:
+                    pending = m.group(1)
+                    continue
+                if pending and 'provider=' in line:
+                    if 'onedatamonitor' in line.lower():
+                        bound.append(pending)
+                    pending = None
+            if bound:
+                adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity '
+                            f'--ei appWidgetId {bound[-1]}')
+                time.sleep(2.6)
+                capture('screen-e143-widget-config')
+            else:
+                note('widget config', 'no bound widget id')
+    except Exception as exc:
+        log.append(('widget exception', repr(exc)))
+        print('e143 widget exception', repr(exc), flush=True)
+
+    # 5. The first-run screens (light only): welcome, battery, usage, phone state.
+    try:
+        if MODE == 'light':
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.2)
+            original = read_app_prefs()
+            if 'is_setup_complete' not in original:
+                note('wizard', 'run-as could not read user_prefs.xml')
+            else:
+                edited = re.sub(r'(<boolean name="is_setup_complete" value=")true(")', r'\1false\2', original)
+                write_app_prefs(edited)
+                shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+                for value, name in ((0, 'welcome'), (180, 'permission-usage'), (181, 'permission-phone')):
+                    shell(f'am force-stop {PKG}')
+                    time.sleep(2.0)
+                    if value == 0:
+                        adb('shell', f'am start -W -n {LAUNCH}')
+                    else:
+                        adb('shell', f'am start -W -n {LAUNCH} --ei SETUP_VALUE {value}')
+                    time.sleep(3.0)
+                    print('wizard', name, 'focus:', focus_line().strip(), flush=True)
+                    if 'SetupActivity' in focus_line():
+                        frame(f'screen-e143-{name}')
+                        note(f'wizard {name}')
+                    else:
+                        note(f'wizard {name}', 'SetupActivity did not stay in front')
+                # The battery step sits behind the welcome page's Get started.
+                if tap_label('get started', 2.4):
+                    time.sleep(1.6)
+                    frame('screen-e143-battery')
+                    note('wizard battery')
+                else:
+                    note('wizard battery', 'Get started was not found')
+                write_app_prefs(original)
+                shell(f'appops set {PKG} GET_USAGE_STATS allow')
+                shell(f'am force-stop {PKG}')
+                time.sleep(1.2)
+    except Exception as exc:
+        log.append(('wizard exception', repr(exc)))
+        print('e143 wizard exception', repr(exc), flush=True)
+
+    # 6. The Home error state for real: usage access revoked, then given back.
+    try:
+        if MODE == 'light':
+            shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+            if restart() and tap_bottom_tab(0):
+                time.sleep(3.5)
+                frame('screen-e143-home-error')
+                note('home error labels')
+                shell(f'appops set {PKG} GET_USAGE_STATS allow')
+                shell(f'am force-stop {PKG}')
+                time.sleep(1.5)
+                if restart() and tap_bottom_tab(0):
+                    time.sleep(3.5)
+                    frame('screen-e143-home-after-restore')
+                    note('home after restore labels')
+            else:
+                note('home error', 'the Home tab was not reached with usage access revoked')
+                shell(f'appops set {PKG} GET_USAGE_STATS allow')
+    except Exception as exc:
+        log.append(('home error exception', repr(exc)))
+        print('e143 home error exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e143-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e143 pass done', flush=True)
+
+
 def smoke_pass(w, h):
     """E128: the theme parent changed, so every screen is opened once and recorded before any
     capture: what is in front, how many labels it has, and whether the app logged a crash."""
@@ -3716,6 +3877,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E143_PASS') == '1':
+        e143_pass(w, h)
         return
     if os.environ.get('CAPTURE_E140_PASS') == '1':
         e140_pass(w, h)
