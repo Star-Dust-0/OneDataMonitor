@@ -3316,6 +3316,34 @@ def e160_pass(w, h):
         log.append(('exception', repr(exc)))
         print('e160 exception', repr(exc), flush=True)
 
+    # The update check, which lands on the Crash report screen in every pass so far. The crash
+    # buffer is read straight after the tap, so the exception is reported from the log.
+    try:
+        if MODE == 'light':
+            if restart() and tap_bottom_tab(1):
+                time.sleep(2.0)
+                if open_overflow() and tap_label('settings', 2.8):
+                    time.sleep(2.6)
+                    if tap_label('about', 3.0):
+                        time.sleep(2.4)
+                        current = note('about page')
+                        if any('check for updates' in l for l in current):
+                            tap_label('check for updates', 2.2)
+                            time.sleep(2.2)
+                            frame('screen-e160-update-check')
+                            dump('screen-e160-update-check')
+                            note('update check screen')
+                            crash_buffer('after-update-check')
+                        else:
+                            note('update check', f'not on the About page: {current[:8]}')
+                    else:
+                        note('update check', f'the About row was not reached: {labels()[:8]}')
+                else:
+                    note('update check', f'Settings was not reached: {labels()[:8]}')
+    except Exception as exc:
+        log.append(('update check exception', repr(exc)))
+        print('e160 update check exception', repr(exc), flush=True)
+
     with open(os.path.join(OUT, f'e160-report-{MODE}.txt'), 'w') as f:
         for tag, value in log:
             f.write('== %s\n%r\n\n' % (tag, value))
