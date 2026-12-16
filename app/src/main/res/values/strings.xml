@@ -62,6 +62,10 @@
     <string name="app_label_uid">UID: %1$d</string>
     <string name="app_name_placeholder">App name</string>
     <string name="app_data_usage_placeholder">0 MB</string>
+    <!-- What a number shows before anything has been read, or when it cannot be read at all.
+         A layout must never carry a format string (%1$s) as its default text: on any path that
+         skips filling it, the user sees the raw placeholder. -->
+    <string name="value_unavailable">—</string>
     <string name="label_sent">sent</string>
     <string name="label_received">received</string>
     <string name="action_open_app_settings">Open the app settings</string>
