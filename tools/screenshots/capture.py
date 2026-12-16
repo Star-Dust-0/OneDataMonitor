@@ -3274,8 +3274,14 @@ def e176_timepicker(w, h):
         return None
 
     def open_custom_session():
+        # The chip lives on the App usage page, behind the Filter sheet: Home, App usage, Filter,
+        # then Add custom session. Home has no such chip, which is what the first run got wrong.
         for attempt in range(1, 4):
-            if not restart():
+            if not restart() or not tap_bottom_tab(2):
+                continue
+            time.sleep(2.6)
+            if not tap_label('filter', 2.8):
+                note('filter', f'attempt {attempt}: the Filter action was not on the App usage page')
                 continue
             time.sleep(2.2)
             if tap_label('add custom session', 3.0):
@@ -3302,7 +3308,9 @@ def e176_timepicker(w, h):
         note(f'device time_12_24 set to {value}', shell('settings get system time_12_24').strip())
 
     try:
-        twelve = shell('settings get system time_12_24').strip() or '12'
+        twelve = shell('settings get system time_12_24').strip()
+        if twelve not in ('12', '24'):
+            twelve = ''   # unset on this image: delete it again rather than writing 'null'
         if open_custom_session():
             if open_sheet():
                 settled('screen-e176-time-picker')
@@ -3342,7 +3350,10 @@ def e176_timepicker(w, h):
         log.append(('exception', repr(exc)))
         print('e176 exception', repr(exc), flush=True)
     finally:
-        shell(f'settings put system time_12_24 {twelve}')
+        if twelve:
+            shell(f'settings put system time_12_24 {twelve}')
+        else:
+            shell('settings delete system time_12_24')
         note('device time_12_24 restored', shell('settings get system time_12_24').strip())
 
     with open(os.path.join(OUT, f'e176-report-{MODE}.txt'), 'w') as f:
