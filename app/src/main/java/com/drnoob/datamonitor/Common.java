@@ -619,6 +619,36 @@ public class Common {
         }
     }
 
+    /**
+     * Gives a bar the app's own three-dot overflow.
+     *
+     * <p>The App picker is the only screen whose menu has a real overflow item (its single entry is
+     * showAsAction="never"), so it is the only bar where the overflow button's own default glyph is
+     * drawn, and the theme tints that glyph with the accent. Every other bar's dots are a menu item
+     * carrying @drawable/ic_more_vert, so the same drawable and the same text_primary tint are put
+     * on this toolbar directly, the way the back button is.
+     */
+    public static void applyOneUiOverflowIcon(
+            dev.oneuiproject.oneui.layout.ToolbarLayout bar, android.content.Context context) {
+        if (bar == null) {
+            return;
+        }
+        androidx.appcompat.widget.Toolbar toolbar = bar.getToolbar();
+        if (toolbar == null) {
+            return;
+        }
+        android.graphics.drawable.Drawable icon =
+                androidx.appcompat.content.res.AppCompatResources.getDrawable(context,
+                        R.drawable.ic_more_vert);
+        if (icon == null) {
+            return;
+        }
+        icon = icon.mutate();
+        androidx.core.graphics.drawable.DrawableCompat.setTint(icon,
+                androidx.core.content.ContextCompat.getColor(context, R.color.text_primary));
+        toolbar.setOverflowIcon(icon);
+    }
+
     public static void applyOneUiBarBackground(android.view.View root, int color) {
         int[] ids = {R.id.toolbarlayout_collapsing_toolbar, R.id.toolbarlayout_app_bar,
                 R.id.toolbarlayout_main_toolbar};

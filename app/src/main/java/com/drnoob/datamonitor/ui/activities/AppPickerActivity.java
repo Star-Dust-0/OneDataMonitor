@@ -98,6 +98,9 @@ public class AppPickerActivity extends AppCompatActivity {
         int bgColor = getResources().getColor(R.color.background, getTheme());
         com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.screenRoot, bgColor);
         com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.screenRoot, this);
+        // The overflow dots: this bar is the only one whose menu actually overflows, so it is the
+        // only place the presenter's default glyph shows instead of the app's three dots.
+        com.drnoob.datamonitor.Common.applyOneUiOverflowIcon(binding.screenRoot, this);
         getWindow().setStatusBarColor(bgColor);
 
         /*
