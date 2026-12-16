@@ -49,9 +49,11 @@ public class OneUiSheet extends BottomSheetDialog {
      *
      * <p>The sheet used to come up 83dp tall with its footer on the screen's last row, because the
      * bottom sheet behaviour was left at its default peek height instead of fitting its content.
-     * The footer's bottom padding is the system gesture inset when gesture navigation is on and the
+     * The bottom clearance is the system gesture inset when gesture navigation is on and the
      * navigation bar inset when it is not, read from the window insets rather than a fixed number,
-     * so the Cancel/Delete line never sits under the gesture area.
+     * so the Cancel/Delete line never sits under the gesture area. It is applied to the sheet's
+     * bottom margin, not to the content's padding: as padding it left a band of the sheet's own
+     * surface below the card, which reads as dead space under the footer row.
      */
     private void expandAndClearInsets() {
         ViewGroup sheet = findViewById(com.google.android.material.R.id.design_bottom_sheet);
@@ -80,8 +82,20 @@ public class OneUiSheet extends BottomSheetDialog {
                                 androidx.core.view.WindowInsetsCompat.Type.systemGestures()).bottom;
                         int navigation = insets.getInsets(
                                 androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom;
-                        content.setPaddingRelative(startPad, topPad, endPad,
-                                Math.max(gestures, navigation));
+                        int clearance = Math.max(gestures, navigation);
+                        // The clearance lifts the whole sheet; it is not padding inside it. As content
+                        // padding it sat under the card, so the sheet's own surface showed as a band of
+                        // card colour below the footer row: 32dp on the time picker, which no layout
+                        // declares because it was set here at runtime.
+                        content.setPaddingRelative(startPad, topPad, endPad, 0);
+                        ViewGroup.LayoutParams params = sheet.getLayoutParams();
+                        if (params instanceof ViewGroup.MarginLayoutParams) {
+                            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+                            float density = getContext().getResources().getDisplayMetrics().density;
+                            margins.bottomMargin =
+                                    Math.max(Math.round(BOTTOM_MARGIN_DP * density), clearance);
+                            sheet.setLayoutParams(margins);
+                        }
                         return insets;
                     }
                 });
