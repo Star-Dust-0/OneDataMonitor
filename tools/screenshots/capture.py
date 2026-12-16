@@ -3422,6 +3422,188 @@ def tap_resource(suffix, pause=3.0):
     return False
 
 
+def tap_desc(fragment, pause=3.0):
+    """Tap a node by its content description, which is where a toolbar action's title lives."""
+    try:
+        root = ET.fromstring(fresh_ui_xml())
+    except ET.ParseError:
+        return False
+    for node in root.iter('node'):
+        if fragment.lower() in (node.get('content-desc') or '').lower():
+            m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+            if m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                return True
+    return False
+
+
+def e190_app_limit(w, h):
+    """E190: whether the per-app data limit works end to end, and what its alert says.
+
+    The order is the point: the row is framed where a person meets it, then a real limit is set
+    through the sheet, then the value is read back out of app_data_limit_prefs, then the service is
+    looked for in dumpsys, then the app's usage is left to cross the limit and the shade is read.
+    A limit of 0.01 MB on an app that has already used data crosses on the first tick, which is why
+    the pass does not have to generate traffic to make it fire."""
+    log = []
+    LIMIT_PREFS = 'shared_prefs/app_data_limit_prefs.xml'
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e190', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        with open(os.path.join(OUT, f'ui-{name}-{MODE}.xml'), 'w') as f:
+            f.write(fresh_ui_xml())
+
+    def settled(name, delay=1.6):
+        time.sleep(delay)
+        frame(name)
+        dump(name)
+        note(name)
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.2)
+        return ok
+
+    def setup_page():
+        for _ in range(3):
+            if not restart() or not tap_bottom_tab(1):
+                continue
+            time.sleep(2.8)
+            if find('widget refresh interval'):
+                return True
+        note('setup page', f'Setup was never reached: {labels()[:12]}')
+        return False
+
+    def find_scrolled(fragment, tries=10):
+        if find(fragment):
+            return True
+        for _ in range(tries):
+            shell(f'input swipe {int(w * .5)} {int(h * .62)} {int(w * .5)} {int(h * .40)} 320')
+            time.sleep(1.0)
+            if find(fragment):
+                return True
+        return False
+
+    def limit_prefs():
+        out = shell(f'run-as {PKG} cat {LIMIT_PREFS}')
+        with open(os.path.join(OUT, f'app-data-limit-prefs-{MODE}.txt'), 'w') as f:
+            f.write(out)
+        return out
+
+    def notifications():
+        out = shell('dumpsys notification --noredact')
+        with open(os.path.join(OUT, f'notifications-e190-{MODE}.txt'), 'w') as f:
+            f.write(out)
+        keep = []
+        for block in out.split('NotificationRecord'):
+            if PKG in block:
+                for line in block.splitlines():
+                    s = line.strip()
+                    if s.startswith('android.title=') or s.startswith('android.text='):
+                        keep.append(s)
+        return keep
+
+    def service_running():
+        services = shell(f'dumpsys activity services {PKG}')
+        with open(os.path.join(OUT, f'app-data-limit-services-{MODE}.txt'), 'w') as f:
+            f.write(services)
+        return 'AppDataUsageMonitor' in services
+
+    def set_limit(app, limit):
+        """Adds one app to the list with the given limit, through the sheet."""
+        if not tap_desc('add application', 3.2):
+            note(f'{app} add action', f'no Add application action: {labels()[:12]}')
+            return False
+        time.sleep(2.8)
+        if not tap_resource('app_picker', 3.0):
+            note(f'{app} app picker', f'no app picker in the sheet: {labels()[:12]}')
+            return False
+        time.sleep(2.6)
+        if not (tap_desc(app, 3.0) or find(app) and (tap(find(app)[0], find(app)[1], 3.0) or True)):
+            note(f'{app} choice', f'{app} was not in the picker: {labels()[:16]}')
+            return False
+        time.sleep(2.6)
+        if not tap_resource('data_limit', 1.6):
+            note(f'{app} limit field', f'no limit field: {labels()[:12]}')
+            return False
+        shell(f'input text {limit}')
+        time.sleep(1.0)
+        tap(int(w * .5), int(h * .18), 1.0)
+        time.sleep(0.8)
+        if not tap_resource('ok', 3.0):
+            note(f'{app} ok', 'no OK on the sheet')
+            return False
+        time.sleep(2.8)
+        return True
+
+    # A. The row where a person meets it, framed before it is touched.
+    try:
+        if setup_page():
+            if find_scrolled('app data limit', 10):
+                settled('screen-e190-app-data-limit-row', 1.0)
+                hit = find('app data limit')
+                if hit:
+                    tap(hit[0], hit[1], 3.2)
+                    time.sleep(2.8)
+                    note('app data limit page', labels()[:14])
+            else:
+                note('app data limit row', f'the row is not on Setup: {labels()[:14]}')
+    except Exception as exc:
+        log.append(('row exception', repr(exc)))
+        print('e190 row exception', repr(exc), flush=True)
+
+    # B. One real app, one limit, read back.
+    try:
+        first = 'onedatamonitor'
+        if set_limit(first, '0.01'):
+            prefs = limit_prefs()
+            note('stored limit for ' + first, prefs[:700])
+            note('AppDataUsageMonitor running', service_running())
+            note('notifications before crossing', notifications())
+            # The monitor checks once a minute; two ticks leaves room for the first to be spent
+            # registering the alarm.
+            time.sleep(75)
+            note('AppDataUsageMonitor running after a tick', service_running())
+            note('notifications after crossing', notifications())
+            note('logcat on the monitor',
+                 [l for l in shell('logcat -d -t 500').splitlines()
+                  if 'AppDataUsageMonitor' in l or 'AppDataMonitor' in l][-8:])
+    except Exception as exc:
+        log.append(('first app exception', repr(exc)))
+        print('e190 first app exception', repr(exc), flush=True)
+
+    # C. A second app, so the two alerts have to coexist rather than replace each other.
+    try:
+        second = 'chrome'
+        if set_limit(second, '0.01'):
+            time.sleep(75)
+            note('notifications after the second crossing', notifications())
+            prefs = limit_prefs()
+            note('stored limits', prefs[:900])
+    except Exception as exc:
+        log.append(('second app exception', repr(exc)))
+        print('e190 second app exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e190-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e190 pass done', flush=True)
+
+
 def e185_sheet(w, h):
     """E185: the time picker sheet and a confirm sheet, framed and dumped for measurement.
 
@@ -9317,6 +9499,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E190_APP_LIMIT') == '1':
+        e190_app_limit(w, h)
         return
     if os.environ.get('CAPTURE_E186_SHEETS') == '1':
         e186_sheets(w, h)
