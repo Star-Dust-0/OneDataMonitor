@@ -253,8 +253,9 @@ public class ContainerActivity extends AppCompatActivity {
         // navigation button through the theme, and after the OneUITheme parent change that
         // resolves to the accent, which put an accent-blue chevron on Add data plan and on the
         // widget config page. Setting the drawable here with an explicit tint overrides it.
-        // The same glyph the Settings bar uses: the library's default navigation icon, which is
-        // SESL's back arrow with a tail, not the thin chevron drawable the app carried before.
+        // The same glyph the Settings bar uses: the library's default navigation icon
+        // sesl_ic_ab_back_light, which is the thin chevron (two strokes, no shaft). The tailed
+        // arrow is the app's own ic_arrow_back and it is not used on this bar.
         android.graphics.drawable.Drawable navIcon =
                 androidx.appcompat.content.res.AppCompatResources.getDrawable(this,
                         androidx.appcompat.R.drawable.sesl_ic_ab_back_light);
