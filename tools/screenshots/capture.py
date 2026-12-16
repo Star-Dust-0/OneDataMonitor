@@ -3574,12 +3574,15 @@ def e190_app_limit(w, h):
             shell(f'input text {app}')
             time.sleep(2.0)
         for attempt in range(3):
-            if tap_desc(app, 3.0):
+            # find() first: the list item's text is what the dump carries, and a content-desc on the
+            # row is not guaranteed. The last run's own labels ended with 'files' while the pass was
+            # asking for a description it never had.
+            hit = find(app)
+            if hit:
+                tap(hit[0], hit[1], 3.0)
                 chosen = True
                 break
-            if find(app):
-                hit = find(app)
-                tap(hit[0], hit[1], 3.0)
+            if tap_desc(app, 3.0):
                 chosen = True
                 break
             if attempt == 0 and tap_desc('system apps', 2.6):
