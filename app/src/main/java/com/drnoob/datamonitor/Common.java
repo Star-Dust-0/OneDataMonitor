@@ -605,7 +605,18 @@ public class Common {
         icon = icon.mutate();
         androidx.core.graphics.drawable.DrawableCompat.setTint(icon,
                 androidx.core.content.ContextCompat.getColor(context, R.color.text_primary));
-        bar.setNavigationButtonIcon(icon);
+        // setNavigationButtonIcon() is not the right call on a bar that shows a back button:
+        // ToolbarLayoutButtonsHandler only pushes the icon to the toolbar inside
+        // `if (!showNavigationButtonAsBack && showNavigationButton)`, so on every screen whose
+        // layout sets app:showNavButtonAsBack="true" the call is stored and never applied, and the
+        // toolbar keeps the library's own theme-tinted chevron (the accent). Setting the icon on
+        // the Toolbar itself has no such guard and is what the library does for the back button.
+        androidx.appcompat.widget.Toolbar toolbar = bar.getToolbar();
+        if (toolbar != null) {
+            toolbar.setNavigationIcon(icon);
+        } else {
+            bar.setNavigationButtonIcon(icon);
+        }
     }
 
     public static void applyOneUiBarBackground(android.view.View root, int color) {
