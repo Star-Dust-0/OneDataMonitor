@@ -3213,6 +3213,192 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e169_pass(w, h):
+    """E169, E170 and E171 in one round, in the order they matter.
+
+    The bar's rendered height is read from the view hierarchy rather than trusted from the dimen,
+    because the whole point of E169 is that the declared height is not what draws. The back path is
+    the one that showed the format strings, so it is walked again and the labels are checked for a
+    literal %1$s. The About page is recorded with its rows so the missing App updates row is visible
+    next to Settings, which keeps its own."""
+    log = []
+    banner_text = 'usage access is off'
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e169', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def settled(name, delay=1.6):
+        time.sleep(delay)
+        frame(name)
+        dump(name)
+        note(name)
+
+    def density_scale():
+        out = shell('wm density')
+        m = re.search(r'Physical density: (\d+)', out)
+        return (int(m.group(1)) / 160.0) if m else 0.0
+
+    def bar_bounds():
+        out = shell('dumpsys activity top')
+        for line in out.splitlines():
+            if 'OneUiNavBar' in line and 'bottomNavigationView' in line:
+                m = re.search(r'(-?\d+),(-?\d+)-(-?\d+),(-?\d+)', line)
+                if m:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    return (x1, y1, x2, y2), line.strip()
+        return None, ''
+
+    def measure_bar():
+        bounds, line = bar_bounds()
+        if not bounds:
+            note('bar bounds', 'the bar was not in the view hierarchy')
+            return None
+        d = density_scale()
+        x1, y1, x2, y2 = bounds
+        height_dp = (y2 - y1) / d if d else 0
+        note('bar bounds px', list(bounds))
+        note('bar height dp', round(height_dp, 1))
+        note('bar height is 63dp', abs(height_dp - 63) <= 0.6)
+        note('bar width dp', round((x2 - x1) / d, 1) if d else 0)
+        return bounds
+
+    def crash_buffer(tag):
+        out = shell('logcat -d -b crash -t 200')
+        if not out.strip():
+            out = 'the crash buffer is empty: no entry for this window\n'
+        with open(os.path.join(OUT, f'screen-e169-crash-buffer-{tag}-{MODE}.txt'), 'w') as f:
+            f.write(out)
+        hits = [l for l in out.splitlines() if 'SecurityException' in l or 'FATAL' in l]
+        note(f'crash buffer {tag}', hits[-5:] if hits else 'empty: no FATAL and no SecurityException')
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.2)
+        return ok
+
+    def on_home():
+        for attempt in range(1, 4):
+            if not tap_bottom_tab(0):
+                time.sleep(1.5)
+                continue
+            time.sleep(2.4)
+            current = labels()
+            if any('today' in l for l in current) or any(banner_text in l for l in current):
+                return True
+        return False
+
+    def exact_tap(word, pause=3.0):
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return False
+        for node in root.iter('node'):
+            if (node.get('text') or '').strip().lower() == word.lower():
+                m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+                if m:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                    return True
+        return False
+
+    def resume_via_recents():
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(0.9)
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(2.6)
+        return PKG in focus_line()
+
+    # A. The bar, on a clean Home with access granted.
+    try:
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.8)
+        if restart() and on_home():
+            settled('screen-e169-home-bar', 1.8)
+            measure_bar()
+    except Exception as exc:
+        log.append(('bar exception', repr(exc)))
+        print('e169 bar exception', repr(exc), flush=True)
+
+    # B. The back path that showed the format strings.
+    try:
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.8)
+        if restart() and on_home():
+            shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+            time.sleep(1.2)
+            go_home()
+            time.sleep(1.4)
+            resume_via_recents()
+            if on_home() and any(banner_text in l for l in labels()):
+                note('banner shown')
+                if tap_bottom_tab(2):
+                    time.sleep(2.8)
+                    note('app usage revoked')
+                    if tap_label('system apps', 2.6):
+                        time.sleep(2.6)
+                        note('system usage revoked')
+                for step in (1, 2):
+                    shell('input keyevent KEYCODE_BACK')
+                    time.sleep(2.4)
+                    note(f'back press {step}')
+                settled('screen-e169-home-after-back', 1.8)
+                current = labels()
+                note('placeholder visible', any('%1$s' in l for l in current))
+                note('dash visible', any('\u2014' in l for l in current))
+            else:
+                note('banner', f'the banner was not on Home: {labels()[:8]}')
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.8)
+    except Exception as exc:
+        log.append(('back exception', repr(exc)))
+        print('e169 back exception', repr(exc), flush=True)
+
+    # C. Settings keeps its App updates row, About no longer has one.
+    try:
+        if MODE == 'light':
+            if restart() and tap_bottom_tab(1):
+                time.sleep(2.0)
+                if open_overflow() and tap_label('settings', 2.8):
+                    time.sleep(2.8)
+                    current = note('settings page')
+                    note('settings has app updates row',
+                         any(l.strip().lower() == 'app updates' for l in current))
+                    settled('screen-e169-settings', 1.2)
+                    if exact_tap('about', 3.0):
+                        time.sleep(3.0)
+                        current = note('about page')
+                        note('about has app updates row',
+                             any(l.strip().lower() == 'app updates' for l in current))
+                        settled('screen-e169-about', 1.4)
+                        crash_buffer('after-about')
+                    else:
+                        note('about', f'the About row was not tappable: {current[:10]}')
+                else:
+                    note('settings', f'the Settings row was not reached: {labels()[:8]}')
+    except Exception as exc:
+        log.append(('about exception', repr(exc)))
+        print('e169 about exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e169-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e169 pass done', flush=True)
+
+
+
 def e165_about(w, h):
     """The About row's replacement: the Settings page carries an App updates row, and its tap has
     to land on the update page itself rather than on a page that merely looks like it.
@@ -7776,6 +7962,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E169_PASS') == '1':
+        e169_pass(w, h)
         return
     if os.environ.get('CAPTURE_E165_ABOUT') == '1':
         e165_about(w, h)
