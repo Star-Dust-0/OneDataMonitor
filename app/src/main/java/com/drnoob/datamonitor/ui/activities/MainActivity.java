@@ -222,12 +222,17 @@ public class MainActivity extends AppCompatActivity {
                 // how much of itself the bar covers. The navigation inset lifts the bar, and the
                 // scrollable inside the current screen gets that space as bottom padding, so the
                 // last card clears the bar instead of being sliced by the content edge.
+                // 5dp, not 8dp: measured on the Home frame, the gap from the bar's bottom edge to
+                // the gesture handle's top was 18.3dp where the One UI reference is 15.2dp, and the
+                // handle's top sits 13.7dp above the screen bottom, so the bar belongs 28.9dp up:
+                // the 24dp navigation inset plus 4.9dp. The inset is part of that gap already, so
+                // the margin is what is left, not something added on top of the inset.
                 ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
                     int navBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
                     ViewGroup.LayoutParams barParams = binding.bottomNavigationView.getLayoutParams();
                     if (barParams instanceof ViewGroup.MarginLayoutParams) {
                         ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) barParams;
-                        int target = Math.round(8 * getResources().getDisplayMetrics().density) + navBottom;
+                        int target = Math.round(5 * getResources().getDisplayMetrics().density) + navBottom;
                         if (margins.bottomMargin != target) {
                             margins.bottomMargin = target;
                             binding.bottomNavigationView.setLayoutParams(margins);
