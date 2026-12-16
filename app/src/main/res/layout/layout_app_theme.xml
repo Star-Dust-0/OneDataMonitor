@@ -16,13 +16,16 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
+        <!-- 10dp, not 24dp: the card's 12dp margin plus this puts the title ink about 24dp from the
+             sheet edge. The rows below are the library's RadioItemView, which draws its own inset, so
+             whether the title lands exactly on the row text is a measurement, not a calculation. -->
         <TextView
             android:id="@+id/textView8"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:gravity="start"
-            android:paddingStart="24dp"
-            android:paddingEnd="24dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
             android:text="@string/settings_app_theme"
             android:textColor="@color/text_primary"
             android:textSize="22sp"
