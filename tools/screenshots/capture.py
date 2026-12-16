@@ -3213,6 +3213,187 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e163_pass(w, h):
+    """The queue after the banner: the Grant access action, the About row and its tap, and the
+    three sheets that were still unphotographed.
+
+    The Grant access tap failed in e162_pass because the two usage screens came between the banner
+    and the tap, and System usage has no bottom bar to come back with. Here the tap happens first,
+    straight off the banner. The filter sheet is tapped by its exact label, because a substring tap
+    hit the page and never the chip."""
+    log = []
+    banner_text = 'usage access is off'
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e163', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def settled(name, delay=1.6):
+        time.sleep(delay)
+        frame(name)
+        dump(name)
+        note(name)
+
+    def crash_buffer(tag):
+        out = shell('logcat -d -b crash -t 200')
+        if not out.strip():
+            out = 'the crash buffer is empty: no entry for this window\n'
+        with open(os.path.join(OUT, f'screen-e163-crash-buffer-{tag}-{MODE}.txt'), 'w') as f:
+            f.write(out)
+        hits = [l for l in out.splitlines() if 'SecurityException' in l or 'FATAL' in l or 'Exception' in l]
+        note(f'crash buffer {tag}', hits[-6:] if hits else 'empty: no FATAL and no SecurityException')
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.2)
+        return ok
+
+    def on_home():
+        for attempt in range(1, 4):
+            if not tap_bottom_tab(0):
+                time.sleep(1.5)
+                continue
+            time.sleep(2.4)
+            current = labels()
+            if any('today' in l for l in current) or any(banner_text in l for l in current):
+                return True
+        return False
+
+    def exact_tap(word, pause=2.6):
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return False
+        for node in root.iter('node'):
+            text = (node.get('text') or '').strip().lower()
+            m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+            if text == word.lower() and m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                return True
+        return False
+
+    def resume_via_recents():
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(0.9)
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(2.6)
+        return PKG in focus_line()
+
+    # A. The Grant access action, tapped straight off the banner.
+    try:
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.8)
+        if restart() and on_home():
+            shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+            time.sleep(1.2)
+            go_home()
+            time.sleep(1.4)
+            resume_via_recents()
+            if on_home() and any(banner_text in l for l in labels()):
+                frame('screen-e163-home-banner')
+                dump('screen-e163-home-banner')
+                note('banner shown')
+                if exact_tap('grant access', 3.2):
+                    time.sleep(2.4)
+                    frame('screen-e163-grant-access-page')
+                    dump('screen-e163-grant-access-page')
+                    current = note('after grant access tap')
+                    note('grant access reached the usage page',
+                         any('usage access permission' in l or 'grant permission' in l for l in current))
+                else:
+                    note('grant access', 'the action was not tappable')
+            else:
+                note('grant access', f'the banner was not on Home: {labels()[:8]}')
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.8)
+    except Exception as exc:
+        log.append(('grant exception', repr(exc)))
+        print('e163 grant exception', repr(exc), flush=True)
+
+    # B. The About row and its tap into App updates.
+    try:
+        if restart() and tap_bottom_tab(1):
+            time.sleep(2.0)
+            if open_overflow() and tap_label('settings', 2.8):
+                time.sleep(2.6)
+                if tap_label('about', 3.0):
+                    time.sleep(2.4)
+                    current = note('about page')
+                    frame('screen-e163-about')
+                    dump('screen-e163-about')
+                    if any('app updates' in l for l in current):
+                        if exact_tap('app updates', 3.0):
+                            time.sleep(2.8)
+                            frame('screen-e163-app-updates')
+                            dump('screen-e163-app-updates')
+                            note('app updates page')
+                        else:
+                            note('app updates', 'the row was not tappable by its exact label')
+                    else:
+                        note('app updates', f'no App updates row: {current[:10]}')
+                else:
+                    note('app updates', f'the About row was not reached: {labels()[:8]}')
+    except Exception as exc:
+        log.append(('about exception', repr(exc)))
+        print('e163 about exception', repr(exc), flush=True)
+
+    # C. The filter sheet, tapped by its exact label, and the Theme sheet.
+    try:
+        if MODE == 'light':
+            for attempt in range(1, 4):
+                if not restart() or not tap_bottom_tab(2):
+                    continue
+                time.sleep(2.8)
+                if not exact_tap('filter', 3.0):
+                    note('filter sheet', f'attempt {attempt}: no exact Filter label')
+                    continue
+                time.sleep(2.6)
+                current = labels()
+                if any('select session' in l for l in current):
+                    settled('screen-e163-filter-sheet', 1.4)
+                    break
+                note('filter sheet', f'attempt {attempt}: the sheet did not open: {current[:8]}')
+    except Exception as exc:
+        log.append(('filter exception', repr(exc)))
+        print('e163 filter exception', repr(exc), flush=True)
+
+    try:
+        if MODE == 'light':
+            if restart() and tap_bottom_tab(1):
+                time.sleep(2.0)
+                if open_overflow() and tap_label('settings', 2.8):
+                    time.sleep(2.6)
+                    if tap_label('theme', 3.0):
+                        time.sleep(2.6)
+                        if any('follow system theme' in l for l in labels()):
+                            settled('screen-e163-theme-sheet', 1.6)
+                        else:
+                            note('theme sheet', 'the sheet did not open')
+                    else:
+                        note('theme sheet', 'the Theme row was not reached')
+    except Exception as exc:
+        log.append(('theme exception', repr(exc)))
+        print('e163 theme exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e163-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e163 pass done', flush=True)
+
+
 def e162_pass(w, h):
     """E162: the three paths the banner decision rests on, each photographed and each verified.
 
@@ -7369,6 +7550,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E163_PASS') == '1':
+        e163_pass(w, h)
         return
     if os.environ.get('CAPTURE_E162_PASS') == '1':
         e162_pass(w, h)
