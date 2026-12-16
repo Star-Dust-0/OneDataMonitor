@@ -328,7 +328,7 @@
     <string name="option_15_sec">15 secondes</string>
     <string name="exclude_apps_summary">Exclure une appli du contrôle de traffic de données</string>
     <string name="label_no_apps_added">Aucune application ajoutée. Appuyez sur le bouton ci-dessous pour ajouter une application.</string>
-    <string name="label_show_system_apps">Montrer les applications Système</string>
+    <string name="label_show_system_apps">Montrer les applications système</string>
     <string name="label_hide_system_apps">Cacher les applications Système</string>
     <string name="iqb4lsp_summary">Indonésien</string>
     <string name="bonbonboi_summary">Arabe</string>
@@ -391,7 +391,7 @@
     <string name="auto_update_data_plan_summary">Met à jour votre forfait automatiquement avec un forfait similaire.</string>
     <string name="setup_auto_update_data_plan">Mettre à jour automatiquement le forfait</string>
     <string name="exclude_apps">Exclure des applis</string>
-    <string name="action_add_application">Ajouter une Application</string>
+    <string name="action_add_application">Ajouter une application</string>
     <string name="title_app_picker">Sélectionnez une application</string>
     <string name="app_search_hint">Trouver une application</string>
     <string name="app_already_present">L\'application est déjà présente dans la liste.</string>
@@ -459,7 +459,7 @@
     <string name="gallegonovato">gallegonovato</string>
     <string name="label_select_start_time">Sélectionner l\'horaire de départ</string>
     <string name="jonnysemon">jonnysemon</string>
-    <string name="action_apply_filter">Appliquer le Filtre</string>
+    <string name="action_apply_filter">Appliquer le filtre</string>
     <string name="label_days_remaining">%1$s jour(s) restant(s)</string>
     <string name="error_invalid_session">Durée de session invalide.</string>
     <string name="jean_mareilles_summary">Français</string>
