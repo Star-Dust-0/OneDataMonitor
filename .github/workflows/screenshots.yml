@@ -91,6 +91,7 @@ on:
           - e165_about
           - e169_pass
           - e175_updates
+          - e176_timepicker
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -347,6 +348,7 @@ jobs:
           CAPTURE_E165_ABOUT: ${{ inputs.capture_target == 'e165_about' && '1' || '0' }}
           CAPTURE_E169_PASS: ${{ inputs.capture_target == 'e169_pass' && '1' || '0' }}
           CAPTURE_E175_UPDATES: ${{ inputs.capture_target == 'e175_updates' && '1' || '0' }}
+          CAPTURE_E176_TIMEPICKER: ${{ inputs.capture_target == 'e176_timepicker' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -443,6 +445,14 @@ jobs:
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
             done
+          elif [[ "$TARGET" == 'e176_timepicker' ]]; then
+            for mode in light dark; do
+              [[ -s evidence/e176-report-$mode.txt ]] || { echo "::error::Missing evidence/e176-report-$mode.txt"; exit 1; }
+              grep -A1 '^== picker bounds px$' evidence/e176-report-$mode.txt | tail -1 | grep -q '\[' || { echo "::error::The SESL time picker was not in the view hierarchy ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e176-time-picker-$mode*.png" >/dev/null || { echo "::error::Missing the time picker frame ($mode)"; exit 1; }
+              [[ -s evidence/screen-e176-time-picker-view-hierarchy-$mode.txt ]] || { echo "::error::Missing the time picker view hierarchy ($mode)"; exit 1; }
+            done
+            [[ -s evidence/screen-e176-time-picker-24h-light.png ]] || echo '::notice::The 24-hour frame was not reached'
           elif [[ "$TARGET" == 'e175_updates' ]]; then
             for mode in light dark; do
               [[ -s evidence/e175-report-$mode.txt ]] || { echo "::error::Missing evidence/e175-report-$mode.txt"; exit 1; }
