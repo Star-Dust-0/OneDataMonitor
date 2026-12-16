@@ -193,14 +193,14 @@
                 android:paddingBottom="14dp">
 
                 <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:background="@drawable/oneui_icon_squircle_mobile">
 
                     <ImageView
                         android:id="@+id/imageView"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_cell_tower"
                         app:tint="@color/oneui_mobile_icon" />
@@ -210,7 +210,7 @@
                     android:id="@+id/linearLayout"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="16dp"
                     android:layout_marginEnd="10dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
@@ -220,8 +220,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/label_mobile_data"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:textSize="16sp" />
 
                     <LinearLayout
                         android:id="@+id/linearLayout2"
@@ -237,14 +236,14 @@
                             android:maxLines="1"
                             android:text="@string/home_mobile_data_sent"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text=" · "
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
 
                         <TextView
                             android:id="@+id/mobile_data_received"
@@ -253,7 +252,7 @@
                             android:maxLines="1"
                             android:text="@string/home_mobile_data_received"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
 
                     </LinearLayout>
 
@@ -272,15 +271,14 @@
                     android:singleLine="true"
                     android:text="@string/app_data_usage_placeholder"
                     android:textColor="@color/text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:textSize="16sp" />
 
             </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="@dimen/divider_inset_row_icon42"
+                android:layout_marginStart="@dimen/divider_inset_row_icon38"
                 android:layout_marginEnd="18dp"
                 android:background="@color/oneui_divider" />
 
@@ -300,14 +298,14 @@
                 android:paddingBottom="14dp">
 
                 <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:background="@drawable/oneui_icon_squircle_wifi">
 
                     <ImageView
                         android:id="@+id/imageView2"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_nest_wifi"
                         app:tint="@color/oneui_wifi_icon" />
@@ -316,7 +314,7 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="16dp"
                     android:layout_marginEnd="10dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
@@ -326,8 +324,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/label_wifi"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:textSize="16sp" />
 
                     <LinearLayout
                         android:id="@+id/linearLayout3"
@@ -343,14 +340,14 @@
                             android:maxLines="1"
                             android:text="@string/home_wifi_data_sent"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text=" · "
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
 
                         <TextView
                             android:id="@+id/wifi_data_received"
@@ -359,7 +356,7 @@
                             android:maxLines="1"
                             android:text="@string/home_wifi_data_received"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
 
                     </LinearLayout>
 
@@ -378,15 +375,14 @@
                     android:singleLine="true"
                     android:text="@string/app_data_usage_placeholder"
                     android:textColor="@color/text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:textSize="16sp" />
 
             </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="@dimen/divider_inset_row_icon42"
+                android:layout_marginStart="@dimen/divider_inset_row_icon38"
                 android:layout_marginEnd="18dp"
                 android:background="@color/oneui_divider" />
 
@@ -470,8 +466,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/action_add_data_plan_home"
                     android:textColor="@color/text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:textSize="16sp" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="match_parent"
@@ -631,7 +626,7 @@
                     android:gravity="center_vertical"
                     android:text="@string/label_mobile_data"
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="13sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -642,7 +637,7 @@
                     android:gravity="center_vertical"
                     android:text="@string/label_wifi"
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="13sp" />
 
             </LinearLayout>
 
