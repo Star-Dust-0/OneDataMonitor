@@ -54,7 +54,7 @@ public class OneUiSheet extends BottomSheetDialog {
      * so the Cancel/Delete line never sits under the gesture area.
      */
     private void expandAndClearInsets() {
-        View sheet = findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        ViewGroup sheet = findViewById(com.google.android.material.R.id.design_bottom_sheet);
         if (sheet == null) {
             return;
         }
