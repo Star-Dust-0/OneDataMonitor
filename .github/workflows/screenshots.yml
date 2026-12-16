@@ -82,6 +82,7 @@ on:
           - e153_pass
           - e156_pass
           - e157_pass
+          - e158_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -329,6 +330,7 @@ jobs:
           CAPTURE_E153_PASS: ${{ inputs.capture_target == 'e153_pass' && '1' || '0' }}
           CAPTURE_E156_PASS: ${{ inputs.capture_target == 'e156_pass' && '1' || '0' }}
           CAPTURE_E157_PASS: ${{ inputs.capture_target == 'e157_pass' && '1' || '0' }}
+          CAPTURE_E158_PASS: ${{ inputs.capture_target == 'e158_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -424,6 +426,14 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'e158_pass' ]]; then
+            [[ -s evidence/e158-report-light.txt ]] || { echo "::error::Missing evidence/e158-report-light.txt"; exit 1; }
+            [[ -s evidence/e158-report-dark.txt ]] || { echo "::error::Missing evidence/e158-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e158-filter-sheet-light*.png \
+                     evidence/screen-e158-theme-sheet-light*.png \
+                     evidence/screen-e158-update-check-sheet-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'e157_pass' ]]; then
             [[ -s evidence/e157-report-light.txt ]] || { echo "::error::Missing evidence/e157-report-light.txt"; exit 1; }
