@@ -449,6 +449,8 @@ jobs:
               grep -A1 '^== dash visible$' evidence/e169-report-$mode.txt | grep -q '^True$' || { echo "::error::The back path shows no em dash ($mode)"; exit 1; }
               compgen -G "evidence/screen-e169-home-after-back-$mode*.png" >/dev/null || { echo "::error::Missing the back path frame ($mode)"; exit 1; }
               compgen -G "evidence/screen-e169-home-bar-$mode*.png" >/dev/null || { echo "::error::Missing the Home bar frame ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e169-plan-row-$mode*.png" >/dev/null || { echo "::error::Missing the plan row frame ($mode)"; exit 1; }
+              grep -A1 '^== plan row has format string$' evidence/e169-report-$mode.txt | grep -q '^False$' || { echo "::error::The plan row still shows a format string ($mode)"; exit 1; }
             done
             [[ -s evidence/e169-report-light.txt ]] || { echo "::error::Missing the light report"; exit 1; }
             grep -A1 '^== about has app updates row$' evidence/e169-report-light.txt | grep -q '^False$' || { echo "::error::The About page still has an App updates row"; exit 1; }
