@@ -3213,6 +3213,212 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e151_pass(w, h):
+    """E151: the confirm sheet's dead band and the App picker's overflow dots, plus the two
+    reference measurements the parent asked for.
+
+    (a) the Add time row and its down chevron, collapsed and expanded, which E150 could not be
+    measured on before this merge; (b) the confirm sheet in both themes, so the band below the
+    buttons can be measured rather than subtracted; (c) the App usage filter sheet, which shares
+    the footer and has real content, to show the footer change did not break it; (d) the App
+    picker's overflow dots and the menu panel they open; (e) the library's own time picker sheet,
+    the only honest reference for a sheet title's inset."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e151', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def capture(name):
+        shot_screen(name)
+        dump(name)
+        note(name)
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.0)
+        return ok
+
+    def tap_contains(fragment, pause=2.4):
+        """Taps the first node whose text or description contains the fragment."""
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return False
+        for node in root.iter('node'):
+            label = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).lower()
+            m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+            if fragment.lower() in label and m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                return True
+        return False
+
+    def bounds_of(fragment):
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return None
+        for node in root.iter('node'):
+            label = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).lower()
+            if fragment.lower() in label:
+                return node.get('bounds')
+        return None
+
+    def open_exclude_page():
+        if not restart() or not tap_bottom_tab(1):
+            return False
+        time.sleep(1.8)
+        hit = wait_for_row('Exclude apps', w, h, 3)
+        if not hit:
+            for _ in range(4):
+                drag(w * 0.5, h * 0.80, w * 0.5, h * 0.28, 600)
+                time.sleep(1.2)
+                if tap_label('exclude apps', 2.6):
+                    return True
+            return False
+        return tap(*hit, pause=2.6)
+
+    def open_custom_session():
+        for attempt in range(1, 4):
+            if not restart() or not tap_bottom_tab(2):
+                continue
+            time.sleep(2.6)
+            if not tap_label('filter', 2.8):
+                continue
+            time.sleep(2.2)
+            if tap_label('add custom session', 3.0):
+                time.sleep(2.2)
+                if 'add custom session' in ' '.join(labels()).lower():
+                    return True
+            note('custom session', f'attempt {attempt}: the chip did not open the page')
+        return False
+
+    # (a) and (e): the custom session card, its chevrons, the expanded state and the library's
+    # own time picker sheet, all from one visit.
+    try:
+        if MODE == 'light':
+            if open_custom_session():
+                frame('screen-e151-custom-session')
+                capture('screen-e151-custom-session')
+                if tap_label('add time', 2.8):
+                    time.sleep(2.4)
+                    frame('screen-e151-custom-session-expanded')
+                    capture('screen-e151-custom-session-expanded')
+                    if tap_contains('start time', 3.0):
+                        time.sleep(2.2)
+                        frame('screen-e151-time-picker-sheet')
+                        capture('screen-e151-time-picker-sheet')
+                        note('time picker focus', focus_line().strip()[:140])
+                    else:
+                        note('time picker', 'the start time row was not tappable')
+                else:
+                    note('custom session', 'the Add time row was not tappable')
+            else:
+                note('custom session', 'the page was not reached')
+    except Exception as exc:
+        log.append(('custom session exception', repr(exc)))
+        print('e151 custom session exception', repr(exc), flush=True)
+
+    # (c) the App usage filter sheet: the same footer over real content.
+    try:
+        if MODE == 'light':
+            if restart() and tap_bottom_tab(2):
+                time.sleep(2.6)
+                if tap_label('filter', 3.0):
+                    time.sleep(2.4)
+                    frame('screen-e151-filter-sheet')
+                    capture('screen-e151-filter-sheet')
+                else:
+                    note('filter sheet', 'the Filter control was not found')
+    except Exception as exc:
+        log.append(('filter sheet exception', repr(exc)))
+        print('e151 filter sheet exception', repr(exc), flush=True)
+
+    # (b) the confirm sheet, in both themes, reached from the row the picker just added.
+    try:
+        if open_exclude_page():
+            time.sleep(1.8)
+            if tap_label('add application', 2.6):
+                time.sleep(2.4)
+                picked = False
+                for want in ('onedatamonitor', 'com.onedatamonitor.app'):
+                    h3 = exact_label(want)
+                    if h3:
+                        tap(*h3, pause=2.6)
+                        picked = True
+                        break
+                if picked:
+                    time.sleep(2.2)
+                    row = exact_label('onedatamonitor') or exact_label('com.onedatamonitor.app')
+                    if row:
+                        long_press(row[0], row[1], 1100)
+                        time.sleep(1.8)
+                        current = note('exclude selection')
+                        if any('delete' in l for l in current):
+                            h4 = exact_label('delete')
+                            if h4:
+                                tap(*h4, pause=2.2)
+                                time.sleep(1.8)
+                                frame('screen-e151-confirm-sheet')
+                                capture('screen-e151-confirm-sheet')
+                            else:
+                                note('confirm sheet', 'no Delete action')
+                        else:
+                            note('confirm sheet', 'no selection mode after the long press')
+                    else:
+                        note('confirm sheet', 'the added row was not found')
+                else:
+                    note('confirm sheet', 'no app row in the picker')
+            else:
+                note('confirm sheet', 'no add button on the Exclude apps page')
+        else:
+            note('confirm sheet', 'the Exclude apps row was not reached')
+    except Exception as exc:
+        log.append(('confirm sheet exception', repr(exc)))
+        print('e151 confirm sheet exception', repr(exc), flush=True)
+
+    # (d) the App picker's overflow dots, and the panel they open.
+    try:
+        if open_exclude_page():
+            time.sleep(1.8)
+            if tap_label('add application', 2.6):
+                time.sleep(2.4)
+                frame('screen-e151-app-picker')
+                capture('screen-e151-app-picker')
+                note('overflow bounds', bounds_of('more options'))
+                if tap_contains('more options', 2.6):
+                    time.sleep(2.0)
+                    frame('screen-e151-app-picker-menu')
+                    capture('screen-e151-app-picker-menu')
+                else:
+                    note('overflow menu', 'the overflow button was not found')
+            else:
+                note('app picker', 'no add button on the Exclude apps page')
+        else:
+            note('app picker', 'the Exclude apps row was not reached')
+    except Exception as exc:
+        log.append(('app picker exception', repr(exc)))
+        print('e151 app picker exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e151-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e151 pass done', flush=True)
+
+
 def e150_pass(w, h):
     """E150: the Add time row's new down chevron, and the state it expands into.
 
@@ -6033,6 +6239,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E151_PASS') == '1':
+        e151_pass(w, h)
         return
     if os.environ.get('CAPTURE_E150_PASS') == '1':
         e150_pass(w, h)
