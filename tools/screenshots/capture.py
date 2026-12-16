@@ -3579,7 +3579,7 @@ def e190_app_limit(w, h):
                 break
             # A user app is not on the first tab; the picker has a System apps tab, and the list
             # itself runs past one screen.
-            if attempt == 0 and tap_desc('system apps', 2.6):
+            if tap_desc('system apps', 2.6):
                 time.sleep(2.2)
             else:
                 for _ in range(6):
@@ -3674,7 +3674,9 @@ def e190_app_limit(w, h):
 
     # C. A second app, so the two alerts have to coexist rather than replace each other.
     try:
-        second = 'photos'
+        # Files is a system app with no usage of its own, so a zero limit crosses for it too, and
+        # it is on the System apps tab that the picker always has.
+        second = 'files'
         if not find('add application'):
             if setup_page() and find_scrolled('app data limit', 10):
                 hit = find('app data limit')
