@@ -71,6 +71,7 @@ on:
           - e146_pass
           - e146b_pass
           - e148_pass
+          - e146c_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -307,6 +308,7 @@ jobs:
           CAPTURE_E146_PASS: ${{ inputs.capture_target == 'e146_pass' && '1' || '0' }}
           CAPTURE_E146B_PASS: ${{ inputs.capture_target == 'e146b_pass' && '1' || '0' }}
           CAPTURE_E148_PASS: ${{ inputs.capture_target == 'e148_pass' && '1' || '0' }}
+          CAPTURE_E146C_PASS: ${{ inputs.capture_target == 'e146c_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -402,6 +404,16 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'e146c_pass' ]]; then
+            [[ -s evidence/e146c-report-light.txt ]] || { echo "::error::Missing evidence/e146c-report-light.txt"; exit 1; }
+            [[ -s evidence/e146c-report-dark.txt ]] || { echo "::error::Missing evidence/e146c-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e146c-exclude-light*.png \
+                     evidence/screen-e146c-app-picker-light*.png \
+                     evidence/screen-e146c-confirm-sheet-light*.png \
+                     evidence/screen-e146c-confirm-sheet-dark*.png \
+                     evidence/screen-e146c-battery-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'e148_pass' ]]; then
             [[ -s evidence/e148-report-light.txt ]] || { echo "::error::Missing evidence/e148-report-light.txt"; exit 1; }

@@ -3213,6 +3213,152 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e146c_pass(w, h):
+    """E146c: the Setup tab's own rows, which is the only way in. ContainerActivity is not
+    startable from adb (the shell is refused), so Exclude apps, the app picker, the delete sheet
+    and the battery page are opened by tapping the rows the app itself shows.
+
+    Every attempt records the labels it actually saw, so a row that has moved or been renamed is
+    reported rather than guessed at."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e146c', tag, current, flush=True)
+        return current
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    def setup_tab():
+        if not restart():
+            return False
+        if not tap_bottom_tab(1):
+            return False
+        time.sleep(1.8)
+        return True
+
+    # 1. What the Setup tab actually offers, top and after scrolling to the bottom.
+    try:
+        if setup_tab():
+            note('setup top')
+            for _ in range(3):
+                drag(w * 0.5, h * 0.78, w * 0.5, h * 0.30, 400)
+                time.sleep(1.0)
+            note('setup bottom')
+            frame('screen-e146c-setup-bottom')
+    except Exception as exc:
+        log.append(('setup exception', repr(exc)))
+        print('e146c setup exception', repr(exc), flush=True)
+
+    # 2. Exclude apps, the picker and the delete sheet.
+    try:
+        if setup_tab():
+            hit = wait_for_row('Exclude apps', w, h, 12)
+            if not hit:
+                for _ in range(3):
+                    drag(w * 0.5, h * 0.78, w * 0.5, h * 0.30, 400)
+                    time.sleep(1.0)
+                    hit = wait_for_row('Exclude apps', w, h, 4)
+                    if hit:
+                        break
+            if hit and tap(*hit, pause=2.6):
+                time.sleep(1.6)
+                capture('screen-e146c-exclude')
+                added = False
+                for want in ('add application', 'add', '+'):
+                    h2 = exact_label(want)
+                    if h2:
+                        tap(*h2, pause=2.2)
+                        added = True
+                        break
+                if not added:
+                    r2 = package_row('add_app') or package_row('menu_add')
+                    if r2:
+                        tap_rect(r2[0], 2.2)
+                        added = True
+                if added:
+                    time.sleep(1.8)
+                    capture('screen-e146c-app-picker')
+                    picked = False
+                    for want in ('chrome', 'gmail', 'youtube', 'photos', 'maps'):
+                        h3 = exact_label(want)
+                        if h3:
+                            tap(*h3, pause=2.0)
+                            picked = True
+                            break
+                    if picked:
+                        time.sleep(1.8)
+                        long_press(w * .5, h * .32)
+                        time.sleep(1.6)
+                        current = note('exclude selection')
+                        if any('delete' in l for l in current):
+                            frame('screen-e146c-exclude-selection')
+                            h4 = exact_label('delete')
+                            if h4:
+                                tap(*h4, pause=2.0)
+                                time.sleep(1.6)
+                                frame('screen-e146c-confirm-sheet')
+                                with open(os.path.join(OUT, f'screen-e146c-confirm-sheet-view-hierarchy-{MODE}.txt'), 'w') as f:
+                                    f.write(shell('dumpsys activity top'))
+                                note('confirm sheet')
+                                note('confirm sheet focus', focus_line().strip()[:140])
+                            else:
+                                note('confirm sheet', 'no Delete action')
+                        else:
+                            note('confirm sheet', 'no selection mode after the long press')
+                    else:
+                        note('confirm sheet', 'no app in the picker')
+                else:
+                    note('exclude', 'no add button on the Exclude apps page')
+            else:
+                note('exclude', 'no Exclude apps row on the Setup tab')
+    except Exception as exc:
+        log.append(('exclude exception', repr(exc)))
+        print('e146c exclude exception', repr(exc), flush=True)
+
+    # 3. The battery optimisation page from its own row.
+    try:
+        if MODE == 'light':
+            if setup_tab():
+                hit = wait_for_row('Battery optimisation', w, h, 10)
+                if not hit:
+                    for _ in range(3):
+                        drag(w * 0.5, h * 0.78, w * 0.5, h * 0.30, 400)
+                        time.sleep(1.0)
+                        hit = wait_for_row('Battery optimisation', w, h, 4)
+                        if hit:
+                            break
+                if hit and tap(*hit, pause=2.6):
+                    time.sleep(2.0)
+                    capture('screen-e146c-battery')
+                else:
+                    note('battery', 'no Battery optimisation row on the Setup tab')
+    except Exception as exc:
+        log.append(('battery exception', repr(exc)))
+        print('e146c battery exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e146c-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e146c pass done', flush=True)
+
+
 def e148_pass(w, h):
     """E148: the four toolbars whose back affordance the library was drawing itself, in both
     themes, plus a real tap on one of them so a tinted arrow that does not navigate cannot pass.
@@ -5047,6 +5193,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E146C_PASS') == '1':
+        e146c_pass(w, h)
         return
     if os.environ.get('CAPTURE_E148_PASS') == '1':
         e148_pass(w, h)
