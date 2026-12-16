@@ -3213,6 +3213,276 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e149c_pass(w, h):
+    """E149c: the two things the E149b pass could not settle, plus the two the parent asked for.
+
+    The Home banner refreshes in HomeFragment.onResume, so the pass revokes usage access, takes
+    the app out of the foreground and brings it back the way a person does, then taps Home and
+    looks for the banner's own text. The delete sheet is reached by long-pressing the row the
+    picker just added, at the row's real bounds rather than a fixed fraction of the screen.
+    Also the App picker's arrow with a tap on it, and the battery page through the app's own
+    confirm sheet, which needs battery optimisation enabled, so the run takes the package off
+    the device-idle whitelist first and puts it back afterwards."""
+    log = []
+    banner_text = 'usage access has stopped'
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e149c', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def capture(name):
+        shot_screen(name)
+        dump(name)
+        note(name)
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.0)
+        return ok
+
+    def home_tab():
+        """Lands on Home and proves it, because a tab tap that misses leaves the last page up."""
+        for attempt in range(1, 4):
+            if not tap_bottom_tab(0):
+                time.sleep(1.5)
+                continue
+            time.sleep(2.2)
+            current = labels()
+            if any('today' in l for l in current) or any(banner_text in l for l in current):
+                return True
+            note('home tab', f'attempt {attempt}: {current[:6]}')
+        return False
+
+    def back_to_foreground():
+        """What a person does in Settings: leave the app, come back, which runs onResume."""
+        go_home()
+        time.sleep(1.6)
+        ok = open_app()
+        time.sleep(2.6)
+        return ok
+
+    def banner_visible():
+        for attempt in range(1, 4):
+            current = labels()
+            if any(banner_text in l for l in current):
+                return True
+            if not home_tab():
+                return False
+            current = labels()
+            if any(banner_text in l for l in current):
+                return True
+            back_to_foreground()
+        return False
+
+    # 1. The Home banner: access on, then revoked with a real foreground round trip, then restored.
+    try:
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.8)
+        if restart() and home_tab():
+            frame('screen-e149c-home-granted')
+            dump('screen-e149c-home-granted')
+            note('home granted')
+            shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+            time.sleep(1.2)
+            back_to_foreground()
+            seen = banner_visible()
+            note('banner visible after revoke', seen)
+            if seen:
+                frame('screen-e149c-home-revoked')
+                dump('screen-e149c-home-revoked')
+                note('home revoked')
+            else:
+                frame('screen-e149c-home-revoked-absent')
+                dump('screen-e149c-home-revoked-absent')
+                note('home revoked', 'the banner text never appeared')
+            shell(f'appops set {PKG} GET_USAGE_STATS allow')
+            time.sleep(1.2)
+            back_to_foreground()
+            if home_tab():
+                time.sleep(1.6)
+                frame('screen-e149c-home-restored')
+                note('home restored', labels())
+                note('banner still visible after restore',
+                     any(banner_text in l for l in labels()))
+        else:
+            note('home', 'the Home tab was not reached')
+    except Exception as exc:
+        log.append(('home exception', repr(exc)))
+        print('e149c home exception', repr(exc), flush=True)
+
+    # 2. Exclude apps: the picker and its arrow, then the delete sheet from the row it added.
+    try:
+        if restart() and tap_bottom_tab(1):
+            time.sleep(1.8)
+            hit = wait_for_row('Exclude apps', w, h, 3)
+            if not hit:
+                for _ in range(4):
+                    drag(w * 0.5, h * 0.80, w * 0.5, h * 0.28, 600)
+                    time.sleep(1.2)
+                    if tap_label('exclude apps', 2.6):
+                        hit = True
+                        break
+            elif tap(*hit, pause=2.6):
+                hit = True
+            if hit:
+                time.sleep(1.8)
+                added = False
+                for want in ('add application', 'add', '+'):
+                    h2 = exact_label(want)
+                    if h2:
+                        tap(*h2, pause=2.4)
+                        added = True
+                        break
+                if added:
+                    time.sleep(2.2)
+                    picked = False
+                    for want in ('onedatamonitor', 'com.onedatamonitor.app'):
+                        h3 = exact_label(want)
+                        if h3:
+                            tap(*h3, pause=2.6)
+                            picked = True
+                            break
+                    if picked:
+                        time.sleep(2.2)
+                        note('exclude after pick')
+                        # The picker's own arrow, then a tap on it.
+                        try:
+                            root = ET.fromstring(fresh_ui_xml())
+                            arrow = None
+                            for node in root.iter('node'):
+                                desc = (node.get('content-desc') or '').lower()
+                                if desc in ('navigate up', 'back', 'navigate back'):
+                                    arrow = node.get('bounds')
+                                    break
+                        except ET.ParseError:
+                            arrow = None
+                        if arrow:
+                            note('picker arrow bounds', arrow)
+                        # Long press the row at its own bounds, which is what starts selection.
+                        row = exact_label('onedatamonitor') or exact_label('com.onedatamonitor.app')
+                        if row:
+                            long_press(row[0], row[1], 1100)
+                            time.sleep(1.8)
+                            current = note('exclude selection')
+                            if any('delete' in l for l in current):
+                                h4 = exact_label('delete')
+                                if h4:
+                                    tap(*h4, pause=2.2)
+                                    time.sleep(1.8)
+                                    frame('screen-e149c-confirm-sheet')
+                                    dump('screen-e149c-confirm-sheet')
+                                    note('confirm sheet')
+                                    note('confirm sheet focus', focus_line().strip()[:140])
+                                else:
+                                    note('confirm sheet', 'no Delete action')
+                            else:
+                                note('confirm sheet', 'no selection mode after the long press')
+                        else:
+                            note('confirm sheet', 'the added row was not found')
+                    else:
+                        note('confirm sheet', 'no app row in the picker')
+                else:
+                    note('exclude', 'no add button on the Exclude apps page')
+            else:
+                note('exclude', 'the Exclude apps row was not reached')
+    except Exception as exc:
+        log.append(('exclude exception', repr(exc)))
+        print('e149c exclude exception', repr(exc), flush=True)
+
+    # 3. The App picker on its own: its arrow, and where a tap on that arrow lands.
+    try:
+        if restart() and tap_bottom_tab(1):
+            time.sleep(1.8)
+            hit = wait_for_row('Exclude apps', w, h, 3)
+            if not hit:
+                for _ in range(4):
+                    drag(w * 0.5, h * 0.80, w * 0.5, h * 0.28, 600)
+                    time.sleep(1.2)
+                    if tap_label('exclude apps', 2.6):
+                        hit = True
+                        break
+            elif tap(*hit, pause=2.6):
+                hit = True
+            if hit:
+                time.sleep(1.8)
+                if tap_label('add application', 2.6):
+                    time.sleep(2.4)
+                    frame('screen-e149c-app-picker')
+                    dump('screen-e149c-app-picker')
+                    before = note('app picker')
+                    try:
+                        root = ET.fromstring(fresh_ui_xml())
+                        box = None
+                        for node in root.iter('node'):
+                            desc = (node.get('content-desc') or '').lower()
+                            if desc in ('navigate up', 'back', 'navigate back'):
+                                box = node.get('bounds')
+                                break
+                    except ET.ParseError:
+                        box = None
+                    note('app picker arrow bounds', box)
+                    if box:
+                        m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', box)
+                        if m:
+                            x1, y1, x2, y2 = map(int, m.groups())
+                            tap((x1 + x2) // 2, (y1 + y2) // 2, 2.8)
+                    time.sleep(2.0)
+                    frame('screen-e149c-app-picker-after-back')
+                    note('app picker after back tap', [before, focus_line().strip()[:140], labels()])
+                else:
+                    note('app picker', 'no add button on the Exclude apps page')
+            else:
+                note('app picker', 'the Exclude apps row was not reached')
+    except Exception as exc:
+        log.append(('picker exception', repr(exc)))
+        print('e149c picker exception', repr(exc), flush=True)
+
+    # 4. The battery optimisation page through MainActivity's own confirm sheet.
+    try:
+        if MODE == 'light':
+            note('whitelist before', shell('dumpsys deviceidle whitelist').strip()[-300:])
+            shell(f'dumpsys deviceidle whitelist -{PKG}')
+            time.sleep(1.0)
+            note('whitelist after removal', shell('dumpsys deviceidle whitelist').strip()[-300:])
+            if restart():
+                time.sleep(3.0)
+                frame('screen-e149c-battery-sheet')
+                dump('screen-e149c-battery-sheet')
+                current = note('battery sheet')
+                if any('turn off battery optimisation' in l for l in current):
+                    if tap_label('turn off battery optimisation', 2.8):
+                        time.sleep(2.6)
+                        capture('screen-e149c-battery')
+                    else:
+                        note('battery', 'the sheet option did not open the page')
+                else:
+                    note('battery', 'no battery sheet on launch')
+            shell(f'dumpsys deviceidle whitelist +{PKG}')
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.2)
+            note('whitelist restored', shell('dumpsys deviceidle whitelist').strip()[-300:])
+    except Exception as exc:
+        log.append(('battery exception', repr(exc)))
+        print('e149c battery exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e149c-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e149c pass done', flush=True)
+
+
 def e149b_pass(w, h):
     """E149b: the two things the E149 pass could not settle — the Home banner, which only refreshes
     in onResume and therefore needs a tab round trip after the permission changes, and the delete
@@ -5620,6 +5890,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E149C_PASS') == '1':
+        e149c_pass(w, h)
         return
     if os.environ.get('CAPTURE_E149B_PASS') == '1':
         e149b_pass(w, h)
