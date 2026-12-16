@@ -44,7 +44,6 @@ import com.drnoob.datamonitor.R
 import com.drnoob.datamonitor.databinding.FragmentCustomSessionBinding
 import com.drnoob.datamonitor.utils.VibrationUtils
 import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.elevation.SurfaceColors
 import java.text.DateFormat
 import java.text.SimpleDateFormat
@@ -232,7 +231,12 @@ class CustomSessionFragment: Fragment() {
     }
 
     private fun showTimePicker(type: Int) {
-        val dialog = BottomSheetDialog(requireContext(), R.style.BottomSheet)
+        // OneUiSheet, not a plain BottomSheetDialog: it is what the other twelve sheets use, and it
+        // brings the float margins and the bottom inset from max(systemGestures, navigationBars) with
+        // it. Without them the Cancel/OK row sits on the sheet's bottom edge and inside the gesture
+        // band. The two other time pickers in the app (DataPlanFragment, SetupFragment) are already
+        // built this way; this was the only one that was not.
+        val dialog = com.drnoob.datamonitor.ui.widget.OneUiSheet(requireContext())
         val dialogView = LayoutInflater.from(context).inflate(R.layout.layout_time_picker, null)
         val title = dialogView.findViewById<TextView>(R.id.title)
         val timePicker = dialogView.findViewById<TimePicker>(R.id.reset_time_picker)
