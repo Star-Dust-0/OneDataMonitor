@@ -41,6 +41,51 @@ public class OneUiSheet extends BottomSheetDialog {
         super.onStart();
         floatOrSkip();
         hideDragHandle();
+        expandAndClearInsets();
+    }
+
+    /**
+     * Sizes the sheet to its content and keeps the footer clear of the system bars.
+     *
+     * <p>The sheet used to come up 83dp tall with its footer on the screen's last row, because the
+     * bottom sheet behaviour was left at its default peek height instead of fitting its content.
+     * The footer's bottom padding is the system gesture inset when gesture navigation is on and the
+     * navigation bar inset when it is not, read from the window insets rather than a fixed number,
+     * so the Cancel/Delete line never sits under the gesture area.
+     */
+    private void expandAndClearInsets() {
+        View sheet = findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheet == null) {
+            return;
+        }
+        com.google.android.material.bottomsheet.BottomSheetBehavior<View> behavior =
+                com.google.android.material.bottomsheet.BottomSheetBehavior.from(sheet);
+        behavior.setFitToContents(true);
+        behavior.setSkipCollapsed(true);
+        behavior.setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+
+        final View content = sheet.getChildCount() > 0 ? sheet.getChildAt(0) : null;
+        if (content == null) {
+            return;
+        }
+        final int startPad = content.getPaddingStart();
+        final int topPad = content.getPaddingTop();
+        final int endPad = content.getPaddingEnd();
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(sheet,
+                new androidx.core.view.OnApplyWindowInsetsListener() {
+                    @Override
+                    public androidx.core.view.WindowInsetsCompat onApplyWindowInsets(
+                            View view, androidx.core.view.WindowInsetsCompat insets) {
+                        int gestures = insets.getInsets(
+                                androidx.core.view.WindowInsetsCompat.Type.systemGestures()).bottom;
+                        int navigation = insets.getInsets(
+                                androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom;
+                        content.setPaddingRelative(startPad, topPad, endPad,
+                                Math.max(gestures, navigation));
+                        return insets;
+                    }
+                });
+        androidx.core.view.ViewCompat.requestApplyInsets(sheet);
     }
 
     /**
