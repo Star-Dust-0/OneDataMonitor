@@ -97,6 +97,7 @@ on:
           - e184_locale
           - e185_sheet
           - e186_sheets
+          - e190_app_limit
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -359,6 +360,7 @@ jobs:
           CAPTURE_E184_LOCALE: ${{ inputs.capture_target == 'e184_locale' && '1' || '0' }}
           CAPTURE_E185_SHEET: ${{ inputs.capture_target == 'e185_sheet' && '1' || '0' }}
           CAPTURE_E186_SHEETS: ${{ inputs.capture_target == 'e186_sheets' && '1' || '0' }}
+          CAPTURE_E190_APP_LIMIT: ${{ inputs.capture_target == 'e190_app_limit' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -454,6 +456,13 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'e190_app_limit' ]]; then
+            for mode in light dark; do
+              [[ -s evidence/e190-report-$mode.txt ]] || { echo "::error::Missing evidence/e190-report-$mode.txt"; exit 1; }
+              [[ -s evidence/app-data-limit-prefs-$mode.txt ]] || { echo "::error::Missing the per-app limit preferences ($mode)"; exit 1; }
+              [[ -s evidence/notifications-e190-$mode.txt ]] || { echo "::error::Missing the notification dump ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e190-app-data-limit-row-$mode*.png" >/dev/null || echo "::notice::The App data limit row was not reached ($mode)"
             done
           elif [[ "$TARGET" == 'e186_sheets' ]]; then
             for mode in light dark; do
