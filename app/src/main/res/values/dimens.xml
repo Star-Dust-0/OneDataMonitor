@@ -19,9 +19,16 @@
     <dimen name="sheet_title_inset_horizontal">10dp</dimen>
 
     <!-- The floating bottom bar's own height, and the space a scrolling page under it leaves:
-         bar height + 16dp. Both read the same token, so a bar height change moves the page inset. -->
-    <dimen name="bottom_bar_height">80dp</dimen>
-    <dimen name="page_bottom_inset_bar">96dp</dimen>
+         bar height + 16dp. Both read the same token, so a bar height change moves the page inset.
+         63dp is the One UI reference's drawn bar surface (62.9dp measured off its frame).
+         The bar's height comes from this token through android:minHeight on the widget, NOT
+         through android:layout_height: the SESL BottomNavigationView in this build overrides
+         onMeasure and builds its height from getSuggestedMinimumHeight() plus padding, so it
+         never reads layout_height at all. That is why 80dp once drew a 60dp bar (the style's
+         own minHeight) and looked like 20dp had gone missing. Keep the two attributes pointing
+         at this one token; minHeight is the one that takes effect today. -->
+    <dimen name="bottom_bar_height">63dp</dimen>
+    <dimen name="page_bottom_inset_bar">79dp</dimen>
 
     <!-- Divider inset: a divider starts where its row's text starts, never at the card edge.
          Android resources cannot add dimens together, so the formula is written here and the token
@@ -83,6 +90,12 @@
          full round. Nothing in res/drawable carries a literal radius any more. -->
     <dimen name="radius_card">26dp</dimen>
     <dimen name="radius_bar">20dp</dimen>
+    <!-- The floating bottom bar is a full pill: its radius is half its 63dp height. It cannot
+         share radius_bar, which is the 20dp corner the dialogs and buttons use. -->
+    <dimen name="radius_nav_bar">31.5dp</dimen>
+    <!-- The selection capsule, fixed at the size measured off the One UI reference frame. -->
+    <dimen name="nav_pill_width">72dp</dimen>
+    <dimen name="nav_pill_height">51dp</dimen>
     <dimen name="radius_small">4dp</dimen>
     <dimen name="radius_full">100dp</dimen>
 </resources>
