@@ -11,6 +11,12 @@
     <!-- The sheet title's inset on all three sides: the library's BottomSheetDialogTitleStyle
          value. The top one is the gap between the sheet's edge and the first text. -->
     <dimen name="sheet_title_inset">22dp</dimen>
+    <!-- The confirm sheet's title and body sit inside a card that is itself 12dp in from the sheet
+         edge, so the horizontal inset is separate from the vertical one: 12dp + 10dp puts the title
+         ink about 24dp from the sheet edge, which is where One UI puts it (the library's own time
+         picker sheet measures 22.9dp). Lowering sheet_title_inset itself would also pull the title
+         12dp up from the card's top, which nobody asked for. -->
+    <dimen name="sheet_title_inset_horizontal">10dp</dimen>
 
     <!-- The floating bottom bar's own height, and the space a scrolling page under it leaves:
          bar height + 16dp. Both read the same token, so a bar height change moves the page inset. -->
