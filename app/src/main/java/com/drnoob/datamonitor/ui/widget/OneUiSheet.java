@@ -40,6 +40,40 @@ public class OneUiSheet extends BottomSheetDialog {
     protected void onStart() {
         super.onStart();
         floatOrSkip();
+        hideDragHandle();
+    }
+
+    /**
+     * Removes the drag handle from the sheet's own view tree.
+     *
+     * <p>The theme route is not reliable here: the sheet dialog's theme, the bottom sheet style
+     * and the library's dialog theme each carry a bottomSheetDragHandleStyle, and whichever one
+     * Material resolves still produced a grey bar across the footer. This walk cannot be defeated
+     * by theme inheritance: any view whose class is the drag handle gets GONE and zero height.
+     */
+    private void hideDragHandle() {
+        if (getWindow() == null) {
+            return;
+        }
+        hideDragHandles(getWindow().getDecorView());
+    }
+
+    private void hideDragHandles(View view) {
+        if (view.getClass().getName().contains("DragHandle")) {
+            view.setVisibility(View.GONE);
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            if (params != null) {
+                params.height = 0;
+                view.setLayoutParams(params);
+            }
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                hideDragHandles(group.getChildAt(i));
+            }
+        }
     }
 
     private void floatOrSkip() {
