@@ -3213,6 +3213,146 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e181_crash(w, h):
+    """E181: whether the crash log row can actually be turned off, and whether the report follows.
+
+    The proof is the output, not the frame. The pass reads each row's checked state out of the
+    hierarchy, taps the crash log row, reads the state again, and then copies and reads what the
+    clipboard actually holds. The row's own enabled flag is recorded too, because a disabled row
+    never receives the tap and the listener behind it can never run."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e181', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        text = shell('dumpsys activity top')
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(text)
+        return text
+
+    def settled(name, delay=1.6):
+        time.sleep(delay)
+        frame(name)
+        dump(name)
+        note(name)
+
+    def rows_state():
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return []
+        out = []
+        for node in root.iter('node'):
+            rid = (node.get('resource-id') or '').split('/')[-1]
+            if 'row' in rid or 'logs' in rid:
+                out.append((rid, node.get('checkable'), node.get('checked'), node.get('clickable'),
+                            node.get('enabled'), (node.get('text') or '')[:24]))
+        return out
+
+    def row_flags(tree):
+        out = []
+        for line in tree.splitlines():
+            if 'crash_logs_row' in line or 'device_info_logs_row' in line:
+                m = re.search(r'\{(?:[0-9a-f]+)\s+(\S{9})', line)
+                out.append((line.split('#')[-1].strip()[:60], m.group(1) if m else '?'))
+        return out
+
+    def clipboard():
+        for cmd in ('dumpsys clipboard', 'cmd clipboard get'):
+            out = shell(cmd)
+            if out.strip():
+                with open(os.path.join(OUT, f'clipboard-{MODE}.txt'), 'w') as f:
+                    f.write(out)
+                return out
+        return ''
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.2)
+        return ok
+
+    def contains_tap(fragment, pause=3.0):
+        hit = find(fragment)
+        if hit:
+            tap(hit[0], hit[1], pause)
+            return True
+        return False
+
+    def exact_tap(word, pause=3.0):
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return False
+        for node in root.iter('node'):
+            if (node.get('text') or '').strip().lower() == word.lower():
+                m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+                if m:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                    return True
+        return False
+
+    try:
+        if restart() and tap_bottom_tab(1):
+            time.sleep(2.0)
+            if open_overflow() and tap_label('settings', 2.8):
+                time.sleep(2.6)
+                if contains_tap('crash report', 3.0):
+                    time.sleep(3.0)
+                    tree = dump('screen-e181-crash-report')
+                    note('crash report page')
+                    note('rows before', rows_state())
+                    note('row flags', row_flags(tree))
+                    settled('screen-e181-crash-report-before', 1.2)
+                    before = rows_state()
+                    if contains_tap('crash logs', 2.8):
+                        time.sleep(2.2)
+                        after = note('rows after tapping crash logs')
+                        note('the crash log row toggled', before != after)
+                        settled('screen-e181-crash-report-after-toggle', 1.2)
+                    else:
+                        note('crash logs row', 'the row was not tappable by label')
+                    if exact_tap('copy logs', 3.0) or contains_tap('copy logs', 3.0):
+                        time.sleep(2.6)
+                        note('after copy')
+                        clip = clipboard()
+                        note('clipboard', clip[:600] if clip else 'the clipboard could not be read from adb')
+                        note('clipboard has the device block', 'device' in clip.lower() if clip else None)
+                        note('clipboard has crash logs', 'crash logs' in clip.lower() if clip else None)
+                    else:
+                        note('copy logs', f'no Copy logs button: {labels()[:10]}')
+                    # Both rows off: the device row is the one that was enabled.
+                    if contains_tap('device info', 2.8):
+                        time.sleep(2.2)
+                        note('rows after turning device info off')
+                        if exact_tap('copy logs', 3.0) or contains_tap('copy logs', 3.0):
+                            time.sleep(2.2)
+                            note('after copy with both off')
+                            clip2 = clipboard()
+                            note('clipboard after both off', clip2[:400] if clip2 else 'unreadable')
+                else:
+                    note('crash report', f'no Crash report row in Settings: {labels()[:12]}')
+    except Exception as exc:
+        log.append(('exception', repr(exc)))
+        print('e181 exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e181-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e181 pass done', flush=True)
+
+
+
 def e177_dates(w, h):
     """E177 and E178: the reset sheets, the plan date sheets, the alert dialog, and the crash.
 
@@ -8546,6 +8686,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E181_CRASH') == '1':
+        e181_crash(w, h)
         return
     if os.environ.get('CAPTURE_E177_DATES') == '1':
         e177_dates(w, h)
