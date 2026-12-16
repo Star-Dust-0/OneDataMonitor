@@ -3973,7 +3973,13 @@ def e177_dates(w, h):
         return shell(f'run-as {PKG} cat {PREFS}')
 
     def pref_value(xml, key):
+        # SharedPreferences writes a number as an element with a value attribute and a string as
+        # element text: <string name="data_reset">monthly</string>. Reading only the first form is
+        # how a saved plan came back as "absent" while the file plainly held it.
         m = re.search(r'<[a-z]+ name="%s" value="([^"]*)"' % re.escape(key), xml)
+        if m:
+            return m.group(1)
+        m = re.search(r'<[a-z]+ name="%s">([^<]*)</[a-z]+>' % re.escape(key), xml)
         return m.group(1) if m else 'absent from the preferences file'
 
     def save_prefs(name, xml):
@@ -3982,11 +3988,9 @@ def e177_dates(w, h):
 
     def plan_page():
         for attempt in (1, 2):
-            if not restart() or not tap_bottom_tab(1):
+            if not setup_page():
                 continue
-            time.sleep(2.6)
-            note(f'setup page {attempt}')
-            if tap_scrolled('data plan', 3.0):
+            if tap_scrolled('add data plan', 3.0):
                 time.sleep(2.6)
                 current = note(f'plan page {attempt}')
                 if any('data limit' in l.lower() or 'monthly' in l.lower() for l in current):
@@ -4018,11 +4022,18 @@ def e177_dates(w, h):
         return 'not saved'
 
     def setup_page():
-        if not restart() or not tap_bottom_tab(1):
-            return False
-        time.sleep(2.6)
-        note('setup page')
-        return True
+        # The tab tap is not always enough on its own, and a pass that assumed it had landed went on
+        # to tap the Home page's add-data-plan row instead of Setup's. The page is proven by a row
+        # that exists only on Setup.
+        for _ in range(3):
+            if not restart() or not tap_bottom_tab(1):
+                continue
+            time.sleep(2.6)
+            current = note('setup page')
+            if any('widget refresh interval' in l.lower() for l in current):
+                return True
+        note('setup page', f'Setup was never reached: {labels()[:12]}')
+        return False
 
     # A. The daily reset time sheet, which is the crash E177 fixes.
     try:
