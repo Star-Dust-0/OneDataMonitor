@@ -141,7 +141,10 @@ public class AppDataUsageMonitor extends Service {
                                         getAppMobileDataUsage(context, context.getPackageManager().getApplicationInfo(list.get(i).getPackageName(), 0).uid, SESSION_TODAY)[1])[2];
                                 String totalDataType = totalData.split("\\s+")[1];
                                 Float totalDataUsed = Float.parseFloat(totalData.split("\\s+")[0]);
-                                int dataLimit = Integer.parseInt(model.getDataLimit());
+                                // The limit is stored as the text the reader typed, and the input
+                                // accepts decimals (layout_app_data_limit_add.xml, numberDecimal),
+                                // so this was a NumberFormatException waiting for "1.5".
+                                float dataLimit = Float.parseFloat(model.getDataLimit());
 
                                 if (totalDataType.equals(context.getString(R.string.data_type_gb))) {
                                     totalDataUsed = totalDataUsed * 1024;
@@ -150,7 +153,7 @@ public class AppDataUsageMonitor extends Service {
                                     dataLimit = dataLimit * 1024;
                                 }
 
-                                if (totalDataUsed.intValue() >= dataLimit || totalDataUsed.intValue() == dataLimit) {
+                                if (totalDataUsed >= dataLimit) {
                                     if (isNotificationShown.equals("no")) {
                                         showNotification(context, model.getAppName());
                                         data = new String[] {data[0], data[1], data[2], "yes"};
