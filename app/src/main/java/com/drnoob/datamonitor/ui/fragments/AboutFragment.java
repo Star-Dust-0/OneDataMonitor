@@ -21,7 +21,6 @@ package com.drnoob.datamonitor.ui.fragments;
 
 import static com.drnoob.datamonitor.core.Values.GENERAL_FRAGMENT_ID;
 import static com.drnoob.datamonitor.core.Values.LICENSE_FRAGMENT;
-import static com.drnoob.datamonitor.core.Values.MD5_F_DROID;
 
 import android.content.Context;
 import android.content.Intent;
@@ -50,7 +49,6 @@ import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
-import com.drnoob.datamonitor.utils.KeyUtils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 
@@ -139,30 +137,6 @@ public class AboutFragment extends Fragment {
                     return false;
                 }
             });
-
-            // The update check is the header's action, so the row hands the click back to the
-            // fragment that owns it. An F-Droid build has no update to check.
-            Preference update = (Preference) findPreference("check_for_update");
-            if (update != null) {
-                String md5 = KeyUtils.get(getContext(), "MD5");
-                if (md5 != null && md5.equalsIgnoreCase(MD5_F_DROID)) {
-                    // An F-Droid build updates itself, so the row is not offered there.
-                    update.setVisible(false);
-                }
-                else {
-                    // A navigation row like its neighbours, not a check of its own: one updater in
-                    // the app, and it is the one on the App updates screen.
-                    update.setSummary("Version " + BuildConfig.VERSION_NAME);
-                    update.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
-                        @Override
-                        public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                            startActivity(new Intent(getContext(),
-                                    com.drnoob.datamonitor.ui.activities.UpdatesActivity.class));
-                            return false;
-                        }
-                    });
-                }
-            }
         }
     }
 }
