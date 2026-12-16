@@ -416,6 +416,7 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         if (!hasUsageAccess()) {
             // The plan card keeps its last numbers for the same reason as the totals above: a read
             // with the permission gone throws, and mobileData would stay null and be dereferenced.
+            // On a fresh view the layout's dash placeholders stay instead, which is the same rule.
             return;
         }
         Long[] mobileData = null;
@@ -730,8 +731,11 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     private void updateData() {
         if (!hasUsageAccess()) {
             // Nothing is read with the permission gone: the read throws SecurityException and the
-            // activity cannot resume. The numbers already on screen are the last real ones, and the
-            // banner says so, which is honest; clearing them to zero would look like real data.
+            // activity cannot resume. On a view that already showed numbers they are the last real
+            // ones and the banner says so. On a fresh view - arriving by BACK, which recreates the
+            // fragment - there are no last numbers to keep, and the layout's dash placeholders are
+            // what stays on screen. That is why the layout defaults are dashes and never format
+            // strings: a path that skips this method used to leave the raw "%1$s" visible.
             return;
         }
         try {

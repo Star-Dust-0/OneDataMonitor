@@ -110,7 +110,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="-0.02"
                     android:fontFamily="sec"
-                    android:text="@string/app_data_usage_placeholder"
+                    android:text="@string/value_unavailable"
                     android:textColor="@color/text_primary"
                     android:textSize="34sp"
                     android:textStyle="bold" />
@@ -214,7 +214,7 @@
                 android:id="@+id/home_data_remaining"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/data_remaining_placeholder"
+                android:text="@string/value_unavailable"
                 android:textColor="@color/primary"
                 android:textSize="13sp" />
 
@@ -291,7 +291,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:maxLines="1"
-                            android:text="@string/home_mobile_data_sent"
+                            android:text="@string/value_unavailable"
                             android:textColor="@color/text_secondary"
                             android:textSize="14sp" />
 
@@ -307,7 +307,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:maxLines="1"
-                            android:text="@string/home_mobile_data_received"
+                            android:text="@string/value_unavailable"
                             android:textColor="@color/text_secondary"
                             android:textSize="14sp" />
 
@@ -326,7 +326,7 @@
                     android:maxLines="1"
                     android:scrollHorizontally="true"
                     android:singleLine="true"
-                    android:text="@string/app_data_usage_placeholder"
+                    android:text="@string/value_unavailable"
                     android:textColor="@color/text_primary"
                     android:textSize="16sp" />
 
@@ -395,7 +395,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:maxLines="1"
-                            android:text="@string/home_wifi_data_sent"
+                            android:text="@string/value_unavailable"
                             android:textColor="@color/text_secondary"
                             android:textSize="14sp" />
 
@@ -411,7 +411,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:maxLines="1"
-                            android:text="@string/home_wifi_data_received"
+                            android:text="@string/value_unavailable"
                             android:textColor="@color/text_secondary"
                             android:textSize="14sp" />
 
@@ -430,7 +430,7 @@
                     android:maxLines="1"
                     android:scrollHorizontally="true"
                     android:singleLine="true"
-                    android:text="@string/app_data_usage_placeholder"
+                    android:text="@string/value_unavailable"
                     android:textColor="@color/text_primary"
                     android:textSize="16sp" />
 
