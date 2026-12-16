@@ -3213,6 +3213,94 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e165_about(w, h):
+    """The About row's replacement: the Settings page carries an App updates row, and its tap has
+    to land on the update page itself rather than on a page that merely looks like it.
+
+    The row is checked by its exact label and the old About row is recorded next to it, because
+    both exist and the point is which one opens the update page. The tap is proved by the focused
+    activity being UpdatesActivity, not by a title that happens to match."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e165', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def crash_buffer(tag):
+        out = shell('logcat -d -b crash -t 200')
+        if not out.strip():
+            out = 'the crash buffer is empty: no entry for this window\n'
+        with open(os.path.join(OUT, f'screen-e165-crash-buffer-{tag}-{MODE}.txt'), 'w') as f:
+            f.write(out)
+        hits = [l for l in out.splitlines() if 'SecurityException' in l or 'FATAL' in l]
+        note(f'crash buffer {tag}', hits[-5:] if hits else 'empty: no FATAL and no SecurityException')
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.2)
+        return ok
+
+    def exact_tap(word, pause=3.0):
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return False
+        for node in root.iter('node'):
+            if (node.get('text') or '').strip().lower() == word.lower():
+                m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+                if m:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                    return True
+        return False
+
+    try:
+        if restart() and tap_bottom_tab(1):
+            time.sleep(2.0)
+            if open_overflow() and tap_label('settings', 2.8):
+                time.sleep(2.8)
+                current = note('settings page')
+                frame('screen-e165-settings')
+                dump('screen-e165-settings')
+                has_row = any(l.strip().lower() == 'app updates' for l in current)
+                note('app updates row present', has_row)
+                note('about row present', any(l.strip().lower() == 'about' for l in current))
+                if has_row and exact_tap('app updates', 3.2):
+                    time.sleep(3.0)
+                    note('after app updates tap')
+                    frame('screen-e165-app-updates')
+                    dump('screen-e165-app-updates')
+                    focus = focus_line()
+                    note('focus', focus)
+                    note('app updates page reached', 'UpdatesActivity' in focus)
+                    crash_buffer('after-app-updates-tap')
+                else:
+                    note('app updates', f'the row was not tappable: {current[:10]}')
+            else:
+                note('settings', f'the Settings row was not reached: {labels()[:8]}')
+    except Exception as exc:
+        log.append(('exception', repr(exc)))
+        print('e165 exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e165-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e165 pass done', flush=True)
+
+
+
 def e164_pass(w, h):
     """The Grant access tap, reached by going back the way we came rather than forward.
 
@@ -7688,6 +7776,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E165_ABOUT') == '1':
+        e165_about(w, h)
         return
     if os.environ.get('CAPTURE_E164_PASS') == '1':
         e164_pass(w, h)
