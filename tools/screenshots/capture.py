@@ -3108,12 +3108,32 @@ def e140_pass(w, h):
             note('plan row', 'the Setup tab was not reached')
 
     def open_custom_session():
+        """The route the app itself uses: App usage tab -> the session chip row -> the
+        "Add custom session" chip. The direct ContainerActivity launch is kept as a fallback,
+        and if neither lands the logcat is kept so the failure can be read."""
+        if not tap_bottom_tab(2):
+            note('custom session', 'the App usage tab was not reached')
+            return
+        time.sleep(2.0)
+        chip = package_row('session_custom')
+        if chip and tap_rect(chip[0], 2.2):
+            print('custom session chip tapped:', chip, flush=True)
+            return
+        hit = exact_label('add custom session')
+        if hit:
+            tap(*hit, pause=2.2)
+            return
+        note('custom session', 'no session chip on the App usage screen')
         adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity '
                     '--ei GENERAL_FRAGMENT_ID 310')
 
     # 1. The two sub-pages: one app bar each, and the back arrow's colour.
     subpage('plan', open_plan)
     subpage('custom-session', open_custom_session)
+    if 'containercustomsession' not in focus_line().lower().replace('.', ''):
+        with open(os.path.join(OUT, f'custom-session-logcat-{MODE}.txt'), 'w') as f:
+            f.write(shell('logcat -d -t 400'))
+        note('custom session logcat', 'saved custom-session-logcat-%s.txt' % MODE)
 
     # 2. Back behaviour, done rather than read: App usage -> back -> back.
     try:
