@@ -3279,6 +3279,73 @@ def e150_pass(w, h):
         log.append(('custom session exception', repr(exc)))
         print('e150 custom session exception', repr(exc), flush=True)
 
+    # 2. The Home banner, reached the way a person reaches it: revoke in Settings, then come back
+    # to the task that is still running. The app's launcher entry is SetupActivity, which shows the
+    # wizard when access is missing, so a fresh launch cannot bring Home back to the foreground.
+    try:
+        banner_text = 'usage access has stopped'
+
+        def resume_via_recents():
+            shell("input keyevent KEYCODE_APP_SWITCH")
+            time.sleep(0.9)
+            shell("input keyevent KEYCODE_APP_SWITCH")
+            time.sleep(2.4)
+            return PKG in focus_line()
+
+        def on_home():
+            for attempt in range(1, 4):
+                if not tap_bottom_tab(0):
+                    time.sleep(1.5)
+                    continue
+                time.sleep(2.2)
+                current = labels()
+                if any('today' in l for l in current) or any(banner_text in l for l in current):
+                    return True
+                note('home tab', f'attempt {attempt}: {current[:6]}')
+            return False
+
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.8)
+        if restart() and on_home():
+            frame('screen-e150-home-granted')
+            with open(os.path.join(OUT, f'screen-e150-home-granted-view-hierarchy-{MODE}.txt'), 'w') as f:
+                f.write(shell('dumpsys activity top'))
+            note('home granted')
+            shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+            time.sleep(1.2)
+            go_home()
+            time.sleep(1.4)
+            resumed = resume_via_recents()
+            note('resumed through recents', resumed)
+            seen = False
+            for attempt in range(1, 3):
+                if on_home() and any(banner_text in l for l in labels()):
+                    seen = True
+                    break
+                go_home()
+                time.sleep(1.2)
+                resume_via_recents()
+            note('banner visible after revoke', seen)
+            suffix = 'revoked' if seen else 'revoked-absent'
+            frame(f'screen-e150-home-{suffix}')
+            with open(os.path.join(OUT, f'screen-e150-home-{suffix}-view-hierarchy-{MODE}.txt'), 'w') as f:
+                f.write(shell('dumpsys activity top'))
+            note('home revoked')
+            shell(f'appops set {PKG} GET_USAGE_STATS allow')
+            time.sleep(1.2)
+            go_home()
+            time.sleep(1.4)
+            resume_via_recents()
+            if on_home():
+                frame('screen-e150-home-restored')
+                note('banner still visible after restore',
+                     any(banner_text in l for l in labels()))
+        else:
+            note('home', 'the Home tab was not reached')
+    except Exception as exc:
+        log.append(('home exception', repr(exc)))
+        print('e150 home exception', repr(exc), flush=True)
+
     with open(os.path.join(OUT, f'e150-report-{MODE}.txt'), 'w') as f:
         for tag, value in log:
             f.write('== %s\n%r\n\n' % (tag, value))
@@ -3524,7 +3591,10 @@ def e149c_pass(w, h):
     # 4. The battery optimisation page through MainActivity's own confirm sheet.
     try:
         if MODE == 'light':
-            note('whitelist before', shell('dumpsys deviceidle whitelist').strip()[-300:])
+            before = shell('dumpsys deviceidle whitelist')
+            note('whitelist before', before.strip()[-300:])
+            was_whitelisted = f'user,{PKG}' in before
+            note('was whitelisted before the pass', was_whitelisted)
             shell(f'dumpsys deviceidle whitelist -{PKG}')
             time.sleep(1.0)
             note('whitelist after removal', shell('dumpsys deviceidle whitelist').strip()[-300:])
@@ -3541,7 +3611,8 @@ def e149c_pass(w, h):
                         note('battery', 'the sheet option did not open the page')
                 else:
                     note('battery', 'no battery sheet on launch')
-            shell(f'dumpsys deviceidle whitelist +{PKG}')
+            if was_whitelisted:
+                shell(f'dumpsys deviceidle whitelist +{PKG}')
             shell(f'am force-stop {PKG}')
             time.sleep(1.2)
             note('whitelist restored', shell('dumpsys deviceidle whitelist').strip()[-300:])
