@@ -405,7 +405,10 @@ jobs:
             done
             for f in evidence/screen-e144-widget-config-light*.png \
                      evidence/screen-e144-about-light*.png \
-                     evidence/screen-e144-about-dark*.png; do
+                     evidence/screen-e144-about-dark*.png \
+                     evidence/screen-e144-plan-light*.png \
+                     evidence/screen-e144-home-top-light*.png \
+                     evidence/screen-e144-home-scrolled-light*.png; do
               compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'e143b_pass' ]]; then

@@ -3375,6 +3375,39 @@ def e144_pass(w, h):
         log.append(('wizard exception', repr(exc)))
         print('e144 wizard exception', repr(exc), flush=True)
 
+    # 6. The Add data plan page, so all four back glyphs come from one build.
+    try:
+        if restart() and tap_bottom_tab(1):
+            time.sleep(1.4)
+            row = wait_for_row('Edit data plan', w, h, 6) or wait_for_row('Add data plan', w, h, 4)
+            if row:
+                tap(*row, pause=2.2)
+                capture('screen-e144-plan')
+            else:
+                note('plan', 'no data plan row on the Setup tab')
+        else:
+            note('plan', 'the Setup tab was not reached')
+    except Exception as exc:
+        log.append(('plan exception', repr(exc)))
+        print('e144 plan exception', repr(exc), flush=True)
+
+    # 7. Home at the top and Home after a fling to the bottom: the same three numbers the parent
+    #    compared across builds only mean something if both captures are in the same scroll state.
+    try:
+        if MODE == 'light' and restart() and tap_bottom_tab(0):
+            time.sleep(3.0)
+            capture('screen-e144-home-top')
+            drag(w * 0.5, h * 0.75, w * 0.5, h * 0.25, 500)
+            time.sleep(1.2)
+            drag(w * 0.5, h * 0.75, w * 0.5, h * 0.25, 500)
+            time.sleep(1.8)
+            capture('screen-e144-home-scrolled')
+        else:
+            note('home scroll', 'the Home tab was not reached')
+    except Exception as exc:
+        log.append(('home scroll exception', repr(exc)))
+        print('e144 home scroll exception', repr(exc), flush=True)
+
     with open(os.path.join(OUT, f'e144-report-{MODE}.txt'), 'w') as f:
         for tag, value in log:
             f.write('== %s\n%r\n\n' % (tag, value))
