@@ -3108,24 +3108,28 @@ def e140_pass(w, h):
             note('plan row', 'the Setup tab was not reached')
 
     def open_custom_session():
-        """The route the app itself uses: App usage tab -> the session chip row -> the
-        "Add custom session" chip. The direct ContainerActivity launch is kept as a fallback,
-        and if neither lands the logcat is kept so the failure can be read."""
+        """The route the app itself uses: App usage tab -> the Filter control -> the filter
+        sheet -> the "Add custom session" chip, which launches ContainerActivity with 0x0136."""
         if not tap_bottom_tab(2):
             note('custom session', 'the App usage tab was not reached')
             return
         time.sleep(2.0)
+        if not tap_label('filter', 2.2):
+            note('custom session', 'no Filter control on the App usage screen')
+            return
+        time.sleep(1.8)
+        frame('screen-e140-filter-sheet')
+        note('filter sheet labels')
         chip = package_row('session_custom')
-        if chip and tap_rect(chip[0], 2.2):
-            print('custom session chip tapped:', chip, flush=True)
+        if chip:
+            print('custom session chip:', chip, flush=True)
+            tap_rect(chip[0], 2.6)
             return
         hit = exact_label('add custom session')
         if hit:
-            tap(*hit, pause=2.2)
+            tap(*hit, pause=2.6)
             return
-        note('custom session', 'no session chip on the App usage screen')
-        adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity '
-                    '--ei GENERAL_FRAGMENT_ID 310')
+        note('custom session', 'no Add custom session chip in the filter sheet')
 
     # 1. The two sub-pages: one app bar each, and the back arrow's colour.
     subpage('plan', open_plan)
