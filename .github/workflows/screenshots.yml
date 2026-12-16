@@ -441,7 +441,9 @@ jobs:
                      evidence/screen-e162-home-granted-light*.png \
                      evidence/screen-e162-home-banner-light*.png \
                      evidence/screen-e162-home-banner-dark*.png \
-                     evidence/screen-e162-grant-access-page-light*.png; do
+                     evidence/screen-e162-grant-access-page-light*.png \
+                     evidence/screen-e162-app-usage-revoked-light*.png \
+                     evidence/screen-e162-system-usage-revoked-light*.png; do
               compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'e161_pass' ]]; then
