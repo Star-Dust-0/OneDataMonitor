@@ -3657,10 +3657,10 @@ def e177_dates(w, h):
         return shell(f'run-as {PKG} cat {PREFS}')
 
     def pref_value(xml, key):
-        m = re.search(r'<%s[^>]*>([^<]*)</%s>' % (key, key), xml) or re.search(r'<%s[^>]*/>' % key, xml)
-        if not m:
-            return None
-        return m.group(1) if m.groups() else ''
+        # The preference file holds <long name="key" value="123" />, so the key is an attribute
+        # rather than the element name, which is what the first version of this got wrong.
+        m = re.search(r'<[a-z]+ name="%s" value="([^"]*)"' % re.escape(key), xml)
+        return m.group(1) if m else 'absent from the preferences file'
 
     def plan_page():
         for attempt in (1, 2):
