@@ -51,7 +51,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:padding="@dimen/margin_small"
-                    android:src="@drawable/ic_baseline_search_24"
+                    android:src="@drawable/oui_des_ic_ab_search"
                     app:tint="@color/text_primary"
                     android:layout_alignParentStart="true"
                     android:layout_centerVertical="true"/>
