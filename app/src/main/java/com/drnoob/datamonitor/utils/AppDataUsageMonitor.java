@@ -104,6 +104,12 @@ public class AppDataUsageMonitor extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
+            if (!com.drnoob.datamonitor.Common.hasUsageAccess(context)) {
+                // The per-app read below would throw for every app in the list. Skip this tick and
+                // say why; the receiver is called again on the next schedule.
+                Log.w(TAG, "onReceive: usage access is missing, skipping the app monitor check");
+                return;
+            }
             Type type = TypeToken.getParameterized(List.class, AppDataUsageModel.class).getType();
             AppDataUsageModel model = null;
             Gson gson = new Gson();

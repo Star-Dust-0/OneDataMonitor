@@ -257,6 +257,12 @@ public class Common {
     }
 
     public static void setRefreshAlarm(Context context) {
+        if (!hasUsageAccess(context)) {
+            // No permission means no plan end time to read, and the read would throw on whatever
+            // called this. Leave the alarms as they are and say why.
+            Log.w(TAG, "setRefreshAlarm: usage access is missing, no refresh alarm scheduled");
+            return;
+        }
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         long wakeupMillis = 0l;
         try {
@@ -286,6 +292,10 @@ public class Common {
     }
 
     public static void setDataPlanNotification(Context context) {
+        if (!hasUsageAccess(context)) {
+            Log.w(TAG, "setDataPlanNotification: usage access is missing, no plan notification set");
+            return;
+        }
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         long wakeupMillis = 0l;
         try {
