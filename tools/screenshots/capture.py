@@ -3785,12 +3785,13 @@ def e185_sheet(w, h):
     # C. A two-button sheet, because E188 must not have traded one defect for another: the divider
     # belongs between two buttons and has to still be drawn there.
     try:
-        if restart() and tap_bottom_tab(2):
+        # Exclude apps is a Setup preference, not an App usage action: the fragment is opened from
+        # that row, and the delete confirmation lives in its selection mode.
+        if restart() and tap_bottom_tab(1):
             time.sleep(2.8)
-            if contains_tap('filter', 3.0):
-                time.sleep(2.6)
-                if tap_scrolled('exclude apps', 3.0):
-                    time.sleep(2.6)
+            if find('widget refresh interval') or find('app data limit'):
+                if tap_scrolled('exclude apps', 8):
+                    time.sleep(3.0)
                     if contains_tap('add application', 2.8):
                         time.sleep(2.6)
                         if contains_tap('onedatamonitor', 3.0):
@@ -3814,7 +3815,7 @@ def e185_sheet(w, h):
                 else:
                     note('exclude apps', f'no Exclude apps row: {labels()[:12]}')
             else:
-                note('filter', 'no Filter action on the App usage page')
+                note('setup page', f'Setup was not proven before the exclude apps row: {labels()[:10]}')
     except Exception as exc:
         log.append(('two button exception', repr(exc)))
         print('e185 two button exception', repr(exc), flush=True)
