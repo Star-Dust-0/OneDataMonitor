@@ -131,6 +131,8 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     private static ConstraintLayout mOverview;
     private static ConstraintLayout mOverviewLoading;
     private static ImageView mRefreshOverview;
+    /** Shown in place of the chart when the overview load fails. */
+    private static View mOverviewLoadError;
     private static Context mContext;
     private static List<OverviewModel> mList = new ArrayList<>();
     private boolean openQuickView = false;
@@ -280,6 +282,7 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         mSunView.setOnLongClickListener(this::onLongClick);
 
         mRefreshOverview = view.findViewById(R.id.overview_refresh);
+        mOverviewLoadError = view.findViewById(R.id.overview_load_error);
 
         updateData();
         updateDataBalance();
@@ -1130,6 +1133,20 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         @Override
         protected void onPostExecute(List<OverviewModel> list) {
             super.onPostExecute(list);
+            if (list == null) {
+                // doInBackground leaves the list null when the load throws (ParseException or
+                // RemoteException). Show the error state instead of an empty 260dp chart box.
+                mOverviewLoading.animate().alpha(0.0f);
+                mOverview.setVisibility(View.GONE);
+                if (mOverviewLoadError != null) {
+                    mOverviewLoadError.setVisibility(View.VISIBLE);
+                }
+                return;
+            }
+            mOverview.setVisibility(View.VISIBLE);
+            if (mOverviewLoadError != null) {
+                mOverviewLoadError.setVisibility(View.GONE);
+            }
             mOverview.animate().alpha(1.0f);
             mOverviewLoading.animate().alpha(0.0f);
             refreshOverview();

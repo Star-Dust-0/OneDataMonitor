@@ -18,11 +18,11 @@
          Android resources cannot add dimens together, so the formula is written here and the token
          is named for the row anatomy it serves, not for the screen that uses it. Change the anatomy
          of a row type and this one value moves every divider that serves it.
-           row_icon42 = row paddingStart 14dp + icon frame 42dp + text gap 14dp
-           row_icon40 = row paddingStart 18dp + icon frame 40dp + text gap 14dp
+           row_icon38 = row paddingStart 14dp + icon frame 38dp + text gap 16dp
+           row_icon40 = row paddingStart 16dp + icon frame 38dp + text gap 16dp
            row_plain  = row paddingStart 20dp + no icon -->
-    <dimen name="divider_inset_row_icon42">70dp</dimen>
-    <dimen name="divider_inset_row_icon40">72dp</dimen>
+    <dimen name="divider_inset_row_icon38">68dp</dimen>
+    <dimen name="divider_inset_row_icon40">70dp</dimen>
     <dimen name="divider_inset_row_plain">20dp</dimen>
 
     <dimen name="margin_small">10dp</dimen>
