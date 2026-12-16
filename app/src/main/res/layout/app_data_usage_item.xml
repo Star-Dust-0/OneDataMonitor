@@ -24,7 +24,7 @@
 
     <ImageView
         android:id="@+id/app_icon"
-        android:layout_width="36dp"
+        android:layout_width="38dp"
         android:layout_height="36dp"
         android:layout_gravity="center"
         android:scaleType="centerInside"
@@ -62,7 +62,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/app_data_usage_placeholder"
                 android:textColor="@color/text_primary"
-                android:textSize="14sp" />
+                android:textSize="16sp" />
 
         </LinearLayout>
 
