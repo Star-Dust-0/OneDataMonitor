@@ -3213,6 +3213,131 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e146b_pass(w, h):
+    """E146b: the pages the E146 pass did not land — the Exclude apps page, its app picker, the
+    delete confirmation sheet (light and dark) and the battery wizard page.
+
+    Both pages are opened through the activity's own fragment ids, which is exactly how the app
+    opens them, so a missing row or a wizard that skips a step cannot hide them."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e146b', tag, current, flush=True)
+        return current
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    def open_fragment(fid, wait=2.8):
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.4)
+        adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity '
+                    f'--ei GENERAL_FRAGMENT_ID {fid}')
+        time.sleep(wait)
+        return focus_line().strip()[:140]
+
+    # 1. The battery wizard page through its own fragment id, with the wizard as a fallback.
+    try:
+        if MODE == 'light':
+            note('battery focus', open_fragment(230))
+            if 'containeractivity' in focus_line().lower():
+                capture('screen-e146b-battery')
+            else:
+                note('battery', 'ContainerActivity did not come up; trying the wizard')
+                original = read_app_prefs()
+                if 'is_setup_complete' not in original:
+                    note('battery', 'run-as could not read user_prefs.xml')
+                else:
+                    edited = re.sub(r'(<boolean name="is_setup_complete" value=")true(")', r'\1false\2', original)
+                    write_app_prefs(edited)
+                    back = read_app_prefs()
+                    note('battery prefs written', 'is_setup_complete="false"' in back.replace(' ', ''))
+                    shell(f'am force-stop {PKG}')
+                    time.sleep(2.0)
+                    adb('shell', f'am start -W -n {LAUNCH}')
+                    time.sleep(3.2)
+                    note('battery wizard focus', focus_line().strip()[:140])
+                    if tap_label('get started', 3.0):
+                        time.sleep(2.4)
+                        capture('screen-e146b-battery')
+                    else:
+                        note('battery', 'Get started was not found')
+                    write_app_prefs(original)
+                    shell(f'am force-stop {PKG}')
+                    time.sleep(1.2)
+    except Exception as exc:
+        log.append(('battery exception', repr(exc)))
+        print('e146b battery exception', repr(exc), flush=True)
+
+    # 2. Exclude apps, the app picker and the confirmation sheet.
+    try:
+        note('exclude focus', open_fragment(260))
+        time.sleep(1.2)
+        capture('screen-e146b-exclude')
+        added = False
+        for want in ('add application', 'add', '+'):
+            hit = exact_label(want)
+            if hit:
+                tap(*hit, pause=2.2)
+                added = True
+                break
+        if not added:
+            r2 = package_row('add_app') or package_row('menu_add')
+            if r2:
+                tap_rect(r2[0], 2.2)
+                added = True
+        if added:
+            time.sleep(1.8)
+            capture('screen-e146b-app-picker')
+            picked = False
+            for want in ('chrome', 'gmail', 'youtube', 'photos', 'maps'):
+                hit = exact_label(want)
+                if hit:
+                    tap(*hit, pause=2.0)
+                    picked = True
+                    break
+            if picked:
+                time.sleep(1.8)
+                long_press(w * .5, h * .32)
+                time.sleep(1.6)
+                current = note('exclude selection')
+                if any('delete' in l for l in current):
+                    frame('screen-e146b-exclude-selection')
+                    hit = exact_label('delete')
+                    if hit:
+                        tap(*hit, pause=2.0)
+                        time.sleep(1.6)
+                        frame('screen-e146b-confirm-sheet')
+                        with open(os.path.join(OUT, f'screen-e146b-confirm-sheet-view-hierarchy-{MODE}.txt'), 'w') as f:
+                            f.write(shell('dumpsys activity top'))
+                        note('confirm sheet')
+                        note('confirm sheet focus', focus_line().strip()[:140])
+                    else:
+                        note('confirm sheet', 'no Delete action in selection mode')
+                else:
+                    note('confirm sheet', 'no selection mode after the long press')
+            else:
+                note('confirm sheet', 'no app in the picker')
+        else:
+            note('exclude', 'no add button on the Exclude apps page')
+    except Exception as exc:
+        log.append(('exclude exception', repr(exc)))
+        print('e146b exclude exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e146b-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e146b pass done', flush=True)
+
+
 def e146_pass(w, h):
     """E146/E147: every toolbar's back arrow in one table, the battery wizard rows, and the
     confirm sheet's geometry above the gesture inset.
@@ -4768,6 +4893,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E146B_PASS') == '1':
+        e146b_pass(w, h)
         return
     if os.environ.get('CAPTURE_E146_PASS') == '1':
         e146_pass(w, h)
