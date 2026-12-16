@@ -74,10 +74,14 @@
                     android:textColor="@color/text_primary"
                     android:textSize="@dimen/text_mid_large" />
 
-                <CheckBox
+                <!-- The One UI check mark, not a platform CheckBox: the library's own choice row
+                     (oui_des_widget_radio_item.xml) draws the same AppCompatSeslCheckedTextView with
+                     a listChoiceIndicator check mark, and the row above carries the state into it. -->
+                <androidx.appcompat.widget.AppCompatSeslCheckedTextView
                     android:id="@+id/crash_logs"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:checkMark="?android:attr/listChoiceIndicatorMultiple"
                     android:clickable="false"
                     android:focusable="false" />
 
@@ -103,10 +107,14 @@
                     android:textColor="@color/text_primary"
                     android:textSize="@dimen/text_mid_large" />
 
-                <CheckBox
+                <!-- The One UI check mark, not a platform CheckBox: the library's own choice row
+                     (oui_des_widget_radio_item.xml) draws the same AppCompatSeslCheckedTextView with
+                     a listChoiceIndicator check mark, and the row above carries the state into it. -->
+                <androidx.appcompat.widget.AppCompatSeslCheckedTextView
                     android:id="@+id/device_info_logs"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:checkMark="?android:attr/listChoiceIndicatorMultiple"
                     android:clickable="false"
                     android:focusable="false" />
 
