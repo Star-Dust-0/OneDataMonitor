@@ -3370,6 +3370,62 @@ def e153_pass(w, h):
         log.append(('filter sheet exception', repr(exc)))
         print('e153 filter sheet exception', repr(exc), flush=True)
 
+    # 4. The App theme sheet: its title, and where the library's RadioItemView rows put their text.
+    try:
+        if MODE == 'light':
+            if restart() and tap_bottom_tab(1):
+                time.sleep(2.4)
+                hit = wait_for_row('App theme', w, h, 3)
+                if not hit:
+                    for _ in range(4):
+                        drag(w * 0.5, h * 0.80, w * 0.5, h * 0.28, 600)
+                        time.sleep(1.2)
+                        if tap_label('app theme', 2.6):
+                            hit = True
+                            break
+                elif tap(*hit, pause=2.8):
+                    hit = True
+                if hit:
+                    time.sleep(2.4)
+                    frame('screen-e153-app-theme-sheet')
+                    dump('screen-e153-app-theme-sheet')
+                    note('app theme sheet')
+                else:
+                    note('app theme', f'the row was not reached: {labels()[:8]}')
+    except Exception as exc:
+        log.append(('app theme exception', repr(exc)))
+        print('e153 app theme exception', repr(exc), flush=True)
+
+    # 5. The update check sheet, which the About page opens and which runs its own check.
+    try:
+        if MODE == 'light':
+            if restart() and tap_bottom_tab(1):
+                time.sleep(2.4)
+                hit = wait_for_row('About', w, h, 3)
+                if not hit:
+                    for _ in range(4):
+                        drag(w * 0.5, h * 0.80, w * 0.5, h * 0.28, 600)
+                        time.sleep(1.2)
+                        if tap_label('about', 2.6):
+                            hit = True
+                            break
+                elif tap(*hit, pause=2.8):
+                    hit = True
+                if hit:
+                    time.sleep(2.2)
+                    if tap_label('check for updates', 2.2):
+                        time.sleep(1.4)
+                        frame('screen-e153-update-check-sheet')
+                        dump('screen-e153-update-check-sheet')
+                        note('update check sheet')
+                    else:
+                        note('update check', f'the row was not found: {labels()[:10]}')
+                else:
+                    note('update check', f'the About row was not reached: {labels()[:8]}')
+    except Exception as exc:
+        log.append(('update check exception', repr(exc)))
+        print('e153 update check exception', repr(exc), flush=True)
+
     with open(os.path.join(OUT, f'e153-report-{MODE}.txt'), 'w') as f:
         for tag, value in log:
             f.write('== %s\n%r\n\n' % (tag, value))

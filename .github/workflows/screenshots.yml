@@ -429,7 +429,9 @@ jobs:
                      evidence/screen-e153-time-picker-minute-changed-light*.png \
                      evidence/screen-e153-confirm-sheet-light*.png \
                      evidence/screen-e153-confirm-sheet-dark*.png \
-                     evidence/screen-e153-filter-sheet-light*.png; do
+                     evidence/screen-e153-filter-sheet-light*.png \
+                     evidence/screen-e153-app-theme-sheet-light*.png \
+                     evidence/screen-e153-update-check-sheet-light*.png; do
               compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'e152_pass' ]]; then
