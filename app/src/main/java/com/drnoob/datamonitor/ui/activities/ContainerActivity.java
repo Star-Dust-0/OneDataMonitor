@@ -252,7 +252,6 @@ public class ContainerActivity extends AppCompatActivity {
         // The back affordance is an icon, so it takes the icon tint, never the accent. Shared with
         // every other One UI toolbar in the app through this one helper.
         com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.containerRoot, this);
-        }
 
         mLiveData.getIsAppSelectionView().observe(this, new Observer<Boolean>() {
             @SuppressLint("RestrictedApi")
