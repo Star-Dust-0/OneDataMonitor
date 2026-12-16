@@ -73,10 +73,11 @@ public class OneUiNavBar extends BottomNavigationView {
         if (count == 0 || width == 0) {
             return;
         }
-        float d = getResources().getDisplayMetrics().density;
         float segment = (float) width / count;
-        int pillWidth = Math.round(segment - 10 * d);
-        int pillHeight = Math.round(52 * d);
+        // Fixed capsule, not a fraction of the slot: these are the reference frame's own
+        // numbers (72 x 51dp inside a 63dp bar, so 6dp of bar shows above and below it).
+        int pillWidth = getResources().getDimensionPixelSize(R.dimen.nav_pill_width);
+        int pillHeight = getResources().getDimensionPixelSize(R.dimen.nav_pill_height);
 
         ViewGroup.LayoutParams lp = pill.getLayoutParams();
         if (lp.width != pillWidth || lp.height != pillHeight) {
