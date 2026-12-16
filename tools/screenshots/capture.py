@@ -3348,6 +3348,37 @@ def e186_sheets(w, h):
             note('app data limit entry point',
                  'opened by launching AppDataLimitFragment directly: the preference is declared '
                  'invisible, so this frame proves the card, not the way in')
+            # Whether the feature works, not what it looks like: pick an app, set a limit, save,
+            # then read the value back and see whether anything is listening for it.
+            try:
+                if tap_resource('app_picker', 3.0):
+                    time.sleep(2.6)
+                    if contains_tap('onedatamonitor', 3.0):
+                        time.sleep(2.4)
+                    note('app chosen', labels()[:12])
+                if tap_resource('data_limit', 1.6):
+                    shell('input text 1')
+                    time.sleep(1.0)
+                    tap(int(w * .5), int(h * .18), 1.0)
+                    time.sleep(0.8)
+                if tap_resource('ok', 3.0):
+                    time.sleep(3.0)
+                    note('after saving a per-app limit', labels()[:12])
+                prefs = shell(f'run-as {PKG} cat shared_prefs/app_data_limit_prefs.xml')
+                with open(os.path.join(OUT, f'app-data-limit-prefs-{MODE}.txt'), 'w') as f:
+                    f.write(prefs)
+                note('per-app limit preferences', prefs[:600])
+                services = shell(f'dumpsys activity services {PKG}')
+                with open(os.path.join(OUT, f'app-data-limit-services-{MODE}.txt'), 'w') as f:
+                    f.write(services)
+                note('AppDataUsageMonitor running', 'AppDataUsageMonitor' in services)
+                note('logcat on the monitor',
+                     [l for l in shell('logcat -d -t 400').splitlines()
+                      if 'AppDataUsageMonitor' in l or 'AppDataMonitor' in l
+                      or 'Unable to start service' in l][-6:])
+            except Exception as exc:
+                log.append(('app data limit behaviour exception', repr(exc)))
+                print('e186 app limit exception', repr(exc), flush=True)
         else:
             note('app data limit direct', f'the sheet did not open: {labels()[:12]}')
     except Exception as exc:
