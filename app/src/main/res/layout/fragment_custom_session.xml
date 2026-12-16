@@ -98,7 +98,11 @@
                     android:layout_marginEnd="16dp"
                     android:background="@color/oneui_divider" />
 
-                <TextView
+                <!-- Add time is an expander, not a link: the down chevron is the same 14dp glyph
+                     and text_secondary tint as the Select date row beside it, so the two rows read
+                     as two buttons while still saying different things. The row goes GONE once it
+                     expands, so one down state is all it needs. -->
+                <RelativeLayout
                     android:id="@+id/add_time"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -107,10 +111,31 @@
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:paddingTop="16dp"
-                    android:paddingBottom="16dp"
-                    android:text="@string/add_time"
-                    android:textColor="@color/text_primary"
-                    android:textSize="16sp" />
+                    android:paddingBottom="16dp">
+
+                    <TextView
+                        android:id="@+id/add_time_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:layout_toStartOf="@+id/add_time_chevron"
+                        android:text="@string/add_time"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp" />
+
+                    <ImageView
+                        android:id="@+id/add_time_chevron"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_chevron_down"
+                        app:tint="@color/text_secondary" />
+
+                </RelativeLayout>
 
                 </LinearLayout>
 
