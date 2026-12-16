@@ -1,24 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The One UI footer row, shared by every sheet in the app. The numbers are the library dialog's
+     own: buttons 36dp tall at 17sp bold (sesl_dialog_button_min_height,
+     sesl_dialog_button_text_size), a 1dp x 16dp vertical divider at 0.23 alpha, 24dp horizontal
+     padding and 20dp below the row (sesl_dialog_button_bar_padding_horizontal / _bottom). The
+     reference sheet on the user's phone agrees on all of them: divider 1.1dp x 16.0dp in a row of
+     about 48dp. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="16dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="16dp">
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="20dp">
 
     <TextView
         android:id="@+id/cancel"
         android:layout_width="0dp"
-        android:layout_height="46dp"
+        android:layout_height="36dp"
         android:layout_marginEnd="8dp"
         android:background="@drawable/oneui_row_ripple"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center"
+        android:minHeight="36dp"
         android:text="@string/action_cancel"
         android:textColor="@color/text_secondary"
-        android:textSize="15sp"
+        android:textSize="17sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/footer_divider"
@@ -28,7 +35,8 @@
     <View
         android:id="@+id/footer_divider"
         android:layout_width="1dp"
-        android:layout_height="20dp"
+        android:layout_height="16dp"
+        android:alpha="0.23"
         android:background="@color/oneui_divider"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -38,15 +46,16 @@
     <TextView
         android:id="@+id/ok"
         android:layout_width="0dp"
-        android:layout_height="46dp"
+        android:layout_height="36dp"
         android:layout_marginStart="8dp"
         android:background="@drawable/oneui_row_ripple"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center"
+        android:minHeight="36dp"
         android:text="@string/action_ok"
         android:textColor="@color/primary"
-        android:textSize="15sp"
+        android:textSize="17sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
