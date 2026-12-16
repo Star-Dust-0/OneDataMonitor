@@ -18,12 +18,15 @@
     android:background="@color/background">
 
 
+    <!-- Card edge 10dp and row padding 14dp, the app's own rule: text lands at 24dp, the same as
+         Home and every other page. This page had 20dp of scroll padding and 24dp of card padding,
+         which put its text at 44dp. -->
     <androidx.core.widget.NestedScrollView
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
         android:paddingBottom="32dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -43,7 +46,10 @@
                 android:background="@drawable/oneui_card_bg"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:padding="24dp">
+                android:paddingStart="14dp"
+                android:paddingTop="24dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="24dp">
 
                 <FrameLayout
                     android:layout_width="76dp"
@@ -144,7 +150,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="14dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
                 android:text="@string/settings_preferences"
@@ -165,7 +171,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="20dp"
+                    android:paddingStart="14dp"
                     android:paddingTop="14dp"
                     android:paddingEnd="16dp"
                     android:paddingBottom="14dp">
@@ -216,7 +222,7 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="20dp"
+                    android:paddingStart="14dp"
                     android:paddingTop="15dp"
                     android:paddingEnd="18dp"
                     android:paddingBottom="15dp">
@@ -256,7 +262,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="14dp"
                 android:layout_marginTop="14dp"
                 android:layout_marginEnd="12dp"
                 android:text="@string/updates_privacy_note"
