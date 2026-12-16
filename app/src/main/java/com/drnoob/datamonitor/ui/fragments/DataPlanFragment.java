@@ -197,20 +197,17 @@ public class DataPlanFragment extends Fragment {
         binding.customStartDate.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                calendar.setTimeInMillis(new Date().getTime());
-                calendar.add(Calendar.YEAR, -2);
-                long startYear = calendar.getTimeInMillis();
-                calendar.add(Calendar.YEAR, 2);
-                long endYear = calendar.getTimeInMillis();
+                Calendar opening = utcDayOf(localToUTC(planStartDateMillis));
 
-                // One UI's own sheet, with the same two year span capped at today.
-                new com.drnoob.datamonitor.ui.widget.OneUiDateSheet(requireContext())
+                // The library's SeslDatePicker, the same picker the usage reset day opens, bounded
+                // at today: days after it are greyed out by the picker itself.
+                new com.drnoob.datamonitor.ui.widget.OneUiDatePickerSheet(requireContext())
                         .setTitle(getContext().getString(R.string.label_select_start_date))
-                        .setMode(com.drnoob.datamonitor.ui.widget.OneUiDateSheet.MODE_SINGLE)
-                        .setBounds(0L, localToUTC(System.currentTimeMillis()))
-                        .setSelection(localToUTC(planStartDateMillis), localToUTC(planStartDateMillis))
-                        .setOnDateSelected((selectedStart, selectedEnd) -> {
-                            planStartDateMillis = UTCToLocal(selectedStart);
+                        .setDate(opening.get(Calendar.YEAR), opening.get(Calendar.MONTH),
+                                opening.get(Calendar.DAY_OF_MONTH))
+                        .setBounds(0L, System.currentTimeMillis())
+                        .setOnDateSelected((year, month, dayOfMonth) -> {
+                            planStartDateMillis = UTCToLocal(utcMidnightOf(year, month, dayOfMonth));
                             SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy");
                             dateFormat.setTimeZone(TimeZone.getDefault());
                             String date = dateFormat.format(new Date(planStartDateMillis));
@@ -224,20 +221,16 @@ public class DataPlanFragment extends Fragment {
         binding.customEndDate.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                calendar.setTimeInMillis(new Date().getTime());
-//                            calendar.add(Calendar.YEAR, -2);
-                long startYear = calendar.getTimeInMillis();
-                calendar.add(Calendar.YEAR, 2);
-                long endYear = calendar.getTimeInMillis();
+                Calendar opening = utcDayOf(localToUTC(planEndDateMillis));
 
-                // The same sheet, bounded from today forward.
-                new com.drnoob.datamonitor.ui.widget.OneUiDateSheet(requireContext())
+                // The same picker, bounded from today forward.
+                new com.drnoob.datamonitor.ui.widget.OneUiDatePickerSheet(requireContext())
                         .setTitle(getContext().getString(R.string.label_plan_end_date))
-                        .setMode(com.drnoob.datamonitor.ui.widget.OneUiDateSheet.MODE_SINGLE)
-                        .setBounds(localToUTC(System.currentTimeMillis()), 0L)
-                        .setSelection(localToUTC(planEndDateMillis), localToUTC(planEndDateMillis))
-                        .setOnDateSelected((selectedStart, selectedEnd) -> {
-                            planEndDateMillis = UTCToLocal(selectedStart);
+                        .setDate(opening.get(Calendar.YEAR), opening.get(Calendar.MONTH),
+                                opening.get(Calendar.DAY_OF_MONTH))
+                        .setBounds(System.currentTimeMillis(), 0L)
+                        .setOnDateSelected((year, month, dayOfMonth) -> {
+                            planEndDateMillis = UTCToLocal(utcMidnightOf(year, month, dayOfMonth));
                             String date = new SimpleDateFormat("dd/MM/yyyy").format(planEndDateMillis);
                             String endDateString = getContext().getString(R.string.label_custom_end_date, date);
                             binding.customEndDate.setText(setBoldSpan(endDateString, date));
@@ -617,6 +610,25 @@ public class DataPlanFragment extends Fragment {
                         requireActivity().finish();
                     }
                 }
+    }
+
+
+    /**
+     * The plan dates are stored as UTC midnights (the frame MaterialDatePicker used), while the
+     * picker works in the device's own days. These two convert between them, so a picked day is
+     * stored exactly where the old sheet stored it.
+     */
+    private static long utcMidnightOf(int year, int month, int dayOfMonth) {
+        Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utc.clear();
+        utc.set(year, month, dayOfMonth);
+        return utc.getTimeInMillis();
+    }
+
+    private static Calendar utcDayOf(long utcMillis) {
+        Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utc.setTimeInMillis(utcMillis);
+        return utc;
     }
 
 }
