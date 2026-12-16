@@ -3213,6 +3213,78 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e150_pass(w, h):
+    """E150: the Add time row's new down chevron, and the state it expands into.
+
+    The row keeps its id and padding and only gains a label and an ImageView, so its height
+    should be the 53.7dp it was; the chevron should sit the same 16dp from the card's end edge
+    as the Select date chevron and carry the same glyph rotated. The expanded frame is captured
+    because the row is GONE once it expands, and what replaces it has to be seen."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e150', tag, current, flush=True)
+        return current
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.0)
+        return ok
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    def open_custom_session():
+        for attempt in range(1, 4):
+            if not restart() or not tap_bottom_tab(2):
+                continue
+            time.sleep(2.6)
+            if not tap_label('filter', 2.8):
+                note('custom session', f'attempt {attempt}: no Filter control')
+                continue
+            time.sleep(2.2)
+            if tap_label('add custom session', 3.0):
+                time.sleep(2.2)
+                if 'add custom session' in ' '.join(labels()).lower():
+                    return True
+            note('custom session', f'attempt {attempt}: the chip did not open the page')
+        return False
+
+    # 1. The collapsed card with both rows, then the same screen expanded.
+    try:
+        if open_custom_session():
+            frame('screen-e150-custom-session')
+            capture('screen-e150-custom-session')
+            if tap_label('add time', 2.8):
+                time.sleep(2.4)
+                frame('screen-e150-custom-session-expanded')
+                capture('screen-e150-custom-session-expanded')
+                note('expanded labels')
+            else:
+                note('expanded', 'the Add time row was not tappable')
+        else:
+            note('custom session', 'the page was not reached')
+    except Exception as exc:
+        log.append(('custom session exception', repr(exc)))
+        print('e150 custom session exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e150-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e150 pass done', flush=True)
+
+
 def e149c_pass(w, h):
     """E149c: the two things the E149b pass could not settle, plus the two the parent asked for.
 
@@ -5890,6 +5962,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E150_PASS') == '1':
+        e150_pass(w, h)
         return
     if os.environ.get('CAPTURE_E149C_PASS') == '1':
         e149c_pass(w, h)
