@@ -427,13 +427,13 @@
     <string name="lockscreen_notification">Enable notification on lock screen</string>
     <string name="exclude_apps">Exclude apps</string>
     <string name="exclude_apps_summary">Exclude app traffic from data usage</string>
-    <string name="action_add_application">Add Application</string>
+    <string name="action_add_application">Add application</string>
     <string name="label_no_apps_added">No apps added yet</string>
     <string name="label_no_app_data_limit">No app data limits yet</string>
     <string name="label_no_app_data_limit_body">Add an application to cap its data use.</string>
     <string name="title_app_picker">Select an application</string>
     <string name="app_search_hint">Find an app</string>
-    <string name="label_show_system_apps">Show System apps</string>
+    <string name="label_show_system_apps">Show system apps</string>
     <string name="label_hide_system_apps">Hide System apps</string>
     <string name="app_already_present">App is already preset in list.</string>
     <string name="title_remove_apps">Remove selected apps?</string>
@@ -559,7 +559,7 @@
     <string name="error_invalid_session">Invalid session duration.</string>
     <string name="action_reset">Reset</string>
     <string name="add_time">Add time</string>
-    <string name="action_apply_filter">Apply Filter</string>
+    <string name="action_apply_filter">Apply filter</string>
     <string name="label_select_date">Select date</string>
     <string name="label_welcome_header">Welcome to OneDataMonitor</string>
     <string name="label_welcome_body">Track all your data usage - at one place</string>
