@@ -36,8 +36,9 @@ import android.os.Bundle;
 import android.os.Parcelable;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.CompoundButton;
 import android.widget.Toast;
+
+import dev.oneuiproject.oneui.widget.SemToast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -45,12 +46,12 @@ import androidx.core.content.FileProvider;
 import androidx.preference.PreferenceFragmentCompat;
 
 import com.drnoob.datamonitor.R;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.databinding.ActivityCrashReportBinding;
 import com.drnoob.datamonitor.utils.SharedPreferences;
+import com.drnoob.datamonitor.utils.LocaleHelper;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.elevation.SurfaceColors;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -62,9 +63,15 @@ import java.util.Date;
 import java.util.List;
 
 public class CrashReportActivity extends AppCompatActivity {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
     private static final String TAG = CrashReportActivity.class.getSimpleName();
 
     private static String mErrorLogs;
+    private static boolean includeCrashLogs = true;
     private static boolean includeDeviceInfo;
 
     ActivityCrashReportBinding binding;
@@ -82,11 +89,10 @@ public class CrashReportActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityCrashReportBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        setSupportActionBar(binding.toolbar);
-        binding.toolbar.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(this));
-        getWindow().setStatusBarColor(SurfaceColors.SURFACE_2.getColor(this));
-        getSupportActionBar().setTitle(R.string.crash_report_title);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        int bgColor = getResources().getColor(R.color.background, getTheme());
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.getRoot(), bgColor);
+        com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.screenRoot, this);
+        getWindow().setStatusBarColor(bgColor);
 //        getSupportActionBar().setHomeAsUpIndicator(getDrawable(R.drawable.ic_arrow));
 
         /*
@@ -98,65 +104,58 @@ public class CrashReportActivity extends AppCompatActivity {
             getWindow().setNavigationBarColor(getResources().getColor(R.color.background, null));
         }
 
+        // One UI draws a choice row, not a bare checkbox: the row carries the title with the
+        // One UI check mark at its end and the whole row toggles it. Both start selected.
+        binding.crashLogsRow.setChecked(true);
+        binding.deviceInfoLogsRow.setChecked(true);
+        // The row is what the reader taps; the library row does not toggle itself on click, it only
+        // carries the state down to the check mark inside it.
+        binding.crashLogsRow.setOnClickListener(v -> {
+            dev.oneuiproject.oneui.widget.CheckableLinearLayout row =
+                    (dev.oneuiproject.oneui.widget.CheckableLinearLayout) v;
+            row.toggle();
+            includeCrashLogs = row.isChecked();
+        });
+        binding.deviceInfoLogsRow.setOnClickListener(v -> {
+            dev.oneuiproject.oneui.widget.CheckableLinearLayout row =
+                    (dev.oneuiproject.oneui.widget.CheckableLinearLayout) v;
+            row.toggle();
+            includeDeviceInfo = row.isChecked();
+        });
+
         mErrorLogs = getIntent().getStringExtra(CRASH_REPORT_KEY);
+        includeCrashLogs = binding.crashLogs.isChecked();
         includeDeviceInfo = binding.deviceInfoLogs.isChecked();
 
         binding.deviceInfoLogsContent.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                new MaterialAlertDialogBuilder(CrashReportActivity.this)
-                        .setTitle(R.string.title_device_info_contents)
-                        .setMessage(R.string.device_info_body)
-                        .setPositiveButton(R.string.action_ok, null)
+                new com.drnoob.datamonitor.ui.widget.OneUiConfirmSheet(CrashReportActivity.this)
+                        .setTitle(getString(R.string.title_device_info_contents))
+                        .setBody(getString(R.string.device_info_body))
+                        .setPositive(getString(R.string.action_ok), null)
                         .show();
-            }
-        });
-
-        binding.deviceInfoLogs.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
-                includeDeviceInfo = b;
             }
         });
 
         binding.copyLogs.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                Snackbar snackbar;
-                if (mErrorLogs == null) {
-                    snackbar = Snackbar.make(binding.getRoot(), getString(R.string.error_no_crash_logs),
-                            Snackbar.LENGTH_LONG);
-                } else {
-                    if (mErrorLogs != null) {
-                        StringBuilder stringBuilder = new StringBuilder(mErrorLogs);
-                        if (includeDeviceInfo) {
-                            stringBuilder.append("\n")
-                                    .append("\n")
-                                    .append("----------Device info----------" + "\n")
-                                    .append("Device Manufacturer: " + Build.MANUFACTURER + "\n")
-                                    .append("Device Brand: " + Build.BRAND + "\n")
-                                    .append("Device Model: " + Build.MODEL + "\n")
-                                    .append("Device Codename: " + Build.PRODUCT + "\n")
-                                    .append("Android version: " + Build.VERSION.RELEASE + ", " + Build.VERSION.SDK_INT + "\n");
-                        }
-                        ClipboardManager clipboardManager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                        ClipData clipData = ClipData.newPlainText("datamonitor-crash-logs", stringBuilder.toString());
-                        clipboardManager.setPrimaryClip(clipData);
-                        snackbar = Snackbar.make(binding.getRoot(), getString(R.string.label_crash_logs_copied),
-                                Snackbar.LENGTH_LONG);
-                    } else {
-                        snackbar = Snackbar.make(binding.getRoot(), getString(R.string.error_no_crash_logs),
-                                Snackbar.LENGTH_LONG);
-                    }
+                String body = reportBody(mErrorLogs, includeDeviceInfo);
+                if (body == null) {
+                    SemToast.makeText(binding.getRoot().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG).show();
+                    return;
                 }
-                dismissOnClick(snackbar);
-                snackbar.show();
+                ClipboardManager clipboardManager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                ClipData clipData = ClipData.newPlainText("datamonitor-crash-logs", body);
+                clipboardManager.setPrimaryClip(clipData);
+                SemToast.makeText(binding.getRoot().getContext(), getString(R.string.label_crash_logs_copied), Toast.LENGTH_LONG).show();
             }
         });
 
     }
 
-    public static class SendReportFragment extends PreferenceFragmentCompat {
+    public static class SendReportFragment extends OneUiPreferenceFragment {
         Preference github, telegram, mail;
         List<String> telegramClients = new ArrayList<>();
 
@@ -167,6 +166,12 @@ public class CrashReportActivity extends AppCompatActivity {
             telegram = (Preference) findPreference("report_telegram");
             github = (Preference) findPreference("report_github");
             mail = (Preference) findPreference("report_mail");
+
+            // With no address configured there is nobody to mail the logs to, so the row is hidden
+            // rather than opening a mail app with an empty recipient.
+            if (mail != null && getString(R.string.email).trim().isEmpty()) {
+                mail.setVisible(false);
+            }
 
             telegramClients.add("org.telegram.messenger");
             telegramClients.add("org.telegram.plus");
@@ -188,10 +193,7 @@ public class CrashReportActivity extends AppCompatActivity {
                     try {
                         logFile = extractLogsToFile(mErrorLogs, includeDeviceInfo, getContext());
                         if (logFile == null) {
-                            Snackbar snackbar = Snackbar.make(getView(), getString(R.string.error_no_crash_logs),
-                                    Snackbar.LENGTH_LONG);
-                            dismissOnClick(snackbar);
-                            snackbar.show();
+                            SemToast.makeText(getView().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG).show();
                             return false;
                         }
                         try {
@@ -220,17 +222,14 @@ public class CrashReportActivity extends AppCompatActivity {
                                 chooserIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS,
                                         telegramIntents.toArray(new Parcelable[telegramIntents.size()]));
                                 startActivity(chooserIntent);
-                                Toast.makeText(getContext(), getString(R.string.label_crash_logs_share_chat),
+                                SemToast.makeText(getContext(), getString(R.string.label_crash_logs_share_chat),
                                         Toast.LENGTH_LONG).show();
                             }
 
 
                         }
                         catch (Exception e) {
-                            Snackbar snackbar = Snackbar.make(getView(), getString(R.string.error_unknown_telegram_client),
-                                    Snackbar.LENGTH_LONG);
-                            dismissOnClick(snackbar);
-                            snackbar.show();
+                            SemToast.makeText(getView().getContext(), getString(R.string.error_unknown_telegram_client), Toast.LENGTH_LONG).show();
                             e.printStackTrace();
                         }
 
@@ -245,10 +244,7 @@ public class CrashReportActivity extends AppCompatActivity {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
                     if (mErrorLogs == null) {
-                        Snackbar snackbar = Snackbar.make(getView(), getString(R.string.error_no_crash_logs),
-                                Snackbar.LENGTH_LONG);
-                        dismissOnClick(snackbar);
-                        snackbar.show();
+                        SemToast.makeText(getView().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG).show();
                         return false;
                     }
                     Intent githubIntent = new Intent(Intent.ACTION_VIEW);
@@ -263,14 +259,15 @@ public class CrashReportActivity extends AppCompatActivity {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
                     if (mErrorLogs == null) {
-                        Snackbar snackbar = Snackbar.make(getView(), getString(R.string.error_no_crash_logs),
-                                Snackbar.LENGTH_LONG);
-                        dismissOnClick(snackbar);
-                        snackbar.show();
+                        SemToast.makeText(getView().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG).show();
                         return false;
                     }
-                    String logs = getString(R.string.crash_logs_warning) + "\n\n" +
-                            getLogs(mErrorLogs, includeDeviceInfo, getContext());
+                    String report = getLogs(mErrorLogs, includeDeviceInfo, getContext());
+                    if (report == null) {
+                        SemToast.makeText(getView().getContext(), getString(R.string.error_no_crash_logs), Toast.LENGTH_LONG).show();
+                        return false;
+                    }
+                    String logs = getString(R.string.crash_logs_warning) + "\n\n" + report;
                     Intent mailIntent = new Intent(Intent.ACTION_SENDTO);
                     String mailData = getString(R.string.mail_uri,
                             getString(R.string.email),
@@ -298,69 +295,60 @@ public class CrashReportActivity extends AppCompatActivity {
 
     private static String extractLogsToFile(String logs, boolean includeDeviceInfo, Context context)
             throws IOException {
-        if (logs == null) {
+        String body = reportBody(logs, includeDeviceInfo);
+        if (body == null) {
             return null;
         }
-        String fileName;
         String filePath = context.getExternalFilesDir(null) + File.separator + "logs";
         File dir = new File(filePath);
         if (!dir.exists()) {
             dir.mkdirs();
         }
         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyyMMdd_HHmm");
-        fileName = dateFormat.format(new Date()) + ".log";
+        String fileName = dateFormat.format(new Date()) + ".log";
         File logFile = new File(filePath + File.separator + fileName);
 
-        StringBuilder stringBuilder = new StringBuilder(logs);
-        if (includeDeviceInfo) {
-            stringBuilder.append("\n")
-                    .append("\n")
-                    .append("----------Device info----------" + "\n")
-                    .append("Device Manufacturer: " + Build.MANUFACTURER + "\n")
-                    .append("Device Brand: " + Build.BRAND + "\n")
-                    .append("Device Model: " + Build.MODEL + "\n")
-                    .append("Device Codename: " + Build.PRODUCT + "\n")
-                    .append("Android version: " + Build.VERSION.RELEASE + ", " + Build.VERSION.SDK_INT + "\n");
-        }
         OutputStream os = new FileOutputStream(logFile);
-        os.write(stringBuilder.toString().getBytes());
+        os.write(body.getBytes());
         os.close();
         return logFile.getAbsolutePath();
     }
 
     private static void copyLogs(String logs, boolean includeDeviceInfo, Context context) {
-        StringBuilder stringBuilder = new StringBuilder(logs);
-        if (includeDeviceInfo) {
-            stringBuilder.append("\n")
-                    .append("\n")
-                    .append("----------Device info----------" + "\n")
-                    .append("Device Manufacturer: " + Build.MANUFACTURER + "\n")
-                    .append("Device Brand: " + Build.BRAND + "\n")
-                    .append("Device Model: " + Build.MODEL + "\n")
-                    .append("Device Codename: " + Build.PRODUCT + "\n")
-                    .append("Android version: " + Build.VERSION.RELEASE + ", " + Build.VERSION.SDK_INT + "\n");
+        String body = reportBody(logs, includeDeviceInfo);
+        if (body == null) {
+            return;
         }
         ClipboardManager clipboardManager = (ClipboardManager) context.getSystemService(CLIPBOARD_SERVICE);
-        ClipData clipData = ClipData.newPlainText("datamonitor-crash-logs", stringBuilder.toString());
+        ClipData clipData = ClipData.newPlainText("datamonitor-crash-logs", body);
         clipboardManager.setPrimaryClip(clipData);
-        Toast.makeText(context, context.getString(R.string.label_crash_logs_copied), Toast.LENGTH_LONG).show();
+        SemToast.makeText(context, context.getString(R.string.label_crash_logs_copied), Toast.LENGTH_LONG).show();
     }
 
     private static String getLogs(String logs, boolean includeDeviceInfo, Context context) {
-        if (logs == null) {
-            return null;
+        return reportBody(logs, includeDeviceInfo);
+    }
+
+    /**
+     * The report text: the crash log when its row is checked, the device block when its row is
+     * checked. Null when both rows are off, which is the one case the screen has nothing to send.
+     */
+    private static String reportBody(String logs, boolean includeDeviceInfo) {
+        StringBuilder builder = new StringBuilder();
+        if (includeCrashLogs && logs != null) {
+            builder.append(logs);
         }
-        StringBuilder stringBuilder = new StringBuilder(logs);
         if (includeDeviceInfo) {
-            stringBuilder.append("\n")
-                    .append("\n")
-                    .append("----------Device info----------" + "\n")
+            if (builder.length() > 0) {
+                builder.append("\n").append("\n");
+            }
+            builder.append("----------Device info----------" + "\n")
                     .append("Device Manufacturer: " + Build.MANUFACTURER + "\n")
                     .append("Device Brand: " + Build.BRAND + "\n")
                     .append("Device Model: " + Build.MODEL + "\n")
                     .append("Device Codename: " + Build.PRODUCT + "\n")
                     .append("Android version: " + Build.VERSION.RELEASE + ", " + Build.VERSION.SDK_INT + "\n");
         }
-        return stringBuilder.toString();
+        return builder.length() == 0 ? null : builder.toString();
     }
 }

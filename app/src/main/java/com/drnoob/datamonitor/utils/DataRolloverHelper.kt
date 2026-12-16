@@ -44,6 +44,12 @@ class DataRolloverHelper(context: Context, workerParams: WorkerParameters) :
     }
 
     override fun doWork(): Result {
+        // Same reasoning as the quota receiver: without the permission every read below throws, so
+        // the work returns success and does nothing rather than failing on a loop nobody watches.
+        if (!com.drnoob.datamonitor.Common.hasUsageAccess(applicationContext)) {
+            Log.w(TAG, "doWork: usage access is missing, skipping the rollover")
+            return Result.success()
+        }
         /*
         Divide plan into two first: 1. Daily, 2. Monthly and Custom
         > if daily, just check if there is any data left at the end of the day,

@@ -6,8 +6,11 @@
     android:layout_height="match_parent"
     android:background="@color/background">
 
-    <com.google.android.material.progressindicator.CircularProgressIndicator
+    <!-- The library's own app-picker screen uses a SeslProgressBar for exactly this case
+         (oneui-design sample: fragment_apppicker.xml), not a Material progress indicator. -->
+    <androidx.appcompat.widget.SeslProgressBar
         android:id="@+id/load_apps_progress"
+        style="@style/Widget.AppCompat.ProgressBar.Large"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:indeterminate="true"
@@ -25,7 +28,7 @@
         android:elevation="1dp"
         android:hapticFeedbackEnabled="true"
         android:paddingTop="@dimen/margin_small"
-        android:paddingBottom="150dp"
+        android:paddingBottom="24dp"
         android:visibility="visible"
         app:layout_constraintTop_toTopOf="parent"
         tools:listitem="@layout/app_list_item" />
@@ -40,7 +43,7 @@
         android:layout_marginStart="@dimen/margin_medium"
         android:layout_marginEnd="@dimen/margin_medium"
         android:layout_marginBottom="@dimen/margin_mid_large"
-        app:layout_constraintBottom_toTopOf="@+id/add_app_fab"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
@@ -58,17 +61,5 @@
                 android:layout_marginTop="@dimen/margin_medium"/>
 
     </LinearLayout>
-
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/add_app_fab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="@dimen/margin_mid_large"
-        android:layout_marginBottom="@dimen/margin_mid_large"
-        android:text="@string/action_add_application"
-        android:textAllCaps="false"
-        app:icon="@drawable/ic_baseline_add_24"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

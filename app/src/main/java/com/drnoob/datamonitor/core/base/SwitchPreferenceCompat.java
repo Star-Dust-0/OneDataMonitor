@@ -54,9 +54,12 @@ public class SwitchPreferenceCompat extends androidx.preference.SwitchPreference
     @Override
     public void onBindViewHolder(PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
+        OneUiRow.tintIcon(getContext(), holder, getKey());
         if (holder != null) {
-            holder.setDividerAllowedAbove(false);
-            holder.setDividerAllowedBelow(false);
+            // Same pair rule as Preference: allow a divider above and below, and let the
+            // category rows (which set both false) stop it at a card edge.
+            holder.setDividerAllowedAbove(true);
+            holder.setDividerAllowedBelow(true);
 
             TextView title = (TextView) holder.findViewById(android.R.id.title);
             TextView summary = (TextView) holder.findViewById(android.R.id.summary);

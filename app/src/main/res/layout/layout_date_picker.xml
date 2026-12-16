@@ -3,15 +3,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     android:background="@android:color/transparent">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="0dp"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/margin_small"
         android:layout_marginEnd="@dimen/margin_small"
-        android:layout_marginBottom="@dimen/margin_mid_large"
         android:background="@drawable/bottom_sheet_background"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -19,36 +18,34 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <com.google.android.material.bottomsheet.BottomSheetDragHandleView
-            android:id="@+id/drag_handle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:layout_constraintTop_toTopOf="parent" />
-
+        <!-- The title is set by the caller: this sheet now opens for the plan start and end
+             dates as well as the usage reset day, so it cannot carry one screen's text. -->
         <TextView
-            android:id="@+id/textView8"
+            android:id="@+id/title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingStart="@dimen/margin_medium"
-            android:paddingEnd="@dimen/margin_medium"
-            android:text="@string/setup_usage_reset_date"
-            android:textAppearance="@style/TextAppearance.AppCompat.Title"
+            android:paddingStart="12dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="12dp"
+            android:textAppearance="@style/OneUI.BottomSheetDialogTitleStyle"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/drag_handle" />
+            app:layout_constraintTop_toTopOf="parent" />
 
-        <com.drnoob.datamonitor.core.base.DatePicker
+        <!-- The One UI date picker is androidx.picker.widget.SeslDatePicker: that is the class the
+             library's own date dialog hosts (ktx/Context.kt, showDatePickerDialog ->
+             SeslDatePickerDialog + SeslDatePicker), and it is the widget the SESL picker
+             dependency already on our classpath provides. It is a calendar grid, so the platform
+             DatePicker's spinner mode and its hidden year/month wheels are gone with it. -->
+        <androidx.picker.widget.SeslDatePicker
             android:id="@+id/reset_date_picker"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:datePickerMode="spinner"
-            android:calendarViewShown="false"
             android:layout_marginTop="@dimen/margin_mid_large"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="0.5"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/textView8" />
+            app:layout_constraintTop_toBottomOf="@+id/title" />
 
 
         <include

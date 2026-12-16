@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sheet's own surface: the One UI dialog card, 26dp on all four corners now that the
+     sheet floats instead of sitting flush on the bottom edge. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/oneui_popup" />
+    <corners android:radius="@dimen/radius_card" />
+</shape>

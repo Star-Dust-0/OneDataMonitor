@@ -56,8 +56,7 @@ import com.drnoob.datamonitor.databinding.FragmentExcludeAppsBinding;
 import com.drnoob.datamonitor.ui.activities.AppPickerActivity;
 import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.snackbar.Snackbar;
-import com.google.common.reflect.TypeToken;
+import com.google.gson.reflect.TypeToken;
 import com.google.gson.Gson;
 
 import java.lang.reflect.Type;
@@ -65,18 +64,22 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 public class ExcludeAppsFragment extends Fragment {
     private static final String TAG = ExcludeAppsFragment.class.getSimpleName();
 
     FragmentExcludeAppsBinding binding;
+    /** True while a list is in selection mode, which hides the add action from the bar. */
+    private boolean isSelectionMode;
     ActivityResultLauncher<Intent> appSelecterLauncher;
     List<AppModel> excludedAppsList;
     List<AppModel> toRemoveAppsList;
 
     private AppsListAdapter mAdapter;
     private LiveData mLiveData;
-    private Type type = new TypeToken<List<AppModel>>() {}.getType();
+    private Type type = TypeToken.getParameterized(List.class, AppModel.class).getType();
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -130,57 +133,55 @@ public class ExcludeAppsFragment extends Fragment {
         requireActivity().addMenuProvider(new MenuProvider() {
             @Override
             public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                // The add action lives in the bar: One UI does not put a floating button on a
+                // list screen, and this was the last floating button in the app.
+                menuInflater.inflate(R.menu.exclude_apps_menu, menu);
+            }
 
+            @Override
+            public void onPrepareMenu(@NonNull Menu menu) {
+                MenuItem add = menu.findItem(R.id.menu_add_app);
+                if (add != null) {
+                    // Selection mode owns the bar; adding apps is a list action.
+                    add.setVisible(!isSelectionMode);
+                }
             }
 
             @Override
             public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                if (menuItem.getItemId() == R.id.menu_add_app) {
+                    appSelecterLauncher.launch(new Intent(getActivity(), AppPickerActivity.class));
+                    return true;
+                }
                 if (menuItem.getItemId() == R.id.menu_delete) {
                     requireContext();
-                    new MaterialAlertDialogBuilder(requireContext())
-                            .setTitle(R.string.title_remove_apps)
-                            .setPositiveButton(R.string.action_ok, new DialogInterface.OnClickListener() {
-                                @Override
-                                public void onClick(DialogInterface dialogInterface, int i) {
-                                    if (mLiveData != null && mLiveData.getSelectedAppsList().getValue() != null) {
-                                        excludedAppsList.removeAll(mLiveData.getSelectedAppsList().getValue());
-                                        saveAppsList();
-                                        mAdapter.notifyDataSetChanged();
+                    new com.drnoob.datamonitor.ui.widget.OneUiConfirmSheet(requireContext())
+                            .setTitle(getString(R.string.title_remove_apps))
+                            .setNegative(getString(R.string.action_cancel), null)
+                            .setPositive(getString(R.string.action_delete), () -> {
+                                if (mLiveData != null && mLiveData.getSelectedAppsList().getValue() != null) {
+                                    excludedAppsList.removeAll(mLiveData.getSelectedAppsList().getValue());
+                                    saveAppsList();
+                                    mAdapter.notifyDataSetChanged();
 
-                                        if (excludedAppsList.isEmpty()) {
-                                            binding.emptyListBanner.setVisibility(View.VISIBLE);
-                                        }
-
-                                        for (AppModel app : mLiveData.getSelectedAppsList().getValue()) {
-                                            requireContext();
-                                            SharedPreferences.getExcludeAppsPrefs(requireContext())
-                                                    .edit()
-                                                    .remove(app.getPackageName())
-                                                    .apply();
-                                        }
+                                    if (excludedAppsList.isEmpty()) {
+                                        binding.emptyListBanner.setVisibility(View.VISIBLE);
                                     }
-                                    dialogInterface.dismiss();
-                                    getActivity().onBackPressed();
+
+                                    for (AppModel app : mLiveData.getSelectedAppsList().getValue()) {
+                                        SharedPreferences.getExcludeAppsPrefs(requireContext())
+                                                .edit()
+                                                .remove(app.getPackageName())
+                                                .apply();
+                                    }
                                 }
-                            })
-                            .setNegativeButton(R.string.action_cancel, new DialogInterface.OnClickListener() {
-                                @Override
-                                public void onClick(DialogInterface dialogInterface, int i) {
-                                    dialogInterface.cancel();
-                                }
+                                getActivity().getOnBackPressedDispatcher().onBackPressed();
                             })
                             .show();
                 }
                 return false;
             }
         }, requireActivity(), Lifecycle.State.RESUMED);
-
-        binding.addAppFab.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                appSelecterLauncher.launch(new Intent(getActivity(), AppPickerActivity.class));
-            }
-        });
 
         binding.appsList.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.appsList.setHasFixedSize(false);
@@ -190,34 +191,8 @@ public class ExcludeAppsFragment extends Fragment {
         mLiveData.getIsAppSelectionView().observe(requireActivity(), new Observer<Boolean>() {
             @Override
             public void onChanged(Boolean aBoolean) {
-                if (aBoolean) {
-                    binding.addAppFab.animate()
-                            .translationYBy(500)
-                            .start();
-                }
-                else {
-                    binding.addAppFab.animate()
-                            .translationY(0)
-                            .start();
-                }
-            }
-        });
-
-        /*
-        Shrink or expand the FAB according to user scroll
-         */
-        binding.appsList.setOnScrollChangeListener(new View.OnScrollChangeListener() {
-            @Override
-            public void onScrollChange(View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {
-                if (oldScrollY < -15 && binding.addAppFab.isExtended()) {
-                    binding.addAppFab.shrink();
-                }
-                else if (oldScrollY > 15 && !binding.addAppFab.isExtended()) {
-                    binding.addAppFab.extend();
-                }
-                else if (binding.appsList.computeVerticalScrollOffset() == 0 && !binding.addAppFab.isExtended()) {
-                    binding.addAppFab.extend();
-                }
+                isSelectionMode = aBoolean != null && aBoolean;
+                requireActivity().invalidateOptionsMenu();
             }
         });
 
@@ -237,10 +212,8 @@ public class ExcludeAppsFragment extends Fragment {
                     .apply();
         }
         else {
-            Snackbar snackbar;
-            snackbar = Snackbar.make(binding.getRoot(), requireContext().getString(R.string.app_already_present),
-                            Snackbar.LENGTH_SHORT).setAnchorView(binding.addAppFab);
-            dismissOnClick(snackbar);
+            SemToast snackbar;
+            snackbar = SemToast.makeText(binding.getRoot().getContext(), requireContext().getString(R.string.app_already_present), Toast.LENGTH_SHORT);
             snackbar.show();
         }
 

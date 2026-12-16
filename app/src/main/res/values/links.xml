@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="github_source" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor</string>
-    <string name="github_release_latest" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor/releases/latest</string>
     <string name="github_contribute" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor</string>
     <string name="github_contribute_translations" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor</string>
     <string name="github_issue" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor/issues/new/choose</string>
-    <string name="xda_thread" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor</string>
-    <string name="f_droid" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor</string>
-    <string name="update_check" translatable="false">https://raw.githubusercontent.com/Star-Dust-0/OneDataMonitor/HEAD/VERSION.md</string>
-    <string name="changelog" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor/releases</string>
+    <string name="xda_thread" translatable="false"></string>
+    <string name="f_droid" translatable="false"></string>
     <string name="wall_of_thanks_api" translatable="false"></string>
     <string name="wall_of_thanks_about" translatable="false"></string>
 
@@ -17,6 +14,7 @@
     <string name="protobuf_license" translatable="false">https://github.com/protocolbuffers/protobuf/blob/main/LICENSE</string>
     <string name="glide_license" translatable="false">https://github.com/bumptech/glide/blob/master/LICENSE</string>
 
+    <string name="paypal_address" translatable="false"></string>
     <string name="ltc_address" translatable="false"></string>
     <string name="eth_address" translatable="false"></string>
     <string name="btc_address" translatable="false"></string>
@@ -35,6 +33,7 @@
     <string name="upload_server_2_url" translatable="false">https://v2.convertapi.com/upload</string>
     <string name="upload_server_3_url" translatable="false">https://easyupload.io/</string>
 
+    <string name="github_original_repo" translatable="false">https://github.com/itsdrnoob/DataMonitor</string>
     <string name="email" translatable="false"></string>
 
     <string name="github_new_issue" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor/issues/new/choose</string>

@@ -3,15 +3,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     android:background="@android:color/transparent">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="0dp"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/margin_small"
         android:layout_marginEnd="@dimen/margin_small"
-        android:layout_marginBottom="@dimen/margin_mid_large"
         android:background="@drawable/bottom_sheet_background"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -19,32 +18,31 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <com.google.android.material.bottomsheet.BottomSheetDragHandleView
-            android:id="@+id/drag_handle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:layout_constraintTop_toTopOf="parent" />
-
         <TextView
             android:id="@+id/title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingStart="@dimen/margin_medium"
-            android:paddingEnd="@dimen/margin_medium"
+            android:paddingStart="12dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="12dp"
             android:text="@string/setup_usage_reset_time"
-            android:textAppearance="@style/TextAppearance.AppCompat.Title"
+            android:textAppearance="@style/OneUI.BottomSheetDialogTitleStyle"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/drag_handle" />
+            app:layout_constraintTop_toTopOf="parent" />
 
-        <TimePicker
+        <!-- The One UI time wheel is androidx.picker.widget.SeslTimePicker: that is the class the
+             library's own StartEndTimePickerDialog inflates (dialog/StartEndTimePickerDialog.kt,
+             import androidx.picker.widget.SeslTimePicker), and it is the widget the SESL picker
+             dependency already on our classpath provides. The platform TimePicker that was here
+             renders the AOSP wheels with the platform's own styling, which is not One UI, and its
+             internal view tree had to be poked at from the fragment to hide scrollbars.
+             The height is the library's own token for its dialog, 155dp. -->
+        <androidx.picker.widget.SeslTimePicker
             android:id="@+id/reset_time_picker"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:timePickerMode="spinner"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/oui_des_dialog_start_end_time_picker_height"
             android:layout_marginTop="@dimen/margin_mid_large"
-            android:scrollIndicators="none"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="0.5"
             app:layout_constraintStart_toStartOf="parent"

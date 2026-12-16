@@ -1,0 +1,1155 @@
+name: UI screenshots
+
+# Captures the real screens and widgets of this branch on an Android emulator.
+# It builds a debug APK, walks the app, places each widget on the home screen and
+# uploads every capture as the "screenshots" artifact. It creates no releases, tags
+# or commits, and it does not touch build-release.yml.
+
+on:
+  workflow_dispatch:
+    inputs:
+      baseline_sha:
+        description: 'Optional: full commit SHA for the pre-migration App usage comparison'
+        type: string
+        required: false
+      baseline_light_only:
+        description: 'For a bisect, capture only Light mode'
+        type: boolean
+        default: false
+      baseline_log_only:
+        description: 'For a bisect, check AppDataUsageFragment onCreateView without screenshots'
+        type: boolean
+        default: false
+      capture_target:
+        description: 'Scroll Home for the collapsed bar, or test the seeded chart only'
+        type: choice
+        options:
+          - chart
+          - folded_home
+          - combined
+          - app_usage
+          - app_usage_bisect
+          - titles
+          - e41_fab
+          - subpage_chrome
+          - e44_surfaces
+          - e46_final
+          - build_only
+          - postfix_surfaces
+          - widget_diagnostic
+          - widget_e59_replay
+          - widget_home_verify
+          - widget_followup
+          - e64_screens
+          - e68_fields
+          - all_widgets
+          - sheets_pass
+          - e72_fields
+          - widgets_missing
+          - app_state
+          - widget_gallery
+          - icon_check
+          - widget_fill
+          - about_pass
+          - bottom_pass
+          - plan_pass
+          - widget_tap
+          - widget_page
+          - bar_pass
+          - smoke
+          - final_pass
+          - exclude_pass
+          - e130_pass
+          - divider_pass
+          - e134_pass
+          - e140_pass
+          - e143_pass
+          - e143b_pass
+          - e144_pass
+          - e144b_pass
+          - e144c_pass
+          - e146_pass
+          - e146b_pass
+          - e148_pass
+          - e146c_pass
+          - e146d_pass
+          - e149_pass
+          - e149b_pass
+          - e149c_pass
+          - e150_pass
+          - e151_pass
+          - e152_pass
+          - e153_pass
+          - e156_pass
+          - e157_pass
+          - e158_pass
+          - e160_pass
+          - e161_pass
+          - e162_pass
+          - e163_pass
+          - e164_pass
+          - e165_about
+          - e169_pass
+          - e175_updates
+          - e176_timepicker
+          - e177_dates
+          - e181_crash
+          - e184_locale
+          - e185_sheet
+          - e186_sheets
+          - e190_app_limit
+        default: chart
+      wipe_emulator:
+        description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
+        type: boolean
+        default: false
+  push:
+    branches:
+      - oneui9
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ inputs.capture_target == 'app_usage_bisect' && '0' || '1' }}
+
+      - name: Validate baseline SHA
+        if: inputs.baseline_sha != ''
+        env:
+          BASELINE_SHA: ${{ inputs.baseline_sha }}
+        run: |
+          if [[ ! "$BASELINE_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo '::error::baseline_sha must be a full, 40-character commit SHA'
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        if: inputs.baseline_sha != ''
+        with:
+          ref: ${{ inputs.baseline_sha }}
+          path: baseline-source
+          persist-credentials: false
+
+      - name: Choose Java from the baseline wrapper
+        id: build_java
+        env:
+          BASELINE_SHA: ${{ inputs.baseline_sha }}
+        run: |
+          java=21
+          if [[ -n "$BASELINE_SHA" ]]; then
+            wrapper=baseline-source/gradle/wrapper/gradle-wrapper.properties
+            version=$(sed -nE 's@^distributionUrl=.*gradle-([0-9]+)\.([0-9]+)[^/]*-(bin|all)\.zip.*$@\1 \2@p' "$wrapper")
+            read -r major minor <<< "$version"
+            if [[ ! "$major" =~ ^[0-9]+$ || ! "$minor" =~ ^[0-9]+$ ]]; then
+              echo '::error::Could not identify the Gradle wrapper version for this baseline'
+              exit 1
+            fi
+            if (( major < 7 || (major == 7 && minor < 3) )); then
+              java=11
+            elif (( major < 8 || (major == 8 && minor < 5) )); then
+              java=17
+            fi
+            echo "Baseline Gradle $major.$minor, Java $java"
+          fi
+          echo "version=$java" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.build_java.outputs.version }}
+          cache: gradle
+
+      # Maven Central answered 429 Too Many Requests to three runs in one evening. The cache
+      # means the dependencies and the Gradle distribution are downloaded once, not every run.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Fetch the existing E41 APK without building
+        if: inputs.capture_target == 'e41_fab'
+        uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          run-id: 49495473390
+          github-token: ${{ github.token }}
+          path: prior-apk
+
+      - name: Verify and stage the original E41 binary
+        if: inputs.capture_target == 'e41_fab'
+        run: |
+          test "$(cat prior-apk/apk-source-sha.txt)" = 0bad3958c5c09c1a6d9e8596c0e90ac597018c17
+          echo '83811530cbcea65e63a48a915fe22ccd33bbd341ba69de919767b4cb9a2c5a2d  prior-apk/app-debug.apk' | sha256sum -c
+          mkdir -p evidence
+          cp prior-apk/app-debug.apk .
+          cp prior-apk/apk-{source-sha,sha256}.txt evidence/
+
+      - name: Fetch the exact E57 binary from the original widget run
+        if: inputs.capture_target == 'widget_diagnostic'
+        uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          run-id: 49510430528
+          github-token: ${{ github.token }}
+          path: widget-prior-apk
+
+      - name: Verify and stage the original E57 widget APK
+        if: inputs.capture_target == 'widget_diagnostic'
+        run: |
+          test "$(cat widget-prior-apk/apk-source-sha.txt)" = 0531f239eba4b65c9038ffc3a58c087991c149ac
+          echo 'f4b4ee8d057140e06b3e02dbde5a65cfb5bd79ccb77ffc1d70882ab22ea403bc  widget-prior-apk/app-debug.apk' | sha256sum -c
+          mkdir -p evidence
+          cp widget-prior-apk/app-debug.apk .
+          cp widget-prior-apk/apk-{source-sha,sha256}.txt evidence/
+
+      - name: Fetch the exact E59 binary from the focused run
+        if: inputs.capture_target == 'widget_e59_replay'
+        uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          run-id: 49518379042
+          github-token: ${{ github.token }}
+          path: widget-e59-apk
+
+      - name: Verify and stage the original E59 widget APK
+        if: inputs.capture_target == 'widget_e59_replay'
+        run: |
+          test "$(cat widget-e59-apk/apk-source-sha.txt)" = 687cae51ebda5d3f6117b7520d4fbcc5b5f144e4
+          echo 'af0d8c80f3c2ec4b66d94f209cd54f951437b52d296ace0734e945001dcd3189  widget-e59-apk/app-debug.apk' | sha256sum -c
+          mkdir -p evidence
+          cp widget-e59-apk/app-debug.apk .
+          cp widget-e59-apk/apk-{source-sha,sha256}.txt evidence/
+
+      - name: Build the debug APK
+        if: inputs.capture_target != 'app_usage_bisect' && inputs.capture_target != 'e41_fab' && inputs.capture_target != 'widget_diagnostic' && inputs.capture_target != 'widget_e59_replay'
+        env:
+          GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+          BASELINE_SHA: ${{ inputs.baseline_sha }}
+        run: |
+          src=.
+          if [[ -n "$BASELINE_SHA" ]]; then
+            src=baseline-source
+            actual=$(git -C "$src" rev-parse HEAD)
+            [[ "$actual" == "${BASELINE_SHA,,}" ]]
+            mkdir -p evidence
+            printf '%s\n' "$actual" > evidence/baseline-sha.txt
+          fi
+          (
+            cd "$src"
+            echo "sdk.dir=$ANDROID_HOME" > local.properties
+            clean=()
+            if [[ '${{ inputs.capture_target }}' == e44_surfaces || '${{ inputs.capture_target }}' == e46_final || '${{ inputs.capture_target }}' == build_only ]]; then clean=(clean); fi
+            ./gradlew "${clean[@]}" :app:assembleDebug --no-daemon --console=plain
+          )
+          cp "$src"/app/build/outputs/apk/debug/*.apk app-debug.apk
+          mkdir -p evidence
+          cp app-debug.apk evidence/
+          git -C "$src" rev-parse HEAD > evidence/apk-source-sha.txt
+          sha256sum app-debug.apk > evidence/apk-sha256.txt
+          echo "APK source commit: $(cat evidence/apk-source-sha.txt)"
+          cat evidence/apk-sha256.txt
+
+      - name: Collect build diagnostics
+        if: always() && inputs.baseline_sha == '' && inputs.capture_target != 'app_usage_bisect' && inputs.capture_target != 'e41_fab' && inputs.capture_target != 'build_only' && inputs.capture_target != 'widget_diagnostic' && inputs.capture_target != 'widget_e59_replay'
+        env:
+          GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+        run: |
+          mkdir -p evidence
+          ./gradlew :app:dependencies --configuration debugRuntimeClasspath --no-daemon --console=plain > evidence/deps-debug.txt 2>&1 || true
+          cp app/build/outputs/apk/debug/*.apk evidence/ 2>/dev/null || true
+          cp app/build/outputs/mapping/debug/mapping.txt evidence/mapping-debug.txt 2>/dev/null || true
+
+      - name: Build separate test instrumentation for the hidden Wall of Thanks
+        if: inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final' || inputs.capture_target == 'build_only' || inputs.capture_target == 'postfix_surfaces' || inputs.capture_target == 'widget_home_verify' || inputs.capture_target == 'widget_followup' || inputs.capture_target == 'e64_screens' || inputs.capture_target == 'e68_fields' || inputs.capture_target == 'all_widgets' || inputs.capture_target == 'sheets_pass' || inputs.capture_target == 'e72_fields' || inputs.capture_target == 'widgets_missing' || inputs.capture_target == 'widget_gallery'
+        env:
+          GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+        run: |
+          ./gradlew :app:signingReport --no-daemon --console=plain > /tmp/debug-signing-report.txt
+          export CI_DEBUG_KEYSTORE=$(awk '/^Variant: debug$/{debug=1; next} /^Variant:/{debug=0} debug && /^Store: /{sub(/^Store: /, ""); print; exit}' /tmp/debug-signing-report.txt)
+          test -n "$CI_DEBUG_KEYSTORE" && test -f "$CI_DEBUG_KEYSTORE"
+          bash tools/screenshots/build_surface_preview.sh
+
+      - name: Enable emulator acceleration
+        if: inputs.capture_target != 'build_only'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: inputs.capture_target != 'build_only'
+        env:
+          GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+          APK_PATH: app-debug.apk
+          CAPTURE_FOLDED_HOME: ${{ inputs.capture_target == 'folded_home' && '1' || '0' }}
+          CAPTURE_COMBINED: ${{ inputs.capture_target == 'combined' && '1' || '0' }}
+          CAPTURE_APP_USAGE_ONLY: ${{ inputs.capture_target == 'app_usage' && '1' || '0' }}
+          CAPTURE_E44: ${{ (inputs.capture_target == 'e44_surfaces' || inputs.capture_target == 'e46_final') && '1' || '0' }}
+          CAPTURE_E46: ${{ inputs.capture_target == 'e46_final' && '1' || '0' }}
+          CAPTURE_WIDGET_VERIFY: ${{ inputs.capture_target == 'widget_home_verify' && '1' || '0' }}
+          CAPTURE_WIDGET_FOLLOWUP: ${{ inputs.capture_target == 'widget_followup' && '1' || '0' }}
+          CAPTURE_E64_SCREENS: ${{ inputs.capture_target == 'e64_screens' && '1' || '0' }}
+          CAPTURE_E68_FIELDS: ${{ inputs.capture_target == 'e68_fields' && '1' || '0' }}
+          CAPTURE_ALL_WIDGETS: ${{ inputs.capture_target == 'all_widgets' && '1' || '0' }}
+          CAPTURE_SHEETS_PASS: ${{ inputs.capture_target == 'sheets_pass' && '1' || '0' }}
+          CAPTURE_E72_FIELDS: ${{ inputs.capture_target == 'e72_fields' && '1' || '0' }}
+          CAPTURE_WIDGETS_MISSING: ${{ inputs.capture_target == 'widgets_missing' && '1' || '0' }}
+          CAPTURE_APP_STATE: ${{ inputs.capture_target == 'app_state' && '1' || '0' }}
+          CAPTURE_WIDGET_GALLERY: ${{ inputs.capture_target == 'widget_gallery' && '1' || '0' }}
+          CAPTURE_ICON_CHECK: ${{ inputs.capture_target == 'icon_check' && '1' || '0' }}
+          CAPTURE_WIDGET_FILL: ${{ inputs.capture_target == 'widget_fill' && '1' || '0' }}
+          CAPTURE_ABOUT_PASS: ${{ inputs.capture_target == 'about_pass' && '1' || '0' }}
+          CAPTURE_BOTTOM_PASS: ${{ inputs.capture_target == 'bottom_pass' && '1' || '0' }}
+          CAPTURE_PLAN_PASS: ${{ inputs.capture_target == 'plan_pass' && '1' || '0' }}
+          CAPTURE_WIDGET_TAP: ${{ inputs.capture_target == 'widget_tap' && '1' || '0' }}
+          CAPTURE_WIDGET_PAGE: ${{ inputs.capture_target == 'widget_page' && '1' || '0' }}
+          CAPTURE_BAR_PASS: ${{ inputs.capture_target == 'bar_pass' && '1' || '0' }}
+          CAPTURE_SMOKE: ${{ inputs.capture_target == 'smoke' && '1' || '0' }}
+          CAPTURE_FINAL_PASS: ${{ inputs.capture_target == 'final_pass' && '1' || '0' }}
+          CAPTURE_EXCLUDE_PASS: ${{ inputs.capture_target == 'exclude_pass' && '1' || '0' }}
+          CAPTURE_E130_PASS: ${{ inputs.capture_target == 'e130_pass' && '1' || '0' }}
+          CAPTURE_DIVIDER_PASS: ${{ inputs.capture_target == 'divider_pass' && '1' || '0' }}
+          CAPTURE_E134_PASS: ${{ inputs.capture_target == 'e134_pass' && '1' || '0' }}
+          CAPTURE_E140_PASS: ${{ inputs.capture_target == 'e140_pass' && '1' || '0' }}
+          CAPTURE_E143_PASS: ${{ inputs.capture_target == 'e143_pass' && '1' || '0' }}
+          CAPTURE_E143B_PASS: ${{ inputs.capture_target == 'e143b_pass' && '1' || '0' }}
+          CAPTURE_E144_PASS: ${{ inputs.capture_target == 'e144_pass' && '1' || '0' }}
+          CAPTURE_E144B_PASS: ${{ inputs.capture_target == 'e144b_pass' && '1' || '0' }}
+          CAPTURE_E144C_PASS: ${{ inputs.capture_target == 'e144c_pass' && '1' || '0' }}
+          CAPTURE_E146_PASS: ${{ inputs.capture_target == 'e146_pass' && '1' || '0' }}
+          CAPTURE_E146B_PASS: ${{ inputs.capture_target == 'e146b_pass' && '1' || '0' }}
+          CAPTURE_E148_PASS: ${{ inputs.capture_target == 'e148_pass' && '1' || '0' }}
+          CAPTURE_E146C_PASS: ${{ inputs.capture_target == 'e146c_pass' && '1' || '0' }}
+          CAPTURE_E146D_PASS: ${{ inputs.capture_target == 'e146d_pass' && '1' || '0' }}
+          CAPTURE_E149_PASS: ${{ inputs.capture_target == 'e149_pass' && '1' || '0' }}
+          CAPTURE_E149B_PASS: ${{ inputs.capture_target == 'e149b_pass' && '1' || '0' }}
+          CAPTURE_E149C_PASS: ${{ inputs.capture_target == 'e149c_pass' && '1' || '0' }}
+          CAPTURE_E150_PASS: ${{ inputs.capture_target == 'e150_pass' && '1' || '0' }}
+          CAPTURE_E151_PASS: ${{ inputs.capture_target == 'e151_pass' && '1' || '0' }}
+          CAPTURE_E152_PASS: ${{ inputs.capture_target == 'e152_pass' && '1' || '0' }}
+          CAPTURE_E153_PASS: ${{ inputs.capture_target == 'e153_pass' && '1' || '0' }}
+          CAPTURE_E156_PASS: ${{ inputs.capture_target == 'e156_pass' && '1' || '0' }}
+          CAPTURE_E157_PASS: ${{ inputs.capture_target == 'e157_pass' && '1' || '0' }}
+          CAPTURE_E158_PASS: ${{ inputs.capture_target == 'e158_pass' && '1' || '0' }}
+          CAPTURE_E160_PASS: ${{ inputs.capture_target == 'e160_pass' && '1' || '0' }}
+          CAPTURE_E161_PASS: ${{ inputs.capture_target == 'e161_pass' && '1' || '0' }}
+          CAPTURE_E162_PASS: ${{ inputs.capture_target == 'e162_pass' && '1' || '0' }}
+          CAPTURE_E163_PASS: ${{ inputs.capture_target == 'e163_pass' && '1' || '0' }}
+          CAPTURE_E164_PASS: ${{ inputs.capture_target == 'e164_pass' && '1' || '0' }}
+          CAPTURE_E165_ABOUT: ${{ inputs.capture_target == 'e165_about' && '1' || '0' }}
+          CAPTURE_E169_PASS: ${{ inputs.capture_target == 'e169_pass' && '1' || '0' }}
+          CAPTURE_E175_UPDATES: ${{ inputs.capture_target == 'e175_updates' && '1' || '0' }}
+          CAPTURE_E176_TIMEPICKER: ${{ inputs.capture_target == 'e176_timepicker' && '1' || '0' }}
+          CAPTURE_E177_DATES: ${{ inputs.capture_target == 'e177_dates' && '1' || '0' }}
+          CAPTURE_E181_CRASH: ${{ inputs.capture_target == 'e181_crash' && '1' || '0' }}
+          CAPTURE_E184_LOCALE: ${{ inputs.capture_target == 'e184_locale' && '1' || '0' }}
+          CAPTURE_E185_SHEET: ${{ inputs.capture_target == 'e185_sheet' && '1' || '0' }}
+          CAPTURE_E186_SHEETS: ${{ inputs.capture_target == 'e186_sheets' && '1' || '0' }}
+          CAPTURE_E190_APP_LIMIT: ${{ inputs.capture_target == 'e190_app_limit' && '1' || '0' }}
+          CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
+          CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
+          CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
+          CAPTURE_SUBPAGES: ${{ (inputs.capture_target == 'e41_fab' || inputs.capture_target == 'subpage_chrome') && '1' || '0' }}
+          CAPTURE_SUBPAGE_CHROME: ${{ inputs.capture_target == 'subpage_chrome' && '1' || '0' }}
+          CAPTURE_SUBPAGES_LIGHT_ONLY: ${{ inputs.capture_target == 'e41_fab' && '1' || '0' }}
+          CAPTURE_TITLES: ${{ inputs.capture_target == 'titles' && '1' || '0' }}
+          CAPTURE_BASELINE_APP_USAGE: ${{ inputs.baseline_sha != '' && '1' || '0' }}
+          CAPTURE_BASELINE_LOG_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_log_only && '1' || '0' }}
+          CAPTURE_BASELINE_LIGHT_ONLY: ${{ inputs.baseline_sha != '' && inputs.baseline_light_only && '1' || '0' }}
+          # 0 keeps the run to the screens and the sheets; the widget placement is a separate,
+          # much longer pass.
+          CAPTURE_WIDGETS: '0'
+          # 0 keeps this run to the screens; the settings walk and the preview sheets are a
+          # separate, longer pass.
+          CAPTURE_SHEETS: '0'
+          CAPTURE_BATTERY: '0'
+          # 0 stops the run after the screens: the chart gets a run of its own.
+          CAPTURE_CHART: ${{ inputs.capture_target == 'titles' && '0' || '1' }}
+          CAPTURE_TABS: '0'
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: ${{ inputs.wipe_emulator && '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -wipe-data' || '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none' }}
+          script: python3 -u tools/screenshots/${{ inputs.capture_target == 'app_usage_bisect' && 'bisect_app_usage.py' || 'capture.py' }}
+
+      - name: Check bisect capture evidence
+        if: always() && inputs.baseline_sha != ''
+        env:
+          LIGHT_ONLY: ${{ inputs.baseline_light_only }}
+          LOG_ONLY: ${{ inputs.baseline_log_only }}
+        run: |
+          if [[ "$LOG_ONLY" == 'true' ]]; then
+            for result in evidence/bisect-result-light.txt; do
+              [[ -s "$result" ]] && grep -Eq '^(GOOD|BAD)$' "$result" || { echo '::error::App usage tap not verified; inspect the artifact'; exit 1; }
+            done
+            if [[ "$LIGHT_ONLY" != 'true' ]]; then
+              grep -Eq '^(GOOD|BAD)$' evidence/bisect-result-dark.txt
+            fi
+            exit 0
+          fi
+          test -s evidence/screen-app-usage-light.png || { echo '::error::App usage Light was not reached; inspect the artifact'; exit 1; }
+          if [[ "$LIGHT_ONLY" != 'true' ]]; then
+            test -s evidence/screen-app-usage-dark.png || { echo '::error::App usage Dark was not reached; inspect the artifact'; exit 1; }
+          fi
+
+      - name: Check focused screen evidence
+        if: always() && inputs.baseline_sha == '' && github.event_name == 'workflow_dispatch' && inputs.capture_target != 'build_only'
+        env:
+          TARGET: ${{ inputs.capture_target }}
+        run: |
+          if [[ "$TARGET" == 'widget_followup' ]]; then
+            test -s evidence/plan-overview-4x2-launcher-capture-meta.txt
+            test -s evidence/plan-overview-4x2-android-appwidget-after-placement.txt
+            test -s evidence/plan-overview-4x2-widget-placement-all-processes.log
+            test -s evidence/uimode-light.txt
+            test -s evidence/uimode-dark.txt
+            for f in evidence/plan-overview-4x2-widget-plan-before-light*.png \
+                     evidence/dark-overview-4x2-widget-plan-before-dark*.png \
+                     evidence/dark-numbers-4x1-widget-plan-before-dark*.png \
+                     evidence/screen-donate-light*.png \
+                     evidence/screen-donate-dark*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'sheets_pass' ]]; then
+            for f in evidence/screen-server-download-sheet-light*.png \
+                     evidence/screen-server-download-custom-light*.png \
+                     evidence/screen-server-upload-sheet-light*.png \
+                     evidence/screen-server-upload-custom-light*.png \
+                     evidence/screen-server-download-sheet-dark*.png \
+                     evidence/screen-server-download-custom-dark*.png \
+                     evidence/screen-server-upload-sheet-dark*.png \
+                     evidence/screen-server-upload-custom-dark*.png \
+                     evidence/screen-custom-session-date-sheet-light*.png \
+                     evidence/screen-custom-session-date-sheet-dark*.png \
+                     evidence/uimode-light.txt \
+                     evidence/uimode-dark.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            compgen -G "evidence/screen-plan-start-date-sheet-light*.png" >/dev/null || echo '::notice::The data plan date sheet was not reached'
+          elif [[ "$TARGET" == 'widgets_missing' ]]; then
+            for key in all-2x1-bar all-2x2-bar all-4x1-bar all-4x2-chart all-2x1-numbers all-2x2-numbers all-4x1-numbers all-4x2-overview plan-chart-4x2 dark-4x2-chart dark-2x2-numbers; do
+              test -s "evidence/$key-launcher-capture-meta.txt"
+              test -s "evidence/$key-android-appwidget-after-placement.txt"
+              test -s "evidence/$key-widget-placement-all-processes.log"
+              compgen -G "evidence/$key-widget-plan-before-*.png" >/dev/null || { echo "::error::Missing Home frame for $key"; exit 1; }
+              if grep -qi "can't load widget" evidence/ui-$key-widget-plan-before-*.txt 2>/dev/null; then
+                echo "::error::$key rendered Can't load widget on Home"; exit 1
+              fi
+              if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
+                echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
+              fi
+            done
+          elif [[ "$TARGET" == 'e190_app_limit' ]]; then
+            for mode in light dark; do
+              [[ -s evidence/e190-report-$mode.txt ]] || { echo "::error::Missing evidence/e190-report-$mode.txt"; exit 1; }
+              [[ -s evidence/app-data-limit-prefs-$mode.txt ]] || { echo "::error::Missing the per-app limit preferences ($mode)"; exit 1; }
+              [[ -s evidence/notifications-e190-$mode.txt ]] || { echo "::error::Missing the notification dump ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e190-app-data-limit-row-$mode*.png" >/dev/null || echo "::notice::The App data limit row was not reached ($mode)"
+            done
+          elif [[ "$TARGET" == 'e186_sheets' ]]; then
+            for mode in light dark; do
+              [[ -s evidence/e186-report-$mode.txt ]] || { echo "::error::Missing evidence/e186-report-$mode.txt"; exit 1; }
+            done
+            for sheet in filter widget-refresh notification-refresh data-warning app-data-limit-direct combined-icon download-server upload-server; do
+              compgen -G "evidence/screen-e186-$sheet-light*.png" >/dev/null || echo "::notice::Sheet not reached: $sheet"
+            done
+          elif [[ "$TARGET" == 'e185_sheet' ]]; then
+            for mode in light dark; do
+              [[ -s evidence/e185-report-$mode.txt ]] || { echo "::error::Missing evidence/e185-report-$mode.txt"; exit 1; }
+              compgen -G "evidence/screen-e185-time-picker-sheet-$mode*.png" >/dev/null || { echo "::error::Missing the time picker sheet frame ($mode)"; exit 1; }
+              compgen -G "evidence/ui-screen-e185-time-picker-sheet-$mode.xml" >/dev/null || { echo "::error::Missing the time picker sheet hierarchy ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e185-confirm-sheet-$mode*.png" >/dev/null || { echo "::error::Missing the confirm sheet frame ($mode)"; exit 1; }
+              compgen -G "evidence/ui-screen-e185-confirm-sheet-$mode.xml" >/dev/null || { echo "::error::Missing the confirm sheet hierarchy ($mode)"; exit 1; }
+              grep -q 'footer_divider' "evidence/ui-screen-e185-confirm-sheet-$mode.xml" && { echo "::error::The divider is still in the single-button sheet ($mode)"; exit 1; }
+              if compgen -G "evidence/ui-screen-e185-two-button-sheet-$mode.xml" >/dev/null; then
+                grep -q 'footer_divider' "evidence/ui-screen-e185-two-button-sheet-$mode.xml" || { echo "::error::The divider is gone from a two-button sheet ($mode)"; exit 1; }
+              else
+                echo "::notice::The two-button sheet was not reached ($mode)"
+              fi
+            done
+          elif [[ "$TARGET" == 'e184_locale' ]]; then
+            [[ -s evidence/e184-report-light.txt ]] || { echo "::error::Missing evidence/e184-report-light.txt"; exit 1; }
+            [[ -s evidence/notifications-light.txt ]] || { echo "::error::Missing the notification dump"; exit 1; }
+            compgen -G "evidence/screen-e184-widget-before-light*.png" >/dev/null || echo "::notice::The widget was not placed on this launcher image; the notification half carries the mechanism"
+            compgen -G "evidence/screen-e184-widget-after-light*.png" >/dev/null || echo "::notice::The widget was not placed, so there is no widget after the switch"
+            compgen -G "evidence/screen-e184-settings-after-switch-light*.png" >/dev/null || { echo "::error::Missing Settings after the switch"; exit 1; }
+          elif [[ "$TARGET" == 'e181_crash' ]]; then
+            for mode in light dark; do
+              [[ -s evidence/e181-report-$mode.txt ]] || { echo "::error::Missing evidence/e181-report-$mode.txt"; exit 1; }
+              compgen -G "evidence/screen-e181-crash-report-*$mode*.png" >/dev/null || { echo "::error::Missing the crash report frame ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e182-app-picker-search-$mode*.png" >/dev/null || echo "::notice::The app picker was not reached ($mode)"
+            done
+          elif [[ "$TARGET" == 'e177_dates' ]]; then
+            [[ -s evidence/e177-report-light.txt ]] || { echo "::error::Missing evidence/e177-report-light.txt"; exit 1; }
+            grep -A1 '^== crash buffer daily-time-sheet$' evidence/e177-report-light.txt | grep -q '^empty' || { echo "::error::The daily reset time sheet left something in the crash buffer"; exit 1; }
+            compgen -G "evidence/screen-e177-daily-time-sheet-light*.png" >/dev/null || { echo "::error::Missing the daily time sheet frame"; exit 1; }
+            compgen -G "evidence/screen-e177-monthly-sheet-light*.png" >/dev/null || echo '::notice::The monthly sheet was not reached'
+            compgen -G "evidence/screen-e177-plan-start-date-sheet-light*.png" >/dev/null || echo '::notice::The plan start date sheet was not reached'
+            compgen -G "evidence/screen-e178-alert-dialog-light*.png" >/dev/null || echo '::notice::The alert dialog was not reached'
+            for mode in light dark; do
+              compgen -G "evidence/screen-e180-crash-report-after-$mode*.png" >/dev/null || echo "::notice::The crash report rows were not reached ($mode)"
+            done
+          elif [[ "$TARGET" == 'e176_timepicker' ]]; then
+            for mode in light dark; do
+              [[ -s evidence/e176-report-$mode.txt ]] || { echo "::error::Missing evidence/e176-report-$mode.txt"; exit 1; }
+              grep -A1 '^== hour wheel px$' evidence/e176-report-$mode.txt | tail -1 | grep -q '\[' || { echo "::error::The time picker's hour wheel was not in the sheet ($mode)"; exit 1; }
+              grep -A1 '^== the value landed on the row$' evidence/e176-report-$mode.txt | grep -q '^True$' || { echo "::error::Setting a time did not change the page's row ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e176-time-picker-$mode*.png" >/dev/null || { echo "::error::Missing the time picker frame ($mode)"; exit 1; }
+              [[ -s evidence/screen-e176-time-picker-view-hierarchy-$mode.txt ]] || { echo "::error::Missing the time picker view hierarchy ($mode)"; exit 1; }
+            done
+            [[ -s evidence/screen-e176-time-picker-24h-light.png ]] || echo '::notice::The 24-hour frame was not reached'
+          elif [[ "$TARGET" == 'e175_updates' ]]; then
+            for mode in light dark; do
+              [[ -s evidence/e175-report-$mode.txt ]] || { echo "::error::Missing evidence/e175-report-$mode.txt"; exit 1; }
+              grep -A1 '^== updates page reached$' evidence/e175-report-$mode.txt | grep -q '^True$' || { echo "::error::The App updates row did not open UpdatesActivity ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e175-updates-$mode*.png" >/dev/null || { echo "::error::Missing the Updates frame ($mode)"; exit 1; }
+              [[ -s evidence/screen-e175-updates-view-hierarchy-$mode.txt ]] || { echo "::error::Missing the Updates view hierarchy ($mode)"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'e169_pass' ]]; then
+            for mode in light dark; do
+              [[ -s evidence/e169-report-$mode.txt ]] || { echo "::error::Missing evidence/e169-report-$mode.txt"; exit 1; }
+              grep -A1 '^== bar height dp$' evidence/e169-report-$mode.txt | tail -1 | grep -Eq '^[0-9]+' || { echo "::error::The bar's rendered height was not read from the view hierarchy ($mode)"; exit 1; }
+              grep -A1 '^== placeholder visible$' evidence/e169-report-$mode.txt | grep -q '^False$' || { echo "::error::The back path still shows a literal %1$s ($mode)"; exit 1; }
+              grep -A1 '^== dash visible$' evidence/e169-report-$mode.txt | grep -q '^True$' || { echo "::error::The back path shows no em dash ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e169-home-after-back-$mode*.png" >/dev/null || { echo "::error::Missing the back path frame ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e169-home-bar-$mode*.png" >/dev/null || { echo "::error::Missing the Home bar frame ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e169-plan-row-$mode*.png" >/dev/null || { echo "::error::Missing the plan row frame ($mode)"; exit 1; }
+              grep -A1 '^== plan row has format string$' evidence/e169-report-$mode.txt | grep -q '^False$' || { echo "::error::The plan row still shows a format string ($mode)"; exit 1; }
+            done
+            [[ -s evidence/e169-report-light.txt ]] || { echo "::error::Missing the light report"; exit 1; }
+            grep -A1 '^== about has app updates row$' evidence/e169-report-light.txt | grep -q '^False$' || { echo "::error::The About page still has an App updates row"; exit 1; }
+            grep -A1 '^== settings has app updates row$' evidence/e169-report-light.txt | grep -q '^True$' || { echo "::error::Settings lost its App updates row"; exit 1; }
+            compgen -G "evidence/screen-e169-about-light*.png" >/dev/null || { echo "::error::Missing the About page frame"; exit 1; }
+          elif [[ "$TARGET" == 'e165_about' ]]; then
+            for mode in light dark; do
+              [[ -s evidence/e165-report-$mode.txt ]] || { echo "::error::Missing evidence/e165-report-$mode.txt"; exit 1; }
+              grep -A1 '^== app updates row present$' evidence/e165-report-$mode.txt | grep -q '^True$' || { echo "::error::The Settings page has no App updates row ($mode)"; exit 1; }
+              grep -A1 '^== app updates page reached$' evidence/e165-report-$mode.txt | grep -q '^True$' || { echo "::error::The App updates row did not open UpdatesActivity ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e165-app-updates-$mode*.png" >/dev/null || { echo "::error::Missing the App updates frame ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e165-settings-$mode*.png" >/dev/null || { echo "::error::Missing the Settings frame ($mode)"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'e164_pass' ]]; then
+            [[ -s evidence/e164-report-light.txt ]] || { echo "::error::Missing evidence/e164-report-light.txt"; exit 1; }
+            [[ -s evidence/e164-report-dark.txt ]] || { echo "::error::Missing evidence/e164-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e164-home-banner-light*.png \
+                     evidence/screen-e164-app-usage-revoked-light*.png \
+                     evidence/screen-e164-system-usage-revoked-light*.png \
+                     evidence/screen-e164-home-after-back-light*.png \
+                     evidence/screen-e164-grant-access-page-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e163_pass' ]]; then
+            [[ -s evidence/e163-report-light.txt ]] || { echo "::error::Missing evidence/e163-report-light.txt"; exit 1; }
+            [[ -s evidence/e163-report-dark.txt ]] || { echo "::error::Missing evidence/e163-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e163-home-banner-light*.png \
+                     evidence/screen-e163-grant-access-page-light*.png \
+                     evidence/screen-e163-about-light*.png \
+                     evidence/screen-e163-app-updates-light*.png \
+                     evidence/screen-e163-filter-sheet-light*.png \
+                     evidence/screen-e163-theme-sheet-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e162_pass' ]]; then
+            [[ -s evidence/e162-report-light.txt ]] || { echo "::error::Missing evidence/e162-report-light.txt"; exit 1; }
+            [[ -s evidence/e162-report-dark.txt ]] || { echo "::error::Missing evidence/e162-report-dark.txt"; exit 1; }
+            [[ -s evidence/screen-e162-crash-buffer-after-mid-session-revoke-light.txt ]] || { echo "::error::Missing the crash buffer after the mid-session revoke"; exit 1; }
+            for f in evidence/screen-e162-cold-start-no-access-light*.png \
+                     evidence/screen-e162-home-granted-light*.png \
+                     evidence/screen-e162-home-banner-light*.png \
+                     evidence/screen-e162-home-banner-dark*.png \
+                     evidence/screen-e162-grant-access-page-light*.png \
+                     evidence/screen-e162-app-usage-revoked-light*.png \
+                     evidence/screen-e162-system-usage-revoked-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e161_pass' ]]; then
+            [[ -s evidence/e161-report-light.txt ]] || { echo "::error::Missing evidence/e161-report-light.txt"; exit 1; }
+            [[ -s evidence/e161-report-dark.txt ]] || { echo "::error::Missing evidence/e161-report-dark.txt"; exit 1; }
+            [[ -s evidence/screen-e161-background-window-light.txt ]] || { echo "::error::Missing the background logcat window"; exit 1; }
+          elif [[ "$TARGET" == 'e160_pass' ]]; then
+            [[ -s evidence/e160-report-light.txt ]] || { echo "::error::Missing evidence/e160-report-light.txt"; exit 1; }
+            [[ -s evidence/e160-report-dark.txt ]] || { echo "::error::Missing evidence/e160-report-dark.txt"; exit 1; }
+            [[ -s evidence/screen-e160-crash-buffer-after-revoke-light.txt ]] || { echo "::error::Missing the crash buffer read after the revoke"; exit 1; }
+            for f in evidence/screen-e160-home-granted-light*.png \
+                     evidence/screen-e160-home-revoked-light*.png \
+                     evidence/screen-e160-home-revoked-dark*.png \
+                     evidence/screen-e160-app-usage-revoked-light*.png \
+                     evidence/screen-e160-system-usage-revoked-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e158_pass' ]]; then
+            [[ -s evidence/e158-report-light.txt ]] || { echo "::error::Missing evidence/e158-report-light.txt"; exit 1; }
+            [[ -s evidence/e158-report-dark.txt ]] || { echo "::error::Missing evidence/e158-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e158-filter-sheet-light*.png \
+                     evidence/screen-e158-theme-sheet-light*.png \
+                     evidence/screen-e158-update-check-sheet-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e157_pass' ]]; then
+            [[ -s evidence/e157-report-light.txt ]] || { echo "::error::Missing evidence/e157-report-light.txt"; exit 1; }
+            [[ -s evidence/e157-report-dark.txt ]] || { echo "::error::Missing evidence/e157-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e157-filter-sheet-light*.png \
+                     evidence/screen-e157-theme-sheet-light*.png \
+                     evidence/screen-e157-update-check-sheet-light*.png \
+                     evidence/screen-e157-time-picker-minute-changed-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e156_pass' ]]; then
+            [[ -s evidence/e156-report-light.txt ]] || { echo "::error::Missing evidence/e156-report-light.txt"; exit 1; }
+            [[ -s evidence/e156-report-dark.txt ]] || { echo "::error::Missing evidence/e156-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e156-app-picker-menu-light*.png \
+                     evidence/screen-e156-app-picker-menu-dark*.png \
+                     evidence/screen-e156-home-granted-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e153_pass' ]]; then
+            [[ -s evidence/e153-report-light.txt ]] || { echo "::error::Missing evidence/e153-report-light.txt"; exit 1; }
+            [[ -s evidence/e153-report-dark.txt ]] || { echo "::error::Missing evidence/e153-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e153-time-picker-light*.png \
+                     evidence/screen-e153-time-picker-hour-changed-light*.png \
+                     evidence/screen-e153-time-picker-minute-changed-light*.png \
+                     evidence/screen-e153-confirm-sheet-light*.png \
+                     evidence/screen-e153-confirm-sheet-dark*.png \
+                     evidence/screen-e153-filter-sheet-light*.png \
+                     evidence/screen-e153-app-theme-sheet-light*.png \
+                     evidence/screen-e153-update-check-sheet-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e152_pass' ]]; then
+            [[ -s evidence/e152-report-light.txt ]] || { echo "::error::Missing evidence/e152-report-light.txt"; exit 1; }
+            [[ -s evidence/e152-report-dark.txt ]] || { echo "::error::Missing evidence/e152-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e152-confirm-sheet-light*.png \
+                     evidence/screen-e152-confirm-sheet-dark*.png \
+                     evidence/screen-e152-app-picker-light*.png \
+                     evidence/screen-e152-app-picker-menu-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e151_pass' ]]; then
+            [[ -s evidence/e151-report-light.txt ]] || { echo "::error::Missing evidence/e151-report-light.txt"; exit 1; }
+            [[ -s evidence/e151-report-dark.txt ]] || { echo "::error::Missing evidence/e151-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e151-custom-session-light*.png \
+                     evidence/screen-e151-custom-session-expanded-light*.png \
+                     evidence/screen-e151-time-picker-sheet-light*.png \
+                     evidence/screen-e151-filter-sheet-light*.png \
+                     evidence/screen-e151-confirm-sheet-light*.png \
+                     evidence/screen-e151-confirm-sheet-dark*.png \
+                     evidence/screen-e151-app-picker-light*.png \
+                     evidence/screen-e151-app-picker-menu-light*.png \
+                     evidence/screen-e151-app-picker-menu-dark*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e150_pass' ]]; then
+            [[ -s evidence/e150-report-light.txt ]] || { echo "::error::Missing evidence/e150-report-light.txt"; exit 1; }
+            [[ -s evidence/e150-report-dark.txt ]] || { echo "::error::Missing evidence/e150-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e150-custom-session-light*.png \
+                     evidence/screen-e150-custom-session-dark*.png \
+                     evidence/screen-e150-custom-session-expanded-light*.png \
+                     evidence/screen-e150-custom-session-expanded-dark*.png \
+                     evidence/screen-e150-home-granted-light*.png \
+                     evidence/screen-e150-home-granted-dark*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e149c_pass' ]]; then
+            [[ -s evidence/e149c-report-light.txt ]] || { echo "::error::Missing evidence/e149c-report-light.txt"; exit 1; }
+            [[ -s evidence/e149c-report-dark.txt ]] || { echo "::error::Missing evidence/e149c-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e149c-app-picker-light*.png \
+                     evidence/screen-e149c-app-picker-dark*.png \
+                     evidence/screen-e149c-battery-light*.png \
+                     evidence/screen-e149c-battery-sheet-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e149b_pass' ]]; then
+            [[ -s evidence/e149b-report-light.txt ]] || { echo "::error::Missing evidence/e149b-report-light.txt"; exit 1; }
+            [[ -s evidence/e149b-report-dark.txt ]] || { echo "::error::Missing evidence/e149b-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e149b-home-revoked-light*.png \
+                     evidence/screen-e149b-home-restored-light*.png \
+                     evidence/screen-e149b-confirm-sheet-light*.png \
+                     evidence/screen-e149b-confirm-sheet-dark*.png \
+                     evidence/screen-e149b-custom-session-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e149_pass' ]]; then
+            [[ -s evidence/e149-report-light.txt ]] || { echo "::error::Missing evidence/e149-report-light.txt"; exit 1; }
+            [[ -s evidence/e149-report-dark.txt ]] || { echo "::error::Missing evidence/e149-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e149-custom-session-light*.png \
+                     evidence/screen-e149-widget-config-light*.png \
+                     evidence/screen-e149-widget-config-dark*.png \
+                     evidence/screen-e149-home-granted-light*.png \
+                     evidence/screen-e149-home-revoked-light*.png \
+                     evidence/screen-e149-confirm-sheet-light*.png \
+                     evidence/screen-e149-confirm-sheet-dark*.png \
+                     evidence/screen-e149-battery-light*.png \
+                     evidence/screen-e149-crash-report-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e146d_pass' ]]; then
+            [[ -s evidence/e146d-report-light.txt ]] || { echo "::error::Missing evidence/e146d-report-light.txt"; exit 1; }
+            [[ -s evidence/e146d-report-dark.txt ]] || { echo "::error::Missing evidence/e146d-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e146d-phone-*-light*.png evidence/screen-e146d-phone-*-dark*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e146c_pass' ]]; then
+            [[ -s evidence/e146c-report-light.txt ]] || { echo "::error::Missing evidence/e146c-report-light.txt"; exit 1; }
+            [[ -s evidence/e146c-report-dark.txt ]] || { echo "::error::Missing evidence/e146c-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e146c-exclude-light*.png \
+                     evidence/screen-e146c-app-picker-light*.png \
+                     evidence/screen-e146c-confirm-sheet-light*.png \
+                     evidence/screen-e146c-confirm-sheet-dark*.png \
+                     evidence/screen-e146c-battery-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e148_pass' ]]; then
+            [[ -s evidence/e148-report-light.txt ]] || { echo "::error::Missing evidence/e148-report-light.txt"; exit 1; }
+            [[ -s evidence/e148-report-dark.txt ]] || { echo "::error::Missing evidence/e148-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e148-updates-light*.png \
+                     evidence/screen-e148-updates-dark*.png \
+                     evidence/screen-e148-widget-config-light*.png \
+                     evidence/screen-e148-widget-config-dark*.png \
+                     evidence/screen-e148-crash-report-light*.png \
+                     evidence/screen-e148-crash-report-dark*.png \
+                     evidence/screen-e148-app-picker-light*.png \
+                     evidence/screen-e148-app-picker-dark*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e146b_pass' ]]; then
+            [[ -s evidence/e146b-report-light.txt ]] || { echo "::error::Missing evidence/e146b-report-light.txt"; exit 1; }
+            [[ -s evidence/e146b-report-dark.txt ]] || { echo "::error::Missing evidence/e146b-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e146b-confirm-sheet-light*.png \
+                     evidence/screen-e146b-confirm-sheet-dark*.png \
+                     evidence/screen-e146b-battery-light*.png \
+                     evidence/screen-e146b-app-picker-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e146_pass' ]]; then
+            [[ -s evidence/e146-report-light.txt ]] || { echo "::error::Missing evidence/e146-report-light.txt"; exit 1; }
+            [[ -s evidence/e146-report-dark.txt ]] || { echo "::error::Missing evidence/e146-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e146-settings-light*.png \
+                     evidence/screen-e146-plan-light*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            for f in evidence/screen-e146-confirm-sheet-light*.png \
+                     evidence/screen-e146-confirm-sheet-dark*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+            for f in evidence/screen-e146-about-light*.png \
+                     evidence/screen-e146-updates-light*.png \
+                     evidence/screen-e146-custom-session-light*.png \
+                     evidence/screen-e146-widget-config-light*.png \
+                     evidence/screen-e146-app-picker-light*.png \
+                     evidence/screen-e146-crash-report-light*.png \
+                     evidence/screen-e146-battery-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e144c_pass' ]]; then
+            [[ -s evidence/e144c-report-light.txt ]] || { echo "::error::Missing evidence/e144c-report-light.txt"; exit 1; }
+            for f in evidence/screen-e144c-phone-extra-light*.png \
+                     evidence/screen-e144c-wizard-step*-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e144b_pass' ]]; then
+            [[ -s evidence/e144b-report-light.txt ]] || { echo "::error::Missing evidence/e144b-report-light.txt"; exit 1; }
+            for f in evidence/screen-e144b-custom-session-light*.png \
+                     evidence/screen-e144b-widget-config-light*.png \
+                     evidence/screen-e144b-wizard-step*-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e144_pass' ]]; then
+            [[ -s evidence/e144-report-light.txt ]] || { echo "::error::Missing evidence/e144-report-light.txt"; exit 1; }
+            [[ -s evidence/e144-report-dark.txt ]] || { echo "::error::Missing evidence/e144-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e144-settings-light*.png \
+                     evidence/screen-e144-settings-dark*.png \
+                     evidence/screen-e144-diagnostics-light*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            for f in evidence/screen-e144-custom-session-light*.png \
+                     evidence/screen-e144-custom-session-dark*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+            for f in evidence/screen-e144-widget-config-light*.png \
+                     evidence/screen-e144-about-light*.png \
+                     evidence/screen-e144-about-dark*.png \
+                     evidence/screen-e144-plan-light*.png \
+                     evidence/screen-e144-home-top-light*.png \
+                     evidence/screen-e144-home-scrolled-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e143b_pass' ]]; then
+            [[ -s evidence/e143b-report-light.txt ]] || { echo "::error::Missing evidence/e143b-report-light.txt"; exit 1; }
+            [[ -s evidence/e143b-report-dark.txt ]] || { echo "::error::Missing evidence/e143b-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e143b-settings-light*.png \
+                     evidence/screen-e143b-settings-dark*.png \
+                     evidence/screen-e143b-about-light*.png \
+                     evidence/screen-e143b-about-dark*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            for f in evidence/screen-e143b-permission-phone-light*.png \
+                     evidence/screen-e143b-battery-light*.png \
+                     evidence/screen-e143b-home-error-cold-light*.png \
+                     evidence/screen-e143b-home-revoked-live-light*.png \
+                     evidence/screen-e143b-home-after-restore-light*.png \
+                     evidence/screen-e143b-wizard-*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e143_pass' ]]; then
+            for f in evidence/e143-report-light.txt \
+                     evidence/e143-report-dark.txt \
+                     evidence/screen-e143-home-light*.png \
+                     evidence/screen-e143-home-dark*.png \
+                     evidence/screen-e143-app-usage-light*.png \
+                     evidence/screen-e143-diagnostics-light*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            for f in evidence/screen-e143-widget-config-light*.png \
+                     evidence/screen-e143-welcome-light*.png \
+                     evidence/screen-e143-battery-light*.png \
+                     evidence/screen-e143-permission-usage-light*.png \
+                     evidence/screen-e143-permission-phone-light*.png \
+                     evidence/screen-e143-home-error-light*.png \
+                     evidence/screen-e143-home-after-restore-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e140_pass' ]]; then
+            for f in evidence/e140-report-light.txt \
+                     evidence/e140-report-dark.txt \
+                     evidence/screen-e140-plan-light*.png \
+                     evidence/screen-e140-plan-dark*.png \
+                     evidence/screen-e140-custom-session-light*.png \
+                     evidence/screen-e140-custom-session-dark*.png \
+                     evidence/screen-e140-home-bottom-light*.png \
+                     evidence/screen-e140-settings-light*.png \
+                     evidence/screen-e140-settings-dark*.png \
+                     evidence/screen-e140-setup-bottom-light*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            compgen -G "evidence/screen-e140-about-light*.png" >/dev/null || echo '::notice::The About frame was not reached'
+            compgen -G "evidence/screen-e140-back-once-light*.png" >/dev/null || echo '::notice::The back behaviour was not reached'
+          elif [[ "$TARGET" == 'e134_pass' ]]; then
+            for f in evidence/e134-report-light.txt \
+                     evidence/e134-report-dark.txt \
+                     evidence/screen-e134-confirm-sheet-light*.png \
+                     evidence/screen-e134-confirm-sheet-dark*.png \
+                     evidence/screen-e134-limit-list-light*.png \
+                     evidence/screen-e134-limit-list-dark*.png \
+                     evidence/screen-e134-overflow-light*.png \
+                     evidence/screen-e134-overflow-dark*.png \
+                     evidence/screen-e134-app-picker-light*.png \
+                     evidence/screen-e134-app-picker-dark*.png \
+                     evidence/screen-e134-settings-light*.png \
+                     evidence/screen-e134-settings-dark*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            for f in evidence/screen-e134-undo-sheet-light*.png \
+                     evidence/screen-e134-date-sheet-light*.png \
+                     evidence/screen-e134-reset-sheet-light*.png \
+                     evidence/screen-e134-about-light*.png \
+                     evidence/screen-e134-permission-phone-light*.png \
+                     evidence/screen-e134-limit-list-row-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+            if grep -qi 'crash' evidence/e134-report-*.txt; then
+              echo '::warning::A crash was recorded in the e134 report; read it'
+            fi
+          elif [[ "$TARGET" == 'divider_pass' ]]; then
+            for f in evidence/screen-divider-settings-light*.png \
+                     evidence/screen-divider-settings-dark*.png \
+                     evidence/screen-divider-settings-bottom-light*.png \
+                     evidence/screen-divider-settings-bottom-dark*.png \
+                     evidence/screen-divider-home-light*.png \
+                     evidence/screen-divider-home-dark*.png \
+                     evidence/divider-settings-view-hierarchy-light.txt \
+                     evidence/divider-settings-view-hierarchy-dark.txt \
+                     evidence/divider-home-view-hierarchy-light.txt \
+                     evidence/divider-home-view-hierarchy-dark.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            for f in evidence/screen-divider-about-light*.png \
+                     evidence/screen-divider-setup-top-light*.png \
+                     evidence/screen-divider-setup-bottom-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'e130_pass' ]]; then
+            for f in evidence/e130-report-light.txt \
+                     evidence/e130-report-dark.txt \
+                     evidence/screen-e130-home-light*.png \
+                     evidence/screen-e130-home-dark*.png \
+                     evidence/screen-e130-settings-light*.png \
+                     evidence/screen-e130-settings-dark*.png \
+                     evidence/screen-e130-limit-list-light*.png \
+                     evidence/screen-e130-limit-list-dark*.png \
+                     evidence/screen-e130-app-picker-light*.png \
+                     evidence/screen-e130-app-picker-dark*.png \
+                     evidence/screen-exclude-page-light*.png \
+                     evidence/screen-exclude-page-dark*.png \
+                     evidence/screen-exclude-selection-light*.png \
+                     evidence/screen-exclude-selection-dark*.png \
+                     evidence/screen-exclude-delete-sheet-light*.png \
+                     evidence/screen-exclude-delete-sheet-dark*.png \
+                     evidence/screen-e130-welcome-light*.png \
+                     evidence/screen-e130-welcome-dark*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            for f in evidence/screen-e130-limit-list-row-light*.png \
+                     evidence/screen-e130-limit-picker-light*.png \
+                     evidence/screen-e130-battery-optimisation-light*.png \
+                     evidence/screen-e130-permission-usage-light*.png \
+                     evidence/screen-e130-permission-phone-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
+            done
+          elif [[ "$TARGET" == 'exclude_pass' ]]; then
+            for f in evidence/screen-exclude-selection-light*.png \
+                     evidence/screen-exclude-selection-dark*.png \
+                     evidence/screen-exclude-delete-sheet-light*.png \
+                     evidence/screen-exclude-delete-sheet-dark*.png \
+                     evidence/screen-exclude-page-light*.png \
+                     evidence/screen-exclude-page-dark*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'final_pass' ]]; then
+            for f in evidence/screen-final2-home-light*.png \
+                     evidence/screen-final2-home-dark*.png \
+                     evidence/screen-final2-settings-light*.png \
+                     evidence/screen-final2-settings-dark*.png \
+                     evidence/screen-final2-plan-light*.png \
+                     evidence/screen-final2-plan-dark*.png \
+                     evidence/screen-final2-widget-config-light*.png \
+                     evidence/screen-final2-widget-config-dark*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            compgen -G "evidence/screen-final2-delete-sheet-*.png" >/dev/null || echo '::notice::The delete confirmation sheet was not reached'
+          elif [[ "$TARGET" == 'smoke' ]]; then
+            for f in evidence/smoke-report.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'bar_pass' ]]; then
+            for f in evidence/screen-bar-app-usage-light*.png \
+                     evidence/screen-bar-app-usage-dark*.png \
+                     evidence/bar-rect-light.txt \
+                     evidence/bar-rect-dark.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'widget_page' ]]; then
+            for f in evidence/screen-widget-page-light*.png \
+                     evidence/screen-widget-page-dark*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'widget_tap' ]]; then
+            for f in evidence/widget-tap-test.txt \
+                     evidence/screen-tap-customization-bottom-light*.png \
+                     evidence/screen-tap-after-refresh-light*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'plan_pass' ]]; then
+            for f in evidence/screen-plan-page-dark*.png \
+                     evidence/screen-plan-keyboard-dark*.png \
+                     evidence/screen-plan-monthly-dark*.png \
+                     evidence/screen-plan-pressed-dark*.png \
+                     evidence/plan-view-hierarchy-dark.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'bottom_pass' ]]; then
+            for f in evidence/screen-bottom-home-light*.png \
+                     evidence/screen-bottom-home-dark*.png \
+                     evidence/screen-bottom-bar-app-usage-light*.png \
+                     evidence/screen-bottom-bar-app-usage-dark*.png \
+                     evidence/screen-bottom-about-light*.png \
+                     evidence/screen-bottom-about-dark*.png \
+                     evidence/screen-bottom-sheet-light*.png \
+                     evidence/screen-bottom-sheet-dark*.png \
+                     evidence/screen-bottom-popup-dark*.png \
+                     evidence/screen-bottom-settings-light*.png \
+                     evidence/screen-bottom-settings-dark*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'about_pass' ]]; then
+            for f in evidence/screen-final-about-light*.png \
+                     evidence/screen-final-about-dark*.png \
+                     evidence/screen-final-settings-light*.png \
+                     evidence/screen-final-crash-report-light*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'widget_fill' ]]; then
+            for f in evidence/fill-4x2-chart-widget-plan-before-light*.png \
+                     evidence/fill-4x2-chart-launcher-capture-meta.txt \
+                     evidence/fill-4x2-chart-android-appwidget-after-placement.txt \
+                     evidence/fill-4x2-chart-widget-placement-all-processes.log \
+                     evidence/widget-fill-light.txt \
+                     evidence/widget-cards-light.jsonl; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'icon_check' ]]; then
+            for f in evidence/screen-icons-settings-light*.png \
+                     evidence/screen-icons-settings-dark*.png \
+                     evidence/screen-icons-crash-report-light*.png \
+                     evidence/screen-icons-crash-report-dark*.png \
+                     evidence/ui-screen-icons-settings-light*.txt \
+                     evidence/ui-screen-icons-settings-dark*.txt \
+                     evidence/ui-screen-icons-crash-report-light*.txt \
+                     evidence/ui-screen-icons-crash-report-dark*.txt \
+                     evidence/screen-icons-about-light*.png \
+                     evidence/ui-screen-icons-about-light*.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+          elif [[ "$TARGET" == 'e72_fields' ]]; then
+            for f in evidence/screen-settings-switch-on-light*.png \
+                     evidence/screen-settings-switch-on-dark*.png \
+                     evidence/screen-settings-light*.png \
+                     evidence/screen-settings-dark*.png \
+                     evidence/screen-app-limit-mb-gb-diagnostic-light*.png \
+                     evidence/screen-app-limit-mb-gb-diagnostic-dark*.png \
+                     evidence/probes-light.jsonl \
+                     evidence/probes-dark.jsonl \
+                     evidence/display-light.txt \
+                     evidence/display-dark.txt \
+                     evidence/uimode-light.txt \
+                     evidence/uimode-dark.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            compgen -G "evidence/screen-app-limit-app-picker-system-diagnostic-*.png" >/dev/null || echo '::notice::The System apps tab was not reached'
+            compgen -G "evidence/screen-undo-sheet-light*.png" >/dev/null || echo '::notice::The swipe Undo sheet was not reached (it needs a saved app data limit first)'
+            compgen -G "evidence/screen-undo-sheet-dark*.png" >/dev/null || echo '::notice::The swipe Undo sheet was not reached in dark'
+            compgen -G "evidence/screen-toast-setup-plan-saved-*.png" >/dev/null || echo '::notice::The SetupFragment toast frame is missing'
+            compgen -G "evidence/toast-setup-plan-saved-*.txt" >/dev/null || echo '::notice::The SetupFragment toast dumps are missing'
+            compgen -G "evidence/screen-wall-of-thanks-skeleton-*.png" >/dev/null || echo '::notice::The Wall of Thanks skeleton was not reached'
+            compgen -G "evidence/screen-crash-report-checkbox-first-tap-diagnostic-*.png" >/dev/null || echo '::notice::The Crash Report checkbox was not reached'
+          elif [[ "$TARGET" == 'all_widgets' ]]; then
+            for key in all-2x1-bar all-2x2-bar all-4x1-bar all-4x2-chart all-2x1-numbers all-2x2-numbers all-4x1-numbers all-4x2-overview plan-chart-4x2; do
+              test -s "evidence/$key-launcher-capture-meta.txt"
+              test -s "evidence/$key-android-appwidget-after-placement.txt"
+              test -s "evidence/$key-widget-placement-all-processes.log"
+              compgen -G "evidence/$key-widget-plan-before-*.png" >/dev/null || { echo "::error::Missing Home frame for $key"; exit 1; }
+              if grep -qi "can't load widget" evidence/ui-$key-widget-plan-before-*.txt 2>/dev/null; then
+                echo "::error::$key rendered Can't load widget on Home"; exit 1
+              fi
+              if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
+                echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
+              fi
+            done
+            test -s evidence/screen-app-data-limit-diagnostic-light.png
+            test -s evidence/screen-app-data-limit-diagnostic-dark.png
+            compgen -G "evidence/screen-app-limit-add-sheet-*.png" >/dev/null || echo '::notice::The app data limit add sheet was not reached'
+            compgen -G "evidence/screen-app-limit-selected-*.png" >/dev/null || echo '::notice::The delete bar was not reached (a limit row could not be added)'
+          elif [[ "$TARGET" == 'e68_fields' ]]; then
+            for f in evidence/screen-donate-light*.png \
+                     evidence/screen-donate-dark*.png \
+                     evidence/screen-server-download-light*.png \
+                     evidence/screen-server-download-dark*.png \
+                     evidence/screen-server-upload-light*.png \
+                     evidence/screen-server-upload-dark*.png \
+                     evidence/screen-app-data-limit-diagnostic-light*.png \
+                     evidence/screen-app-data-limit-diagnostic-dark*.png \
+                     evidence/screen-custom-session-light*.png \
+                     evidence/screen-custom-session-dark*.png \
+                     evidence/uimode-light.txt \
+                     evidence/uimode-dark.txt; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            compgen -G "evidence/screen-app-limit-app-picker-*.png" >/dev/null || echo '::notice::The Select an app picker was not reached'
+            compgen -G "evidence/screen-custom-session-date-sheet-*.png" >/dev/null || echo '::notice::The custom session date sheet was not reached'
+            compgen -G "evidence/screen-plan-start-date-sheet-*.png" >/dev/null || echo '::notice::The data plan date sheet was not reached'
+          elif [[ "$TARGET" == 'e64_screens' ]]; then
+            for f in evidence/noplan-overview-4x2-widget-plan-before-light*.png \
+                     evidence/noplan-chart-4x2-widget-plan-before-light*.png \
+                     evidence/plan-value-5-light*.png \
+                     evidence/screen-app-data-limit-diagnostic-light*.png \
+                     evidence/screen-app-contributors-oneui-bar-diagnostic-light*.png \
+                     evidence/screen-app-contributors-oneui-bar-diagnostic-dark*.png \
+                     evidence/screen-wall-of-thanks-donate-diagnostic-light*.png \
+                     evidence/screen-wall-of-thanks-donate-diagnostic-dark*.png; do
+              [[ -s "$f" ]] || { echo "::error::Missing $f"; exit 1; }
+            done
+            compgen -G "evidence/screen-app-limit-app-picker-*.png" >/dev/null || echo '::notice::The Select an app picker was not reached'
+          elif [[ "$TARGET" == 'widget_e59_replay' || "$TARGET" == 'widget_home_verify' ]]; then
+            for key in overview-4x2 numbers-4x1; do
+              test -s "evidence/$key-launcher-capture-meta.txt"
+              test -s "evidence/$key-android-appwidget-after-placement.txt"
+              test -s "evidence/$key-widget-placement-all-processes.log"
+              compgen -G "evidence/$key-widget-plan-before-light*.png"
+            done
+          elif [[ "$TARGET" == 'folded_home' ]]; then
+            test -s evidence/screen-home-scrolled-light.png || { echo '::error::Collapsed Home frame was not captured'; exit 1; }
+          elif [[ "$TARGET" == 'app_usage' ]]; then
+            missing=0
+            for mode in light dark; do
+              for frame in "screen-app-usage-$mode" "screen-app-usage-scrolled-$mode" "screen-app-usage-settled-$mode"; do
+                if [[ ! -s "evidence/$frame.png" || ! -s "evidence/ui-$frame.xml" ]]; then
+                  echo "::error::Missing capture or UI dump: $frame"
+                  missing=1
+                fi
+              done
+            done
+            exit "$missing"
+          elif [[ "$TARGET" == 'subpage_chrome' ]]; then
+            missing=0
+            for mode in light dark; do
+              for frame in screen-settings screen-settings-toolbar-back-home screen-about screen-diagnostics-history screen-exclude-apps screen-exclude-selection screen-exclude-after-toolbar-close; do
+                if [[ ! -s "evidence/$frame-$mode.png" || ! -s "evidence/ui-$frame-$mode.xml" ]]; then
+                  echo "::error::Missing capture or UI dump: $frame-$mode"
+                  missing=1
+                fi
+              done
+              if [[ ! -s "evidence/screen-app-data-limit-$mode.png" && ! -s "evidence/screen-app-data-limit-diagnostic-$mode.png" ]]; then
+                echo "::notice::App data limit was not reached through a visible route in $mode"
+              fi
+            done
+            exit "$missing"
+          elif [[ "$TARGET" == 'titles' ]]; then
+            missing=0
+            for mode in light dark; do
+              for frame in "screen-home-$mode" "screen-home-scrolled-$mode" "screen-app-usage-$mode" "screen-app-usage-scrolled-$mode"; do
+                if [[ ! -s "evidence/$frame.png" || ! -s "evidence/ui-$frame.xml" ]]; then
+                  echo "::error::Missing capture or UI dump: $frame"
+                  missing=1
+                fi
+              done
+            done
+            exit "$missing"
+          elif [[ "$TARGET" == 'chart' || "$TARGET" == 'combined' ]]; then
+            missing=0
+            if [[ "$TARGET" == 'combined' ]]; then
+              for frame in screen-home-light screen-home-scrolled-light screen-home-scrolled-farther-light screen-app-usage-light screen-app-usage-dark; do
+                if [[ ! -s "evidence/$frame.png" || ! -s "evidence/ui-$frame.xml" ]]; then
+                  echo "::error::Missing capture or UI dump: $frame"
+                  missing=1
+                fi
+              done
+            fi
+            for mode in light dark; do
+              if [[ ! -s "evidence/screen-home-chart-seeded-$mode.png" ]]; then
+                echo "::error::Seeded chart was not verified in $mode"
+                missing=1
+              fi
+            done
+            exit "$missing"
+          fi
+
+      - name: Report screens that came out empty
+        if: always() && inputs.capture_target != 'app_usage_bisect' && inputs.capture_target != 'build_only'
+        # A capture can succeed while the screen in it is blank. Every frame is saved with
+        # its uiautomator tree (evidence/ui-<frame>.txt); this fails the run when a whole
+        # theme produced no text at all.
+        run: python3 tools/screenshots/check_empty.py evidence
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: evidence
+          retention-days: 14

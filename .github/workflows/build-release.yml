@@ -19,10 +19,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      # The project compiles with Java 21 source and target, and the workflow that builds this
+      # branch every day runs on 21. Pinning 17 here failed the second dry run at
+      # compileReleaseJavaWithJavac with "error: invalid source release: 21".
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
 
       - name: Setup Android SDK & NDK
@@ -34,6 +37,13 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Release APK
+        env:
+          # The three SESL dependencies live in private GitHub Packages repositories and
+          # build.gradle reads these two variables for their credentials. Without them the release
+          # build fails at mergeReleaseNativeLibs with "Could not resolve
+          # io.github.tribalfs:oneui-design", which is what the first dry run did.
+          GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
         run: |
           set +e
           ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log

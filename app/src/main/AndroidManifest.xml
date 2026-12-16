@@ -31,6 +31,7 @@
     </queries>
 
     <application
+        android:enableOnBackInvokedCallback="true"
         android:name=".core.base.DataMonitor"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -39,6 +40,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DataMonitor"
         android:usesCleartextTraffic="true">
+        <meta-data
+            android:name="theming-meta"
+            android:value="meta_998_sesl_app" />
         <activity
             android:name=".ui.activities.AppPickerActivity"
             android:exported="false"
@@ -66,6 +70,7 @@
             android:exported="false"
             android:fitsSystemWindows="true"
             android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
             tools:ignore="LockedOrientationActivity" />
         <activity
             android:name=".ui.activities.WallOfThanksActivity"
@@ -75,7 +80,7 @@
             tools:ignore="LockedOrientationActivity"/>
         <activity
             android:name=".ui.activities.WidgetCustomizationActivity"
-            android:exported="false"
+            android:exported="true"
             android:fitsSystemWindows="true"
             android:screenOrientation="portrait"
             tools:ignore="LockedOrientationActivity"/>
@@ -85,22 +90,6 @@
             android:fitsSystemWindows="true"
             android:screenOrientation="portrait"
             tools:ignore="LockedOrientationActivity"/>
-
-        <receiver
-            android:name=".Widget.DataUsageWidget"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.intent.action.SCREEN_ON" />
-                <action android:name="android.intent.action.SCREEN_OFF" />
-                <action android:name="android.intent.action.USER_PRESENT" />
-                <action android:name="android.intent.action.USER_UNLOCKED" />
-            </intent-filter>
-
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/data_usage_widget_info" />
-        </receiver>
 
         <receiver
             android:name=".Widget.OneUiBar2x1Widget"
@@ -206,6 +195,24 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Service used to measure and show the data usage"/>
         </service>
+
+        <service
+            android:name=".utils.AppDataUsageMonitor"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Service used to watch per-app data limits" />
+        </service>
+
+        <receiver
+            android:name=".utils.AppDataUsageMonitor$AppDataMonitor"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.SCREEN_ON" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".utils.DataUsageMonitor"

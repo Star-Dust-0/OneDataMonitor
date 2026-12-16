@@ -13,7 +13,7 @@
     <color name="light_blue_900">#FF01579B</color>
 
     <!-- OneUI 9 Light Palette (aligned with Samsung OneUI 8.5/9) -->
-    <color name="primary">#3679FD</color>
+    <color name="primary">#387AFF</color>
     <color name="primary_variant">#1B5AE0</color>
     <color name="background">#F4F4F7</color>
     <color name="surface">#FFFFFF</color>
@@ -47,7 +47,6 @@
     <color name="switch_on_track">@color/primary</color>
     <color name="switch_off_track">#C4C4C8</color>
     <color name="bottom_sheet_handle">#C4C4C8</color>
-    <color name="ripple">#14000000</color>
     <color name="widget_background">#F7FFFFFF</color>
     <color name="info_banner_bg">#E1EAFF</color>
     <color name="error_banner_bg">#FDE8E6</color>
@@ -56,32 +55,84 @@
     <color name="banner_tint">@color/surface</color>
     <color name="search_bg">#E7E7EA</color>
     <color name="notification_summary_text">#4D4E57</color>
-    <color name="chip_selected">#3679FD</color>
+    <color name="chip_selected">#387AFF</color>
     <color name="chip_unselected">#E7E7EA</color>
     <color name="arrow_back">@color/text_primary</color>
     <color name="color_wall_of_thanks_item_background">#30FFFFFF</color>
-    <color name="color_wall_of_thanks_loading_background">#60FFFFFF</color>
+    <!-- Placeholder blocks while the wall of thanks loads: the SESL surface-container-higher
+         token (basic_token_sys_surface_container_higher_light -> basic_token_gray_40). -->
+    <color name="color_wall_of_thanks_loading_background">#FFA3A3A7</color>
 
     <!-- OneUI 9 Semantic Tokens -->
-    <color name="oneui_card_bg">#FFFFFF</color>
+    <color name="oneui_card_bg">#DBFFFFFF</color>
     <color name="oneui_divider">#14000008</color>
     <color name="oneui_nav_bg">#FFFFFF</color>
     <color name="oneui_nav_border">#E7E7EA</color>
     <color name="oneui_nav_active_pill">#E1EAFF</color>
     <color name="oneui_orange">#F5822A</color>
     <color name="oneui_green">#3BB54A</color>
-    <color name="oneui_blue">#3679FD</color>
+    <color name="oneui_blue">#387AFF</color>
     <color name="oneui_cyan">#22B8CF</color>
     <color name="oneui_mobile_tint">#FDE8E6</color>
     <color name="oneui_mobile_icon">#E04F3E</color>
     <color name="oneui_wifi_tint">#E3F7E9</color>
     <color name="oneui_wifi_icon">#24B44B</color>
-    <color name="oneui_track_bg">#E5E7EB</color>
+    <color name="oneui_track_bg">#73C9C9CC</color>
     <color name="oneui_action_circle_bg">#E5E8EE</color>
-    <color name="oneui_widget_bg">#F7FFFFFF</color>
+    <color name="oneui_widget_bg">#F8F8FA</color>
     <color name="oneui_widget_stroke">#14000000</color>
     <color name="oneui_widget_divider">#14000000</color>
-    <color name="oneui_widget_text_primary">#111111</color>
-    <color name="oneui_widget_text_secondary">#6C6C70</color>
-    <color name="oneui_widget_track">#E2E5EA</color>
+    <color name="oneui_widget_text_primary">#000002</color>
+    <color name="oneui_widget_text_secondary">#646466</color>
+    <color name="oneui_widget_track">#DFDFE1</color>
+
+    <!-- One UI 9 design tokens (values read from Good-Utilities' OneUi theme) -->
+    <color name="oneui_card">#DBFFFFFF</color>
+    <color name="oneui_tonal">#E7E7EA</color>
+    <color name="oneui_accent_container">#E1EAFF</color>
+    <color name="oneui_popup">#FFFFFF</color>
+    <color name="oneui_popup_base">#FFFFFF</color>
+    <color name="oneui_field">#E7E7EA</color>
+    <color name="oneui_chip">#E6E6EB</color>
+    <color name="oneui_scrim">#33000000</color>
+    <color name="oneui_slider_track">#D3D3D6</color>
+    <color name="oneui_nav_surface">#F2FFFFFF</color>
+    <color name="oneui_success">#3BB54A</color>
+    <color name="oneui_icon_red">#F0544C</color>
+    <color name="oneui_icon_orange">#F5822A</color>
+    <color name="oneui_icon_green">#4CB848</color>
+    <color name="oneui_icon_teal">#22B0A8</color>
+    <color name="oneui_icon_blue">#387AFF</color>
+    <color name="oneui_icon_purple">#7B5CF5</color>
+    <color name="oneui_icon_pink">#EC4F86</color>
+    <color name="oneui_icon_yellow">#F2A922</color>
+    <color name="oneui_icon_gray">#8A8A90</color>
+    <color name="oneui_switch_track_off">#C4C4C8</color>
+    <color name="oneui_switch_knob">#FFFFFF</color>
+    <color name="oneui_switch_knob_stroke">#1F000000</color>
+    <color name="oneui_nav_pill">#12000000</color>
+    <color name="oneui_row_icon_circle">#E1EAFF</color>
+    <color name="oneui_menu_surface">#FFFFFF</color>
+    <color name="oneui_button_primary">#387AFF</color>
+    <color name="oneui_button_secondary">#E7E7EA</color>
+    <color name="oneui_chart_mobile_start">#3E51FF</color>
+    <color name="oneui_chart_mobile_end">#0DC5FF</color>
+    <color name="oneui_chart_wifi_start">#00FF38</color>
+    <color name="oneui_chart_wifi_end">#66DAFF</color>
+    <!-- Settings row icon circles, sampled from the One UI settings screenshot (318650).
+         Blue #387AFF is SESL's own basic_token_primary_50 and matches the screenshot exactly;
+         the other three have no SESL token, so they carry the sampled values. They are named
+         apart from the older oneui_icon_* palette above, whose values were a guess and are
+         already used elsewhere. -->
+    <color name="oneui_settings_icon_orange">#FFBE4A</color>
+    <color name="oneui_settings_icon_green">#66C142</color>
+    <color name="oneui_settings_icon_purple">#6869A2</color>
+    <!-- One UI light widget palette, sampled from the reference screenshot: the progress fill is
+         vivid green, the weekly bars blue with a green bar for the accent day, and the two legend
+         dots follow the same two colours. Light only; dark keeps the orange and green it had. -->
+    <color name="oneui_widget_progress_fill">#3CB60D</color>
+    <color name="oneui_widget_chart_bar">#40A1FF</color>
+    <color name="oneui_widget_accent">#3CB60B</color>
+    <color name="oneui_widget_dot_mobile">#40A1FF</color>
+    <color name="oneui_widget_dot_wifi">#3CB60B</color>
 </resources>

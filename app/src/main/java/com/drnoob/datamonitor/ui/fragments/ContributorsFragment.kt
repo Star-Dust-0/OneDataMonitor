@@ -21,7 +21,7 @@ package com.drnoob.datamonitor.ui.fragments
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.preference.PreferenceFragmentCompat
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment
 import com.drnoob.datamonitor.R
 import com.drnoob.datamonitor.core.Values.APP_CONTRIBUTORS_FRAGMENT
 import com.drnoob.datamonitor.core.Values.GENERAL_FRAGMENT_ID
@@ -29,7 +29,7 @@ import com.drnoob.datamonitor.core.base.Preference
 import com.drnoob.datamonitor.ui.activities.ContainerActivity
 import com.drnoob.datamonitor.ui.activities.WallOfThanksActivity
 
-class ContributorsFragment: PreferenceFragmentCompat() {
+class ContributorsFragment: OneUiPreferenceFragment() {
     private lateinit var appContributors: Preference
     private lateinit var wallOfThanks: Preference
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -48,6 +48,11 @@ class ContributorsFragment: PreferenceFragmentCompat() {
             context?.startActivity(Intent(context, WallOfThanksActivity().javaClass))
             false
         }
+
+        // Wall of Thanks is served by the original author's backend, which this fork does not
+        // use. The row stays in the preference XML and the activity stays in the app; only the
+        // entry point is hidden until a backend of our own exists.
+        wallOfThanks.isVisible = false
 
     }
 }

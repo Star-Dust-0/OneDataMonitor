@@ -9,12 +9,15 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
+        <!-- The adaptive icon, the way the launcher draws it. The foreground layer alone is white
+             artwork, so on the light page it was invisible. -->
         <ImageView
             android:id="@+id/app_icon"
             android:layout_width="100dp"
             android:layout_height="100dp"
             android:layout_marginStart="@dimen/margin_mid_large"
-            android:src="@drawable/ic_launcher_foreground"
+            android:contentDescription="@string/app_name"
+            android:src="@mipmap/ic_launcher_round"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 

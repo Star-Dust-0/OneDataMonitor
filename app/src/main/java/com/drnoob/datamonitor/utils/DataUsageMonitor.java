@@ -66,6 +66,11 @@ import java.util.Calendar;
 import java.util.Date;
 
 public class DataUsageMonitor extends Service {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
     private static final String TAG = DataUsageMonitor.class.getSimpleName();
     private static final DataMonitor dataMonitor = new DataMonitor();
     private static DataUsageMonitor mDataUsageMonitor;
@@ -89,7 +94,7 @@ public class DataUsageMonitor extends Service {
             PendingIntent pendingIntent = PendingIntent.getBroadcast(this, 0, intent, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (manager.canScheduleExactAlarms()) {
-                    manager.setExact(AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
+                    com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
                 }
                 else  {
                     Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted" );
@@ -97,7 +102,7 @@ public class DataUsageMonitor extends Service {
                 }
             }
             else {
-                manager.setExact(AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
+                com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
             }
         }
         else {
@@ -169,6 +174,7 @@ public class DataUsageMonitor extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
+            context = LocaleHelper.wrap(context);
             boolean isWaningEnabled = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("data_usage_alert", false);
             if (isWaningEnabled) {
                 int trigger = PreferenceManager.getDefaultSharedPreferences(context).getInt(DATA_WARNING_TRIGGER_LEVEL, 85);
@@ -259,7 +265,7 @@ public class DataUsageMonitor extends Service {
 //                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 6000);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     if (alarmManager.canScheduleExactAlarms()) {
-                        alarmManager.setExact(AlarmManager.RTC, System.currentTimeMillis() + 30000, pendingIntent);
+                        com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC, System.currentTimeMillis() + 30000, pendingIntent);
                     }
                     else  {
                         Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted" );
@@ -267,7 +273,7 @@ public class DataUsageMonitor extends Service {
                     }
                 }
                 else {
-                    alarmManager.setExact(AlarmManager.RTC, System.currentTimeMillis() + 30000, pendingIntent);
+                    com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC, System.currentTimeMillis() + 30000, pendingIntent);
                 }
             }
             else {
@@ -385,7 +391,7 @@ public class DataUsageMonitor extends Service {
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (manager.canScheduleExactAlarms()) {
-                    manager.setExact(AlarmManager.RTC, endTimeMillis, pendingIntent);
+                    com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, endTimeMillis, pendingIntent);
                 }
                 else  {
                     Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted" );
@@ -393,7 +399,7 @@ public class DataUsageMonitor extends Service {
                 }
             }
             else {
-                manager.setExact(AlarmManager.RTC, endTimeMillis, pendingIntent);
+                com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, endTimeMillis, pendingIntent);
             }
             Log.d(TAG, "restartMonitor: Restart at: " + endTimeMillis);
         }

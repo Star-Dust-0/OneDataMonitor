@@ -172,7 +172,7 @@
                 android:gravity="end"
                 android:layout_centerVertical="true"
                 android:textColor="@color/primary"
-                android:text="@string/network_speed_mbps"/>
+                android:text="@string/value_unavailable"/>
 
         </LinearLayout>
 
@@ -205,7 +205,7 @@
                 android:layout_marginTop="@dimen/margin_extra_small"
                 android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                 android:textColor="@color/primary"
-                android:text="@string/network_speed_mbps"/>
+                android:text="@string/value_unavailable"/>
 
         </LinearLayout>
 
@@ -241,7 +241,7 @@
                 android:gravity="end"
                 android:layout_centerVertical="true"
                 android:textColor="@color/primary"
-                android:text="@string/network_speed_mbps"/>
+                android:text="@string/value_unavailable"/>
 
         </RelativeLayout>
 
@@ -274,7 +274,7 @@
                 android:layout_marginTop="@dimen/margin_extra_small"
                 android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                 android:textColor="@color/primary"
-                android:text="@string/network_speed_mbps"/>
+                android:text="@string/value_unavailable"/>
 
         </LinearLayout>
 
@@ -307,7 +307,7 @@
                 android:layout_marginTop="@dimen/margin_extra_small"
                 android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                 android:textColor="@color/primary"
-                android:text="@string/network_latency_ms"/>
+                android:text="@string/value_unavailable"/>
 
         </LinearLayout>
 
@@ -340,7 +340,7 @@
                 android:layout_marginTop="@dimen/margin_extra_small"
                 android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                 android:textColor="@color/primary"
-                android:text="@string/network_speed_mbps"/>
+                android:text="@string/value_unavailable"/>
 
         </LinearLayout>
 

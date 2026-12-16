@@ -57,6 +57,8 @@ import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.Toast;
 
+import dev.oneuiproject.oneui.widget.SemToast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -74,6 +76,11 @@ import java.util.TimerTask;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class CompoundNotification extends Service {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
     private static final String TAG = CompoundNotification.class.getSimpleName();
 
     private static Timer mTimer;
@@ -778,7 +785,7 @@ public class CompoundNotification extends Service {
                 }
                 catch (Exception e) {
                     e.printStackTrace();
-                    Toast.makeText(context, context.getString(R.string.error_network_monitor_start),
+                    SemToast.makeText(context, context.getString(R.string.error_network_monitor_start),
                             Toast.LENGTH_LONG).show();
                 }
                 restartService(context, false, true);

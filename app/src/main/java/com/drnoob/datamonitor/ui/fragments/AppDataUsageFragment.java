@@ -58,6 +58,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -82,13 +83,13 @@ import com.drnoob.datamonitor.adapters.data.AppDataUsageModel;
 import com.drnoob.datamonitor.adapters.data.FragmentViewModel;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
 import com.drnoob.datamonitor.ui.activities.MainActivity;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.drnoob.datamonitor.utils.NetworkStatsHelper;
 import com.drnoob.datamonitor.utils.VibrationUtils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
 import java.text.ParseException;
 import java.util.ArrayList;
@@ -105,9 +106,10 @@ public class AppDataUsageFragment extends Fragment {
     private static Context mContext;
     private static Activity mActivity;
     private static SwipeRefreshLayout mDataRefresh;
-    private static TextView mEmptyList;
+    /** The empty state is the shared One UI empty-state layout, so its root is not a TextView. */
+    private static View mEmptyList;
     private FragmentViewModel viewModel;
-    private ExtendedFloatingActionButton mFilter;
+    private ImageButton mFilter;
     private static TextView mTotalUsage;
     private static boolean fromHome;
     private static boolean isWeekDayView;
@@ -128,6 +130,7 @@ public class AppDataUsageFragment extends Fragment {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Log.d(TAG, "onCreate: entering, savedInstanceState=" + savedInstanceState);
         customSessionLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
@@ -152,7 +155,18 @@ public class AppDataUsageFragment extends Fragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_app_data_usage, container, false);
+        // Logged before the inflate and with the failure attached: an exception thrown here
+        // aborts the FragmentManager transaction, the previous page's view stays in the
+        // container, and the screen shows the old page under this tab's title. Without these two
+        // lines that looks exactly like a tab that never opened.
+        Log.d(TAG, "onCreateView: entering");
+        View view;
+        try {
+            view = inflater.inflate(R.layout.fragment_app_data_usage, container, false);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "onCreateView: the app usage layout failed to inflate", e);
+            throw e;
+        }
 
         viewModel = new ViewModelProvider(getActivity()).get(FragmentViewModel.class);
 
@@ -212,7 +226,7 @@ public class AppDataUsageFragment extends Fragment {
                 if (isDataLoading()) {
                     return;
                 }
-                BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                BottomSheetDialog dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_app_usage_filter, null);
 
                 ChipGroup sessionGroup = dialogView.findViewById(R.id.session_group);
@@ -330,52 +344,32 @@ public class AppDataUsageFragment extends Fragment {
                     @SuppressLint("NonConstantResourceId")
                     @Override
                     public void onClick(View v) {
-                        switch (sessionGroup.getCheckedChipId()) {
-                            case R.id.session_yesterday:
-                                selectedSession = SESSION_YESTERDAY;
-                                break;
-
-                            case R.id.session_this_month:
-                                selectedSession = SESSION_THIS_MONTH;
-                                break;
-
-                            case R.id.session_last_month:
-                                selectedSession = SESSION_LAST_MONTH;
-                                break;
-
-                            case R.id.session_this_year:
-                                selectedSession = SESSION_THIS_YEAR;
-                                break;
-
-                            case R.id.session_all_time:
-                                selectedSession = SESSION_ALL_TIME;
-                                break;
-
-                            case R.id.session_current_plan:
-                                selectedSession = SESSION_CUSTOM;
-                                break;
-
-                            case R.id.session_custom:
-                                selectedSession = SESSION_CUSTOM_FILTER;
-                                break;
-
-                            case R.id.session_today:
-
-                            default:
-                                selectedSession = SESSION_TODAY;
-                                break;
+                        if (sessionGroup.getCheckedChipId() == R.id.session_yesterday) {
+                            selectedSession = SESSION_YESTERDAY;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_this_month) {
+                            selectedSession = SESSION_THIS_MONTH;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_last_month) {
+                            selectedSession = SESSION_LAST_MONTH;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_this_year) {
+                            selectedSession = SESSION_THIS_YEAR;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_all_time) {
+                            selectedSession = SESSION_ALL_TIME;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_current_plan) {
+                            selectedSession = SESSION_CUSTOM;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_custom) {
+                            selectedSession = SESSION_CUSTOM_FILTER;
+} else if (sessionGroup.getCheckedChipId() == R.id.session_today) {
+                            
+} else {
+                            selectedSession = SESSION_TODAY;
                         }
 
-                        switch (typeGroup.getCheckedChipId()) {
-                            case R.id.type_wifi:
-                                selectedType = TYPE_WIFI;
-                                break;
-
-                            case R.id.type_mobile:
-
-                            default:
-                                selectedType = TYPE_MOBILE_DATA;
-                                break;
+                        if (typeGroup.getCheckedChipId() == R.id.type_wifi) {
+                            selectedType = TYPE_WIFI;
+} else if (typeGroup.getCheckedChipId() == R.id.type_mobile) {
+                            
+} else {
+                            selectedType = TYPE_MOBILE_DATA;
                         }
 
                         if (!MainActivity.isDataLoading()) {
@@ -405,25 +399,6 @@ public class AppDataUsageFragment extends Fragment {
                 refreshData();
             }
         });
-
-         /*
-        Shrink or expand the FAB according to user scroll
-         */
-        mAppsView.setOnScrollChangeListener(new View.OnScrollChangeListener() {
-            @Override
-            public void onScrollChange(View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {
-                if (oldScrollY < -15 && mFilter.isExtended()) {
-                    mFilter.shrink();
-                }
-                else if (oldScrollY > 15 && !mFilter.isExtended()) {
-                    mFilter.extend();
-                }
-                else if (mAppsView.computeVerticalScrollOffset() == 0 && !mFilter.isExtended()) {
-                    mFilter.extend();
-                }
-            }
-        });
-
 
         return view;
     }
@@ -467,7 +442,7 @@ public class AppDataUsageFragment extends Fragment {
     private static void refreshData() {
         mLoading.animate().alpha(1.0f);
         mAppsView.animate().alpha(0.0f);
-        mEmptyList.animate().alpha(0.0f);
+        mEmptyList.setVisibility(View.GONE);
         mDataRefresh.setRefreshing(true);
         mAppsView.removeAllViews();
         mList.clear();
@@ -484,14 +459,33 @@ public class AppDataUsageFragment extends Fragment {
 
     }
 
-    public static void onDataLoaded(Context context) {
-        try {
-            totalDataUsage = getTotalDataUsage(context);
-            mTotalUsage.setText(context.getString(R.string.total_usage, totalDataUsage));
+    /** True when the page has a view, so the loaded numbers have somewhere to go. */
+    public static boolean hasView() {
+        return mTotalUsage != null && mAppsView != null && mLoading != null;
+    }
 
+    public static void onDataLoaded(Context context) {
+        // The load can finish before the page has a view, or while it has none at all, and every
+        // view below is only set in onCreateView.
+        if (!hasView()) {
+            Log.d(TAG, "onDataLoaded: no view yet, leaving the numbers for onCreateView");
+            return;
         }
-        catch (ParseException | RemoteException e) {
-            e.printStackTrace();
+        if (com.drnoob.datamonitor.Common.hasUsageAccess(context)) {
+            try {
+                totalDataUsage = getTotalDataUsage(context);
+                mTotalUsage.setText(context.getString(R.string.total_usage, totalDataUsage));
+            }
+            catch (ParseException | RemoteException e) {
+                e.printStackTrace();
+            }
+            catch (SecurityException e) {
+                // Revoked between the check and the read: the label keeps the text it has.
+                e.printStackTrace();
+            }
+        }
+        else {
+            Log.d(TAG, "onDataLoaded: usage access missing, total left as it is");
         }
         Log.d(TAG, "onDataLoaded: " + mSystemList.size() + " system");
         Log.d(TAG, "onDataLoaded: " + mList.size() + " user");
@@ -503,10 +497,13 @@ public class AppDataUsageFragment extends Fragment {
         mLoading.animate().alpha(0.0f);
         mAppsView.animate().alpha(1.0f);
         mDataRefresh.setRefreshing(false);
+        // The empty state is the shared One UI layout, hidden by default, so it is shown and
+        // hidden by visibility: the alpha the old TextView carried does not survive an <include>.
         if (mList.size() <= 0) {
-            mEmptyList.animate().alpha(1.0f);
+            mEmptyList.setVisibility(View.VISIBLE);
         }
         else {
+            mEmptyList.setVisibility(View.GONE);
             setSession(mList.get(0).getSession());
             setType(mList.get(0).getType());
         }

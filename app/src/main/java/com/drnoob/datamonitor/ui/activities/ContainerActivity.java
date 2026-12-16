@@ -49,6 +49,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
+import android.content.Context;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -81,6 +83,7 @@ import com.drnoob.datamonitor.ui.fragments.SettingsFragment;
 import com.drnoob.datamonitor.ui.fragments.SystemDataUsageFragment;
 import com.drnoob.datamonitor.utils.CrashReporter;
 import com.drnoob.datamonitor.utils.SharedPreferences;
+import com.drnoob.datamonitor.utils.LocaleHelper;
 import com.google.android.material.elevation.SurfaceColors;
 
 import org.jetbrains.annotations.NotNull;
@@ -89,6 +92,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ContainerActivity extends AppCompatActivity {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
 
     ActivityContainerBinding binding;
     private int fragmentID;
@@ -113,20 +121,25 @@ public class ContainerActivity extends AppCompatActivity {
         fragmentID = getIntent().getIntExtra(GENERAL_FRAGMENT_ID, 0);
         binding = ActivityContainerBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        setSupportActionBar(binding.containerToolbar);
-        getSupportActionBar().setTitle(null);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        getSupportActionBar().setDisplayShowHomeEnabled(true);
-//        getSupportActionBar().setHomeAsUpIndicator(getDrawable(R.drawable.ic_arrow));
-
-//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-//            binding.containerToolbar.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(this));
-//        }
-//        else {
-//            binding.containerToolbar.setBackgroundColor(getResources().getColor(R.color.surface, null));
-//        }
+        // The bar is the design library's ToolbarLayout, which installs its own toolbar as the
+        // support action bar and applies the system bar insets to its app bar and content, so
+        // neither the window flags nor the insets are set by hand here (MainActivity does the
+        // same). Its navigation button is the custom one rather than the built-in "up"
+        // affordance, because setNavigationButtonIcon only applies when
+        // showNavigationButtonAsBack is false and this activity swaps that icon for the
+        // back-to-cross animation while a list is in selection mode. The click goes through the
+        // back dispatcher, which already knows how to leave selection mode before it finishes
+        // the activity.
+        binding.containerRoot.setShowNavigationButtonAsBack(false);
+        binding.containerRoot.setShowNavigationButton(true);
+        binding.containerRoot.setNavigationButtonTooltip(
+                getString(androidx.appcompat.R.string.abc_action_bar_up_description));
+        binding.containerRoot.setNavigationButtonOnClickListener(
+                v -> getOnBackPressedDispatcher().onBackPressed());
+        binding.containerRoot.getToolbar()
+                .setTitleTextAppearance(this, R.style.OneUiSmallTitle);
         int bgColor = getResources().getColor(R.color.background, getTheme());
-        binding.containerToolbar.setBackgroundColor(bgColor);
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.containerRoot, bgColor);
         getWindow().setStatusBarColor(bgColor);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -222,8 +235,6 @@ public class ContainerActivity extends AppCompatActivity {
             case DATA_PLAN_FRAGMENT:
                 fragment = new DataPlanFragment();
                 title = getString(R.string.title_add_data_plan);
-//                binding.toolbarSave.setVisibility(View.VISIBLE);
-                getSupportActionBar().hide();
                 break;
 
             case DATA_USAGE_WEEKDAY:
@@ -239,12 +250,14 @@ public class ContainerActivity extends AppCompatActivity {
             case ADD_CUSTOM_SESSION_FRAGMENT:
                 fragment = new CustomSessionFragment();
                 title = getString(R.string.add_custom_session);
-                getSupportActionBar().hide();
                 break;
         }
 
         getSupportFragmentManager().beginTransaction().replace(R.id.container_host_fragment, fragment).commit();
-        getSupportActionBar().setTitle(title);
+        binding.containerRoot.setTitle(title);
+        // The back affordance is an icon, so it takes the icon tint, never the accent. Shared with
+        // every other One UI toolbar in the app through this one helper.
+        com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.containerRoot, this);
 
         mLiveData.getIsAppSelectionView().observe(this, new Observer<Boolean>() {
             @SuppressLint("RestrictedApi")
@@ -255,14 +268,14 @@ public class ContainerActivity extends AppCompatActivity {
                     AnimatedVectorDrawableCompat arrowToCross = AnimatedVectorDrawableCompat
                             .create(ContainerActivity.this, R.drawable.anim_back_arrow_to_cross);
                     arrowToCross.setTint(getResources().getColor(R.color.arrow_back, null));
-                    getSupportActionBar().setHomeAsUpIndicator(arrowToCross);
+                    binding.containerRoot.setNavigationButtonIcon(arrowToCross);
                     arrowToCross.start();
                 }
                 else {
                     AnimatedVectorDrawableCompat crossToArrow = AnimatedVectorDrawableCompat
                             .create(ContainerActivity.this, R.drawable.anim_cross_to_back_arrow);
                     crossToArrow.setTint(getResources().getColor(R.color.arrow_back, null));
-                    getSupportActionBar().setHomeAsUpIndicator(crossToArrow);
+                    binding.containerRoot.setNavigationButtonIcon(crossToArrow);
                     crossToArrow.start();
                 }
                 isAppSelectionView = aBoolean;
@@ -272,10 +285,10 @@ public class ContainerActivity extends AppCompatActivity {
                     public void onChanged(List<AppModel> appModels) {
                         if (appModels != null) {
                             if (appModels.isEmpty()) {
-                                getSupportActionBar().setTitle(getString(R.string.exclude_apps));
+                                binding.containerRoot.setTitle(getString(R.string.exclude_apps));
                             }
                             else {
-                                getSupportActionBar().setTitle(String.valueOf(appModels.size()));
+                                binding.containerRoot.setTitle(String.valueOf(appModels.size()));
                             }
                         }
                     }
@@ -291,14 +304,14 @@ public class ContainerActivity extends AppCompatActivity {
                     AnimatedVectorDrawableCompat arrowToCross = AnimatedVectorDrawableCompat
                             .create(ContainerActivity.this, R.drawable.anim_back_arrow_to_cross);
                     arrowToCross.setTint(getResources().getColor(R.color.text_primary, null));
-                    getSupportActionBar().setHomeAsUpIndicator(arrowToCross);
+                    binding.containerRoot.setNavigationButtonIcon(arrowToCross);
                     arrowToCross.start();
                 }
                 else {
                     AnimatedVectorDrawableCompat crossToArrow = AnimatedVectorDrawableCompat
                             .create(ContainerActivity.this, R.drawable.anim_cross_to_back_arrow);
                     crossToArrow.setTint(getResources().getColor(R.color.text_primary, null));
-                    getSupportActionBar().setHomeAsUpIndicator(crossToArrow);
+                    binding.containerRoot.setNavigationButtonIcon(crossToArrow);
                     crossToArrow.start();
                 }
                 isResultsSelectionView = aBoolean;
@@ -308,16 +321,17 @@ public class ContainerActivity extends AppCompatActivity {
                     public void onChanged(List<DiagnosticsHistoryModel> diagnosticsHistoryModels) {
                         if (diagnosticsHistoryModels != null) {
                             if (diagnosticsHistoryModels.isEmpty()) {
-                                getSupportActionBar().setTitle(getString(R.string.diagnostics_history));
+                                binding.containerRoot.setTitle(getString(R.string.diagnostics_history));
                             }
                             else {
-                                getSupportActionBar().setTitle(String.valueOf(diagnosticsHistoryModels.size()));
+                                binding.containerRoot.setTitle(String.valueOf(diagnosticsHistoryModels.size()));
                             }
                         }
                     }
                 });
             }
         });
+        registerBackCallback();
     }
 
     @Override
@@ -345,26 +359,35 @@ public class ContainerActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(@NonNull @NotNull MenuItem item) {
         switch (item.getItemId()) {
             case android.R.id.home:
-                onBackPressed();
+                getOnBackPressedDispatcher().onBackPressed();
                 break;
         }
         return super.onOptionsItemSelected(item);
     }
 
-    @Override
-    public void onBackPressed() {
-        if (isAppSelectionView) {
-            List<AppModel> appModelList = new ArrayList<>();
-            mLiveData.setIsAppSelectionView(false);
-            mLiveData.setSelectedAppsList(appModelList);
-        }
-        else if (isResultsSelectionView) {
-            List<DiagnosticsHistoryModel> modelList = new ArrayList<>();
-            mLiveData.setIsResultSelectionView(false);
-            mLiveData.setSelectedResults(modelList);
-        }
-        else {
-            super.onBackPressed();
-        }
+    /**
+     * Back goes through the dispatcher so it keeps working with Android 16's predictive
+     * back, where the system no longer calls Activity.onBackPressed() directly.
+     */
+    private void registerBackCallback() {
+        getOnBackPressedDispatcher().addCallback(this,
+                new androidx.activity.OnBackPressedCallback(true) {
+                    @Override
+                    public void handleOnBackPressed() {
+                        if (isAppSelectionView) {
+                            List<AppModel> appModelList = new ArrayList<>();
+                            mLiveData.setIsAppSelectionView(false);
+                            mLiveData.setSelectedAppsList(appModelList);
+                        } else if (isResultsSelectionView) {
+                            List<DiagnosticsHistoryModel> modelList = new ArrayList<>();
+                            mLiveData.setIsResultSelectionView(false);
+                            mLiveData.setSelectedResults(modelList);
+                        } else {
+                            setEnabled(false);
+                            getOnBackPressedDispatcher().onBackPressed();
+                            setEnabled(true);
+                        }
+                    }
+                });
     }
 }

@@ -65,6 +65,12 @@ class SmartDataAllocationService(context: Context, workerParams: WorkerParameter
 
     override fun doWork(): Result {
         Log.d(TAG, "Initialising data allocation")
+        // The quota maths below reads network stats three times. With the permission gone each read
+        // throws, so the work succeeds with nothing done and leaves a line saying why.
+        if (!com.drnoob.datamonitor.Common.hasUsageAccess(applicationContext)) {
+            Log.w(TAG, "doWork: usage access is missing, skipping the allocation")
+            return Result.success()
+        }
         val dataLimit = preferences.getFloat(DATA_LIMIT, -1f)
         val planType = preferences.getString(DATA_RESET, "null")
         val calendar = Calendar.getInstance()

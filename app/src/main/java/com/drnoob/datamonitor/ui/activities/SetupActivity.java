@@ -31,6 +31,7 @@ import static com.drnoob.datamonitor.core.Values.SETUP_VALUE;
 import static com.drnoob.datamonitor.core.Values.USAGE_ACCESS_DISABLED;
 
 import android.Manifest;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -58,21 +59,43 @@ import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.databinding.ActivitySetupBinding;
 import com.drnoob.datamonitor.utils.CrashReporter;
 import com.drnoob.datamonitor.utils.SharedPreferences;
+import com.drnoob.datamonitor.utils.LocaleHelper;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textview.MaterialTextView;
 
 import org.jetbrains.annotations.NotNull;
 
 import java.lang.reflect.InvocationTargetException;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 public class SetupActivity extends AppCompatActivity {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
     private static final String TAG = SetupActivity.class.getSimpleName();
 
     com.drnoob.datamonitor.databinding.ActivitySetupBinding binding;
 
+    /**
+     * DEBUG only: MainActivity is not exported, so a screenshot run has to launch this activity,
+     * and the preview extra the run asks for has to travel with it to the screen it wants.
+     */
+    private static String debugPreview;
+
+    static Intent mainActivityIntent(Context context) {
+        Intent intent = new Intent(context, MainActivity.class);
+        if (debugPreview != null) {
+            intent.putExtra(com.drnoob.datamonitor.ui.widget.DebugPreview.EXTRA, debugPreview);
+        }
+        return intent;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        debugPreview = com.drnoob.datamonitor.ui.widget.DebugPreview.requested(this);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             SplashScreen.installSplashScreen(this);
         }
@@ -89,15 +112,27 @@ public class SetupActivity extends AppCompatActivity {
         binding = ActivitySetupBinding.inflate(getLayoutInflater());
         setTheme(R.style.Theme_DataMonitor);
         setContentView(binding.getRoot());
-        setSupportActionBar(binding.setupToolbar);
-        getSupportActionBar().setTitle(null);
+        // The window itself goes edge to edge through the design library; the content then
+        // pads itself by the insets below, which is the only way to sit behind the bars.
+        dev.oneuiproject.oneui.utils.EdgeToEdge.apply(this,
+                dev.oneuiproject.oneui.utils.EdgeToEdge.defaultSystemBarsDarkMode(this));
+        com.drnoob.datamonitor.Common.applySystemBarInsets(this, binding.getRoot());
+        // The bar draws itself; its navigation button is the back-to-previous-step control, which
+        // the wizard hides on the first step below.
+        binding.screenRoot.setShowNavigationButton(true);
+        // Same back glyph as every other bar in the app.
+        com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.screenRoot, this);
+        binding.screenRoot.setNavigationButtonTooltip(
+                getString(androidx.appcompat.R.string.abc_action_bar_up_description));
+        binding.screenRoot.setNavigationButtonOnClickListener(
+                v -> getOnBackPressedDispatcher().onBackPressed());
         int bgColor = getResources().getColor(R.color.background, getTheme());
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.screenRoot, bgColor);
         getWindow().setStatusBarColor(bgColor);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             getWindow().setNavigationBarColor(bgColor);
         }
         binding.setupProgress.setSaveEnabled(true);
-        binding.setupProgress.setProgressFromPrevious(true);
 //        binding.appBar.setStatusBarForeground(MaterialShapeDrawable
 //                .createWithElevationOverlay(SetupActivity.this));
 
@@ -107,27 +142,27 @@ public class SetupActivity extends AppCompatActivity {
                 super.onFragmentStarted(fm, f);
                 if (f instanceof SetupWelcomeFragment) {
                     binding.setupProgress.setProgress(25);
-                    getSupportActionBar().setDisplayHomeAsUpEnabled(false);
+                    binding.screenRoot.setShowNavigationButton(false);
                 }
                 else if (f instanceof DisableBatteryOptimisationFragment) {
                     binding.setupProgress.setProgress(60);
-                    getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+                    binding.screenRoot.setShowNavigationButton(true);
                 }
                 else {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                         if (f instanceof RequestUsagePermissionFragment) {
                             binding.setupProgress.setProgress(80);
-                            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+                            binding.screenRoot.setShowNavigationButton(true);
                         }
                         else if (f instanceof RequestPhoneStatePermissionFragment) {
                             binding.setupProgress.setProgress(100);
-                            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+                            binding.screenRoot.setShowNavigationButton(true);
                         }
                     }
                     else {
                         if (f instanceof RequestUsagePermissionFragment) {
                             binding.setupProgress.setProgress(100);
-                            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+                            binding.screenRoot.setShowNavigationButton(true);
                         }
                     }
                 }
@@ -203,13 +238,13 @@ public class SetupActivity extends AppCompatActivity {
         try {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                 if (isUsageAccessGranted(this) && isReadPhoneStateGranted(this)) {
-                    startActivity(new Intent(this, MainActivity.class));
+                    startActivity(mainActivityIntent(this));
                     finish();
                 }
             }
             else {
                 if (isUsageAccessGranted(this)) {
-                    startActivity(new Intent(this, MainActivity.class));
+                    startActivity(mainActivityIntent(this));
                     finish();
                 }
             }
@@ -252,7 +287,7 @@ public class SetupActivity extends AppCompatActivity {
                         try {
                             if (isUsageAccessGranted(getContext())) {
                                 if (isReadPhoneStateGranted(getContext())) {
-                                    startActivity(new Intent(getContext(), MainActivity.class));
+                                    startActivity(mainActivityIntent(getContext()));
                                     getActivity().finish();
                                 }
                                 else {
@@ -275,7 +310,7 @@ public class SetupActivity extends AppCompatActivity {
                     else {
                         try {
                             if (isUsageAccessGranted(getContext())) {
-                                startActivity(new Intent(getContext(), MainActivity.class));
+                                startActivity(mainActivityIntent(getContext()));
                                 getActivity().finish();
                             }
                             else {
@@ -386,7 +421,7 @@ public class SetupActivity extends AppCompatActivity {
                         try {
                             if (isUsageAccessGranted(getContext())) {
                                 if (isReadPhoneStateGranted(getContext())) {
-                                    startActivity(new Intent(getContext(), MainActivity.class));
+                                    startActivity(mainActivityIntent(getContext()));
                                     getActivity().finish();
                                 }
                                 else {
@@ -409,7 +444,7 @@ public class SetupActivity extends AppCompatActivity {
                     else {
                         try {
                             if (isUsageAccessGranted(getContext())) {
-                                startActivity(new Intent(getContext(), MainActivity.class));
+                                startActivity(mainActivityIntent(getContext()));
                                 getActivity().finish();
                             }
                             else {
@@ -487,7 +522,7 @@ public class SetupActivity extends AppCompatActivity {
 //            else {
 //                try {
 //                    if (isUsageAccessGranted(getContext())) {
-//                        startActivity(new Intent(getContext(), MainActivity.class));
+//                        startActivity(mainActivityIntent(getContext()));
 //                        getActivity().finish();
 //                    }
 //                } catch (PackageManager.NameNotFoundException e) {
@@ -546,7 +581,7 @@ public class SetupActivity extends AppCompatActivity {
                         try {
                             if (isUsageAccessGranted(getContext())) {
                                 if (isReadPhoneStateGranted(getContext())) {
-                                    startActivity(new Intent(getContext(), MainActivity.class));
+                                    startActivity(mainActivityIntent(getContext()));
                                     getActivity().finish();
                                 }
                                 else {
@@ -569,7 +604,7 @@ public class SetupActivity extends AppCompatActivity {
                     else {
                         try {
                             if (isUsageAccessGranted(getContext())) {
-                                startActivity(new Intent(getContext(), MainActivity.class));
+                                startActivity(mainActivityIntent(getContext()));
                                 getActivity().finish();
                             }
                             else {
@@ -616,7 +651,7 @@ public class SetupActivity extends AppCompatActivity {
             else {
                 try {
                     if (isUsageAccessGranted(getContext())) {
-                        startActivity(new Intent(getContext(), MainActivity.class));
+                        startActivity(mainActivityIntent(getContext()));
                         getActivity().finish();
                     }
                 } catch (PackageManager.NameNotFoundException e) {
@@ -639,7 +674,7 @@ public class SetupActivity extends AppCompatActivity {
         public void onCreate(@Nullable @org.jetbrains.annotations.Nullable Bundle savedInstanceState) {
             super.onCreate(savedInstanceState);
             if (isReadPhoneStateGranted(getContext())) {
-                startActivity(new Intent(getContext(), MainActivity.class));
+                startActivity(mainActivityIntent(getContext()));
                 getActivity().finish();
             }
             else {
@@ -691,7 +726,7 @@ public class SetupActivity extends AppCompatActivity {
                 @Override
                 public void onClick(View view) {
                     if (isReadPhoneStateGranted(getContext())) {
-                        startActivity(new Intent(getContext(), MainActivity.class));
+                        startActivity(mainActivityIntent(getContext()));
                         getActivity().finish();
                     }
                 }
@@ -710,12 +745,7 @@ public class SetupActivity extends AppCompatActivity {
                     onResume();
                 }
                 else {
-                    Snackbar snackbar = Snackbar.make(getView(), R.string.error_permission_denied, Snackbar.LENGTH_SHORT);
-                    FrameLayout footer = getView().findViewById(R.id.usage_permission_footer);
-                    if (footer.getVisibility() == View.VISIBLE) {
-                        snackbar.setAnchorView(R.id.usage_permission_footer);
-                    }
-                    snackbar.show();
+                    SemToast.makeText(getView().getContext(), R.string.error_permission_denied, Toast.LENGTH_SHORT).show();
                 }
             }
         }
@@ -730,7 +760,7 @@ public class SetupActivity extends AppCompatActivity {
                 btnPrimary.setBackgroundResource(R.drawable.button_primary_default_disabled);
                 btnPrimary.setText(R.string.action_permission_granted);
                 btnPrimary.setTextColor(getResources().getColor(R.color.text_secondary, null));
-                startActivity(new Intent(getContext(), MainActivity.class));
+                startActivity(mainActivityIntent(getContext()));
                 getActivity().finish();
             }
         }

@@ -99,10 +99,6 @@ public class OSSLicense {
         libraries.add(new OSSLibrary("androidx.preference:preference", "Google",
                 "", "1.2.0", "Apache License 2.0", R.string.apache_license_2));
 
-        libraries.add(new OSSLibrary("com.github.skydoves:progressview", "Skydoves",
-                "A polished and flexible ProgressView, fully customizable with animations.",
-                "1.1.2", "Apache License 2.0", R.string.apache_license_2));
-
         libraries.add(new OSSLibrary("com.airbnb.android:lottie", "Airbnb",
                 "Render After Effects animations natively on Android and iOS, Web, and React Native",
                 "5.2.0", "Apache License 2.0", R.string.apache_license_2));

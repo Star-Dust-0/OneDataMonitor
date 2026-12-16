@@ -1,7 +1,39 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme - OneUI 9 Light -->
-    <style name="Theme.DataMonitor" parent="Theme.Material3.Light">
+    <style name="Theme.DataMonitor" parent="@style/OneUITheme">
+        <!-- One UI design library styles, taken from its OneUITheme so its components get their
+             own look while the app keeps the Material3 theme our widgets need. -->
+        <!-- One UI bar actions are plain text in the accent colour with only a touch ripple
+             behind them. Material fills a rounded background, which is the grey blob on Save. -->
+        <item name="actionBarItemBackground">?attr/selectableItemBackgroundBorderless</item>
+        <!-- From OneUITheme: content may draw into the cutout, and list rows use the library's
+             own choice indicator. The button, spinner, edit-text and picker dialog styles come
+             from OneUITheme's AppCompat parent, so they are not repeated here. -->
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
+        <item name="android:listChoiceBackgroundIndicator">?attr/listChoiceBackgroundIndicator</item>
+        <!-- Material widgets still need a Material theme: the overlay gives them Material3's
+             component defaults without changing the app's One UI base. -->
+        <item name="materialThemeOverlay">@style/ThemeOverlay.DataMonitor.Material</item>
+        <!-- Any sheet built straight from the app theme must get the zero-height handle too. -->
+        <item name="bottomSheetDragHandleStyle">@style/Theme.DataMonitor.NoDragHandle</item>
+        <item name="collapsingToolbarLayoutStyle">@style/Widget.Design.Light.CollapsingToolbar</item>
+        <item name="bottomNavigationStyle">@style/Widget.Design.Light.BottomNavigationView</item>
+        <item name="bottomNavigationTextStyle">@style/Widget.Design.Light.BottomNavigationView.Text</item>
+        <item name="tabStyle">@style/OneUI.TabLayoutStyle.Light</item>
+        <item name="seekBarPreferenceProStyle">@style/OneUI.SeekBarPreferencePro</item>
+        <item name="floatingActionButtonStyle">@style/OneUI.FloatingActionButton</item>
+        <item name="alertDialogTheme">@style/OneUI.ThemeOverlay.AlertDialog.Light</item>
+        <!-- The same overlay for Material's dialog builder: MaterialAlertDialogBuilder reads
+             materialAlertDialogTheme, not alertDialogTheme, so without this line every dialog
+             built with it (About, Exclude apps, Main, Crash report, Common) drew Material's
+             card while the rest of the app was One UI. -->
+        <item name="materialAlertDialogTheme">@style/OneUI.ThemeOverlay.AlertDialog.Light</item>
+        <item name="bottomSheetDialogTheme">@style/OneUI.BottomSheetDialog.Light</item>
+        <item name="drawerBackgroundColor">@color/oui_des_drawerlayout_drawer_bg_color</item>
+        <item name="drawerSelectedBackgroundColor">@color/oui_des_drawer_menu_item_selected_bg_color</item>
+
         <item name="colorPrimary">@color/primary</item>
+        <item name="android:colorControlActivated">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primary_variant</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorSecondary">@color/primary</item>
@@ -17,34 +49,52 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:fontFamily">sec</item>
+        <!-- One UI bar actions are plain text in the accent colour, not Material's near-white. -->
+        <item name="actionMenuTextColor">?attr/colorPrimary</item>
+        <!-- One UI's list row height. The SESL theme sets listPreferredItemHeight to
+             sesl_list_preferred_item_height = 58.5dp; Material's default is 64dp, which is the
+             5.5dp each radio row was carrying on top of what the library's RadioItemView expects. -->
+        <item name="listPreferredItemHeight">58.5dp</item>
+
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
         <item name="android:overScrollMode">never</item>
         <item name="snackbarStyle">@style/Theme.SnackBar</item>
         <item name="snackbarTextViewStyle">@style/Theme.SnackBar.Text</item>
-        <item name="materialButtonStyle">@style/Theme.DataMonitor.MaterialButton</item>
-        <item name="switchStyle">@style/Theme.DataMonitor.Switches</item>
         <item name="android:splitMotionEvents">false</item>
         <item name="android:windowEnableSplitTouch">false</item>
-        <item name="homeAsUpIndicator">@drawable/ic_arrow_back</item>
+        <item name="textInputStyle">@style/OneUiTextInput</item>
+        <item name="chipStyle">@style/OneUiChip</item>
+        <!-- One UI switches. Left to the Material3 theme, the switch drew the SESL thumb
+             through Material3's tint lists, and colorOnSurface painted it black. -->
+        <item name="switchStyle">@style/OneUiSwitchCompat</item>
+    </style>
+
+    <style name="OneUiSwitchCompat" parent="Widget.AppCompat.CompoundButton.Switch">
+        <item name="android:thumb">@drawable/sesl_switch_thumb_selector_light</item>
+        <item name="android:track">@drawable/sesl_switch_track_selector</item>
+        <item name="thumbTint">@null</item>
+        <item name="trackTint">@null</item>
     </style>
 
     <style name="Theme.DataMonitor.ToolbarTitle" parent="TextAppearance.Material3.HeadlineSmall">
-        <item name="android:textSize">24sp</item>
+        <item name="android:textSize">22sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:letterSpacing">-0.02</item>
     </style>
 
-    <style name="Theme.DataMonitor.Switches" parent="Widget.AppCompat.CompoundButton.Switch">
-        <item name="android:track">@drawable/switch_track</item>
-        <item name="android:thumb">@drawable/switch_thumb</item>
-    </style>
 
     <style name="Theme.DataMonitor.MaterialButton" parent="Widget.Material3.Button">
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
+        <!-- 52dp is oneui-design's OneUI.ContainedButton minHeight (styles.xml, Buttons block).
+             Every filled and tonal button in the app is this one height. -->
+        <item name="android:minHeight">52dp</item>
+        <!-- oneui-design OneUI.ContainedButtonTheme: buttonCornerRadius 26dp, textSize 17sp.
+             18dp is the OUTLINE button's radius (oui_des_btn_outline_bg) and is not this token. -->
         <item name="cornerRadius">26dp</item>
+        <item name="android:textSize">17sp</item>
         <item name="backgroundTint">@color/primary</item>
         <item name="android:textColor">@color/white</item>
         <item name="android:textAllCaps">false</item>
@@ -82,9 +132,22 @@
         <item name="android:windowIsFloating">true</item>
     </style>
 
-    <style name="BottomSheet" parent="Theme.Design.Light.BottomSheetDialog">
-        <item name="android:colorBackground">@android:color/transparent</item>
-        <item name="android:windowIsFloating">false</item>
+    <!-- OneUI.BottomSheet.DragHandle sets parent="" and only carries the content description, the
+         min height and the padding, so it drops the srcCompat and tint that actually draw the pill.
+         This style keeps the library's numbers and takes the drawing from the Material style. -->
+    <!-- Widget.Design.BottomSheet.Modal paints ?android:attr/colorBackground, which in the night theme
+         is #010102 - a black sheet. The sheet takes the app's popup surface instead. -->
+    <style name="Theme.DataMonitor.BottomSheetStyle" parent="@style/OneUI.BottomSheetStyle">
+        <item name="android:background">@drawable/bottom_sheet_surface</item>
+    </style>
+
+    <!-- Every dialog in the app is built as new BottomSheetDialog(context, R.style.BottomSheet), which
+         bypasses bottomSheetDialogTheme, so this style has to be the library's own sheet theme:
+         skip-collapsed behaviour, the One UI enter/exit animation, the 0.65 dim and the nav bar insets
+         all live in OneUI.BottomSheetDialog, not in Theme.Design.BottomSheetDialog. -->
+    <style name="BottomSheet" parent="@style/OneUI.BottomSheetDialog.Light">
+        <item name="bottomSheetDragHandleStyle">@style/Theme.DataMonitor.NoDragHandle</item>
+        <item name="bottomSheetStyle">@style/Theme.DataMonitor.BottomSheetStyle</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
 
@@ -102,35 +165,23 @@
 
     <style name="LicenseActionBar" parent="Widget.AppCompat.Light.ActionBar.Solid">
         <item name="background">@color/background</item>
-        <item name="homeAsUpIndicator">@drawable/ic_arrow</item>
         <item name="colorControlNormal">@color/text_primary</item>
     </style>
 
     <style name="Theme.SnackBar" parent="Widget.MaterialComponents.Snackbar">
         <item name="android:layout_margin">16dp</item>
         <item name="backgroundTint">@color/on_background</item>
+        <!-- One UI's snackbar is the same rounded card as the rest of the surface. -->
+        <item name="shapeAppearance">@style/ShapeAppearance.DataMonitor.Snackbar</item>
+    </style>
+
+    <style name="ShapeAppearance.DataMonitor.Snackbar" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">26dp</item>
     </style>
 
     <style name="Theme.SnackBar.Text" parent="Widget.MaterialComponents.Snackbar.TextView">
     </style>
-
-    <style name="Widget.App.Slider" parent="Widget.MaterialComponents.Slider">
-        <item name="materialThemeOverlay">@style/ThemeOverlay.App.Slider</item>
-        <item name="labelStyle">@style/Widget.App.Tooltip</item>
-    </style>
-
-    <style name="ThemeOverlay.App.Slider" parent="">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <item name="colorOnSurface">@color/on_surface</item>
-    </style>
-
-    <style name="Widget.App.Tooltip" parent="Widget.Material3.Tooltip">
-        <item name="android:textAppearance">@style/TextAppearance.App.Tooltip</item>
-        <item name="backgroundTint">@color/primary</item>
-    </style>
-
-    <style name="TextAppearance.App.Tooltip" parent="TextAppearance.Material3.BodySmall"/>
 
     <style name="PopupAnimation">
         <item name="android:windowEnterAnimation">@anim/popup_enter</item>
@@ -147,8 +198,179 @@
         <item name="android:windowTranslucentNavigation">true</item>
     </style>
 
-    <style name="Theme.DataMonitor.RoundImageView">
+    <!-- parent="" on purpose: a dotted name inherits its prefix implicitly, and this
+         overlay must not pick up the whole app theme. -->
+    <style name="Theme.DataMonitor.RoundImageView" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- One UI 9 chrome -->
+    <style name="OneUiLargeTitle" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textSize">34sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+
+    <style name="OneUiSmallTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="OneUiNavLabel" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+
+    <!-- The bar draws its own pill behind icon + label; Material's icon-only one is switched off. -->
+    <style name="OneUiNavNoIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:width">0dp</item>
+        <item name="android:height">0dp</item>
+        <item name="android:color">@android:color/transparent</item>
+    </style>
+
+    <style name="OneUiNavLabelActive" parent="OneUiNavLabel">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="OneUiSectionLabel" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">4dp</item>
+    </style>
+
+    <style name="OneUiRowTitle" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="OneUiRowSummary" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <style name="Theme.DataMonitor.OneUiButton" parent="Widget.Material3.Button">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="cornerRadius">26dp</item>
+        <item name="backgroundTint">@color/primary</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <!-- One UI 9 input fields: a filled 16 dp box with no outline. -->
+    <style name="OneUiTextInput" parent="Widget.Material3.TextInputLayout.FilledBox">
+        <item name="boxBackgroundColor">@color/oneui_field</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
+        <item name="hintTextColor">@color/text_secondary</item>
+        <item name="android:textColorHint">@color/text_secondary</item>
+    </style>
+
+    <!-- One UI 8 filter chips: 39 dp pills, tonal grey until chosen, then the accent. -->
+    <style name="OneUiChipShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">19.5dp</item>
+    </style>
+
+    <style name="OneUiChip" parent="Widget.Material3.Chip.Filter">
+        <item name="shapeAppearanceOverlay">@style/OneUiChipShape</item>
+        <item name="chipMinHeight">39dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="chipBackgroundColor">@color/oneui_chip_state</item>
+        <item name="android:textColor">@color/oneui_chip_text</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="chipStrokeWidth">0dp</item>
+    </style>
+
+    <!-- Material3 component defaults for the widgets that need a Material theme, with our colours
+         kept: the app theme itself is OneUITheme (AppCompat), not Material3. -->
+    <style name="ThemeOverlay.DataMonitor.Material" parent="ThemeOverlay.Material3">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/primary</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="android:colorBackground">@color/background</item>
+        <!-- The rest of the Material3 attributes the app's own Material widget styles resolve.
+             ThemeOverlay.Material3 does not define them (they live in Theme.Material3, which this
+             app does not extend), so a style that points at one of them fails to inflate with
+             "Failed to resolve attribute" - that is what killed BottomSheetDragHandleView. Each
+             value below is an existing app token, no new colour. -->
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutline">@color/text_secondary</item>
+        <item name="colorError">@color/error</item>
+        <item name="colorSurfaceVariant">@color/surface</item>
+        <item name="colorSurfaceContainer">@color/surface</item>
+        <item name="colorSurfaceContainerLow">@color/surface</item>
+        <item name="colorSurfaceContainerHighest">@color/surface</item>
+        <item name="colorSurfaceInverse">@color/text_primary</item>
+        <item name="textAppearanceBodyLarge">@style/OneUiRowTitle</item>
+        <item name="textAppearanceBodySmall">@style/OneUiRowSummary</item>
+        <item name="textAppearanceBody2">@style/OneUiRowSummary</item>
+        <item name="textAppearanceCaption">@style/OneUiRowSummary</item>
+        <item name="textAppearanceSubtitle1">@style/OneUiRowTitle</item>
+        <item name="textAppearanceTitleMedium">@style/OneUiSmallTitle</item>
+        <item name="textAppearanceLabelLarge">@style/OneUiRowTitle</item>
+        <item name="textAppearanceLabelMedium">@style/OneUiNavLabel</item>
+        <item name="textAppearanceButton">@style/OneUiRowTitle</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.DataMonitor.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.DataMonitor.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.DataMonitor.Large</item>
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.DataMonitor.Small</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.DataMonitor.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.DataMonitor.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.DataMonitor.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.DataMonitor.Large</item>
+    </style>
+
+    <style name="ShapeAppearance.DataMonitor.Small" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_small</item>
+    </style>
+
+    <style name="ShapeAppearance.DataMonitor.Medium" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_card</item>
+    </style>
+
+    <style name="ShapeAppearance.DataMonitor.Large" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_large</item>
+    </style>
+
+    <!-- The One UI sheet dialog theme sets bottomSheetDragHandleStyle, so Material's
+         BottomSheetDialog inflates its own drag handle above the sheet content. The reference
+         card has none. This style is what that view gets: no height, no minimum, hidden, so the
+         handle costs nothing and draws nothing. It must stay defined - without it the library's
+         own handle style is used, and that one resolves Material3 attributes that a
+         non-Material3 theme chain does not define. -->
+    <style name="Theme.DataMonitor.NoDragHandle" parent="">
+        <item name="android:layout_height">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+        <item name="android:visibility">gone</item>
     </style>
 </resources>

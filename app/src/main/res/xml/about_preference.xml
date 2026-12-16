@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One card, one row per action. No section header: a One UI About screen puts the identity
+     block above the card and the card itself needs no title. -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <com.drnoob.datamonitor.core.base.PreferenceHeader
@@ -6,7 +8,6 @@
         app:allowDividerAbove="false">
 
         <com.drnoob.datamonitor.core.base.PreferenceCategory
-            android:title="@string/app_name"
             app:iconSpaceReserved="false"
             app:allowDividerAbove="false"
             app:allowDividerBelow="false">
@@ -34,14 +35,6 @@
                     android:data="@string/github_issue"/>
 
             </com.drnoob.datamonitor.core.base.Preference>
-
-        </com.drnoob.datamonitor.core.base.PreferenceCategory>
-
-        <com.drnoob.datamonitor.core.base.PreferenceCategory
-            android:title="@string/license"
-            app:iconSpaceReserved="false"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false">
 
             <com.drnoob.datamonitor.core.base.Preference
                 android:title="@string/license"

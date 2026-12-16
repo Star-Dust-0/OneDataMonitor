@@ -21,12 +21,13 @@ package com.drnoob.datamonitor.core.base;
 
 import android.app.Application;
 
-import com.google.android.material.color.DynamicColors;
-
 public class DataMonitor extends Application {
+    // Deliberately not applying Material You dynamic colour: every interactive colour in this app
+    // is meant to come from the One UI design library, and dynamic colour rewrote colorPrimary at
+    // runtime with a wallpaper tone, so the SESL switch track and the segmented pill rendered
+    // #445E91 in light and #ADC6FF in dark instead of the library's blue.
     @Override
     public void onCreate() {
         super.onCreate();
-        DynamicColors.applyToActivitiesIfAvailable(this);
     }
 }

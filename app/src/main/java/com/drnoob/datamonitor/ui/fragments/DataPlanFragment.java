@@ -52,37 +52,34 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.RadioGroup;
 import android.widget.TextView;
-import android.widget.TimePicker;
 
 import androidx.annotation.NonNull;
+import androidx.core.view.MenuProvider;
+import androidx.lifecycle.Lifecycle;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.fragment.app.Fragment;
+import androidx.picker.widget.SeslTimePicker;
 import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
-import com.drnoob.datamonitor.Widget.DataUsageWidget;
 import com.drnoob.datamonitor.databinding.FragmentDataPlanBinding;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.drnoob.datamonitor.utils.DataUsageMonitor;
 import com.drnoob.datamonitor.utils.NotificationService;
 import com.drnoob.datamonitor.utils.VibrationUtils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.datepicker.CalendarConstraints;
-import com.google.android.material.datepicker.DateValidatorPointBackward;
-import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
-import com.google.android.material.datepicker.MaterialPickerOnPositiveButtonClickListener;
 import com.google.android.material.elevation.SurfaceColors;
-import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.tabs.TabLayout;
 
 import java.text.DateFormat;
 import java.text.ParseException;
@@ -92,6 +89,8 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.TimeZone;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 public class DataPlanFragment extends Fragment {
     public static final String TAG = DataPlanFragment.class.getSimpleName();
@@ -122,15 +121,24 @@ public class DataPlanFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        ((AppCompatActivity) requireActivity()).setSupportActionBar(binding.containerToolbar);
-        Objects.requireNonNull(((AppCompatActivity) requireActivity()).getSupportActionBar())
-                .setTitle(requireContext().getString(R.string.title_add_data_plan));
-        Objects.requireNonNull(((AppCompatActivity) requireActivity()).getSupportActionBar())
-                .setDisplayHomeAsUpEnabled(true);
-        Objects.requireNonNull(((AppCompatActivity) requireActivity()).getSupportActionBar())
-                .setDisplayShowHomeEnabled(true);
-        binding.containerToolbar.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(getContext()));
-        binding.toolbarSave.setVisibility(View.VISIBLE);
+// The container's bar owns the bar background now: this screen no longer has one of its own.
+        // The screen draws its own One UI bar, so the save action is a bar item rather than the
+        // toolbar button this screen used to carry.
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.data_plan_menu, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                if (item.getItemId() == R.id.menu_save) {
+                    savePlan();
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
 
         Calendar calendar = Calendar.getInstance();
         int daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH);
@@ -188,79 +196,45 @@ public class DataPlanFragment extends Fragment {
         binding.customStartDate.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                calendar.setTimeInMillis(new Date().getTime());
-                calendar.add(Calendar.YEAR, -2);
-                long startYear = calendar.getTimeInMillis();
-                calendar.add(Calendar.YEAR, 2);
-                long endYear = calendar.getTimeInMillis();
+                Calendar opening = utcDayOf(localToUTC(planStartDateMillis));
 
-                CalendarConstraints.Builder constraintsBuilder = new CalendarConstraints.Builder()
-                        .setStart(startYear)
-                        .setEnd(endYear)
-                        .setValidator(DateValidatorPointBackward.now());
-
-                MaterialDatePicker<Long> startDatePicker =
-                        MaterialDatePicker.Builder.datePicker()
-                                .setSelection(localToUTC(planStartDateMillis))
-                                .setTitleText(getContext().getString(R.string.label_select_start_date))
-                                .setCalendarConstraints(constraintsBuilder.build())
-                                .build();
-
-
-                startDatePicker.addOnPositiveButtonClickListener(new MaterialPickerOnPositiveButtonClickListener() {
-                    @Override
-                    public void onPositiveButtonClick(Object selection) {
-                        planStartDateMillis = Long.parseLong(selection.toString());
-                        Log.d(TAG, "onPositiveButtonClick: UTC: " + planStartDateMillis );
-                        Log.d(TAG, "onPositiveButtonClick: Local: " + UTCToLocal(planStartDateMillis));
-                        planStartDateMillis = UTCToLocal(planStartDateMillis);
-                        Log.d(TAG, "onPositiveButtonClick: UTC: " + localToUTC(planStartDateMillis));
-                        SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy");
-                        dateFormat.setTimeZone(TimeZone.getDefault());
-                        String date = dateFormat.format(new Date(planStartDateMillis));
-
-                        String startDateString = getContext().getString(R.string.label_custom_start_date, date);
-                        binding.customStartDate.setText(setBoldSpan(startDateString, date));
-                    }
-                });
-
-                startDatePicker.show(getChildFragmentManager(), startDatePicker.toString());
+                // The library's SeslDatePicker, the same picker the usage reset day opens, bounded
+                // at today: days after it are greyed out by the picker itself.
+                new com.drnoob.datamonitor.ui.widget.OneUiDatePickerSheet(requireContext())
+                        .setTitle(getContext().getString(R.string.label_select_start_date))
+                        .setDate(opening.get(Calendar.YEAR), opening.get(Calendar.MONTH),
+                                opening.get(Calendar.DAY_OF_MONTH))
+                        .setBounds(0L, System.currentTimeMillis())
+                        .setOnDateSelected((year, month, dayOfMonth) -> {
+                            planStartDateMillis = UTCToLocal(utcMidnightOf(year, month, dayOfMonth));
+                            SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy");
+                            dateFormat.setTimeZone(TimeZone.getDefault());
+                            String date = dateFormat.format(new Date(planStartDateMillis));
+                            String startDateString = getContext().getString(R.string.label_custom_start_date, date);
+                            binding.customStartDate.setText(setBoldSpan(startDateString, date));
+                        })
+                        .show();
             }
         });
 
         binding.customEndDate.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                calendar.setTimeInMillis(new Date().getTime());
-//                            calendar.add(Calendar.YEAR, -2);
-                long startYear = calendar.getTimeInMillis();
-                calendar.add(Calendar.YEAR, 2);
-                long endYear = calendar.getTimeInMillis();
+                Calendar opening = utcDayOf(localToUTC(planEndDateMillis));
 
-                CalendarConstraints.Builder constraintsBuilder = new CalendarConstraints.Builder()
-                        .setStart(startYear)
-                        .setEnd(endYear)
-                        .setValidator(DateValidatorPointForward.now());
-
-                MaterialDatePicker<Long> endDatePicker =
-                        MaterialDatePicker.Builder.datePicker()
-                                .setSelection(localToUTC(planEndDateMillis))
-                                .setTitleText(getContext().getString(R.string.label_plan_end_date))
-                                .setCalendarConstraints(constraintsBuilder.build())
-                                .build();
-
-                endDatePicker.addOnPositiveButtonClickListener(new MaterialPickerOnPositiveButtonClickListener() {
-                    @Override
-                    public void onPositiveButtonClick(Object selection) {
-                        planEndDateMillis = Long.parseLong(selection.toString());
-                        planEndDateMillis = UTCToLocal(planEndDateMillis);
-                        String date = new SimpleDateFormat("dd/MM/yyyy").format(planEndDateMillis);
-                        String endDateString = getContext().getString(R.string.label_custom_end_date, date);
-                        binding.customEndDate.setText(setBoldSpan(endDateString, date));
-                    }
-                });
-
-                endDatePicker.show(getChildFragmentManager(), endDatePicker.toString());
+                // The same picker, bounded from today forward.
+                new com.drnoob.datamonitor.ui.widget.OneUiDatePickerSheet(requireContext())
+                        .setTitle(getContext().getString(R.string.label_plan_end_date))
+                        .setDate(opening.get(Calendar.YEAR), opening.get(Calendar.MONTH),
+                                opening.get(Calendar.DAY_OF_MONTH))
+                        .setBounds(System.currentTimeMillis(), 0L)
+                        .setOnDateSelected((year, month, dayOfMonth) -> {
+                            planEndDateMillis = UTCToLocal(utcMidnightOf(year, month, dayOfMonth));
+                            String date = new SimpleDateFormat("dd/MM/yyyy").format(planEndDateMillis);
+                            String endDateString = getContext().getString(R.string.label_custom_end_date, date);
+                            binding.customEndDate.setText(setBoldSpan(endDateString, date));
+                        })
+                        .show();
             }
         });
 
@@ -278,13 +252,19 @@ public class DataPlanFragment extends Fragment {
             }
         });
 
-        binding.dataTypeSwitcher.selectTab(binding.dataTypeSwitcher.getTabAt(PreferenceManager
-                .getDefaultSharedPreferences(getContext())
-                .getInt(DATA_TYPE, 0)));
+        // The library's own segmented control: two tabs, nothing hand-drawn.
+        binding.dataTypeSwitcher.removeAllTabs();
+        binding.dataTypeSwitcher.addTab(binding.dataTypeSwitcher.newTab()
+                .setText(getString(R.string.data_type_mb)));
+        binding.dataTypeSwitcher.addTab(binding.dataTypeSwitcher.newTab()
+                .setText(getString(R.string.data_type_gb)));
+        binding.dataTypeSwitcher.selectTab(binding.dataTypeSwitcher.getTabAt(
+                PreferenceManager.getDefaultSharedPreferences(getContext()).getInt(DATA_TYPE, 0)));
 
-        binding.dataTypeSwitcher.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+        binding.dataTypeSwitcher.addOnTabSelectedListener(
+                new com.google.android.material.tabs.TabLayout.OnTabSelectedListener() {
             @Override
-            public void onTabSelected(TabLayout.Tab tab) {
+            public void onTabSelected(com.google.android.material.tabs.TabLayout.Tab tab) {
                 if (!PreferenceManager.getDefaultSharedPreferences(requireContext())
                         .getBoolean("disable_haptics", false)) {
                     VibrationUtils.hapticMinor(getContext());
@@ -292,13 +272,11 @@ public class DataPlanFragment extends Fragment {
             }
 
             @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-
+            public void onTabUnselected(com.google.android.material.tabs.TabLayout.Tab tab) {
             }
 
             @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-
+            public void onTabReselected(com.google.android.material.tabs.TabLayout.Tab tab) {
             }
         });
 
@@ -331,9 +309,10 @@ public class DataPlanFragment extends Fragment {
                 break;
         }
 
-        binding.dataReset.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+        binding.dataReset.setOnCheckedChangeListener(
+                new dev.oneuiproject.oneui.widget.RadioItemViewGroup.OnCheckedChangeListener() {
             @Override
-            public void onCheckedChanged(RadioGroup radioGroup, int i) {
+            public void onCheckedChanged(dev.oneuiproject.oneui.widget.RadioItemViewGroup radioGroup, int i) {
                 if (i == R.id.custom_reset) {
                     binding.customDateView.setAlpha(0f);
                     binding.customDateView.setVisibility(View.VISIBLE);
@@ -358,110 +337,6 @@ public class DataPlanFragment extends Fragment {
             }
         });
 
-        binding.toolbarSave.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String previousPlanType = PreferenceManager.getDefaultSharedPreferences(requireContext())
-                        .getString(DATA_RESET, "null");
-                if (binding.dataLimit.getText().toString().length() <= 0) {
-                    binding.dataLimitView.setError(getString(R.string.error_invalid_plan));
-                }
-                else {
-                    String startDate = new SimpleDateFormat("yyyy/MM/dd").format(planStartDateMillis);
-                    String endDate = new SimpleDateFormat("yyyy/MM/dd").format(planEndDateMillis);
-                    String start = startDate + " " + startHour + ":" + startMinute + ":00";
-                    String end = endDate + " " + endHour + ":" + endMinute + ":00";
-
-                    Date date;
-                    SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd HH:mm:ss");
-                    try {
-                        date = dateFormat.parse(start);
-                        startMillis = date.getTime();
-                        date = dateFormat.parse(end);
-                        endMillis = date.getTime();
-                    }
-                    catch (ParseException e) {
-                        e.printStackTrace();
-                    }
-
-                    if ((binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset &&
-                            startMillis > System.currentTimeMillis()) ||
-                            (binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset &&
-                            endMillis < System.currentTimeMillis())) {
-                        Snackbar snackbar = Snackbar.make(binding.getRoot(),
-                                requireContext().getString(R.string.error_invalid_plan_duration),
-                                Snackbar.LENGTH_SHORT);
-                        dismissOnClick(snackbar);
-                        snackbar.show();
-                    }
-                    else {
-                        String dataLimitText = binding.dataLimit.getText().toString();
-                        if (dataLimitText.contains(",")) {
-                            dataLimitText = dataLimitText.replace(",", ".");
-                        }
-                        if (dataLimitText.contains("٫")) {
-                            dataLimitText = dataLimitText.replace("٫", ".");
-                        }
-                        Float dataLimit = Float.parseFloat(dataLimitText);
-                        int dataType;
-                        if (binding.dataTypeSwitcher.getTabAt(0).isSelected()) {
-                            if (dataLimit >= 1024) {
-                                dataType = 1;
-                            } else {
-                                dataLimit = dataLimit;
-                                dataType = binding.dataTypeSwitcher.getSelectedTabPosition();
-                            }
-                        }
-                        else {
-                            dataLimit = dataLimit * 1024f;
-                            dataType = binding.dataTypeSwitcher.getSelectedTabPosition();
-                        }
-                        if (binding.dataReset.getCheckedRadioButtonId() == R.id.daily) {
-                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                                    .putString(DATA_RESET, DATA_RESET_DAILY).apply();
-                        }
-                        else if (binding.dataReset.getCheckedRadioButtonId() == R.id.monthly) {
-                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                                    .putString(DATA_RESET, DATA_RESET_MONTHLY).apply();
-                        }
-                        else if (binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset) {
-                            calendar.setTimeInMillis(planEndDateMillis);
-                            calendar.add(Calendar.DATE, 1);
-
-                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                                    .putString(DATA_RESET, DATA_RESET_CUSTOM)
-                                    .putLong(DATA_RESET_CUSTOM_DATE_START, planStartDateMillis)
-                                    .putLong(DATA_RESET_CUSTOM_DATE_END, planEndDateMillis)
-                                    .putLong(DATA_RESET_CUSTOM_DATE_RESTART, calendar.getTimeInMillis())
-                                    .apply();
-                        }
-
-                        PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                                .putFloat(DATA_LIMIT, dataLimit)
-                                .putString(LIMIT, binding.dataLimit.getText().toString())
-                                .putInt(DATA_TYPE, dataType)
-                                .putInt(DATA_RESET_CUSTOM_DATE_START_HOUR, startHour)
-                                .putInt(DATA_RESET_CUSTOM_DATE_START_MIN, startMinute)
-                                .putInt(DATA_RESET_CUSTOM_DATE_END_HOUR, endHour)
-                                .putInt(DATA_RESET_CUSTOM_DATE_END_MIN, endMinute)
-                                .apply();
-
-                        if (previousPlanType.equals(DATA_RESET_CUSTOM)) {
-                            Log.d(TAG, "onClick: Previously set custom plan found, cancelling refresh alarm" );
-                            cancelDataPlanNotification(requireContext());
-                        }
-                        if (PreferenceManager.getDefaultSharedPreferences(requireContext())
-                                .getBoolean("data_usage_alert", false)) {
-                            DataUsageMonitor.updateServiceRestart(requireContext());
-                        }
-
-                        Intent data = new Intent();
-                        requireActivity().setResult(Activity.RESULT_OK, data);
-                        requireActivity().finish();
-                    }
-                }
-            }
-        });
 
         binding.dataLimit.addTextChangedListener(new TextWatcher() {
             @Override
@@ -475,7 +350,7 @@ public class DataPlanFragment extends Fragment {
 
                 }
                 else {
-                    binding.dataLimitView.setError(null);
+                    binding.dataLimit.setError(null);
                 }
             }
 
@@ -487,16 +362,16 @@ public class DataPlanFragment extends Fragment {
     }
 
     private void showTimePicker(int type) {
-        BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+        BottomSheetDialog dialog = new OneUiSheet(getContext());
         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_time_picker, null);
 
-        TimePicker timePicker = (TimePicker) dialogView.findViewById(R.id.reset_time_picker);
+        // The One UI wheel is androidx.picker.widget.SeslTimePicker, the widget layout_time_picker
+        // holds. It extends FrameLayout, not the platform TimePicker, so it is typed as itself and
+        // nothing reaches into its children.
+        SeslTimePicker timePicker = dialogView.findViewById(R.id.reset_time_picker);
         ConstraintLayout footer = dialogView.findViewById(R.id.footer);
         TextView cancel = footer.findViewById(R.id.cancel);
         TextView ok = footer.findViewById(R.id.ok);
-
-        (((LinearLayout) ((LinearLayout) timePicker.getChildAt(0)).getChildAt(0)).getChildAt(0)).setVerticalScrollBarEnabled(false);
-        (((LinearLayout) ((LinearLayout) timePicker.getChildAt(0)).getChildAt(0)).getChildAt(2)).setVerticalScrollBarEnabled(false);
 
         timePicker.setIs24HourView(!is12HourView);
 
@@ -509,13 +384,10 @@ public class DataPlanFragment extends Fragment {
             timePicker.setMinute(endMinute);
         }
 
-        timePicker.setOnTimeChangedListener(new TimePicker.OnTimeChangedListener() {
-            @Override
-            public void onTimeChanged(TimePicker timePicker, int i, int i1) {
-                if (!PreferenceManager.getDefaultSharedPreferences(getContext())
-                        .getBoolean("disable_haptics", false)) {
-                    VibrationUtils.hapticMinor(getContext());
-                }
+        timePicker.setOnTimeChangedListener((view, hourOfDay, minute) -> {
+            if (!PreferenceManager.getDefaultSharedPreferences(getContext())
+                    .getBoolean("disable_haptics", false)) {
+                VibrationUtils.hapticMinor(getContext());
             }
         });
 
@@ -531,12 +403,7 @@ public class DataPlanFragment extends Fragment {
             public void onClick(View view) {
                 Intent i = new Intent(getContext(), NotificationService.NotificationUpdater.class);
                 getContext().sendBroadcast(i);
-                AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                getContext().sendBroadcast(intent);
+                com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
 
                 String time, timeText;
 
@@ -639,4 +506,125 @@ public class DataPlanFragment extends Fragment {
         }
         return time;
     }
+    /** The bar's save action: the code the toolbar button used to run. */
+    private void savePlan() {
+        // A scratch calendar for the custom-reset date; it was a local of onViewCreated before the
+        // action moved into the bar.
+        Calendar calendar = Calendar.getInstance();
+                String previousPlanType = PreferenceManager.getDefaultSharedPreferences(requireContext())
+                        .getString(DATA_RESET, "null");
+                if (binding.dataLimit.getText().toString().length() <= 0) {
+                    binding.dataLimit.setError(getString(R.string.error_invalid_plan));
+                }
+                else {
+                    String startDate = new SimpleDateFormat("yyyy/MM/dd").format(planStartDateMillis);
+                    String endDate = new SimpleDateFormat("yyyy/MM/dd").format(planEndDateMillis);
+                    String start = startDate + " " + startHour + ":" + startMinute + ":00";
+                    String end = endDate + " " + endHour + ":" + endMinute + ":00";
+
+                    Date date;
+                    SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd HH:mm:ss");
+                    try {
+                        date = dateFormat.parse(start);
+                        startMillis = date.getTime();
+                        date = dateFormat.parse(end);
+                        endMillis = date.getTime();
+                    }
+                    catch (ParseException e) {
+                        e.printStackTrace();
+                    }
+
+                    if ((binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset &&
+                            startMillis > System.currentTimeMillis()) ||
+                            (binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset &&
+                            endMillis < System.currentTimeMillis())) {
+                        SemToast.makeText(binding.getRoot().getContext(), requireContext().getString(R.string.error_invalid_plan_duration), Toast.LENGTH_SHORT).show();
+                    }
+                    else {
+                        String dataLimitText = binding.dataLimit.getText().toString();
+                        if (dataLimitText.contains(",")) {
+                            dataLimitText = dataLimitText.replace(",", ".");
+                        }
+                        if (dataLimitText.contains("٫")) {
+                            dataLimitText = dataLimitText.replace("٫", ".");
+                        }
+                        Float dataLimit = Float.parseFloat(dataLimitText);
+                        int dataType;
+                        if (binding.dataTypeSwitcher.getSelectedTabPosition() == 0) {
+                            if (dataLimit >= 1024) {
+                                dataType = 1;
+                            } else {
+                                dataLimit = dataLimit;
+                                dataType = binding.dataTypeSwitcher.getSelectedTabPosition();
+                            }
+                        }
+                        else {
+                            dataLimit = dataLimit * 1024f;
+                            dataType = binding.dataTypeSwitcher.getSelectedTabPosition();
+                        }
+                        if (binding.dataReset.getCheckedRadioButtonId() == R.id.daily) {
+                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
+                                    .putString(DATA_RESET, DATA_RESET_DAILY).apply();
+                        }
+                        else if (binding.dataReset.getCheckedRadioButtonId() == R.id.monthly) {
+                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
+                                    .putString(DATA_RESET, DATA_RESET_MONTHLY).apply();
+                        }
+                        else if (binding.dataReset.getCheckedRadioButtonId() == R.id.custom_reset) {
+                            calendar.setTimeInMillis(planEndDateMillis);
+                            calendar.add(Calendar.DATE, 1);
+
+                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
+                                    .putString(DATA_RESET, DATA_RESET_CUSTOM)
+                                    .putLong(DATA_RESET_CUSTOM_DATE_START, planStartDateMillis)
+                                    .putLong(DATA_RESET_CUSTOM_DATE_END, planEndDateMillis)
+                                    .putLong(DATA_RESET_CUSTOM_DATE_RESTART, calendar.getTimeInMillis())
+                                    .apply();
+                        }
+
+                        PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
+                                .putFloat(DATA_LIMIT, dataLimit)
+                                .putString(LIMIT, binding.dataLimit.getText().toString())
+                                .putInt(DATA_TYPE, dataType)
+                                .putInt(DATA_RESET_CUSTOM_DATE_START_HOUR, startHour)
+                                .putInt(DATA_RESET_CUSTOM_DATE_START_MIN, startMinute)
+                                .putInt(DATA_RESET_CUSTOM_DATE_END_HOUR, endHour)
+                                .putInt(DATA_RESET_CUSTOM_DATE_END_MIN, endMinute)
+                                .apply();
+
+                        if (previousPlanType.equals(DATA_RESET_CUSTOM)) {
+                            Log.d(TAG, "onClick: Previously set custom plan found, cancelling refresh alarm" );
+                            cancelDataPlanNotification(requireContext());
+                        }
+                        if (PreferenceManager.getDefaultSharedPreferences(requireContext())
+                                .getBoolean("data_usage_alert", false)) {
+                            DataUsageMonitor.updateServiceRestart(requireContext());
+                        }
+
+                        Intent data = new Intent();
+                        requireActivity().setResult(Activity.RESULT_OK, data);
+                        requireActivity().finish();
+                    }
+                }
+    }
+
+
+    /**
+     * The plan dates are stored as UTC midnights (the frame MaterialDatePicker used), while the
+     * picker works in the device's own days. These two convert between them, so a picked day is
+     * stored exactly where the old sheet stored it.
+     */
+    private static long utcMidnightOf(int year, int month, int dayOfMonth) {
+        Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utc.clear();
+        utc.set(year, month, dayOfMonth);
+        return utc.getTimeInMillis();
+    }
+
+    private static Calendar utcDayOf(long utcMillis) {
+        Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utc.setTimeInMillis(utcMillis);
+        return utc;
+    }
+
 }

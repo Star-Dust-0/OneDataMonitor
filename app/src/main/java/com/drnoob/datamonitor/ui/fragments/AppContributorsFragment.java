@@ -35,6 +35,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.drnoob.datamonitor.R;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.adapters.TranslatorAdapter;
 import com.drnoob.datamonitor.adapters.data.TranslatorModel;
 
@@ -71,6 +72,7 @@ public class AppContributorsFragment extends Fragment {
         }
 
         mTranslatorsView.setLayoutManager(new LinearLayoutManager(getActivity()));
+        mTranslatorsView.addItemDecoration(oneUiDivider(requireContext()));
         mAdapter = new TranslatorAdapter(translators, requireActivity());
         mTranslatorsView.setAdapter(mAdapter);
 
@@ -329,7 +331,16 @@ public class AppContributorsFragment extends Fragment {
         return translators;
     }
 
-    public static class Contributors extends PreferenceFragmentCompat {
+    public static class Contributors extends OneUiPreferenceFragment {
+
+        @Override
+        public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+            super.onViewCreated(view, savedInstanceState);
+            // The list sits inside the screen's app bar, which measures it with wrap_content. Let
+            // it measure every row instead of scrolling inside itself: pinning a measured height
+            // here clipped the group card, because the measurement ran before the list had a width.
+            getListView().setNestedScrollingEnabled(false);
+        }
 
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -341,4 +352,18 @@ public class AppContributorsFragment extends Fragment {
             });
         }
     }
+
+    /** The hairline One UI draws between rows inside one card, and not after the last one. */
+    private static androidx.recyclerview.widget.DividerItemDecoration oneUiDivider(android.content.Context context) {
+        androidx.recyclerview.widget.DividerItemDecoration divider =
+                new androidx.recyclerview.widget.DividerItemDecoration(
+                        context, androidx.recyclerview.widget.DividerItemDecoration.VERTICAL);
+        android.graphics.drawable.Drawable line =
+                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.oneui_list_divider);
+        if (line != null) {
+            divider.setDrawable(line);
+        }
+        return divider;
+    }
+
 }

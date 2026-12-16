@@ -234,16 +234,7 @@
     <string name="telegram_chat">"https://t.me/datamonitor"</string>
     <string name="rate_app">"ഗൂഗിൾ പ്ലേ-യിൽ ആപ്പ് റേറ്റുചെയ്യുക"</string>
     <string name="rate_app_summary">"നിങ്ങളുടെ പ്രതികരണത്തെ ഞങ്ങൾ അഭിനന്ദിക്കുന്നു"</string>
-    <string name="check_for_update">"അപ്ഡേറ്റ് പരിശോധിക്കുക"</string>
-    <string name="current_version">"നിലവിലെ പതിപ്പ്: %1$s"</string>
-    <string name="new_version">"പുതിയ പതിപ്പ്: %1$s"</string>
-    <string name="label_changelogs">"പുതിയതെന്താണെന്ന് കാണുക"</string>
-    <string name="no_update_available">നിങ്ങൾ ഏറ്റവും പുതിയ പതിപ്പാണ് പ്രവർത്തിപ്പിക്കുന്നത്.</string>
-    <string name="label_update_available">"അപ്ഡേറ്റ് ലഭ്യമാണ്!"</string>
-    <string name="label_download_update">അപ്ഡേറ്റ് ഡൗൺലോഡ് ചെയ്യുക</string>
-    <string name="checking_for_update">അപ്ഡേറ്റിനായി പരിശോധിക്കുന്നു…</string>
     <string name="new_update_available">"ഒരു പുതിയ അപ്ഡേറ്റ് ലഭ്യമാണ്!"</string>
-    <string name="update_fetch_error">"അപ്ഡേറ്റുകൾ ലഭ്യമാക്കാനായില്ല"</string>
     <string name="settings_app_theme">"ആപ്പ് തീം"</string>
     <string name="app_theme_summary">"ആപ്പ് തീം തിരഞ്ഞെടുക്കുക"</string>
     <string name="theme_light">"ലൈറ്റ് തീം"</string>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The exclude list's list action: add an application. It sits in the bar, the way One UI puts
+     a list's actions, instead of in the extended floating button this screen used to carry. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/menu_add_app"
+        android:icon="@drawable/ic_baseline_add_24"
+        android:title="@string/action_add_application"
+        app:iconTint="@color/text_primary"
+        app:showAsAction="always" />
+</menu>

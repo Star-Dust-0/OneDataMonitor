@@ -61,6 +61,7 @@ public class DataPlanRefreshReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        context = LocaleHelper.wrap(context);
         /*
         Throw a notification when plan ends.
          */
@@ -96,6 +97,10 @@ public class DataPlanRefreshReceiver extends BroadcastReceiver {
         Enables data plan to update on its own by calculating the validity of the currently set plan.
          */
         Log.d(TAG, "onReceive: updating data plan validity");
+        if (!com.drnoob.datamonitor.Common.hasUsageAccess(context)) {
+            Log.w(TAG, "refreshDataPlan: usage access is missing, skipping the plan refresh");
+            return;
+        }
         Calendar calendar = Calendar.getInstance();
         calendar.set(Calendar.DAY_OF_MONTH, calendar.getActualMaximum(Calendar.DAY_OF_MONTH));
         Long[] currentPlan = NetworkStatsHelper.getTimePeriod(context, SESSION_CUSTOM, -1);

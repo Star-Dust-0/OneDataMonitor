@@ -1,35 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
+<dev.oneuiproject.oneui.layout.ToolbarLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/screen_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    app:expandable="false"
+    app:handleInsets="true"
+    app:mainRoundedCorners="none"
+    app:showNavButtonAsBack="true"
+    app:title="@string/widget_customization_title">
+
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
-    android:fitsSystemWindows="true">
+    android:background="@color/background">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/widget_custom_toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@color/background"
-        android:elevation="0dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:title="@string/widget_customization_title"
-        app:titleTextAppearance="@style/Theme.DataMonitor.ToolbarTitle"
-        app:titleTextColor="@color/text_primary" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
         android:paddingBottom="24dp"
-        app:layout_constraintBottom_toTopOf="@+id/widget_custom_footer"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/widget_custom_toolbar">
+        app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -45,19 +42,20 @@
                 android:layout_marginBottom="8dp"
                 android:text="@string/widget_preview_label"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="172dp"
+                android:layout_height="wrap_content"
+                android:minHeight="172dp"
                 android:background="@drawable/oneui_card_bg"
                 android:padding="18dp">
 
                 <LinearLayout
                     android:id="@+id/preview_widget_card"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="vertical"
                     android:padding="18dp">
@@ -73,14 +71,14 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Data usage · This cycle"
+                            android:text="@string/widget_preview_cycle"
                             android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/preview_percent"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="72%"
+                            android:text="@string/widget_preview_percent"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -96,8 +94,8 @@
                             android:id="@+id/preview_mobile"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="4.30 GB"
-                            android:textSize="24sp"
+                            android:text="@string/widget_preview_used"
+                            android:textSize="22sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -106,7 +104,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:layout_marginBottom="3dp"
-                            android:text="of 6.00 GB"
+                            android:text="@string/widget_preview_total"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -114,7 +112,7 @@
                         android:id="@+id/preview_progress_img"
                         android:layout_width="match_parent"
                         android:layout_height="9dp"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="24dp"
                         android:scaleType="fitXY" />
 
                     <LinearLayout
@@ -134,8 +132,8 @@
                             android:id="@+id/preview_mobile_legend"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Mobile 4.30 GB"
-                            android:textSize="11sp" />
+                            android:text="@string/widget_preview_mobile"
+                            android:textSize="12sp" />
 
                         <View
                             android:id="@+id/preview_wifi_dot"
@@ -148,8 +146,8 @@
                             android:id="@+id/preview_wifi_legend"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Wi-Fi 18.6 GB"
-                            android:textSize="11sp" />
+                            android:text="@string/widget_preview_wifi"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                 </LinearLayout>
@@ -157,6 +155,54 @@
             </FrameLayout>
 
             <!-- Background Color -->
+            <!-- Actions for this widget instance -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/widget_actions_label"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/oneui_card_bg"
+                android:orientation="vertical">
+
+                <dev.oneuiproject.oneui.widget.RadioItemViewGroup
+                android:id="@+id/widget_tap_action_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/oneui_card_bg">
+
+                <dev.oneuiproject.oneui.widget.RadioItemView
+                    android:id="@+id/widget_tap_refresh"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:summary="@string/widget_action_refresh_summary"
+                    app:title="@string/widget_action_refresh_title" />
+
+                <dev.oneuiproject.oneui.widget.RadioItemView
+                    android:id="@+id/widget_tap_open"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:showTopDivider="true"
+                    app:summary="@string/widget_action_open_summary"
+                    app:title="@string/widget_action_open_title" />
+
+            </dev.oneuiproject.oneui.widget.RadioItemViewGroup>
+
+                
+            </LinearLayout>
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -165,7 +211,7 @@
                 android:layout_marginBottom="8dp"
                 android:text="@string/widget_bg_color_label"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -212,21 +258,20 @@
                         android:id="@+id/bg_opacity_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="94%"
+                        android:text="@string/widget_preview_bar_percent"
                         android:textColor="@color/primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <SeekBar
+                <dev.oneuiproject.oneui.widget.SeekBarPlus
                     android:id="@+id/bg_opacity_seekbar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:max="80"
-                    android:progress="74"
-                    android:progressTint="@color/primary"
-                    android:thumbTint="@color/primary" />
+                    app:centerBasedBar="false"
+                    app:seamless="true" />
 
             </LinearLayout>
 
@@ -239,7 +284,7 @@
                 android:layout_marginBottom="8dp"
                 android:text="@string/widget_bar_color_label"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -272,7 +317,7 @@
                 android:layout_marginBottom="8dp"
                 android:text="@string/widget_wifi_color_label"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -296,50 +341,50 @@
 
             </LinearLayout>
 
+
+            <!-- The pair belongs to the list: it scrolls with the page and never covers a row. -->
+            <LinearLayout
+                android:id="@+id/widget_custom_footer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginEnd="10dp"
+                android:layout_marginBottom="24dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_reset_widget"
+                    style="@style/Theme.DataMonitor.MaterialButton"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/action_reset"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/oneui_card_bg"
+                    app:cornerRadius="18dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_apply_widget"
+                    style="@style/Theme.DataMonitor.MaterialButton"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/action_apply"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="18dp" />
+
+            </LinearLayout>
+
         </LinearLayout>
 
     </androidx.core.widget.NestedScrollView>
 
-    <LinearLayout
-        android:id="@+id/widget_custom_footer"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:background="@color/background"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="16dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
-        <TextView
-            android:id="@+id/btn_reset_widget"
-            android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/oneui_card_single"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="@string/action_reset"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_apply_widget"
-            style="@style/Theme.DataMonitor.MaterialButton"
-            android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1.4"
-            android:text="@string/action_apply"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-    </LinearLayout>
-
 </androidx.constraintlayout.widget.ConstraintLayout>
+
+</dev.oneuiproject.oneui.layout.ToolbarLayout>

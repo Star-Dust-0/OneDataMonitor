@@ -50,15 +50,22 @@ import com.drnoob.datamonitor.core.Values.WALL_OF_THANKS_FEATURED_DONORS
 import com.drnoob.datamonitor.core.Values.WALL_OF_THANKS_LAST_UPDATE
 import com.drnoob.datamonitor.databinding.ActivityWallOfThanksBinding
 import com.drnoob.datamonitor.utils.SharedPreferences
-import com.google.android.material.snackbar.Snackbar
+import com.drnoob.datamonitor.utils.LocaleHelper
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
+import android.widget.Toast
+import android.content.Context
+import dev.oneuiproject.oneui.widget.SemToast
 
 
 class WallOfThanksActivity : AppCompatActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
     companion object {
         private val TAG = WallOfThanksActivity::class.simpleName
     }
@@ -136,9 +143,21 @@ class WallOfThanksActivity : AppCompatActivity() {
             true
         }
 
+        binding.wallRetry.setOnClickListener {
+            binding.wallError.visibility = View.GONE
+            binding.scrollView.visibility = View.VISIBLE
+            refreshData(true)
+        }
+
         binding.learnMore.setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.wall_of_thanks_about))))
         }
+    }
+
+    /** The page shows this instead of the donor rows when there is nothing to show. */
+    private fun showLoadError() {
+        binding.wallError.visibility = View.VISIBLE
+        binding.scrollView.visibility = View.GONE
     }
 
     private fun refreshData(shouldForceRefresh: Boolean) {
@@ -150,7 +169,10 @@ class WallOfThanksActivity : AppCompatActivity() {
         val lastUpdate = SharedPreferences.getUserPrefs(this).getLong(WALL_OF_THANKS_LAST_UPDATE, 0L)
         val now = System.currentTimeMillis()
         val gson = Gson()
-        val type = object : TypeToken<List<DonorModel>>() {}.type
+        // Same shape as every other Gson call site in the app: ask TypeToken for the parameterised
+        // type instead of subclassing it, because R8 full mode strips the generic signature of an
+        // anonymous subclass and TypeToken then throws "Missing type parameter" at runtime.
+        val type = TypeToken.getParameterized(List::class.java, DonorModel::class.java).type
 
         if (shouldForceRefresh ||
             lastUpdate == 0L ||
@@ -199,10 +221,7 @@ class WallOfThanksActivity : AppCompatActivity() {
                     }
                     catch (e: Exception) {
                         e.printStackTrace()
-                        val snackbar = Snackbar.make(binding.root, getString(R.string.error_data_fetch_failed), Snackbar.LENGTH_LONG)
-                            .setAnchorView(binding.donate)
-                        dismissOnClick(snackbar)
-                        snackbar.show()
+                        SemToast.makeText(this, getString(R.string.error_data_fetch_failed), Toast.LENGTH_LONG).show()
                     }
                 },
                 { error ->
@@ -242,10 +261,13 @@ class WallOfThanksActivity : AppCompatActivity() {
                     else {
                         getString(R.string.error_data_fetch_failed)
                     }
-                    val snackbar = Snackbar.make(binding.root, errorMessage, Snackbar.LENGTH_LONG)
-                        .setAnchorView(binding.donate)
-                    dismissOnClick(snackbar)
-                    snackbar.show()
+                    SemToast.makeText(this, errorMessage, Toast.LENGTH_LONG).show()
+                    // Nothing cached to fall back on: say so in the page instead of leaving the
+                    // skeleton rows running for ever.
+                    if (SharedPreferences.getAppPrefs(this)
+                            .getString(WALL_OF_THANKS_ALL_DONORS, null).isNullOrBlank()) {
+                        showLoadError()
+                    }
                 }
             )
             queue.add(request).retryPolicy = DefaultRetryPolicy(0, 0,
@@ -275,6 +297,8 @@ class WallOfThanksActivity : AppCompatActivity() {
 
     private fun refreshList(featuredDonorsList: MutableList<DonorModel>,
                             allDonorsList: MutableList<DonorModel>, isUpdatedData: Boolean) {
+        binding.wallError.visibility = View.GONE
+        binding.scrollView.visibility = View.VISIBLE
         if (isUpdatedData) {
             binding.topDonorsList.animate()
                 .alpha(0f)

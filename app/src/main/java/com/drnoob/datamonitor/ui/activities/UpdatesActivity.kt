@@ -9,15 +9,20 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.content.Context
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import com.drnoob.datamonitor.R
 import com.drnoob.datamonitor.utils.AppUpdater
-import com.google.android.material.appbar.MaterialToolbar
+import com.drnoob.datamonitor.utils.LocaleHelper
 import com.google.android.material.button.MaterialButton
 import java.util.Locale
 
 class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
 
     private lateinit var statusIcon: ImageView
     private lateinit var checkingSpinner: ProgressBar
@@ -35,15 +40,12 @@ class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
         setContentView(R.layout.activity_updates)
 
         val bgColor = resources.getColor(R.color.background, theme)
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(findViewById(R.id.screen_root), bgColor)
+        com.drnoob.datamonitor.Common.applyOneUiBackButton(findViewById(R.id.screen_root), this)
         window.statusBarColor = bgColor
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             window.navigationBarColor = bgColor
         }
-
-        val toolbar = findViewById<MaterialToolbar>(R.id.updates_toolbar)
-        setSupportActionBar(toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.setDisplayShowHomeEnabled(true)
 
         statusIcon = findViewById(R.id.update_status_icon)
         checkingSpinner = findViewById(R.id.update_checking_spinner)

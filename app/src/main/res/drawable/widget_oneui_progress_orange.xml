@@ -2,14 +2,14 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
-            <corners android:radius="100dp" />
+            <corners android:radius="@dimen/radius_full" />
             <solid android:color="@color/oneui_widget_track" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
         <scale android:scaleWidth="100%">
             <shape android:shape="rectangle">
-                <corners android:radius="100dp" />
+                <corners android:radius="@dimen/radius_full" />
                 <solid android:color="@color/oneui_orange" />
             </shape>
         </scale>
