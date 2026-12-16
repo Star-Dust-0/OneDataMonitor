@@ -3645,7 +3645,7 @@ def e190_app_limit(w, h):
                 note('AppDataUsageMonitor running after re-entering the fragment', service_running())
                 note('logcat on the monitor after re-entry',
                      [l for l in shell('logcat -d -t 800').splitlines()
-                      if 'AppDataUsageMonitor' in l or 'onCreateView: started' in l][-6:])
+                      if 'AppDataUsageMonitor' in l or 'startMonitorIfNeeded: started' in l][-6:])
                 shell('input keyevent 4')
                 time.sleep(1.6)
             note('notifications before crossing', notifications())
@@ -3655,8 +3655,16 @@ def e190_app_limit(w, h):
             note('AppDataUsageMonitor running after a tick', service_running())
             note('notifications after crossing', notifications())
             note('logcat on the monitor',
-                 [l for l in shell('logcat -d -t 500').splitlines()
-                  if 'AppDataUsageMonitor' in l or 'AppDataMonitor' in l][-8:])
+                 [l for l in shell('logcat -d -t 800').splitlines()
+                  if 'AppDataUsageMonitor' in l or 'AppDataMonitor' in l
+                  or 'startMonitorIfNeeded: started' in l or 'onCreateView: started' in l][-8:])
+            # If nothing arrives, these three say whether it was the alarm, the channel or the
+            # post itself, which are three different bugs.
+            shell(f'dumpsys alarm > {os.path.join(OUT, "alarms-" + MODE + ".txt")}')
+            shell(f'dumpsys notification --noredact > {os.path.join(OUT, "notification-state-" + MODE + ".txt")}')
+            note('alarm for the app monitor',
+                 [l.strip() for l in shell('dumpsys alarm').splitlines()
+                  if 'AppDataUsageMonitor' in l or 'AppDataMonitor' in l][-6:])
     except Exception as exc:
         log.append(('first app exception', repr(exc)))
         print('e190 first app exception', repr(exc), flush=True)
