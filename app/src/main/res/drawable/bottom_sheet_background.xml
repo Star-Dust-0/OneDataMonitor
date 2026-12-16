@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI 9 sheet: rounded only at the top, 26 dp (sesl_dialog_background_corner_radius). -->
+<!-- One UI 9 sheet card, 26 dp on all four corners (sesl_dialog_background_corner_radius). It used
+     to round the top pair only, which left two sources for the same arc: this card and the sheet
+     surface behind it. One value, four corners, no second arc. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/oneui_popup" />
-    <corners android:topLeftRadius="@dimen/radius_card" android:topRightRadius="@dimen/radius_card" />
+    <corners android:radius="@dimen/radius_card" />
 </shape>
