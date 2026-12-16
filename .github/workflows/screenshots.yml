@@ -421,7 +421,9 @@ jobs:
             for f in evidence/screen-e150-custom-session-light*.png \
                      evidence/screen-e150-custom-session-dark*.png \
                      evidence/screen-e150-custom-session-expanded-light*.png \
-                     evidence/screen-e150-custom-session-expanded-dark*.png; do
+                     evidence/screen-e150-custom-session-expanded-dark*.png \
+                     evidence/screen-e150-home-granted-light*.png \
+                     evidence/screen-e150-home-granted-dark*.png; do
               compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'e149c_pass' ]]; then
