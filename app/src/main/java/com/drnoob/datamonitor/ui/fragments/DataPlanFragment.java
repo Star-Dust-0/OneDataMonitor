@@ -58,9 +58,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.TimePicker;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.MenuProvider;
@@ -69,6 +67,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.fragment.app.Fragment;
+import androidx.picker.widget.SeslTimePicker;
 import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
@@ -366,13 +365,13 @@ public class DataPlanFragment extends Fragment {
         BottomSheetDialog dialog = new OneUiSheet(getContext());
         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_time_picker, null);
 
-        TimePicker timePicker = (TimePicker) dialogView.findViewById(R.id.reset_time_picker);
+        // The One UI wheel is androidx.picker.widget.SeslTimePicker, the widget layout_time_picker
+        // holds. It extends FrameLayout, not the platform TimePicker, so it is typed as itself and
+        // nothing reaches into its children.
+        SeslTimePicker timePicker = dialogView.findViewById(R.id.reset_time_picker);
         ConstraintLayout footer = dialogView.findViewById(R.id.footer);
         TextView cancel = footer.findViewById(R.id.cancel);
         TextView ok = footer.findViewById(R.id.ok);
-
-        (((LinearLayout) ((LinearLayout) timePicker.getChildAt(0)).getChildAt(0)).getChildAt(0)).setVerticalScrollBarEnabled(false);
-        (((LinearLayout) ((LinearLayout) timePicker.getChildAt(0)).getChildAt(0)).getChildAt(2)).setVerticalScrollBarEnabled(false);
 
         timePicker.setIs24HourView(!is12HourView);
 
@@ -385,13 +384,10 @@ public class DataPlanFragment extends Fragment {
             timePicker.setMinute(endMinute);
         }
 
-        timePicker.setOnTimeChangedListener(new TimePicker.OnTimeChangedListener() {
-            @Override
-            public void onTimeChanged(TimePicker timePicker, int i, int i1) {
-                if (!PreferenceManager.getDefaultSharedPreferences(getContext())
-                        .getBoolean("disable_haptics", false)) {
-                    VibrationUtils.hapticMinor(getContext());
-                }
+        timePicker.setOnTimeChangedListener((view, hourOfDay, minute) -> {
+            if (!PreferenceManager.getDefaultSharedPreferences(getContext())
+                    .getBoolean("disable_haptics", false)) {
+                VibrationUtils.hapticMinor(getContext());
             }
         });
 
