@@ -78,17 +78,17 @@
                     android:drawableEnd="@drawable/ic_arrow_right"
                     android:drawableTint="@color/text_secondary"
                     android:gravity="start|center_vertical"
-                    android:paddingStart="20dp"
-                    android:paddingEnd="18dp"
+                    android:minHeight="56dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
                     android:text="@string/disable_battery_optimisation"
                     android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textSize="16sp" />
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginStart="@dimen/divider_inset_row_plain"
+                    android:layout_marginStart="@dimen/divider_inset_row_plain_card"
                     android:layout_marginEnd="20dp"
                     android:background="@color/oneui_divider" />
 
@@ -110,24 +110,25 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginStart="@dimen/divider_inset_row_plain"
+                    android:layout_marginStart="@dimen/divider_inset_row_plain_card"
                     android:layout_marginEnd="20dp"
                     android:background="@color/oneui_divider" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/extra_optimisation"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="56dp"
                     android:background="@drawable/oneui_row_ripple"
                     android:clickable="true"
                     android:drawableEnd="@drawable/ic_arrow_right"
                     android:drawableTint="@color/text_secondary"
                     android:gravity="start|center_vertical"
-                    android:paddingStart="20dp"
-                    android:paddingEnd="18dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
                     android:text="@string/extra_optimisation_tips"
                     android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
+                    android:textSize="16sp" />
 
             </LinearLayout>
 
