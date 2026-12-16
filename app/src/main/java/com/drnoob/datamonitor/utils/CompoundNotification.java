@@ -76,6 +76,11 @@ import java.util.TimerTask;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class CompoundNotification extends Service {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
     private static final String TAG = CompoundNotification.class.getSimpleName();
 
     private static Timer mTimer;

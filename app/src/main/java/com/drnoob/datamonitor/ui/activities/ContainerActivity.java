@@ -50,6 +50,7 @@ import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.content.Context;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -82,6 +83,7 @@ import com.drnoob.datamonitor.ui.fragments.SettingsFragment;
 import com.drnoob.datamonitor.ui.fragments.SystemDataUsageFragment;
 import com.drnoob.datamonitor.utils.CrashReporter;
 import com.drnoob.datamonitor.utils.SharedPreferences;
+import com.drnoob.datamonitor.utils.LocaleHelper;
 import com.google.android.material.elevation.SurfaceColors;
 
 import org.jetbrains.annotations.NotNull;
@@ -90,6 +92,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ContainerActivity extends AppCompatActivity {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
 
     ActivityContainerBinding binding;
     private int fragmentID;
