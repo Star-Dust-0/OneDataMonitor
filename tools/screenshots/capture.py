@@ -3629,7 +3629,10 @@ def e190_app_limit(w, h):
     # B. One real app, one limit, read back.
     try:
         first = 'onedatamonitor'
-        if set_limit(first, '0.01'):
+        # A limit of 0 crosses on the first tick even for an app with no usage at all: the check
+        # is totalDataUsed >= dataLimit, and a fresh install measures 0.0. A limit of 0.01 never
+        # crosses on this emulator, which is what the first attempt reported: 'onReceive: 0.0 0.01'.
+        if set_limit(first, '0'):
             prefs = limit_prefs()
             note('stored limit for ' + first, prefs[:700])
             note('AppDataUsageMonitor running', service_running())
@@ -3672,7 +3675,12 @@ def e190_app_limit(w, h):
     # C. A second app, so the two alerts have to coexist rather than replace each other.
     try:
         second = 'photos'
-        if set_limit(second, '0.01'):
+        if not find('add application'):
+            if setup_page() and find_scrolled('app data limit', 10):
+                hit = find('app data limit')
+                tap(hit[0], hit[1], 3.2)
+                time.sleep(3.0)
+        if set_limit(second, '0'):
             time.sleep(75)
             note('notifications after the second crossing', notifications())
             prefs = limit_prefs()
