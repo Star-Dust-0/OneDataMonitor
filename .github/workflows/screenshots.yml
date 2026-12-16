@@ -92,6 +92,7 @@ on:
           - e169_pass
           - e175_updates
           - e176_timepicker
+          - e177_dates
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -349,6 +350,7 @@ jobs:
           CAPTURE_E169_PASS: ${{ inputs.capture_target == 'e169_pass' && '1' || '0' }}
           CAPTURE_E175_UPDATES: ${{ inputs.capture_target == 'e175_updates' && '1' || '0' }}
           CAPTURE_E176_TIMEPICKER: ${{ inputs.capture_target == 'e176_timepicker' && '1' || '0' }}
+          CAPTURE_E177_DATES: ${{ inputs.capture_target == 'e177_dates' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -445,6 +447,13 @@ jobs:
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
             done
+          elif [[ "$TARGET" == 'e177_dates' ]]; then
+            [[ -s evidence/e177-report-light.txt ]] || { echo "::error::Missing evidence/e177-report-light.txt"; exit 1; }
+            grep -A1 '^== crash buffer daily-time-sheet$' evidence/e177-report-light.txt | grep -q '^empty' || { echo "::error::The daily reset time sheet left something in the crash buffer"; exit 1; }
+            compgen -G "evidence/screen-e177-daily-time-sheet-light*.png" >/dev/null || { echo "::error::Missing the daily time sheet frame"; exit 1; }
+            compgen -G "evidence/screen-e177-monthly-sheet-light*.png" >/dev/null || echo '::notice::The monthly sheet was not reached'
+            compgen -G "evidence/screen-e177-plan-start-date-sheet-light*.png" >/dev/null || echo '::notice::The plan start date sheet was not reached'
+            compgen -G "evidence/screen-e178-alert-dialog-light*.png" >/dev/null || echo '::notice::The alert dialog was not reached'
           elif [[ "$TARGET" == 'e176_timepicker' ]]; then
             for mode in light dark; do
               [[ -s evidence/e176-report-$mode.txt ]] || { echo "::error::Missing evidence/e176-report-$mode.txt"; exit 1; }
