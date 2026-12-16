@@ -182,14 +182,6 @@
     <string name="telegram_summary">Csatlakozzon a támogató csoporthoz</string>
     <string name="rate_app">Értékelje az alkalmazást a Google Play-en</string>
     <string name="rate_app_summary">Véleményét nagyra értékeljük</string>
-    <string name="check_for_update">Frissítések ellenőrzése</string>
-    <string name="current_version">Jelenlegi verzió: %1$s</string>
-    <string name="new_version">Új verzió: %1$s</string>
-    <string name="no_update_available">Jelenleg a legújabb verziót használja.</string>
-    <string name="label_update_available">Új verzió érhető el!</string>
-    <string name="label_download_update">Frissítés letöltése</string>
-    <string name="checking_for_update">Frissítések ellenőrzése…</string>
-    <string name="update_fetch_error">Nem lehet lekérni a frissítéseket</string>
     <string name="settings_app_theme">Téma</string>
     <string name="app_theme_summary">Válassza ki az alkalmazás témáját</string>
     <string name="theme_light">Világos</string>
@@ -427,7 +419,6 @@
     <string name="total_usage">Teljes használat: %1$s</string>
     <string name="error_permission_denied">Engedély megtagadva. Kérjük, adja meg manuálisan.</string>
     <string name="telegram_support">Telegram támogatás</string>
-    <string name="label_changelogs">Nézze meg az újdonságokat</string>
     <string name="new_update_available">Új verzió érhető el!</string>
     <string name="label_custom_end_date">Befejezés dátuma: %1$s</string>
     <string name="setup_usage_reset_date_custom_selected">Az egyéni adatforgalmi csomag aktív</string>

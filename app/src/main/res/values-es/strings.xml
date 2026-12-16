@@ -99,10 +99,6 @@
     <string name="xda">"Foro Xda"</string>
     <string name="settings">"Ajustes"</string>
     <string name="telegram_summary">"Únete al grupo de soporte en telegram"</string>
-    <string name="no_update_available">Está ejecutando la última versión.</string>
-    <string name="label_update_available">"¡Actualización disponible!"</string>
-    <string name="label_download_update">Descargar la actualización</string>
-    <string name="checking_for_update">Buscando actualizaciones…</string>
     <string name="new_update_available">"¡Nueva actualización disponible!"</string>
     <string name="settings_app_theme">"Tema de aplicación"</string>
     <string name="app_theme_summary">"Selecciona tema de aplicación"</string>
@@ -153,7 +149,6 @@
     <string name="app_label_background_time">Uso de fondo: %1$s</string>
     <string name="johnsonran_summary">Chino simplificado</string>
     <string name="label_want_to_contribute_language">Haga clic aquí para ayudar a traducir la aplicación a su idioma.</string>
-    <string name="label_changelogs">Descubra las novedades</string>
     <string name="theme_system">Seguir el tema del sistema</string>
     <string name="label_current_data_warning_trigger_level_limit_set">Nivel de activación actual: %1$s%% (%2$s)</string>
     <string name="label_current_data_warning_trigger_level_limit_not_set">Nivel de activación actual: %1$s%%</string>
@@ -263,10 +258,6 @@
     <string name="telegram_support">Soporte de Telegram</string>
     <string name="rate_app">Califica la aplicación en Google Play</string>
     <string name="rate_app_summary">Sus comentarios son apreciados</string>
-    <string name="check_for_update">Comprobar las actualizaciones</string>
-    <string name="current_version">Versión actual: %1$s</string>
-    <string name="new_version">Nueva versión: %1$s</string>
-    <string name="update_fetch_error">No se pudieron obtener actualizaciones</string>
     <string name="light_theme_summary">Tema de luz seleccionado</string>
     <string name="system_theme_summary">Siguiendo el tema del sistema</string>
     <string name="hudaifa_abdullah_summary">Árabe</string>

@@ -240,16 +240,7 @@
     <string name="telegram_chat" translatable="false">https://t.me/datamonitor</string>
     <string name="rate_app">Ilovani Google Playda baholang</string>
     <string name="rate_app_summary">Sizning fikr-mulohazangiz qadrlanadi</string>
-    <string name="check_for_update">Yangilanishlarni tekshirish</string>
-    <string name="current_version">Joriy versiya: %1$s</string>
-    <string name="new_version">Yangi versiya: %1$s</string>
-    <string name="label_changelogs">Nimalar yangi ekanligini tekshirish</string>
-    <string name="no_update_available">Siz so\'ngi versiyadan foydalanmoqdasiz.</string>
-    <string name="label_update_available">Yangi versiya mavjud!</string>
-    <string name="label_download_update">Yangi versiyani yuklab oling</string>
-    <string name="checking_for_update">Yangilanishlar tekshirilmoqda…</string>
     <string name="new_update_available">Yangi versiya mavjud!</string>
-    <string name="update_fetch_error">Yangilanishlarni olib bo\'lmadi</string>
     <string name="settings_app_theme">Mavzu</string>
     <string name="app_theme_summary">Ilova mavzusini tanlash</string>
     <string name="theme_light">Yorug\'</string>

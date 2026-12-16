@@ -192,14 +192,7 @@
     <string name="telegram_support">Підтримка у Telegram</string>
     <string name="telegram_summary">Вступайте до групи підтримки</string>
     <string name="rate_app">Оцінити застосунок у Google Play</string>
-    <string name="current_version">Поточна версія: %1$s</string>
-    <string name="new_version">Нова версія: %1$s</string>
     <string name="rate_app_summary">Ваші відгуки для нас дуже важливі</string>
-    <string name="label_update_available">Доступна нова версія!</string>
-    <string name="label_changelogs">Дізнайтеся, що нового</string>
-    <string name="label_download_update">Завантажити оновлення</string>
-    <string name="checking_for_update">Перевірка оновлень…</string>
-    <string name="update_fetch_error">Не вдалося отримати оновлення</string>
     <string name="settings_app_theme">Оформлення</string>
     <string name="app_theme_summary">Вибір теми застосунку</string>
     <string name="theme_dark">Темна</string>
@@ -282,10 +275,8 @@
     <string name="johnsonran_summary">Китайська (спрощений)</string>
     <string name="label_want_to_contribute_language">Натисніть тут, щоб допомогти перекласти застосунок вашою мовою.</string>
     <string name="read_phone_state_permission">Дозвіл на читання стану телефону</string>
-    <string name="no_update_available">Ви використовуєте останню версію.</string>
     <string name="setup_usage_reset_date_custom_selected">Користувацький тарифний план активний</string>
     <string name="new_update_available">Доступна нова версія!</string>
-    <string name="check_for_update">Перевірте наявність оновлень</string>
     <string name="theme_light">Світла</string>
     <string name="system_theme_summary">Як у системі (за замовчуванням)</string>
     <string name="hudaifa_abdullah_summary">Арабська</string>

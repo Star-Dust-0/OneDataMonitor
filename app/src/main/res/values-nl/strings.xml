@@ -238,14 +238,6 @@
     <string name="telegram_summary">Word lid van de ondersteuningsgroep</string>
     <string name="rate_app">Beoordeel de app op Google Play</string>
     <string name="rate_app_summary">Uw feedback wordt op prijs gesteld</string>
-    <string name="check_for_update">Controleer op updates</string>
-    <string name="current_version">Huidige versie: %1$s</string>
-    <string name="new_version">Nieuwe versie: %1$s</string>
-    <string name="label_changelogs">Bekijk wat er nieuw is</string>
-    <string name="label_download_update">Download de nieuwste versie</string>
-    <string name="no_update_available">U gebruikt de nieuwste versie.</string>
-    <string name="checking_for_update">Controleren voor updates…</string>
-    <string name="update_fetch_error">Kan geen updates ophalen</string>
     <string name="settings_app_theme">Thema</string>
     <string name="app_theme_summary">Selecteer de app naam</string>
     <string name="theme_light">Licht</string>
@@ -350,7 +342,6 @@
     <string name="johnsonran_summary">Vereenvoudigd Chinees</string>
     <string name="read_phone_state_body">Apparaten met Android versie 9 en lager moeten deze toestemming handmatig verlenen. Er worden geen persoonlijke gegevens verzameld.</string>
     <string name="new_update_available">Een nieuwe versie is beschikbaar!</string>
-    <string name="label_update_available">Nieuwe versie is beschikbaar!</string>
     <string name="dark_theme_summary">Donker thema geselecteerd</string>
     <string name="crash_report_body">Het lijkt erop dat OneDataMonitor is gecrasht. U kunt het crashrapport naar de ontwikkelaar sturen om het probleem te analyseren en sneller op te lossen. Als er geen crash heeft plaatsgevonden, negeer dit dan, bij voorbaat dank.</string>
     <string name="label_custom_end_date">Eind datum: %1$s</string>

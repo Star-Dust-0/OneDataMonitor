@@ -243,7 +243,6 @@
     <string name="error_permission_denied">Autorizzazione negata. Si prega di concederla manualmente.</string>
     <string name="telegram_support">Supporto via Telegram</string>
     <string name="telegram_summary">Unisciti al gruppo di supporto</string>
-    <string name="new_version">Nuova versione: %1$s</string>
     <string name="app_theme_summary">Seleziona il tema dell\'app</string>
     <string name="theme_light">Chiaro</string>
     <string name="license_summary">Visualizza le licenze dell\'app</string>
@@ -271,13 +270,6 @@
     <string name="system_theme_summary">Seguendo il tema del sistema</string>
     <string name="label_network_signal_notification_enabled">Velocità di rete in tempo reale attivata</string>
     <string name="action_permission_granted">Autorizzazione concessa</string>
-    <string name="no_update_available">La versione in uso è l\'ultima.</string>
-    <string name="current_version">Versione attuale: %1$s</string>
-    <string name="label_changelogs">Scopri le novità</string>
-    <string name="update_fetch_error">Impossibile recuperare gli aggiornamenti</string>
-    <string name="label_update_available">Una nuova versione è disponibile!</string>
-    <string name="label_download_update">Scarica la nuova versione</string>
-    <string name="checking_for_update">Controllo degli aggiornamenti…</string>
     <string name="new_update_available">Una nuova versione è disponibile!</string>
     <string name="theme_dark">Scuro</string>
     <string name="theme_system">Segui il tema del sistema</string>
@@ -355,7 +347,6 @@
     <string name="louis_leblanc_summary">Francese</string>
     <string name="rate_app">Valuta l\'app su Google Play</string>
     <string name="rate_app_summary">Il tuo feedback è apprezzato</string>
-    <string name="check_for_update">Controlla gli aggiornamenti</string>
     <string name="Atalanttore_summary">Tedesco</string>
     <string name="Atalanttore">Ettore Atalan</string>
     <string name="gallegonovato_summary">Spagnolo</string>

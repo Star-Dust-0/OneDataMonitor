@@ -228,16 +228,7 @@
     <string name="telegram_summary">加入我们的 Telegram 群组</string>
     <string name="rate_app">为此应用评分</string>
     <string name="rate_app_summary">我们非常感谢您的反馈</string>
-    <string name="check_for_update">检查更新</string>
-    <string name="current_version">当前版本: %1$s</string>
-    <string name="new_version">最新版本: %1$s</string>
-    <string name="label_changelogs">看看更新了什么</string>
-    <string name="no_update_available">你已经在使用最新版本了.</string>
-    <string name="label_update_available">有可用更新！</string>
-    <string name="label_download_update">下载更新</string>
-    <string name="checking_for_update">检查更新中…</string>
     <string name="new_update_available">有新版本可用了！</string>
-    <string name="update_fetch_error">无法获取更新信息</string>
     <string name="settings_app_theme">应用主题</string>
     <string name="app_theme_summary">选择应用主题</string>
     <string name="theme_light">浅色主题</string>
