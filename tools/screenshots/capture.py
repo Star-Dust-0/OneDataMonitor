@@ -3567,7 +3567,20 @@ def e190_app_limit(w, h):
             note(f'{app} app picker', f'no app picker in the sheet: {labels()[:12]}')
             return False
         time.sleep(2.6)
-        if not (tap_desc(app, 3.0) or find(app) and (tap(find(app)[0], find(app)[1], 3.0) or True)):
+        chosen = False
+        for attempt in range(2):
+            if tap_desc(app, 3.0):
+                chosen = True
+                break
+            if find(app):
+                hit = find(app)
+                tap(hit[0], hit[1], 3.0)
+                chosen = True
+                break
+            # A user app is not on the first tab; the picker has a System apps tab.
+            if attempt == 0 and tap_desc('system apps', 2.6):
+                time.sleep(2.2)
+        if not chosen:
             note(f'{app} choice', f'{app} was not in the picker: {labels()[:16]}')
             return False
         time.sleep(2.6)
@@ -3576,12 +3589,18 @@ def e190_app_limit(w, h):
             return False
         shell(f'input text {limit}')
         time.sleep(1.0)
-        tap(int(w * .5), int(h * .18), 1.0)
-        time.sleep(0.8)
-        if not tap_resource('ok', 3.0):
-            note(f'{app} ok', 'no OK on the sheet')
+        # BACK closes the keyboard while the sheet is open; tapping elsewhere can dismiss the sheet
+        # itself, which is how the first attempt lost its OK button.
+        shell('input keyevent 4')
+        time.sleep(1.2)
+        if not sheet_visible():
+            note(f'{app} sheet', f'the sheet was gone after typing: {labels()[:12]}')
             return False
-        time.sleep(2.8)
+        if not tap_resource('ok', 3.0):
+            note(f'{app} ok', f'no OK on the sheet: {labels()[:14]}')
+            return False
+        time.sleep(3.0)
+        note(f'{app} saved', labels()[:14])
         return True
 
     # A. The row where a person meets it, framed before it is touched.
@@ -3622,7 +3641,7 @@ def e190_app_limit(w, h):
 
     # C. A second app, so the two alerts have to coexist rather than replace each other.
     try:
-        second = 'chrome'
+        second = 'photos'
         if set_limit(second, '0.01'):
             time.sleep(75)
             note('notifications after the second crossing', notifications())
