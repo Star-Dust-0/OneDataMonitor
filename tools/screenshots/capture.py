@@ -3568,7 +3568,12 @@ def e190_app_limit(w, h):
             return False
         time.sleep(2.6)
         chosen = False
-        for attempt in range(2):
+        # The picker has a search field, and typing the name is the only way that does not depend on
+        # which tab the app is on or where in a long list it sits.
+        if tap_desc('search apps here', 1.8) or find('search apps'):
+            shell(f'input text {app}')
+            time.sleep(2.0)
+        for attempt in range(3):
             if tap_desc(app, 3.0):
                 chosen = True
                 break
@@ -3577,16 +3582,14 @@ def e190_app_limit(w, h):
                 tap(hit[0], hit[1], 3.0)
                 chosen = True
                 break
-            # A user app is not on the first tab; the picker has a System apps tab, and the list
-            # itself runs past one screen.
-            if tap_desc('system apps', 2.6):
+            if attempt == 0 and tap_desc('system apps', 2.6):
                 time.sleep(2.2)
-            else:
-                for _ in range(6):
-                    shell(f'input swipe {int(w * .5)} {int(h * .75)} {int(w * .5)} {int(h * .35)} 300')
-                    time.sleep(1.0)
-                    if find(app):
-                        break
+                continue
+            for _ in range(3):
+                shell(f'input swipe {int(w * .5)} {int(h * .75)} {int(w * .5)} {int(h * .35)} 300')
+                time.sleep(1.0)
+                if find(app):
+                    break
         if not chosen:
             note(f'{app} choice', f'{app} was not in the picker: {labels()[:16]}')
             return False
