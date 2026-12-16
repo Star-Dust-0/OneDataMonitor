@@ -100,6 +100,22 @@ public class Common {
         });
     }
 
+    /**
+     * Whether usage access is granted, for callers that cannot throw.
+     *
+     * <p>Reading network stats with the permission revoked throws SecurityException, and on a
+     * background thread that takes the whole app down. Every screen that guards a read asks this
+     * first. When the answer itself cannot be read it says granted, so a missing package name never
+     * silently switches a screen off.
+     */
+    public static boolean hasUsageAccess(Context context) {
+        try {
+            return isUsageAccessGranted(context);
+        } catch (PackageManager.NameNotFoundException e) {
+            return true;
+        }
+    }
+
     public static Boolean isUsageAccessGranted(Context context) throws PackageManager.NameNotFoundException {
         ApplicationInfo applicationInfo = context.getPackageManager().getApplicationInfo(context.getPackageName(), 0);
         AppOpsManager appOpsManager = (AppOpsManager) context.getSystemService(APP_OPS_SERVICE);

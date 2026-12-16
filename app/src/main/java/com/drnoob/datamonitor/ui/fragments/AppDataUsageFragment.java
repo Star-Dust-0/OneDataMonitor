@@ -471,13 +471,21 @@ public class AppDataUsageFragment extends Fragment {
             Log.d(TAG, "onDataLoaded: no view yet, leaving the numbers for onCreateView");
             return;
         }
-        try {
-            totalDataUsage = getTotalDataUsage(context);
-            mTotalUsage.setText(context.getString(R.string.total_usage, totalDataUsage));
-
+        if (com.drnoob.datamonitor.Common.hasUsageAccess(context)) {
+            try {
+                totalDataUsage = getTotalDataUsage(context);
+                mTotalUsage.setText(context.getString(R.string.total_usage, totalDataUsage));
+            }
+            catch (ParseException | RemoteException e) {
+                e.printStackTrace();
+            }
+            catch (SecurityException e) {
+                // Revoked between the check and the read: the label keeps the text it has.
+                e.printStackTrace();
+            }
         }
-        catch (ParseException | RemoteException e) {
-            e.printStackTrace();
+        else {
+            Log.d(TAG, "onDataLoaded: usage access missing, total left as it is");
         }
         Log.d(TAG, "onDataLoaded: " + mSystemList.size() + " system");
         Log.d(TAG, "onDataLoaded: " + mList.size() + " user");

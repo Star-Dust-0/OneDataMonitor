@@ -94,12 +94,18 @@ public class AppDataLimitAdapter extends RecyclerView.Adapter<AppDataLimitAdapte
         }
         else {
             Float currentDataUsage = 0F;
-            try {
-                currentDataUsage = getAppMobileDataUsage(mContext, model.getUid(), SESSION_TODAY)[2] / 1024f / 1024f;
-            } catch (RemoteException e) {
-                e.printStackTrace();
-            } catch (ParseException e) {
-                e.printStackTrace();
+            if (com.drnoob.datamonitor.Common.hasUsageAccess(mContext)) {
+                try {
+                    currentDataUsage = getAppMobileDataUsage(mContext, model.getUid(), SESSION_TODAY)[2] / 1024f / 1024f;
+                } catch (RemoteException e) {
+                    e.printStackTrace();
+                } catch (ParseException e) {
+                    e.printStackTrace();
+                } catch (SecurityException e) {
+                    // Revoked between the check and the read: the row keeps its limit and shows no
+                    // usage figure, which is what the two catches above already produce.
+                    e.printStackTrace();
+                }
             }
             String dataType = "";
             Float totalDataUsage = 0F;
