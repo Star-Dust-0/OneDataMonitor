@@ -582,6 +582,32 @@ public class Common {
      * them paints it. MainActivity has painted those three views by hand since it adopted the bar;
      * every other screen that uses a ToolbarLayout does the same through this call.
      */
+    /**
+     * The back affordance on every One UI toolbar in the app: the library's own chevron
+     * (sesl_ic_ab_back_light, two strokes and no shaft) tinted with the icon token.
+     *
+     * <p>A toolbar that is left to supply its own navigation button gets it tinted through the
+     * theme, and since the OneUITheme parent change that resolves to the accent, which is how
+     * Widget style & colors, App picker, Crash report and Updates ended up with an accent-blue
+     * chevron while Container and Setup showed the icon colour.
+     */
+    public static void applyOneUiBackButton(
+            dev.oneuiproject.oneui.layout.ToolbarLayout bar, android.content.Context context) {
+        if (bar == null) {
+            return;
+        }
+        android.graphics.drawable.Drawable icon =
+                androidx.appcompat.content.res.AppCompatResources.getDrawable(context,
+                        androidx.appcompat.R.drawable.sesl_ic_ab_back_light);
+        if (icon == null) {
+            return;
+        }
+        icon = icon.mutate();
+        androidx.core.graphics.drawable.DrawableCompat.setTint(icon,
+                androidx.core.content.ContextCompat.getColor(context, R.color.text_primary));
+        bar.setNavigationButtonIcon(icon);
+    }
+
     public static void applyOneUiBarBackground(android.view.View root, int color) {
         int[] ids = {R.id.toolbarlayout_collapsing_toolbar, R.id.toolbarlayout_app_bar,
                 R.id.toolbarlayout_main_toolbar};

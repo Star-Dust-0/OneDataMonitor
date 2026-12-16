@@ -85,6 +85,7 @@ public class CrashReportActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
         int bgColor = getResources().getColor(R.color.background, getTheme());
         com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.getRoot(), bgColor);
+        com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.screenRoot, this);
         getWindow().setStatusBarColor(bgColor);
 //        getSupportActionBar().setHomeAsUpIndicator(getDrawable(R.drawable.ic_arrow));
 
