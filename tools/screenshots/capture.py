@@ -3213,6 +3213,145 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e176_timepicker(w, h):
+    """The time picker sheet after E176 swapped in the library's SESL wheel.
+
+    Three things have to be proved here and only the first is a frame: that the wheels draw, that
+    setting a time lands on the page's own row, and that the wheels follow the 12/24 hour setting.
+    The 24-hour flag is read from DateFormat at fragment creation, so it is toggled at the device
+    level and the page reopened, which is the only way a person can change it too."""
+    log = []
+    twelve = '12'
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e176', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def settled(name, delay=1.8):
+        time.sleep(delay)
+        frame(name)
+        dump(name)
+        note(name)
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.2)
+        return ok
+
+    def exact_tap(word, pause=3.0):
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return False
+        for node in root.iter('node'):
+            if (node.get('text') or '').strip().lower() == word.lower():
+                m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+                if m:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                    return True
+        return False
+
+    def picker_bounds():
+        out = shell('dumpsys activity top')
+        for line in out.splitlines():
+            if 'SeslTimePicker' in line:
+                m = re.search(r'(-?\d+),(-?\d+)-(-?\d+),(-?\d+)', line)
+                if m:
+                    return tuple(map(int, m.groups()))
+        return None
+
+    def open_custom_session():
+        for attempt in range(1, 4):
+            if not restart():
+                continue
+            time.sleep(2.2)
+            if tap_label('add custom session', 3.0):
+                time.sleep(2.2)
+                if 'add custom session' in ' '.join(labels()).lower():
+                    return True
+            note('custom session', f'attempt {attempt}: the chip did not open the page')
+        return False
+
+    def open_sheet():
+        if not tap_label('add time', 2.8):
+            note('add time', 'the Add time row was not tappable')
+            return False
+        time.sleep(2.2)
+        if not tap_contains('start time', 3.0):
+            note('start time', 'the start time row was not tappable')
+            return False
+        time.sleep(2.4)
+        return True
+
+    def set_device_24h(value):
+        shell(f'settings put system time_12_24 {value}')
+        time.sleep(1.0)
+        note(f'device time_12_24 set to {value}', shell('settings get system time_12_24').strip())
+
+    try:
+        twelve = shell('settings get system time_12_24').strip() or '12'
+        if open_custom_session():
+            if open_sheet():
+                settled('screen-e176-time-picker')
+                bounds = picker_bounds()
+                note('picker bounds px', list(bounds) if bounds else 'the picker was not in the tree')
+                note('sheet labels', labels())
+                if bounds:
+                    x1, y1, x2, y2 = bounds
+                    cx = x1 + int((x2 - x1) * 0.28)
+                    cy = y1 + (y2 - y1) // 2
+                    # A real drag on the hour wheel, so the wheel has to move for the value to land.
+                    shell(f'input swipe {cx} {cy + 90} {cx} {cy - 90} 420')
+                    time.sleep(1.8)
+                    settled('screen-e176-time-picker-after-drag', 1.2)
+                    if exact_tap('ok', 3.0):
+                        time.sleep(2.6)
+                        note('after ok', labels())
+                        settled('screen-e176-after-ok', 1.2)
+                        if exact_tap('save', 3.0) or tap_label('save', 3.0):
+                            time.sleep(2.6)
+                            note('after save', labels())
+                            settled('screen-e176-confirm', 1.2)
+                        else:
+                            note('save', f'no Save action on the page: {labels()[:10]}')
+                    else:
+                        note('ok', f'the sheet had no OK to tap: {labels()[:10]}')
+            # The 24-hour toggle: the flag is read at fragment creation, so the page is reopened.
+            if MODE == 'light':
+                set_device_24h('24')
+                if open_custom_session():
+                    if open_sheet():
+                        settled('screen-e176-time-picker-24h')
+                        note('24h sheet labels', labels())
+                        note('24h picker bounds px', list(picker_bounds() or []))
+                set_device_24h(twelve)
+    except Exception as exc:
+        log.append(('exception', repr(exc)))
+        print('e176 exception', repr(exc), flush=True)
+    finally:
+        shell(f'settings put system time_12_24 {twelve}')
+        note('device time_12_24 restored', shell('settings get system time_12_24').strip())
+
+    with open(os.path.join(OUT, f'e176-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e176 pass done', flush=True)
+
+
+
 def e175_updates(w, h):
     """The Updates page after E175, light and dark.
 
@@ -8051,6 +8190,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E176_TIMEPICKER') == '1':
+        e176_timepicker(w, h)
         return
     if os.environ.get('CAPTURE_E175_UPDATES') == '1':
         e175_updates(w, h)
