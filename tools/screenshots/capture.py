@@ -3213,6 +3213,127 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e162_pass(w, h):
+    """E162: the three paths the banner decision rests on, each photographed and each verified.
+
+    A cold start with no access must still land on the wizard. A revoke in the middle of a session
+    must leave the app on Home with the banner and the last real numbers. A tap on Grant access
+    must reach the usage-access page. The banner's height comes from the view hierarchy, so it is
+    measured rather than quoted, and the crash buffer is read after the revoke."""
+    log = []
+    banner_text = 'usage access is off'
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e162', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def crash_buffer(tag):
+        out = shell('logcat -d -b crash -t 200')
+        if not out.strip():
+            out = 'the crash buffer is empty: no entry for this window\n'
+        with open(os.path.join(OUT, f'screen-e162-crash-buffer-{tag}-{MODE}.txt'), 'w') as f:
+            f.write(out)
+        hits = [l for l in out.splitlines() if 'SecurityException' in l or 'FATAL' in l]
+        note(f'crash buffer {tag}', hits[-5:] if hits else 'empty: no FATAL and no SecurityException')
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.2)
+        return ok
+
+    def on_home():
+        for attempt in range(1, 4):
+            if not tap_bottom_tab(0):
+                time.sleep(1.5)
+                continue
+            time.sleep(2.4)
+            current = labels()
+            if any('today' in l for l in current) or any(banner_text in l for l in current):
+                return True
+            note('home tab', f'attempt {attempt}: {current[:6]}')
+        return False
+
+    def resume_via_recents():
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(0.9)
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(2.6)
+        return PKG in focus_line()
+
+    try:
+        # 1. A cold start with no access: the wizard, not Home.
+        shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+        time.sleep(1.0)
+        if restart():
+            time.sleep(2.0)
+            frame('screen-e162-cold-start-no-access')
+            dump('screen-e162-cold-start-no-access')
+            current = note('cold start with no access')
+            note('cold start landed on the wizard',
+                 any('usage access permission' in l for l in current))
+
+        # 2. Access granted: Home, and the banner absent.
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(1.0)
+        if restart() and on_home():
+            frame('screen-e162-home-granted')
+            dump('screen-e162-home-granted')
+            current = note('home granted')
+            note('banner absent with access', not any(banner_text in l for l in current))
+
+            # 3. Revoked mid-session: Home stays, the banner appears.
+            shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+            time.sleep(1.2)
+            go_home()
+            time.sleep(1.4)
+            note('resumed through recents', resume_via_recents())
+            if on_home():
+                frame('screen-e162-home-banner')
+                dump('screen-e162-home-banner')
+                current = note('home with banner')
+                note('banner present', any(banner_text in l for l in current))
+                note('grant action present', any('grant access' in l for l in current))
+                crash_buffer('after-mid-session-revoke')
+
+                # 4. The Grant access action.
+                if tap_label('grant access', 3.0):
+                    time.sleep(2.4)
+                    frame('screen-e162-grant-access-page')
+                    dump('screen-e162-grant-access-page')
+                    current = note('after grant access tap')
+                    note('grant access reached the usage page',
+                         any('usage access permission' in l or 'grant permission' in l for l in current))
+                else:
+                    note('grant access', 'the action was not tappable')
+            else:
+                note('home with banner', f'the app did not stay on Home: {labels()[:8]}')
+        else:
+            note('home', 'Home was not reached with access granted')
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.6)
+        note('access restored')
+    except Exception as exc:
+        log.append(('exception', repr(exc)))
+        print('e162 exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e162-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e162 pass done', flush=True)
+
+
 def e161_pass(w, h):
     """E160's background guards, which leave nothing on screen: the proof is logcat.
 
@@ -7230,6 +7351,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E162_PASS') == '1':
+        e162_pass(w, h)
         return
     if os.environ.get('CAPTURE_E161_PASS') == '1':
         e161_pass(w, h)
