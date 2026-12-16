@@ -177,7 +177,7 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentStart="true"
                             android:layout_toStartOf="@+id/start_time_chevron"
-                            android:text="@string/label_custom_start_time"
+                            android:text="@string/value_unavailable"
                             android:textColor="@color/text_primary"
                             android:textSize="16sp" />
 
@@ -212,7 +212,7 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentStart="true"
                             android:layout_toStartOf="@+id/end_time_chevron"
-                            android:text="@string/label_custom_end_time"
+                            android:text="@string/value_unavailable"
                             android:textColor="@color/text_primary"
                             android:textSize="16sp" />
 

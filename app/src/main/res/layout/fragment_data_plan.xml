@@ -161,7 +161,7 @@
                         android:focusable="true"
                         android:paddingTop="14dp"
                         android:paddingBottom="14dp"
-                        android:text="@string/label_custom_start_date"
+                        android:text="@string/value_unavailable"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp" />
 
@@ -179,7 +179,7 @@
                         android:focusable="true"
                         android:paddingTop="14dp"
                         android:paddingBottom="14dp"
-                        android:text="@string/label_custom_start_time"
+                        android:text="@string/value_unavailable"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp" />
 
@@ -197,7 +197,7 @@
                         android:focusable="true"
                         android:paddingTop="14dp"
                         android:paddingBottom="14dp"
-                        android:text="@string/label_custom_end_date"
+                        android:text="@string/value_unavailable"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp" />
 
@@ -215,7 +215,7 @@
                         android:focusable="true"
                         android:paddingTop="14dp"
                         android:paddingBottom="14dp"
-                        android:text="@string/label_custom_end_time"
+                        android:text="@string/value_unavailable"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp" />
 
