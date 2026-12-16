@@ -3213,6 +3213,96 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e186_sheets(w, h):
+    """E186: the eight sheet cards that stopped filling the sheet.
+
+    The question for each is not a number: does it still show all its rows, is the footer against
+    the bottom of the card with no dead strip, and did any row get cut. So each one is framed and
+    its hierarchy dumped, and the judgement is made on those afterwards."""
+    log = []
+
+    SHEETS = [
+        ('filter', 2, 'filter'),
+        ('widget-refresh', 1, 'widget refresh interval'),
+        ('notification-refresh', 1, 'notification refresh interval'),
+        ('data-warning', 1, 'data warning trigger'),
+        ('app-data-limit', 1, 'app data limit'),
+        ('combined-icon', 1, 'combined notification icon'),
+        ('download-server', 3, 'download server'),
+        ('upload-server', 3, 'upload server'),
+    ]
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e186', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        with open(os.path.join(OUT, f'ui-{name}-{MODE}.xml'), 'w') as f:
+            f.write(fresh_ui_xml())
+
+    def settled(name, delay=1.8):
+        time.sleep(delay)
+        frame(name)
+        dump(name)
+        note(name)
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.2)
+        return ok
+
+    def find_scrolled(fragment, tries=6):
+        if find(fragment):
+            return True
+        for _ in range(tries):
+            shell(f'input swipe {int(w * .5)} {int(h * .72)} {int(w * .5)} {int(h * .32)} 300')
+            time.sleep(1.0)
+            if find(fragment):
+                return True
+        return False
+
+    def tap_scrolled(fragment, pause=3.0, tries=6):
+        if find_scrolled(fragment, tries):
+            hit = find(fragment)
+            if hit:
+                tap(hit[0], hit[1], pause)
+                return True
+        return False
+
+    for name, tab, row in SHEETS:
+        try:
+            if not restart() or not tap_bottom_tab(tab):
+                note(f'{name} tab', 'the tab was not tappable')
+                continue
+            time.sleep(2.8)
+            if not tap_scrolled(row, 3.0):
+                note(f'{name} row', f'no row for {row!r}: {labels()[:12]}')
+                continue
+            time.sleep(2.8)
+            settled(f'screen-e186-{name}')
+            shell('input keyevent KEYCODE_BACK')
+            time.sleep(1.6)
+        except Exception as exc:
+            log.append((f'{name} exception', repr(exc)))
+            print('e186 exception', name, repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e186-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e186 pass done', flush=True)
+
+
+
 def e185_sheet(w, h):
     """E185: the time picker sheet and a confirm sheet, framed and dumped for measurement.
 
@@ -9042,6 +9132,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E186_SHEETS') == '1':
+        e186_sheets(w, h)
         return
     if os.environ.get('CAPTURE_E185_SHEET') == '1':
         e185_sheet(w, h)
