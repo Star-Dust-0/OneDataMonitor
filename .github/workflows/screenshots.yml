@@ -478,7 +478,7 @@ jobs:
           elif [[ "$TARGET" == 'e181_crash' ]]; then
             for mode in light dark; do
               [[ -s evidence/e181-report-$mode.txt ]] || { echo "::error::Missing evidence/e181-report-$mode.txt"; exit 1; }
-              compgen -G "evidence/screen-e181-crash-report-$mode*.png" >/dev/null || { echo "::error::Missing the crash report frame ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e181-crash-report-*$mode*.png" >/dev/null || { echo "::error::Missing the crash report frame ($mode)"; exit 1; }
               compgen -G "evidence/screen-e182-app-picker-search-$mode*.png" >/dev/null || echo "::notice::The app picker was not reached ($mode)"
             done
           elif [[ "$TARGET" == 'e177_dates' ]]; then
