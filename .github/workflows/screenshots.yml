@@ -459,7 +459,7 @@ jobs:
             for mode in light dark; do
               [[ -s evidence/e186-report-$mode.txt ]] || { echo "::error::Missing evidence/e186-report-$mode.txt"; exit 1; }
             done
-            for sheet in filter widget-refresh notification-refresh data-warning app-data-limit combined-icon download-server upload-server; do
+            for sheet in filter widget-refresh notification-refresh data-warning app-data-limit-direct combined-icon download-server upload-server; do
               compgen -G "evidence/screen-e186-$sheet-light*.png" >/dev/null || echo "::notice::Sheet not reached: $sheet"
             done
           elif [[ "$TARGET" == 'e185_sheet' ]]; then
