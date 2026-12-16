@@ -3213,6 +3213,200 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e143b_pass(w, h):
+    """E143b (capture only, same APK): the three screens the E143 pass never reached, plus the
+    chevron colours on a Settings row and an About row.
+
+    The wizard on this API level does not walk to the phone-state step by itself, and the
+    usage-access page replaces it whenever usage access is missing, so the step is opened with
+    the app's own SETUP_VALUE extra while usage access is granted. Every attempt records what
+    was actually in front, so a screen that cannot be reached is reported, not assumed."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e143b', tag, current, flush=True)
+        return current
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    def grant_usage(state='allow'):
+        shell(f'appops set {PKG} GET_USAGE_STATS {state}')
+        time.sleep(0.6)
+
+    # 1. Settings and About rows, for the chevron colour on a real preference row.
+    try:
+        if restart():
+            open_overflow()
+            time.sleep(1.0)
+            if tap_label('settings', 2.6):
+                time.sleep(1.2)
+                capture('screen-e143b-settings')
+                if tap_label('about', 2.6) or tap_label('about the app', 2.4):
+                    time.sleep(1.2)
+                    capture('screen-e143b-about')
+                else:
+                    note('about', 'no About row in Settings')
+            else:
+                note('settings', 'no Settings row in the overflow menu')
+        else:
+            note('settings', 'the app was not reached')
+    except Exception as exc:
+        log.append(('settings exception', repr(exc)))
+        print('e143b settings exception', repr(exc), flush=True)
+
+    # 2. The phone-state permission step. Usage access must be granted first: with it missing the
+    #    activity puts the usage page in front no matter which extra it was started with.
+    try:
+        if MODE == 'light':
+            grant_usage('allow')
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.4)
+            adb('shell', f'am start -W -n {LAUNCH} --ei SETUP_VALUE 181')
+            time.sleep(3.0)
+            print('e143b phone focus:', focus_line().strip(), flush=True)
+            note('phone focus', focus_line().strip()[:140])
+            frame('screen-e143b-permission-phone')
+            with open(os.path.join(OUT, f'screen-e143b-permission-phone-view-hierarchy-{MODE}.txt'), 'w') as f:
+                f.write(shell('dumpsys activity top'))
+            note('phone page')
+            # The wizard's own Next, if this page has one, so the step after it is recorded too.
+            if tap_label('next', 2.4):
+                time.sleep(1.6)
+                frame('screen-e143b-permission-phone-next')
+                note('phone next page')
+                with open(os.path.join(OUT, f'screen-e143b-permission-phone-next-view-hierarchy-{MODE}.txt'), 'w') as f:
+                    f.write(shell('dumpsys activity top'))
+    except Exception as exc:
+        log.append(('phone exception', repr(exc)))
+        print('e143b phone exception', repr(exc), flush=True)
+
+    # 3. The battery optimisation page, opened through the app's own fragment id.
+    try:
+        if MODE == 'light':
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.2)
+            adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity '
+                        f'--ei GENERAL_FRAGMENT_ID 230')
+            time.sleep(2.8)
+            print('e143b battery focus:', focus_line().strip(), flush=True)
+            frame('screen-e143b-battery')
+            with open(os.path.join(OUT, f'screen-e143b-battery-view-hierarchy-{MODE}.txt'), 'w') as f:
+                f.write(shell('dumpsys activity top'))
+            note('battery page')
+    except Exception as exc:
+        log.append(('battery exception', repr(exc)))
+        print('e143b battery exception', repr(exc), flush=True)
+
+    # 4. The Home error state, twice: a cold start with usage access revoked, and access revoked
+    #    while Home is already in front. The second one is what the user would actually see.
+    try:
+        if MODE == 'light':
+            grant_usage('ignore')
+            if restart():
+                time.sleep(3.0)
+                frame('screen-e143b-home-error-cold')
+                note('home error cold focus', focus_line().strip()[:140])
+                note('home error cold labels')
+            else:
+                note('home error cold', 'the app did not come up with usage access revoked')
+            grant_usage('allow')
+            time.sleep(0.8)
+            if restart() and tap_bottom_tab(0):
+                time.sleep(3.0)
+                note('home before revoke')
+                grant_usage('ignore')
+                time.sleep(4.5)
+                frame('screen-e143b-home-revoked-live')
+                note('home revoked live labels')
+                if tap_bottom_tab(2):
+                    time.sleep(2.0)
+                if tap_bottom_tab(0):
+                    time.sleep(3.5)
+                    frame('screen-e143b-home-revoked-refresh')
+                    note('home revoked after tab return')
+            else:
+                note('home live revoke', 'Home was not reached with usage access granted')
+            grant_usage('allow')
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.4)
+            if restart() and tap_bottom_tab(0):
+                time.sleep(3.0)
+                frame('screen-e143b-home-after-restore')
+                note('home after restore')
+            else:
+                note('home after restore', 'Home was not reached after restoring usage access')
+    except Exception as exc:
+        log.append(('home error exception', repr(exc)))
+        print('e143b home error exception', repr(exc), flush=True)
+
+    # 5. The wizard by taps alone, from a cleared setup flag: welcome -> usage -> phone -> battery.
+    #    This is the route a person takes, and it says whether the wizard advances at all.
+    try:
+        if MODE == 'light':
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.2)
+            original = read_app_prefs()
+            if 'is_setup_complete' not in original:
+                note('wizard', 'run-as could not read user_prefs.xml')
+            else:
+                write_app_prefs(re.sub(r'(<boolean name="is_setup_complete" value=")true(")', r'\1false\2', original))
+                grant_usage('ignore')
+                shell(f'am force-stop {PKG}')
+                time.sleep(2.0)
+                adb('shell', f'am start -W -n {LAUNCH}')
+                time.sleep(3.2)
+                frame('screen-e143b-wizard-welcome')
+                note('wizard welcome')
+                if tap_label('get started', 2.6):
+                    time.sleep(2.0)
+                    frame('screen-e143b-wizard-usage')
+                    note('wizard usage')
+                    grant_usage('allow')
+                    time.sleep(1.0)
+                    if tap_label('grant permission', 2.6):
+                        time.sleep(2.4)
+                        frame('screen-e143b-wizard-after-grant')
+                        note('wizard after grant focus', focus_line().strip()[:140])
+                        note('wizard after grant')
+                        if tap_label('next', 2.4):
+                            time.sleep(2.2)
+                            frame('screen-e143b-wizard-next')
+                            note('wizard next page')
+                    else:
+                        note('wizard after grant', 'no Grant permission control on the usage page')
+                else:
+                    note('wizard welcome', 'Get started was not found')
+                write_app_prefs(original)
+                grant_usage('allow')
+                shell(f'am force-stop {PKG}')
+                time.sleep(1.2)
+    except Exception as exc:
+        log.append(('wizard exception', repr(exc)))
+        print('e143b wizard exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e143b-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e143b pass done', flush=True)
+
+
 def e143_pass(w, h):
     """E143 (bundle 5): Home rows and their divider, App usage rows, the diagnostics card, the
     widget config page, the four first-run screens, and the Home error state for real.
@@ -3877,6 +4071,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E143B_PASS') == '1':
+        e143b_pass(w, h)
         return
     if os.environ.get('CAPTURE_E143_PASS') == '1':
         e143_pass(w, h)
