@@ -3274,8 +3274,16 @@ def e186_sheets(w, h):
                 return True
         return False
 
-    def tap_scrolled(fragment, pause=3.0, tries=6):
+    def tap_scrolled(fragment, pause=3.0, tries=10):
         if find_scrolled(fragment, tries):
+            # A row found near the bottom of the screen sits under the navigation bar, so the tap
+            # lands on Home instead. Nudge the page until the row is clear of it.
+            for _ in range(3):
+                hit = find(fragment)
+                if not hit or hit[1] < int(h * 0.84):
+                    break
+                shell(f'input swipe {int(w * .5)} {int(h * .70)} {int(w * .5)} {int(h * .55)} 320')
+                time.sleep(1.0)
             hit = find(fragment)
             if hit:
                 tap(hit[0], hit[1], pause)
@@ -3763,8 +3771,16 @@ def e185_sheet(w, h):
                 return True
         return False
 
-    def tap_scrolled(fragment, pause=3.0, tries=6):
+    def tap_scrolled(fragment, pause=3.0, tries=10):
         if find_scrolled(fragment, tries):
+            # A row found near the bottom of the screen sits under the navigation bar, so the tap
+            # lands on Home instead. Nudge the page until the row is clear of it.
+            for _ in range(3):
+                hit = find(fragment)
+                if not hit or hit[1] < int(h * 0.84):
+                    break
+                shell(f'input swipe {int(w * .5)} {int(h * .70)} {int(w * .5)} {int(h * .55)} 320')
+                time.sleep(1.0)
             hit = find(fragment)
             if hit:
                 tap(hit[0], hit[1], pause)
@@ -4131,8 +4147,16 @@ def e181_crash(w, h):
                 return True
         return False
 
-    def tap_scrolled(fragment, pause=3.0, tries=6):
+    def tap_scrolled(fragment, pause=3.0, tries=10):
         if find_scrolled(fragment, tries):
+            # A row found near the bottom of the screen sits under the navigation bar, so the tap
+            # lands on Home instead. Nudge the page until the row is clear of it.
+            for _ in range(3):
+                hit = find(fragment)
+                if not hit or hit[1] < int(h * 0.84):
+                    break
+                shell(f'input swipe {int(w * .5)} {int(h * .70)} {int(w * .5)} {int(h * .55)} 320')
+                time.sleep(1.0)
             hit = find(fragment)
             if hit:
                 tap(hit[0], hit[1], pause)
@@ -4332,8 +4356,16 @@ def e177_dates(w, h):
                 return True
         return False
 
-    def tap_scrolled(fragment, pause=3.0, tries=6):
+    def tap_scrolled(fragment, pause=3.0, tries=10):
         if find_scrolled(fragment, tries):
+            # A row found near the bottom of the screen sits under the navigation bar, so the tap
+            # lands on Home instead. Nudge the page until the row is clear of it.
+            for _ in range(3):
+                hit = find(fragment)
+                if not hit or hit[1] < int(h * 0.84):
+                    break
+                shell(f'input swipe {int(w * .5)} {int(h * .70)} {int(w * .5)} {int(h * .55)} 320')
+                time.sleep(1.0)
             hit = find(fragment)
             if hit:
                 tap(hit[0], hit[1], pause)
