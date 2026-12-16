@@ -3213,6 +3213,160 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e148_pass(w, h):
+    """E148: the four toolbars whose back affordance the library was drawing itself, in both
+    themes, plus a real tap on one of them so a tinted arrow that does not navigate cannot pass.
+
+    Colour alone is not enough: the library may re-apply its own drawable after ours, which would
+    keep the colour and lose the shape, so every frame is sampled for colour and for shape."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e148', tag, current, flush=True)
+        return current
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    def back(name):
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return None
+        for node in root.iter('node'):
+            desc = (node.get('content-desc') or '').lower()
+            if desc in ('navigate up', 'back', 'navigate back'):
+                return node.get('bounds')
+        return None
+
+    # 1. App updates, through Settings.
+    try:
+        if restart():
+            open_overflow()
+            time.sleep(1.0)
+            if tap_label('settings', 2.6):
+                time.sleep(1.2)
+                if tap_label('app updates', 2.8):
+                    time.sleep(2.0)
+                    capture('screen-e148-updates')
+                    note('updates back', back('updates'))
+                else:
+                    note('updates', 'no App updates row in Settings')
+            else:
+                note('settings', 'no Settings row in the overflow menu')
+    except Exception as exc:
+        log.append(('updates exception', repr(exc)))
+        print('e148 updates exception', repr(exc), flush=True)
+
+    # 2. Widget style & colors, which needs a placed widget.
+    try:
+        if MODE == 'light':
+            bound = []
+            for attempt in range(1, 3):
+                reset_launcher()
+                widget_inventory_and_update(w, h, diagnostic=True, widget_label='data plan bar (2\u00d71)',
+                                            key='e148-widget', set_test_plan=False)
+                bound = []
+                pending = None
+                for line in shell('dumpsys appwidget').splitlines():
+                    m = re.match(r'\s*\[\d+\] id=(\d+)', line)
+                    if m:
+                        pending = m.group(1)
+                        continue
+                    if pending and 'provider=' in line:
+                        if 'onedatamonitor' in line.lower():
+                            bound.append(pending)
+                        pending = None
+                if bound:
+                    break
+            if bound:
+                adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity '
+                            f'--ei appWidgetId {bound[-1]}')
+                time.sleep(2.8)
+                capture('screen-e148-widget-config')
+                note('widget config back', back('widget config'))
+            else:
+                note('widget config', 'no bound widget id after two placements')
+    except Exception as exc:
+        log.append(('widget exception', repr(exc)))
+        print('e148 widget exception', repr(exc), flush=True)
+
+    # 3. Crash report, started the way the reporter starts it.
+    try:
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity '
+                    f'--es datamonitor.crashReport "capture probe"')
+        time.sleep(2.6)
+        capture('screen-e148-crash-report')
+        note('crash report back', back('crash report'))
+    except Exception as exc:
+        log.append(('crash exception', repr(exc)))
+        print('e148 crash exception', repr(exc), flush=True)
+
+    # 4. App picker, through Exclude apps, and then a real tap on its arrow: the screen it lands on
+    #    is recorded, so a tinted arrow that does nothing cannot pass as fixed.
+    try:
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity '
+                    f'--ei GENERAL_FRAGMENT_ID 260')
+        time.sleep(2.8)
+        added = False
+        for want in ('add application', 'add', '+'):
+            hit = exact_label(want)
+            if hit:
+                tap(*hit, pause=2.2)
+                added = True
+                break
+        if not added:
+            r2 = package_row('add_app') or package_row('menu_add')
+            if r2:
+                tap_rect(r2[0], 2.2)
+                added = True
+        if added:
+            time.sleep(1.8)
+            capture('screen-e148-app-picker')
+            note('app picker back', back('app picker'))
+            if MODE == 'light':
+                before = focus_line().strip()[:120]
+                box = back('app picker')
+                if box:
+                    m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', box)
+                    if m:
+                        x1, y1, x2, y2 = map(int, m.groups())
+                        tap((x1 + x2) // 2, (y1 + y2) // 2, 2.4)
+                time.sleep(1.8)
+                frame('screen-e148-app-picker-after-back')
+                note('app picker back tap', [before, focus_line().strip()[:120], labels()])
+        else:
+            note('app picker', 'no add button on the Exclude apps page')
+    except Exception as exc:
+        log.append(('picker exception', repr(exc)))
+        print('e148 picker exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e148-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e148 pass done', flush=True)
+
+
 def e146b_pass(w, h):
     """E146b: the pages the E146 pass did not land — the Exclude apps page, its app picker, the
     delete confirmation sheet (light and dark) and the battery wizard page.
@@ -4893,6 +5047,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E148_PASS') == '1':
+        e148_pass(w, h)
         return
     if os.environ.get('CAPTURE_E146B_PASS') == '1':
         e146b_pass(w, h)
