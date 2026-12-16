@@ -3317,6 +3317,10 @@ def e160_pass(w, h):
 
     def crash_buffer(tag):
         out = shell('logcat -d -b crash -t 200')
+        if not out.strip():
+            # An empty crash buffer is the success case, so it gets a line rather than a zero-byte
+            # file: a gate that asks for -s would otherwise fail on the good outcome.
+            out = 'the crash buffer is empty: no entry for this window\n'
         with open(os.path.join(OUT, f'screen-e160-crash-buffer-{tag}-{MODE}.txt'), 'w') as f:
             f.write(out)
         hits = [l for l in out.splitlines() if 'SecurityException' in l or 'FATAL EXCEPTION' in l]
