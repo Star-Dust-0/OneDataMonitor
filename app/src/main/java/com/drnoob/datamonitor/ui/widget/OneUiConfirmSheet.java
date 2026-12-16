@@ -136,7 +136,8 @@ public class OneUiConfirmSheet {
                 }
             });
         } else {
-            cancel.setVisibility(View.GONE);
+            // One button: no divider beside it, and it takes the row instead of its half.
+            OneUiFooter.showOnly(footer, confirm);
         }
 
         if (positiveLabel != null) {
@@ -152,7 +153,7 @@ public class OneUiConfirmSheet {
                 }
             });
         } else {
-            confirm.setVisibility(View.GONE);
+            OneUiFooter.showOnly(footer, cancel);
         }
 
         // A sheet with no action row and no footer would trap the user: always let it close.

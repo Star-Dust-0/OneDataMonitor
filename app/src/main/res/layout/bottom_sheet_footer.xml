@@ -4,7 +4,18 @@
      sesl_dialog_button_text_size), a 1dp x 16dp vertical divider at 0.23 alpha, 24dp horizontal
      padding and 20dp below the row (sesl_dialog_button_bar_padding_horizontal / _bottom). The
      reference sheet on the user's phone agrees on all of them: divider 1.1dp x 16.0dp in a row of
-     about 48dp. -->
+     about 48dp.
+
+     The divider is only drawn between two buttons: OneUiFooter.showOnly() hides it, and the
+     remaining button spans the row, when a sheet has one.
+
+     Measuring this sheet: measure the button ink, not the row box. Every distance here is
+     ink-bottom to the card's bottom edge. That distance is 31.2dp on the time picker sheet and
+     31.6dp on a confirm sheet, and the reference frame on the user's phone sits at 27-33dp. It was
+     64.0dp before E187, because OneUiSheet added the gesture clearance as content padding at
+     runtime; that clearance is in no layout file. Measured from the row box instead of the ink,
+     the same sheet reads about 33dp short, which is how a review once went looking for a dead
+     space that was not there. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
