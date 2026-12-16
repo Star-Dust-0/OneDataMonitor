@@ -60,7 +60,6 @@
                 android:background="@drawable/oneui_card_top"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:enabled="false"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:paddingTop="14dp"
