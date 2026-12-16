@@ -3393,14 +3393,18 @@ def e186_sheets(w, h):
         if opened and sheet_visible():
             settled('screen-e186-app-data-limit-direct')
             note('app data limit entry point',
-                 'opened by launching AppDataLimitFragment directly: the preference is declared '
-                 'invisible, so this frame proves the card, not the way in')
+                 'reached through its own row in Settings, which E191 made visible'
+                 if reached_by_row else
+                 'opened by launching AppDataLimitFragment directly: this frame proves the card, '
+                 'not the way in')
             # Whether the feature works, not what it looks like: pick an app, set a limit, save,
             # then read the value back and see whether anything is listening for it.
             try:
                 if tap_resource('app_picker', 3.0):
                     time.sleep(2.6)
-                    if contains_tap('onedatamonitor', 3.0):
+                    hit = find('onedatamonitor')
+                    if hit:
+                        tap(hit[0], hit[1], 3.0)
                         time.sleep(2.4)
                     note('app chosen', labels()[:12])
                 if tap_resource('data_limit', 1.6):
