@@ -3273,14 +3273,28 @@ def e176_timepicker(w, h):
             return True
         return False
 
-    def picker_bounds():
-        out = shell('dumpsys activity top')
-        for line in out.splitlines():
-            if 'SeslTimePicker' in line:
-                m = re.search(r'(-?\d+),(-?\d+)-(-?\d+),(-?\d+)', line)
-                if m:
-                    return tuple(map(int, m.groups()))
-        return None
+    def wheel_target():
+        # The sheet is a dialog window, so dumpsys activity top does not carry it. uiautomator does,
+        # and each wheel exposes its selected value as numberpicker_input: the leftmost one is the
+        # hour wheel, which is the one a drag has to move.
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return None, None
+        wheels = []
+        title = None
+        for node in root.iter('node'):
+            rid = (node.get('resource-id') or '').split('/')[-1]
+            m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+            if not m:
+                continue
+            x1, y1, x2, y2 = map(int, m.groups())
+            if rid == 'numberpicker_input':
+                wheels.append((x1, y1, x2, y2, (node.get('text') or '')))
+            elif rid == 'title' and 'select' in (node.get('text') or '').lower():
+                title = (x1, y1, x2, y2, (node.get('text') or ''))
+        wheels.sort(key=lambda w: w[0])
+        return (wheels[0] if wheels else None), title
 
     def open_custom_session():
         for attempt in (1, 2, 3):
@@ -3335,16 +3349,20 @@ def e176_timepicker(w, h):
         if open_custom_session():
             if open_sheet():
                 settled('screen-e176-time-picker')
-                bounds = picker_bounds()
-                note('picker bounds px', list(bounds) if bounds else 'the picker was not in the tree')
-                if bounds:
-                    x1, y1, x2, y2 = bounds
-                    cx = x1 + int((x2 - x1) * 0.28)
-                    cy = y1 + (y2 - y1) // 2
+                wheel, title = wheel_target()
+                note('hour wheel px', list(wheel) if wheel else 'no numberpicker_input in the sheet')
+                note('sheet title px', list(title) if title else 'no title in the sheet')
+                if wheel:
+                    x1, y1, x2, y2, value = wheel
+                    cx = (x1 + x2) // 2
+                    cy = (y1 + y2) // 2
+                    note('hour wheel value before', value)
                     before = note('row before the drag')
                     shell(f'input swipe {cx} {cy + 90} {cx} {cy - 90} 420')
                     time.sleep(2.0)
                     settled('screen-e176-time-picker-after-drag', 1.2)
+                    wheel2, _ = wheel_target()
+                    note('hour wheel value after the drag', wheel2[4] if wheel2 else 'no wheel')
                     if exact_tap('ok', 3.2):
                         time.sleep(3.0)
                         after = note('row after ok')
@@ -3367,7 +3385,9 @@ def e176_timepicker(w, h):
                     if open_sheet():
                         settled('screen-e176-time-picker-24h')
                         note('24h sheet labels')
-                        note('24h picker bounds px', list(picker_bounds() or []))
+                        wheel24, title24 = wheel_target()
+                        note('24h hour wheel px', list(wheel24) if wheel24 else 'no wheel')
+                        note('24h sheet title px', list(title24) if title24 else 'no title')
                 if twelve:
                     shell(f'settings put system time_12_24 {twelve}')
                 else:
