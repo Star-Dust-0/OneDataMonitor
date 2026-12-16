@@ -27,14 +27,13 @@ import android.util.Log
 import android.view.LayoutInflater
 import androidx.core.view.MenuProvider
 import androidx.lifecycle.Lifecycle
+import androidx.picker.widget.SeslTimePicker
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.TimePicker
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.fragment.app.Fragment
@@ -239,15 +238,10 @@ class CustomSessionFragment: Fragment() {
         val dialog = com.drnoob.datamonitor.ui.widget.OneUiSheet(requireContext())
         val dialogView = LayoutInflater.from(context).inflate(R.layout.layout_time_picker, null)
         val title = dialogView.findViewById<TextView>(R.id.title)
-        val timePicker = dialogView.findViewById<TimePicker>(R.id.reset_time_picker)
+        val timePicker = dialogView.findViewById<SeslTimePicker>(R.id.reset_time_picker)
         val footer = dialogView.findViewById<ConstraintLayout>(R.id.footer)
         val cancel = footer.findViewById<TextView>(R.id.cancel)
         val ok = footer.findViewById<TextView>(R.id.ok)
-
-        ((timePicker.getChildAt(0) as LinearLayout).getChildAt(0) as LinearLayout)
-            .getChildAt(0).isVerticalScrollBarEnabled = false
-        ((timePicker.getChildAt(0) as LinearLayout).getChildAt(0) as LinearLayout)
-            .getChildAt(2).isVerticalScrollBarEnabled = false
 
         timePicker.setIs24HourView(!is12HourView)
 

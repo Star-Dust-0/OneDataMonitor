@@ -30,13 +30,18 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <TimePicker
+        <!-- The One UI time wheel is androidx.picker.widget.SeslTimePicker: that is the class the
+             library's own StartEndTimePickerDialog inflates (dialog/StartEndTimePickerDialog.kt,
+             import androidx.picker.widget.SeslTimePicker), and it is the widget the SESL picker
+             dependency already on our classpath provides. The platform TimePicker that was here
+             renders the AOSP wheels with the platform's own styling, which is not One UI, and its
+             internal view tree had to be poked at from the fragment to hide scrollbars.
+             The height is the library's own token for its dialog, 155dp. -->
+        <androidx.picker.widget.SeslTimePicker
             android:id="@+id/reset_time_picker"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:timePickerMode="spinner"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/oui_des_dialog_start_end_time_picker_height"
             android:layout_marginTop="@dimen/margin_mid_large"
-            android:scrollIndicators="none"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="0.5"
             app:layout_constraintStart_toStartOf="parent"
