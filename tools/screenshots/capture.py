@@ -3213,6 +3213,148 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e184_locale(w, h):
+    """E184: whether the chosen locale reaches the widget and the notification, not just the screen.
+
+    The screen switch is the control, it already worked. The test is the widget's text before and
+    after, read out of the hierarchy with no force-stop and no cold start, and whatever the
+    notification shade holds for this package, read with dumpsys rather than off a frame."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e184', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def settled(name, delay=1.6):
+        time.sleep(delay)
+        frame(name)
+        dump(name)
+        note(name)
+
+    def notifications():
+        out = shell('dumpsys notification --noredact')
+        keep = [l.strip() for l in out.splitlines()
+                if PKG in l or 'android.title' in l or 'android.text' in l]
+        with open(os.path.join(OUT, f'notifications-{MODE}.txt'), 'w') as f:
+            f.write(out)
+        return keep[:20]
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.2)
+        return ok
+
+    def contains_tap(fragment, pause=3.0):
+        hit = find(fragment)
+        if hit:
+            tap(hit[0], hit[1], pause)
+            return True
+        return False
+
+    def exact_tap(word, pause=3.0):
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return False
+        for node in root.iter('node'):
+            if (node.get('text') or '').strip().lower() == word.lower():
+                m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+                if m:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                    return True
+        return False
+
+    def widget_text():
+        # The widget lives on the launcher, not in the app, so its strings are read from the
+        # launcher's own hierarchy: any label that is not a launcher label is the widget's.
+        launcher = {'home', 'widgets', 'wallpapers', 'settings', 'search', 'all apps'}
+        return [l for l in labels() if l and l.lower() not in launcher]
+
+    def place_widget():
+        resolve_launcher()
+        reset_launcher()
+        go_home()
+        long_press(w * 0.5, h * 0.60)
+        if not tap_label('widgets', 2.6):
+            note('widgets sheet', f'it did not open: {labels()[:8]}')
+            return False
+        if not tap_label('onedatamonitor', 2.6):
+            for _ in range(5):
+                shell(f'input swipe {int(w*0.5)} {int(h*0.78)} {int(w*0.5)} {int(h*0.30)} 300')
+                time.sleep(1.0)
+                if tap_label('onedatamonitor', 2.6):
+                    break
+        time.sleep(1.6)
+        hit = find_norm('data numbers (2\u00d71)')
+        if not hit:
+            for _ in range(4):
+                shell(f'input swipe {int(w*0.85)} {int(h*0.45)} {int(w*0.15)} {int(h*0.45)} 400')
+                time.sleep(1.0)
+                hit = find_norm('data numbers (2\u00d71)')
+                if hit:
+                    break
+        if not hit:
+            note('widget preview', f'the 2x1 numbers preview was not found: {labels()[:10]}')
+            return False
+        long_press(hit[0], hit[1], 1400)
+        shell(f'input swipe {hit[0]} {hit[1]} {int(w*0.5)} {int(h*0.30)} 2200')
+        time.sleep(3.0)
+        return True
+
+    try:
+        if place_widget():
+            time.sleep(2.0)
+            note('widget text before', widget_text())
+            settled('screen-e184-widget-before', 1.4)
+            note('notifications before', notifications())
+            if restart() and tap_bottom_tab(1):
+                time.sleep(2.0)
+                if open_overflow() and tap_label('settings', 2.8):
+                    time.sleep(2.6)
+                    if contains_tap('language', 3.0):
+                        time.sleep(2.8)
+                        current = note('language page')
+                        switched = None
+                        for want in ('arabic', '\u0627\u0644\u0639\u0631\u0628\u064a\u0629', 'deutsch', 'fran\u00e7ais'):
+                            if contains_tap(want, 4.0):
+                                switched = want
+                                break
+                        note('language tapped', switched)
+                        time.sleep(4.0)
+                        note('after the switch')
+                        settled('screen-e184-settings-after-switch', 1.8)
+                        # The widget is read again with no force-stop and no cold start.
+                        go_home()
+                        time.sleep(2.6)
+                        note('widget text after', widget_text())
+                        settled('screen-e184-widget-after', 1.4)
+                        note('notifications after', notifications())
+                    else:
+                        note('language', f'no language row in Settings: {labels()[:12]}')
+    except Exception as exc:
+        log.append(('exception', repr(exc)))
+        print('e184 exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e184-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e184 pass done', flush=True)
+
+
+
 def e181_crash(w, h):
     """E181: whether the crash log row can actually be turned off, and whether the report follows.
 
@@ -8740,6 +8882,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E184_LOCALE') == '1':
+        e184_locale(w, h)
         return
     if os.environ.get('CAPTURE_E181_CRASH') == '1':
         e181_crash(w, h)
