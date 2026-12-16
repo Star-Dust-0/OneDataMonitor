@@ -72,9 +72,7 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.TimePicker;
 
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultCallback;
@@ -85,6 +83,7 @@ import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.picker.widget.SeslTimePicker;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
 import androidx.work.ExistingWorkPolicy;
@@ -94,12 +93,12 @@ import androidx.work.WorkManager;
 import com.drnoob.datamonitor.Common;
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.core.Values;
-import com.drnoob.datamonitor.core.base.DatePicker;
 import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.SwitchPreferenceCompat;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
 import com.drnoob.datamonitor.ui.activities.MainActivity;
+import com.drnoob.datamonitor.ui.widget.OneUiDatePickerSheet;
 import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.drnoob.datamonitor.utils.CompoundNotification;
 import com.drnoob.datamonitor.utils.DailyQuotaAlertReceiver;
@@ -1011,111 +1010,52 @@ public class SetupFragment extends Fragment {
 
                     if (PreferenceManager.getDefaultSharedPreferences(getContext()).getString(DATA_RESET, "null")
                             .equals(DATA_RESET_MONTHLY)) {
-                        BottomSheetDialog dialog = new OneUiSheet(getContext());
-                        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_date_picker, null);
-
-                        DatePicker datePicker = (DatePicker) dialogView.findViewById(R.id.reset_date_picker);
-                        Calendar calendar = Calendar.getInstance();
-                        datePicker.init(CALENDAR_YEAR, 0, 1, null);
-                        ConstraintLayout footer = dialogView.findViewById(R.id.footer);
-                        TextView cancel = footer.findViewById(R.id.cancel);
-                        TextView ok = footer.findViewById(R.id.ok);
-
-                        (((LinearLayout) ((LinearLayout) datePicker.getChildAt(0)).getChildAt(0)).getChildAt(0)).setVerticalScrollBarEnabled(false);
-                        (((LinearLayout) ((LinearLayout) datePicker.getChildAt(0)).getChildAt(0)).getChildAt(2)).setVerticalScrollBarEnabled(false);
-
                         int resetDate = PreferenceManager.getDefaultSharedPreferences(getContext())
                                 .getInt(DATA_RESET_DATE, -1);
 
-                        if (resetDate > 0) {
-                            datePicker.updateDate(datePicker.getYear(), datePicker.getMonth(), resetDate);
-                        }
+                        // The day of the month the cycle resets on. The library's SeslDatePicker is
+                        // a calendar grid, so the year and month wheels this sheet used to hide by
+                        // their android:id are gone and only the picked day is kept. The grid still
+                        // has to draw a month, so it opens on this year's January, the one month
+                        // that holds all 31 days: opening on the current month would clamp a stored
+                        // 31 to 30 in a short month and save the clamped day.
+                        Calendar today = Calendar.getInstance();
+                        new OneUiDatePickerSheet(getContext())
+                                .setTitle(getContext().getString(R.string.setup_usage_reset_date))
+                                .setDate(today.get(Calendar.YEAR), Calendar.JANUARY, resetDate > 0 ? resetDate : 1)
+                                .setOnDateSelected((year, month, dayOfMonth) -> {
+                                    PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
+                                            .putInt(DATA_RESET_DATE, dayOfMonth).apply();
 
-                        datePicker.setOnDateChangedListener(new android.widget.DatePicker.OnDateChangedListener() {
-                            @Override
-                            public void onDateChanged(android.widget.DatePicker datePicker, int i, int i1, int i2) {
-                                if (!PreferenceManager.getDefaultSharedPreferences(getContext())
-                                        .getBoolean("disable_haptics", false)) {
-                                    VibrationUtils.hapticMinor(getContext());
-                                }
-                                datePicker.updateDate(CALENDAR_YEAR, 0, datePicker.getDayOfMonth());
-                            }
-                        });
+                                    Intent i = new Intent(getContext(), NotificationUpdater.class);
+                                    getContext().sendBroadcast(i);
+                                    com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
 
-                        int yearField = getContext().getResources().getIdentifier("android:id/year", null, null);
-                        int monthField = getContext().getResources().getIdentifier("android:id/month", null, null);
-                        if(yearField != 0){
-                            View yearPicker = datePicker.findViewById(yearField);
-                            if(yearPicker != null){
-                                yearPicker.setVisibility(View.GONE);
-                            }
-                        }
-                        if(monthField != 0){
-                            View monthPicker = datePicker.findViewById(monthField);
-                            if(monthPicker != null){
-                                monthPicker.setVisibility(View.GONE);
-                            }
-                        }
+                                    String ordinal = formatOrdinalNumber(dayOfMonth, requireContext());
 
-                        cancel.setOnClickListener(new View.OnClickListener() {
-                            @Override
-                            public void onClick(View view) {
-                                dialog.dismiss();
-                            }
-                        });
+                                    mUsageResetTime.setSummary(getContext().getString(R.string.label_reset_every_month,
+                                            ordinal));
 
-                        ok.setOnClickListener(new View.OnClickListener() {
-                            @Override
-                            public void onClick(View view) {
-                                PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                                        .putInt(DATA_RESET_DATE, datePicker.getDayOfMonth()).apply();
+                                    if (PreferenceManager.getDefaultSharedPreferences(requireContext())
+                                            .getBoolean("data_usage_alert", false)) {
+                                        DataUsageMonitor.updateServiceRestart(requireContext());
+                                    }
 
-                                Intent i = new Intent(getContext(), NotificationUpdater.class);
-                                getContext().sendBroadcast(i);
-                                com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
-
-                                int date = datePicker.getDayOfMonth();
-                                String ordinal = formatOrdinalNumber(date, requireContext());
-
-                                mUsageResetTime.setSummary(getContext().getString(R.string.label_reset_every_month,
-                                        ordinal));
-
-                                dialog.dismiss();
-
-                                if (PreferenceManager.getDefaultSharedPreferences(requireContext())
-                                        .getBoolean("data_usage_alert", false)) {
-                                    DataUsageMonitor.updateServiceRestart(requireContext());
-                                }
-
-                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_data_usage_reset_date_change, ordinal), Toast.LENGTH_SHORT);
-                                snackbar.show();
-                                updateDailyQuota();
-                            }
-                        });
-
-                        dialog.setContentView(dialogView);
-                        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-                            @Override
-                            public void onShow(DialogInterface dialogInterface) {
-                                BottomSheetDialog bottomSheetDialog = (BottomSheetDialog) dialogInterface;
-                                FrameLayout bottomSheet = bottomSheetDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                                BottomSheetBehavior.from(bottomSheet).setState(BottomSheetBehavior.STATE_EXPANDED);
-                            }
-                        });
-                        dialog.show();
+                                    snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_data_usage_reset_date_change, ordinal), Toast.LENGTH_SHORT);
+                                    snackbar.show();
+                                    updateDailyQuota();
+                                })
+                                .show();
                     }
                     else if (PreferenceManager.getDefaultSharedPreferences(getContext()).getString(DATA_RESET, "null")
                             .equals(DATA_RESET_DAILY)) {
                         BottomSheetDialog dialog = new OneUiSheet(getContext());
                         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_time_picker, null);
 
-                        TimePicker timePicker = (TimePicker) dialogView.findViewById(R.id.reset_time_picker);
+                        SeslTimePicker timePicker = dialogView.findViewById(R.id.reset_time_picker);
                         ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                         TextView cancel = footer.findViewById(R.id.cancel);
                         TextView ok = footer.findViewById(R.id.ok);
-
-                        (((LinearLayout) ((LinearLayout) timePicker.getChildAt(0)).getChildAt(0)).getChildAt(0)).setVerticalScrollBarEnabled(false);
-                        (((LinearLayout) ((LinearLayout) timePicker.getChildAt(0)).getChildAt(0)).getChildAt(2)).setVerticalScrollBarEnabled(false);
 
                         int resetHour = PreferenceManager.getDefaultSharedPreferences(getContext())
                                 .getInt(DATA_RESET_HOUR, -1);
@@ -1127,13 +1067,12 @@ public class SetupFragment extends Fragment {
                             timePicker.setMinute(resetMinute);
                         }
 
-                        timePicker.setOnTimeChangedListener(new TimePicker.OnTimeChangedListener() {
-                            @Override
-                            public void onTimeChanged(TimePicker timePicker, int i, int i1) {
-                                if (!PreferenceManager.getDefaultSharedPreferences(getContext())
-                                        .getBoolean("disable_haptics", false)) {
-                                    VibrationUtils.hapticMinor(getContext());
-                                }
+                        // SeslTimePicker declares its own change listener; the platform
+                        // TimePicker's type is not the one this widget carries.
+                        timePicker.setOnTimeChangedListener((view, hourOfDay, minute) -> {
+                            if (!PreferenceManager.getDefaultSharedPreferences(getContext())
+                                    .getBoolean("disable_haptics", false)) {
+                                VibrationUtils.hapticMinor(getContext());
                             }
                         });
 
