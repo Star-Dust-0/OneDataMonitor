@@ -14,6 +14,42 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <!-- Standing notice for lost usage access. The read does not fail when the permission is
+             revoked, it keeps returning the last numbers, so the page cannot detect it from the
+             data. This banner is the honest signal: it appears above the content, leaves the
+             numbers in place, and goes away by itself when access comes back. -->
+        <LinearLayout
+            android:id="@+id/usage_access_banner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/page_inset"
+            android:layout_marginTop="@dimen/page_inset"
+            android:layout_marginEnd="@dimen/page_inset"
+            android:background="@drawable/error_banner_background"
+            android:elevation="@dimen/elevation_small"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_info"
+                app:tint="@color/error" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:text="@string/usage_access_lost_banner"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+        </LinearLayout>
+
         <!-- OneUI 9 Hero Usage Header -->
         <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:id="@+id/hero_usage_section"
