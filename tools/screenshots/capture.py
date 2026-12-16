@@ -3213,6 +3213,150 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e157_pass(w, h):
+    """The three measurements e153_pass could not reach, plus the minute wheel.
+
+    The App theme and About rows are on the Settings page behind the bar's overflow, and the
+    Theme row is titled "Theme", not "App theme": that is why the earlier pass looked in the
+    wrong list. Every sheet frame here waits for the sheet to settle, because a frame taken
+    during the slide-up shows the sheet lower than the view dump taken a moment later."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e157', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def settled(name, delay=1.4):
+        time.sleep(delay)
+        frame(name)
+        dump(name)
+        note(name)
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.0)
+        return ok
+
+    def find_row(fragment, tries=6, direction='down'):
+        hit = wait_for_row(fragment, w, h, 2)
+        if hit and tap(*hit, pause=2.8):
+            return True
+        for _ in range(tries):
+            if direction == 'down':
+                drag(w * 0.5, h * 0.80, w * 0.5, h * 0.28, 600)
+            else:
+                drag(w * 0.5, h * 0.28, w * 0.5, h * 0.80, 600)
+            time.sleep(1.2)
+            if tap_label(fragment, 2.8):
+                return True
+        return False
+
+    def open_settings():
+        if not restart() or not tap_bottom_tab(1):
+            note('settings', 'the app or the bar was not reached')
+            return False
+        time.sleep(2.0)
+        if not open_overflow():
+            note('settings', f'the overflow was not found: {labels()[:8]}')
+            return False
+        time.sleep(1.0)
+        if tap_label('settings', 2.8):
+            time.sleep(2.4)
+            return True
+        note('settings', f'the Settings item was not in the overflow: {labels()[:10]}')
+        return False
+
+    # A. The filter sheet, settled, for its title's ink from the sheet edge.
+    try:
+        if MODE == 'light':
+            if restart() and tap_bottom_tab(2):
+                time.sleep(2.6)
+                if tap_label('filter', 3.0):
+                    settled('screen-e157-filter-sheet', 1.6)
+                else:
+                    note('filter sheet', 'the Filter control was not found')
+    except Exception as exc:
+        log.append(('filter sheet exception', repr(exc)))
+        print('e157 filter sheet exception', repr(exc), flush=True)
+
+    # B. The Theme sheet.
+    try:
+        if MODE == 'light':
+            if open_settings():
+                note('settings page')
+                if find_row('theme', tries=6, direction='down'):
+                    settled('screen-e157-theme-sheet', 1.6)
+                else:
+                    note('theme sheet', f'the Theme row was not reached: {labels()[:10]}')
+    except Exception as exc:
+        log.append(('theme sheet exception', repr(exc)))
+        print('e157 theme sheet exception', repr(exc), flush=True)
+
+    # C. The update check sheet, from About.
+    try:
+        if MODE == 'light':
+            if open_settings():
+                if find_row('about', tries=6, direction='down'):
+                    time.sleep(1.8)
+                    if tap_label('check for updates', 2.4):
+                        settled('screen-e157-update-check-sheet', 1.2)
+                    else:
+                        note('update check', f'the row was not found: {labels()[:10]}')
+                else:
+                    note('update check', f'the About row was not reached: {labels()[:10]}')
+    except Exception as exc:
+        log.append(('update check exception', repr(exc)))
+        print('e157 update check exception', repr(exc), flush=True)
+
+    # D. The minute wheel, at the minute column's own centre from the dump (205dp, not 238dp).
+    try:
+        if MODE == 'light':
+            for attempt in range(1, 3):
+                if not restart() or not tap_bottom_tab(2):
+                    continue
+                time.sleep(2.6)
+                if not tap_label('filter', 2.8):
+                    continue
+                time.sleep(2.2)
+                if not tap_label('add custom session', 3.0):
+                    continue
+                time.sleep(2.2)
+                if not tap_label('add time', 2.6):
+                    continue
+                time.sleep(2.2)
+                if not tap_contains('start time', 3.0):
+                    note('minute wheel', f'attempt {attempt}: the start time row was not tappable')
+                    continue
+                time.sleep(2.4)
+                before = note('before minute wheel')
+                drag(w * 0.50, h * 0.76, w * 0.50, h * 0.70, 500)
+                time.sleep(1.8)
+                settled('screen-e157-time-picker-minute-changed', 0.6)
+                after = note('after minute wheel')
+                note('minute moved', [before, after])
+                break
+    except Exception as exc:
+        log.append(('minute wheel exception', repr(exc)))
+        print('e157 minute wheel exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e157-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e157 pass done', flush=True)
+
+
 def e156_pass(w, h):
     """E156 plus the last open item: the App picker's menu frame proving the sentence-case string
     on a build, and the Home banner reached the way a person reaches it.
@@ -6739,6 +6883,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E157_PASS') == '1':
+        e157_pass(w, h)
         return
     if os.environ.get('CAPTURE_E156_PASS') == '1':
         e156_pass(w, h)
