@@ -3441,6 +3441,24 @@ def e181_crash(w, h):
                     break
         return out
 
+    def find_scrolled(fragment, tries=6):
+        if find(fragment):
+            return True
+        for _ in range(tries):
+            shell(f'input swipe {int(w * .5)} {int(h * .72)} {int(w * .5)} {int(h * .32)} 300')
+            time.sleep(1.0)
+            if find(fragment):
+                return True
+        return False
+
+    def tap_scrolled(fragment, pause=3.0, tries=6):
+        if find_scrolled(fragment, tries):
+            hit = find(fragment)
+            if hit:
+                tap(hit[0], hit[1], pause)
+                return True
+        return False
+
     def clipboard():
         for cmd in ('dumpsys clipboard', 'cmd clipboard get'):
             out = shell(cmd)
@@ -3484,7 +3502,7 @@ def e181_crash(w, h):
             time.sleep(2.0)
             if open_overflow() and tap_label('settings', 2.8):
                 time.sleep(2.6)
-                if contains_tap('crash report', 3.0):
+                if tap_scrolled('crash report', 3.0):
                     time.sleep(3.0)
                     tree = dump('screen-e181-crash-report')
                     note('crash report page')
@@ -3530,7 +3548,7 @@ def e181_crash(w, h):
             time.sleep(2.6)
             if contains_tap('filter', 3.0):
                 time.sleep(2.4)
-                if contains_tap('exclude apps', 3.0):
+                if tap_scrolled('exclude apps', 3.0):
                     time.sleep(2.4)
                     if contains_tap('add application', 2.8):
                         time.sleep(2.8)
@@ -3615,6 +3633,26 @@ def e177_dates(w, h):
             return True
         return False
 
+    def find_scrolled(fragment, tries=6):
+        # The Setup page and the Settings page both run past one screen, and the rows this pass
+        # needs sit below the fold: search, then scroll and search again.
+        if find(fragment):
+            return True
+        for _ in range(tries):
+            shell(f'input swipe {int(w * .5)} {int(h * .72)} {int(w * .5)} {int(h * .32)} 300')
+            time.sleep(1.0)
+            if find(fragment):
+                return True
+        return False
+
+    def tap_scrolled(fragment, pause=3.0, tries=6):
+        if find_scrolled(fragment, tries):
+            hit = find(fragment)
+            if hit:
+                tap(hit[0], hit[1], pause)
+                return True
+        return False
+
     def prefs():
         return shell(f'run-as {PKG} cat {PREFS}')
 
@@ -3630,7 +3668,7 @@ def e177_dates(w, h):
                 continue
             time.sleep(2.6)
             note(f'setup page {attempt}')
-            if contains_tap('data plan', 3.0):
+            if tap_scrolled('data plan', 3.0):
                 time.sleep(2.6)
                 current = note(f'plan page {attempt}')
                 if any('data limit' in l.lower() or 'monthly' in l.lower() for l in current):
@@ -3659,7 +3697,7 @@ def e177_dates(w, h):
             else:
                 note('daily', f'no Daily row on the plan page: {labels()[:12]}')
         if setup_page():
-            if contains_tap('reset usage time', 3.0):
+            if tap_scrolled('reset usage time', 3.0):
                 time.sleep(2.8)
                 current = note('after the reset row')
                 if any('select' in l.lower() for l in current) or any('cancel' in l.lower() for l in current):
@@ -3715,7 +3753,7 @@ def e177_dates(w, h):
             with open(os.path.join(OUT, f'prefs-before-plan-dates-{MODE}.txt'), 'w') as f:
                 f.write(xml_before)
             note('stored start before', pref_value(xml_before, 'data_reset_custom_date_start'))
-            if contains_tap('start date', 3.0):
+            if tap_scrolled('start date', 3.0):
                 time.sleep(3.0)
                 note('start date sheet')
                 settled('screen-e177-plan-start-date-sheet', 1.4)
@@ -3730,7 +3768,7 @@ def e177_dates(w, h):
                     note('after start date ok', labels())
             else:
                 note('start date', f'no start date row: {labels()[:12]}')
-            if contains_tap('end date', 3.0):
+            if tap_scrolled('end date', 3.0):
                 time.sleep(3.0)
                 note('end date sheet')
                 settled('screen-e177-plan-end-date-sheet', 1.4)
@@ -3758,7 +3796,7 @@ def e177_dates(w, h):
                 time.sleep(2.8)
                 if contains_tap('filter', 3.0):
                     time.sleep(2.6)
-                    if contains_tap('exclude apps', 3.0):
+                    if tap_scrolled('exclude apps', 3.0):
                         time.sleep(2.6)
                         if contains_tap('add application', 2.8):
                             time.sleep(2.6)
@@ -3798,7 +3836,7 @@ def e177_dates(w, h):
             time.sleep(2.0)
             if open_overflow() and tap_label('settings', 2.8):
                 time.sleep(2.6)
-                if contains_tap('crash report', 3.0):
+                if tap_scrolled('crash report', 3.0):
                     time.sleep(3.0)
                     note('crash report page')
                     note('checked states before', checked_states())
@@ -3828,7 +3866,7 @@ def e177_dates(w, h):
             if exact_tap('custom', 2.6) or contains_tap('custom', 2.6):
                 time.sleep(2.4)
                 current = note('custom plan rows')
-                if contains_tap('start time', 3.0):
+                if tap_scrolled('start time', 3.0):
                     time.sleep(3.0)
                     note('after the plan start time tap')
                     crash_buffer('plan-start-time')
