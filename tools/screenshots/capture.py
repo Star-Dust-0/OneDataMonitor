@@ -3213,6 +3213,213 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e149_pass(w, h):
+    """E149 (bundle 7): the custom session card and its divider, the widget preview colours and a
+    placed widget that must not have migrated, the Home banner with usage access off and its
+    control with access on, the Exclude apps delete sheet, the battery wizard page, and one
+    E148 page re-shot after ContainerActivity lost its own back-button line."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e149', tag, current, flush=True)
+        return current
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    # 1. Add custom session: one card, and the divider's inset from the card edge.
+    try:
+        reached = False
+        if restart() and tap_bottom_tab(2):
+            time.sleep(2.4)
+            if tap_label('filter', 2.6):
+                time.sleep(2.0)
+                if tap_label('add custom session', 3.0):
+                    time.sleep(2.0)
+                    if 'add custom session' in ' '.join(labels()).lower():
+                        capture('screen-e149-custom-session')
+                        reached = True
+        if not reached:
+            note('custom session', 'the chip route did not open the page')
+    except Exception as exc:
+        log.append(('custom session exception', repr(exc)))
+        print('e149 custom session exception', repr(exc), flush=True)
+
+    # 2. The widget preview, in both themes, plus the placed widget itself.
+    try:
+        bound = []
+        for attempt in range(1, 3):
+            reset_launcher()
+            widget_inventory_and_update(w, h, diagnostic=True, widget_label='data plan bar (2\u00d71)',
+                                        key=f'e149-widget-{MODE}', set_test_plan=False)
+            bound = []
+            pending = None
+            for line in shell('dumpsys appwidget').splitlines():
+                m = re.match(r'\s*\[\d+\] id=(\d+)', line)
+                if m:
+                    pending = m.group(1)
+                    continue
+                if pending and 'provider=' in line:
+                    if 'onedatamonitor' in line.lower():
+                        bound.append(pending)
+                    pending = None
+            if bound:
+                break
+        frame('screen-e149-widget-placed')
+        if bound:
+            adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity '
+                        f'--ei appWidgetId {bound[-1]}')
+            time.sleep(2.8)
+            capture('screen-e149-widget-config')
+        else:
+            note('widget config', 'no bound widget id')
+    except Exception as exc:
+        log.append(('widget exception', repr(exc)))
+        print('e149 widget exception', repr(exc), flush=True)
+
+    # 3. Home with usage access revoked (the banner) and with it granted (the control).
+    try:
+        if MODE == 'light':
+            shell(f'appops set {PKG} GET_USAGE_STATS allow')
+            time.sleep(0.8)
+            if restart() and tap_bottom_tab(0):
+                time.sleep(3.0)
+                frame('screen-e149-home-granted')
+                note('home granted')
+                shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+                time.sleep(4.0)
+                frame('screen-e149-home-revoked')
+                with open(os.path.join(OUT, f'screen-e149-home-revoked-view-hierarchy-{MODE}.txt'), 'w') as f:
+                    f.write(shell('dumpsys activity top'))
+                note('home revoked')
+                shell(f'appops set {PKG} GET_USAGE_STATS allow')
+                time.sleep(3.0)
+                frame('screen-e149-home-restored')
+                note('home restored')
+            else:
+                note('home', 'the Home tab was not reached')
+    except Exception as exc:
+        log.append(('home exception', repr(exc)))
+        print('e149 home exception', repr(exc), flush=True)
+
+    # 4. Exclude apps from its own row, then the picker and the delete sheet.
+    try:
+        if restart() and tap_bottom_tab(1):
+            time.sleep(1.8)
+            hit = wait_for_row('Exclude apps', w, h, 3)
+            if not hit:
+                for _ in range(4):
+                    drag(w * 0.5, h * 0.80, w * 0.5, h * 0.28, 600)
+                    time.sleep(1.2)
+                    if tap_label('exclude apps', 2.6):
+                        hit = True
+                        break
+            elif tap(*hit, pause=2.6):
+                hit = True
+            if hit:
+                time.sleep(1.8)
+                capture('screen-e149-exclude')
+                added = False
+                for want in ('add application', 'add', '+'):
+                    h2 = exact_label(want)
+                    if h2:
+                        tap(*h2, pause=2.2)
+                        added = True
+                        break
+                if added:
+                    time.sleep(1.8)
+                    capture('screen-e149-app-picker')
+                    picked = False
+                    for want in ('chrome', 'gmail', 'youtube', 'photos', 'maps'):
+                        h3 = exact_label(want)
+                        if h3:
+                            tap(*h3, pause=2.0)
+                            picked = True
+                            break
+                    if picked:
+                        time.sleep(1.8)
+                        long_press(w * .5, h * .32)
+                        time.sleep(1.6)
+                        current = note('exclude selection')
+                        if any('delete' in l for l in current):
+                            h4 = exact_label('delete')
+                            if h4:
+                                tap(*h4, pause=2.0)
+                                time.sleep(1.6)
+                                frame('screen-e149-confirm-sheet')
+                                with open(os.path.join(OUT, f'screen-e149-confirm-sheet-view-hierarchy-{MODE}.txt'), 'w') as f:
+                                    f.write(shell('dumpsys activity top'))
+                                note('confirm sheet')
+                            else:
+                                note('confirm sheet', 'no Delete action')
+                        else:
+                            note('confirm sheet', 'no selection mode')
+                    else:
+                        note('confirm sheet', 'no app in the picker')
+                else:
+                    note('exclude', 'no add button on the Exclude apps page')
+            else:
+                note('exclude', 'the Exclude apps row was not reached')
+    except Exception as exc:
+        log.append(('exclude exception', repr(exc)))
+        print('e149 exclude exception', repr(exc), flush=True)
+
+    # 5. The battery wizard page, and 6. one E148 page after the merge.
+    try:
+        if MODE == 'light':
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.2)
+            original = read_app_prefs()
+            if 'is_setup_complete' in original:
+                edited = re.sub(r'(<boolean name="is_setup_complete" value=")true(")', r'\1false\2', original)
+                write_app_prefs(edited)
+                back = read_app_prefs()
+                note('battery prefs', 'value="false"' in back)
+                shell(f'am force-stop {PKG}')
+                time.sleep(2.0)
+                adb('shell', f'am start -W -n {LAUNCH}')
+                time.sleep(3.2)
+                note('battery wizard focus', focus_line().strip()[:140])
+                if tap_label('get started', 3.0):
+                    time.sleep(2.4)
+                    capture('screen-e149-battery')
+                else:
+                    note('battery', 'Get started was not found')
+                write_app_prefs(original)
+                shell(f'am force-stop {PKG}')
+                time.sleep(1.2)
+            else:
+                note('battery', 'run-as could not read user_prefs.xml')
+            adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity '
+                        f'--es datamonitor.crashReport "capture probe"')
+            time.sleep(2.6)
+            capture('screen-e149-crash-report')
+    except Exception as exc:
+        log.append(('battery/crash exception', repr(exc)))
+        print('e149 battery/crash exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e149-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e149 pass done', flush=True)
+
+
 def e146d_pass(w, h):
     """E146d: the phone-state permission page, which the wizard can only show while usage access is
     NOT granted, because SetupActivity.onStart hands over to MainActivity as soon as it is.
@@ -5257,6 +5464,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E149_PASS') == '1':
+        e149_pass(w, h)
         return
     if os.environ.get('CAPTURE_E146D_PASS') == '1':
         e146d_pass(w, h)
