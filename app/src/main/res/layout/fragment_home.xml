@@ -48,6 +48,26 @@
                 android:text="@string/usage_access_lost_banner"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
+
+            <!-- The way out of the state the sentence describes. Same weight as the app's other
+                 inline text actions, and its 30dp box fits inside the banner's 52dp without
+                 making it taller. -->
+            <TextView
+                android:id="@+id/usage_access_grant"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/oneui_row_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingStart="8dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="4dp"
+                android:text="@string/action_grant_access"
+                android:textColor="@color/primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <!-- OneUI 9 Hero Usage Header -->
