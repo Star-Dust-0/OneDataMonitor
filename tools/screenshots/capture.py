@@ -3213,6 +3213,169 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e153_pass(w, h):
+    """E153 and E154: the time picker as a OneUiSheet with its wheels working, the confirm
+    sheet's new title inset, and one more titled sheet for the set.
+
+    The wheels are exercised because OneUiSheet walks the view tree to hide drag handles, which
+    is the one thing in the new path that touches the tree: a frame after changing the hour and
+    one after changing the minute, with the picker's own labels recorded before and after."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e153', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.0)
+        return ok
+
+    def tap_contains(fragment, pause=2.4):
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return False
+        for node in root.iter('node'):
+            label = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).lower()
+            m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+            if fragment.lower() in label and m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                return True
+        return False
+
+    def exclude_page():
+        if not restart() or not tap_bottom_tab(1):
+            note('exclude', 'the app or the bar was not reached')
+            return False
+        time.sleep(1.8)
+        hit = wait_for_row('Exclude apps', w, h, 3)
+        if hit and tap(*hit, pause=2.6):
+            return True
+        for _ in range(4):
+            drag(w * 0.5, h * 0.80, w * 0.5, h * 0.28, 600)
+            time.sleep(1.2)
+            if tap_label('exclude apps', 2.6):
+                return True
+        note('exclude', f'the Exclude apps row was not reached: {labels()[:8]}')
+        return False
+
+    # 1. The time picker sheet, then the wheels.
+    try:
+        if MODE == 'light':
+            for attempt in range(1, 3):
+                if not restart() or not tap_bottom_tab(2):
+                    continue
+                time.sleep(2.6)
+                if not tap_label('filter', 2.8):
+                    continue
+                time.sleep(2.2)
+                if not tap_label('add custom session', 3.0):
+                    continue
+                time.sleep(2.2)
+                if not tap_label('add time', 2.6):
+                    note('time picker', f'attempt {attempt}: Add time was not tappable')
+                    continue
+                time.sleep(2.2)
+                if not tap_contains('start time', 3.0):
+                    note('time picker', f'attempt {attempt}: the start time row was not tappable')
+                    continue
+                time.sleep(2.4)
+                frame('screen-e153-time-picker')
+                dump('screen-e153-time-picker')
+                before = note('time picker before')
+                # The hour wheel, then the minute wheel.
+                drag(w * 0.34, h * 0.76, w * 0.34, h * 0.70, 500)
+                time.sleep(1.8)
+                frame('screen-e153-time-picker-hour-changed')
+                note('after hour wheel')
+                drag(w * 0.58, h * 0.76, w * 0.58, h * 0.70, 500)
+                time.sleep(1.8)
+                frame('screen-e153-time-picker-minute-changed')
+                after = note('after minute wheel')
+                note('wheels moved', [before, after])
+                break
+    except Exception as exc:
+        log.append(('time picker exception', repr(exc)))
+        print('e153 time picker exception', repr(exc), flush=True)
+
+    # 2. The confirm sheet's title, from the row the picker adds.
+    try:
+        if exclude_page():
+            time.sleep(1.8)
+            if tap_label('add application', 2.6):
+                time.sleep(2.4)
+                picked = False
+                for want in ('onedatamonitor', 'com.onedatamonitor.app'):
+                    h3 = exact_label(want)
+                    if h3:
+                        tap(*h3, pause=2.6)
+                        picked = True
+                        break
+                if picked:
+                    time.sleep(2.2)
+                    row = exact_label('onedatamonitor') or exact_label('com.onedatamonitor.app')
+                    if row:
+                        long_press(row[0], row[1], 1100)
+                        time.sleep(1.8)
+                        current = note('exclude selection')
+                        if any('delete' in l for l in current):
+                            h4 = exact_label('delete')
+                            if h4:
+                                tap(*h4, pause=2.2)
+                                time.sleep(1.8)
+                                frame('screen-e153-confirm-sheet')
+                                dump('screen-e153-confirm-sheet')
+                                note('confirm sheet')
+                            else:
+                                note('confirm sheet', 'no Delete action')
+                        else:
+                            note('confirm sheet', 'no selection mode after the long press')
+                    else:
+                        note('confirm sheet', 'the added row was not found')
+                else:
+                    note('confirm sheet', 'no app row in the picker')
+            else:
+                note('confirm sheet', 'no add button on the Exclude apps page')
+    except Exception as exc:
+        log.append(('confirm sheet exception', repr(exc)))
+        print('e153 confirm sheet exception', repr(exc), flush=True)
+
+    # 3. One more titled sheet for the set: the App usage filter sheet.
+    try:
+        if MODE == 'light':
+            if restart() and tap_bottom_tab(2):
+                time.sleep(2.6)
+                if tap_label('filter', 3.0):
+                    time.sleep(2.4)
+                    frame('screen-e153-filter-sheet')
+                    dump('screen-e153-filter-sheet')
+                    note('filter sheet')
+                else:
+                    note('filter sheet', 'the Filter control was not found')
+    except Exception as exc:
+        log.append(('filter sheet exception', repr(exc)))
+        print('e153 filter sheet exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e153-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e153 pass done', flush=True)
+
+
 def e152_pass(w, h):
     """E152: the two frames the e151_pass run did not reach, on the same tree.
 
@@ -6372,6 +6535,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E153_PASS') == '1':
+        e153_pass(w, h)
         return
     if os.environ.get('CAPTURE_E152_PASS') == '1':
         e152_pass(w, h)
