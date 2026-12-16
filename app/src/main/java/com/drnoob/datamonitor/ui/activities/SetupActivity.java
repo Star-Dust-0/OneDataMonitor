@@ -114,7 +114,8 @@ public class SetupActivity extends AppCompatActivity {
         // The bar draws itself; its navigation button is the back-to-previous-step control, which
         // the wizard hides on the first step below.
         binding.screenRoot.setShowNavigationButton(true);
-        binding.screenRoot.setNavigationButtonIcon(getDrawable(R.drawable.ic_arrow_back));
+        // Same back glyph as every other bar in the app.
+        com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.screenRoot, this);
         binding.screenRoot.setNavigationButtonTooltip(
                 getString(androidx.appcompat.R.string.abc_action_bar_up_description));
         binding.screenRoot.setNavigationButtonOnClickListener(
