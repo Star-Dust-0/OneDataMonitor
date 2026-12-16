@@ -478,6 +478,12 @@ jobs:
               compgen -G "evidence/ui-screen-e185-time-picker-sheet-$mode.xml" >/dev/null || { echo "::error::Missing the time picker sheet hierarchy ($mode)"; exit 1; }
               compgen -G "evidence/screen-e185-confirm-sheet-$mode*.png" >/dev/null || { echo "::error::Missing the confirm sheet frame ($mode)"; exit 1; }
               compgen -G "evidence/ui-screen-e185-confirm-sheet-$mode.xml" >/dev/null || { echo "::error::Missing the confirm sheet hierarchy ($mode)"; exit 1; }
+              grep -q 'footer_divider' "evidence/ui-screen-e185-confirm-sheet-$mode.xml" && { echo "::error::The divider is still in the single-button sheet ($mode)"; exit 1; }
+              if compgen -G "evidence/ui-screen-e185-two-button-sheet-$mode.xml" >/dev/null; then
+                grep -q 'footer_divider' "evidence/ui-screen-e185-two-button-sheet-$mode.xml" || { echo "::error::The divider is gone from a two-button sheet ($mode)"; exit 1; }
+              else
+                echo "::notice::The two-button sheet was not reached ($mode)"
+              fi
             done
           elif [[ "$TARGET" == 'e184_locale' ]]; then
             [[ -s evidence/e184-report-light.txt ]] || { echo "::error::Missing evidence/e184-report-light.txt"; exit 1; }
