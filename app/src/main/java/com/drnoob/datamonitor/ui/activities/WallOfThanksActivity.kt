@@ -50,16 +50,22 @@ import com.drnoob.datamonitor.core.Values.WALL_OF_THANKS_FEATURED_DONORS
 import com.drnoob.datamonitor.core.Values.WALL_OF_THANKS_LAST_UPDATE
 import com.drnoob.datamonitor.databinding.ActivityWallOfThanksBinding
 import com.drnoob.datamonitor.utils.SharedPreferences
+import com.drnoob.datamonitor.utils.LocaleHelper
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
 import android.widget.Toast
+import android.content.Context
 import dev.oneuiproject.oneui.widget.SemToast
 
 
 class WallOfThanksActivity : AppCompatActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
     companion object {
         private val TAG = WallOfThanksActivity::class.simpleName
     }

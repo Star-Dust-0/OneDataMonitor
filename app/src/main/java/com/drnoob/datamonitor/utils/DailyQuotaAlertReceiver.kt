@@ -48,6 +48,8 @@ class DailyQuotaAlertReceiver: BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context?, intent: Intent?) {
+        // The locale wrapper shadows the parameter: every string below is built from it.
+        val context = context?.let { LocaleHelper.wrap(it) } ?: return
         // A revoked permission makes the read below throw, and a receiver that throws on every run
         // fails where nobody sees it. Skip this run, say why, and leave the alarm alone: retrying in
         // a loop would only fill the log.
@@ -132,6 +134,7 @@ class DailyQuotaAlertReceiver: BroadcastReceiver() {
     open class ResetDataQuotaAlert: BroadcastReceiver() {
 
         override fun onReceive(context: Context?, intent: Intent?) {
+            val context = context?.let { LocaleHelper.wrap(it) } ?: return
             Log.d(TAG, "onReceive: Restarting quota alert")
             PreferenceManager.getDefaultSharedPreferences(context!!).edit()
                 .putBoolean(DATA_QUOTA_WARNING_SHOWN, false).apply()
