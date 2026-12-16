@@ -92,6 +92,7 @@ import androidx.work.WorkManager;
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.adapters.data.OverviewModel;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
+import com.drnoob.datamonitor.ui.activities.SetupActivity;
 import com.drnoob.datamonitor.utils.NotificationService;
 import com.drnoob.datamonitor.utils.SmartDataAllocationService;
 import com.drnoob.datamonitor.utils.VibrationUtils;
@@ -689,6 +690,20 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         View banner = getView().findViewById(R.id.usage_access_banner);
         if (banner == null) {
             return;
+        }
+        View grant = getView().findViewById(R.id.usage_access_grant);
+        if (grant != null) {
+            grant.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    // The same path the cold-start redirect takes: the wizard's usage access page,
+                    // which sends the user to the system setting and comes back to a fresh Home.
+                    startActivity(new Intent(requireContext(), SetupActivity.class)
+                            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            .putExtra(com.drnoob.datamonitor.core.Values.SETUP_VALUE,
+                                    com.drnoob.datamonitor.core.Values.USAGE_ACCESS_DISABLED));
+                }
+            });
         }
         banner.setVisibility(hasUsageAccess() ? View.GONE : View.VISIBLE);
     }
