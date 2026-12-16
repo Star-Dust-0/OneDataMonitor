@@ -236,16 +236,7 @@
     <string name="telegram_summary">加入支援群組</string>
     <string name="rate_app">在 Google Play 上為應用程式進行評分</string>
     <string name="rate_app_summary">感謝您的回饋</string>
-    <string name="check_for_update">檢查更新</string>
-    <string name="current_version">目前版本：%1$s</string>
-    <string name="new_version">新版本：%1$s</string>
-    <string name="label_changelogs">了解最新消息</string>
-    <string name="no_update_available">您正在執行最新版本。</string>
-    <string name="label_update_available">新版本已經推出！</string>
-    <string name="label_download_update">下載新版本</string>
-    <string name="checking_for_update">查詢更新…</string>
     <string name="new_update_available">有新版本推出！</string>
-    <string name="update_fetch_error">無法接收更新</string>
     <string name="settings_app_theme">主題</string>
     <string name="app_theme_summary">選擇程式主題</string>
     <string name="theme_light">明亮</string>

@@ -7,17 +7,11 @@
     <string name="error_permission_denied">परवानगी नाकारली . कृपया ते मॅन्युअली मंजूर करा.</string>
     <string name="rate_app">Google Play वर अॅपला रेट करा</string>
     <string name="battery_optimisation_disabled">बॅटरी ऑप्टिमायझेशन अकार्यान्वीत केले</string>
-    <string name="current_version">वर्तमान आवृत्ती: %1$s</string>
     <string name="label_no_additional_lang">अ ॅपचे भाषांतर करण्यात मदत करण्यासाठी येथे क्लिक करा.</string>
-    <string name="check_for_update">अपडेट्स करीता तपासा</string>
     <string name="upi_app_not_found">प्रथम हे करू शकणारे अॅप प्रतिष्ठापीत करा</string>
     <string name="upi_unknown_error">अपरिचित त्रुटी .
 \nकृपया पुन्हा प्रयत्न करा किंवा आणखी एक पद्धत.</string>
-    <string name="no_update_available">आपण नवीनतम आवृत्ती चालवत आहात.</string>
     <string name="label_data_usage_reset_time_change">प्रत्येक %1$s %2$s वाजता डेटा वापर रीसेट करा</string>
-    <string name="update_fetch_error">अपडेट्स आणू शकले नाही</string>
-    <string name="new_version">नविन आवृत्ती: %1$s</string>
-    <string name="label_changelogs">नवीन काय आहे ते शोधा</string>
     <string name="notification_disabled">डेटा मॉनिटर सूचना अक्षम</string>
     <string name="label_widget_refresh_interval_change">विजेट प्रत्येक %1$s अद्यतनित केले जाईल</string>
     <string name="label_data_usage_reset_date_change">डेटा वापर दर महिन्याच्या %1$s रोजी रीसेट केला जाईल</string>
@@ -132,7 +126,6 @@
     <string name="data_reset">डेटा रीसेट</string>
     <string name="support_and_development">समर्थन आणि विकास</string>
     <string name="setup">सेटअप</string>
-    <string name="label_download_update">नवीन आवृत्ती डाउनलोड करा</string>
     <string name="louis_leblanc_summary">फ्रेंच</string>
     <string name="xda_summary">FAQ, मदत आणि समस्यानिवारण</string>
     <string name="label_system_apps">सिस्टम अॅप्स</string>
@@ -144,7 +137,6 @@
     <string name="btc_address_copied">बिटकॉइन वॉलेटचा पत्ता क्लिपबोर्डवर कॉपी केला</string>
     <string name="network_speed_download">डाउनलोड: %1$s</string>
     <string name="data_plan_saved">डेटा योजना संचयीत केली</string>
-    <string name="label_update_available">नवीन आवृत्ती उपलब्ध आहे!</string>
     <string name="settings_network_diagnostics">नेटवर्क डायग्नोस्टिक्स</string>
     <string name="network_signal_notification">लाइव नेटवर्क की गति</string>
     <string name="label_network_signal_notification_enabled">लाइव नेटवर्क स्पीड कार्यान्वीत</string>
@@ -238,7 +230,6 @@
     <string name="network_signal_summary">बीटा वैशिष्ट्य</string>
     <string name="action_permission_granted">परवानगी दिली</string>
     <string name="telegram_support">टेलीग्राम समर्थन</string>
-    <string name="checking_for_update">अपडेट तपासत आहे…</string>
     <string name="theme_system">सिस्टम थीम फॉलो करा</string>
     <string name="light_theme_summary">हलकी थीम निवडली</string>
     <string name="theme_dark">डार्क</string>

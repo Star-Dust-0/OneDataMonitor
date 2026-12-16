@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="github_source" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor</string>
-    <string name="github_release_latest" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor/releases/latest</string>
     <string name="github_contribute" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor</string>
     <string name="github_contribute_translations" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor</string>
     <string name="github_issue" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor/issues/new/choose</string>
     <string name="xda_thread" translatable="false"></string>
     <string name="f_droid" translatable="false"></string>
-    <string name="update_check" translatable="false">https://raw.githubusercontent.com/Star-Dust-0/OneDataMonitor/HEAD/VERSION.md</string>
-    <string name="changelog" translatable="false">https://github.com/Star-Dust-0/OneDataMonitor/blob/HEAD/CHANGELOG.md</string>
     <string name="wall_of_thanks_api" translatable="false"></string>
     <string name="wall_of_thanks_about" translatable="false"></string>
 

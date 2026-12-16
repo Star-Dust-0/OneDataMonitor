@@ -136,7 +136,6 @@
     <string name="cracky5322_summary">Chiński tradycyjny</string>
     <string name="louis_leblanc_summary">Francuski</string>
     <string name="telegram_summary">Dołącz do grupy wsparcia</string>
-    <string name="no_update_available">Używasz najnowszej wersji.</string>
     <string name="atharvshinde_translation_summary">Marathi</string>
     <string name="setup_refresh_widget">Odśwież widget</string>
     <string name="settings_preferences">Preferencje</string>
@@ -209,9 +208,6 @@
 \nUpewnij się, że urządzenie jest podłączone do Internetu.</string>
     <string name="app_label_screen_time">Czas ekranowy: %1$s</string>
     <string name="setup_usage_reset_date">Data resetu użycia danych</string>
-    <string name="check_for_update">Sprawdź aktualizacje</string>
-    <string name="current_version">Obecna wersja: %1$s</string>
-    <string name="label_changelogs">Co nowego</string>
     <string name="app_label_background_time">Użycie danych w tle: %1$s</string>
     <string name="johnsonran_summary">Chiński uproszczony</string>
     <string name="ygorigor_summary">Rumuński</string>
@@ -227,18 +223,13 @@
     <string name="action_permission_granted">Uprawnienie przyznane</string>
     <string name="rate_app">Oceń w Google Play</string>
     <string name="rate_app_summary">Twoja opinia jest ważna</string>
-    <string name="new_version">Nowa wersja: %1$s</string>
     <string name="read_phone_state_permission">Uprawnienie do odczytu stanu telefonu</string>
     <string name="read_phone_state_body">Urządzenia z Androidem 9 i starszym potrzebują ręcznego udzielenia tego uprawnienia. Nie zbieramy żadnych danych osobowych.</string>
     <string name="telegram_support">Wsparcie przez Telegram</string>
-    <string name="label_update_available">Nowa wersja jest dostępna!</string>
-    <string name="label_download_update">Pobierz aktualizację</string>
-    <string name="checking_for_update">Sprawdzanie aktualizacji…</string>
     <string name="theme_dark">Ciemny</string>
     <string name="theme_light">Jasny</string>
     <string name="dark_theme_summary">Wybrano ciemny motyw</string>
     <string name="new_update_available">Dostępna aktualizacja!</string>
-    <string name="update_fetch_error">Nie udało się sprawdzić aktualizacji</string>
     <string name="settings_app_theme">Motyw</string>
     <string name="app_theme_summary">Wybierz motyw aplikacji</string>
     <string name="theme_system">Taki jak system</string>

@@ -292,22 +292,13 @@
     <string name="telegram_chat" translatable="false">https://t.me/datamonitor</string>
     <string name="rate_app">Rate the app on Google Play</string>
     <string name="rate_app_summary">Your feedback is appreciated</string>
-    <string name="check_for_update">Check for updates</string>
     <string name="check_for_update_summary">Check the latest version</string>
     <!-- The one credit the original developer keeps on this page: he built and developed the app. -->
     <string name="app_credit_line">A forked version of DataMonitor, originally built and developed by Dr.NooB (itsdrnoob).</string>
     <!-- The phrase inside app_credit_line that carries the link, kept as its own string so the
          span is found by name and not by hard-coded indices. -->
     <string name="app_credit_name" translatable="false">Dr.NooB (itsdrnoob)</string>
-    <string name="current_version">Current version: %1$s</string>
-    <string name="new_version">New version: %1$s</string>
-    <string name="label_changelogs">Find out what\'s new</string>
-    <string name="no_update_available">You are running the latest version.</string>
-    <string name="label_update_available">New version is available!</string>
-    <string name="label_download_update">Download update</string>
-    <string name="checking_for_update">Checking for updates…</string>
     <string name="new_update_available">A new version is available!</string>
-    <string name="update_fetch_error">Couldn\'t fetch updates</string>
     <string name="settings_app_theme">Theme</string>
     <string name="app_theme_summary">Select the app theme</string>
     <string name="theme_light">Light</string>

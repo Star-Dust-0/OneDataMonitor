@@ -162,8 +162,6 @@
     <string name="read_phone_state_permission">電話の状態を読み取るための権限</string>
     <string name="action_permission_granted">権限が許可されました</string>
     <string name="rate_app">Google Playでアプリを評価する</string>
-    <string name="new_version">新しいバージョン: %1$s</string>
-    <string name="checking_for_update">アップデートを確認中…</string>
     <string name="app_theme_summary">アプリのテーマを選択します</string>
     <string name="network_signal_notification">ライブネットワーク速度</string>
     <string name="label_network_signal_notification_enabled">ライブネットワーク速度が有効です</string>
@@ -172,14 +170,7 @@
     <string name="theme_light">ライト</string>
     <string name="telegram_support">Telegramサポート</string>
     <string name="rate_app_summary">ご意見をお聞かせください</string>
-    <string name="current_version">現在のバージョン: %1$s</string>
-    <string name="label_changelogs">新機能を確認する</string>
-    <string name="check_for_update">アップデートを確認</string>
     <string name="new_update_available">新しいバージョンが利用可能です！</string>
-    <string name="no_update_available">最新のバージョンを実行しています。</string>
-    <string name="label_update_available">新しいバージョンが利用可能です！</string>
-    <string name="label_download_update">アップデートをダウンロード</string>
-    <string name="update_fetch_error">アップデートを確認できませんでした</string>
     <string name="license_summary">アプリのライセンスを表示する</string>
     <string name="f_droid_page_summary">F-Droidの公式リポジトリでアプリを確認する</string>
     <string name="settings_app_theme">テーマ</string>
