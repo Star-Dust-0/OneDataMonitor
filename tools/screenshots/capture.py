@@ -3213,6 +3213,70 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e146d_pass(w, h):
+    """E146d: the phone-state permission page, which the wizard can only show while usage access is
+    NOT granted, because SetupActivity.onStart hands over to MainActivity as soon as it is.
+
+    So the two conditions are usage access denied and SETUP_VALUE 181, and the run records the
+    appops state and the focus line around each attempt rather than trusting either."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e146d', tag, current, flush=True)
+        return current
+
+    def usage_state():
+        out = shell(f'appops get {PKG} GET_USAGE_STATS').strip()
+        return out[:120]
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    def try_phone(tag, extra_flags=''):
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.6)
+        note(f'{tag} usage before', usage_state())
+        adb('shell', f'am start -W {extra_flags} -n {LAUNCH} --ei SETUP_VALUE 181')
+        time.sleep(3.2)
+        note(f'{tag} focus', focus_line().strip()[:140])
+        frame(f'screen-e146d-{tag}')
+        with open(os.path.join(OUT, f'screen-e146d-{tag}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(f'{tag} labels')
+
+    try:
+        # A: usage access denied, the extra delivered into a fresh task.
+        shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+        time.sleep(1.0)
+        try_phone('phone-newtask', '-f 0x10000000')
+        # B: the same with no flags, as the control.
+        try_phone('phone-plain')
+        # C: usage access granted, which should hand over to MainActivity and proves the gate.
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(1.0)
+        try_phone('phone-granted')
+        # Leave the device as we found it.
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+    except Exception as exc:
+        log.append(('phone exception', repr(exc)))
+        print('e146d phone exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e146d-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e146d pass done', flush=True)
+
+
 def e146c_pass(w, h):
     """E146c: the Setup tab's own rows, which is the only way in. ContainerActivity is not
     startable from adb (the shell is refused), so Exclude apps, the app picker, the delete sheet
@@ -5193,6 +5257,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E146D_PASS') == '1':
+        e146d_pass(w, h)
         return
     if os.environ.get('CAPTURE_E146C_PASS') == '1':
         e146c_pass(w, h)
