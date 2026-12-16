@@ -3226,7 +3226,6 @@ def e186_sheets(w, h):
         ('widget-refresh', 1, 'widget refresh interval'),
         ('notification-refresh', 1, 'refresh interval for notifications'),
         ('data-warning', 1, 'data warning trigger'),
-        ('app-data-limit', 1, 'app data limit'),
         ('combined-icon', 1, 'combined notification icon'),
         ('download-server', 3, 'download server'),
         ('upload-server', 3, 'upload server'),
@@ -3297,6 +3296,47 @@ def e186_sheets(w, h):
         except Exception as exc:
             log.append((f'{name} exception', repr(exc)))
             print('e186 exception', name, repr(exc), flush=True)
+
+    # D. The app data limit sheet, opened through its fragment directly. Its preference is declared
+    # invisible in the preference tree, so there is no row that reaches it: this frame proves the
+    # card and its footer, not the way in, and the report says so in the same breath.
+    try:
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.0)
+        shell(f'am start -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity '
+              f'--ei GENERAL_FRAGMENT_ID 170')
+        time.sleep(3.2)
+        note('app data limit fragment', focused_activity())
+        opened = False
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            root = None
+        if root is not None:
+            for node in root.iter('node'):
+                desc = (node.get('content-desc') or '').lower()
+                text = (node.get('text') or '').lower()
+                if 'add' not in desc and 'add' not in text:
+                    continue
+                m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+                if not m:
+                    continue
+                x1, y1, x2, y2 = map(int, m.groups())
+                if y2 > int(h * 0.30):
+                    continue
+                tap((x1 + x2) // 2, (y1 + y2) // 2, 3.0)
+                opened = True
+                break
+        if opened and sheet_visible():
+            settled('screen-e186-app-data-limit-direct')
+            note('app data limit entry point',
+                 'opened by launching AppDataLimitFragment directly: the preference is declared '
+                 'invisible, so this frame proves the card, not the way in')
+        else:
+            note('app data limit direct', f'the sheet did not open: {labels()[:12]}')
+    except Exception as exc:
+        log.append(('app data limit direct exception', repr(exc)))
+        print('e186 direct exception', repr(exc), flush=True)
 
     with open(os.path.join(OUT, f'e186-report-{MODE}.txt'), 'w') as f:
         for tag, value in log:
