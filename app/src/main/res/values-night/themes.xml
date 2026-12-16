@@ -11,6 +11,8 @@
         <!-- Material widgets still need a Material theme: the overlay gives them Material3's
              component defaults without changing the app's One UI base. -->
         <item name="materialThemeOverlay">@style/ThemeOverlay.DataMonitor.Material</item>
+        <!-- Any sheet built straight from the app theme must get the zero-height handle too. -->
+        <item name="bottomSheetDragHandleStyle">@style/Theme.DataMonitor.NoDragHandle</item>
         <item name="collapsingToolbarLayoutStyle">@style/Widget.Design.CollapsingToolbar</item>
         <item name="bottomNavigationStyle">@style/Widget.Design.BottomNavigationView</item>
         <item name="bottomNavigationTextStyle">@style/Widget.Design.BottomNavigationView.Text</item>
