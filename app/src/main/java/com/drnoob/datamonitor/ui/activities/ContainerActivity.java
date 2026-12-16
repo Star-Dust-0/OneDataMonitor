@@ -249,20 +249,9 @@ public class ContainerActivity extends AppCompatActivity {
 
         getSupportFragmentManager().beginTransaction().replace(R.id.container_host_fragment, fragment).commit();
         binding.containerRoot.setTitle(title);
-        // The back affordance is an icon, so it takes the icon tint. The library tints its own
-        // navigation button through the theme, and after the OneUITheme parent change that
-        // resolves to the accent, which put an accent-blue chevron on Add data plan and on the
-        // widget config page. Setting the drawable here with an explicit tint overrides it.
-        // The same glyph the Settings bar uses: the library's default navigation icon, which is
-        // SESL's back arrow with a tail, not the thin chevron drawable the app carried before.
-        android.graphics.drawable.Drawable navIcon =
-                androidx.appcompat.content.res.AppCompatResources.getDrawable(this,
-                        androidx.appcompat.R.drawable.sesl_ic_ab_back_light);
-        if (navIcon != null) {
-            navIcon = navIcon.mutate();
-            androidx.core.graphics.drawable.DrawableCompat.setTint(navIcon,
-                    androidx.core.content.ContextCompat.getColor(this, R.color.text_primary));
-            binding.containerRoot.setNavigationButtonIcon(navIcon);
+        // The back affordance is an icon, so it takes the icon tint, never the accent. Shared with
+        // every other One UI toolbar in the app through this one helper.
+        com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.containerRoot, this);
         }
 
         mLiveData.getIsAppSelectionView().observe(this, new Observer<Boolean>() {
