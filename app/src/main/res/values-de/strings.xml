@@ -237,15 +237,6 @@
     <string name="rate_app">Bewerten Sie die Anwendung auf Google Play</string>
     <string name="telegram_summary">Der Support-Gruppe beitreten</string>
     <string name="rate_app_summary">Ihr Feedback wird geschätzt</string>
-    <string name="check_for_update">Nach Aktualisierungen suchen</string>
-    <string name="label_changelogs">Erfahren Sie, was es Neues gibt</string>
-    <string name="no_update_available">Sie verwenden die neueste Version.</string>
-    <string name="current_version">Aktuelle Version: %1$s</string>
-    <string name="new_version">Neue Version: %1$s</string>
-    <string name="label_update_available">Neue Version ist verfügbar!</string>
-    <string name="label_download_update">Aktualisierung herunterladen</string>
-    <string name="checking_for_update">Nach Updates wird gesucht…</string>
-    <string name="update_fetch_error">Konnte keine Updates abrufen</string>
     <string name="new_update_available">Eine neue Version ist verfügbar!</string>
     <string name="settings_app_theme">Theme</string>
     <string name="system_theme_summary">Dem System-Design folgen</string>

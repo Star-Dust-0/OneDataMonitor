@@ -159,16 +159,12 @@
     <string name="holydemon_summary">מלאיאלאם</string>
     <string name="gallegonovato_summary">ספרדית</string>
     <string name="Kefir2105_summary">אוקראינית</string>
-    <string name="update_fetch_error">לא ניתן למשוך עדכונים</string>
     <string name="network_diagnostics_summary">החלפת שרת האיבחונים</string>
     <string name="diagnostics_history">היסטוריית האיבחונים</string>
     <string name="current_language">נוכחית</string>
-    <string name="label_update_available">גירסה חדשה זמינה!</string>
     <string name="rex07_summary">ערבית</string>
     <string name="device_info_content_label">הצגת התוכן שנכלל במידע אודות המכשיר</string>
-    <string name="no_update_available">הגרסה העדכנית ביותר מופעלת אצלך.</string>
     <string name="overview_saturday">שבת</string>
-    <string name="check_for_update">חיפוש עדכונים</string>
     <string name="title_data_usage_notification">השימוש בנתונים היום: %1$s</string>
     <string name="label_filter">סינון</string>
     <string name="bluehomewu_summary">סינית מסורתית</string>
@@ -215,7 +211,6 @@
 \nאם ברצונך לתמוך בפיתוח היישום, תרומה תתקבל בהוקרה רבה.</string>
     <string name="f_droid_page_summary">בדיקת היישום ב-repo הרשמי של F-Droid</string>
     <string name="always_show_total">הצגת סה\"כ תמיד</string>
-    <string name="checking_for_update">חיפוש עדכונים…</string>
     <string name="system_theme_summary">התאמה לערכת הנושא של המערכת</string>
     <string name="comradekingu_summary">תמיכת התרגום</string>
     <string name="network_diagnostics_info">אבחוני הרשת עשויים לצרוך 20-30 מ\"ב של נתונים. יש לוודא שחבילת הגלישה שלך כוללת זאת, אחרת השימוש עלול לגרום לחיובים בגין שימוש ברשת.</string>
@@ -240,7 +235,6 @@
     <string name="U1M450W_summary">אוזבקית</string>
     <string name="body_data_usage_notification_loading">טעינה…</string>
     <string name="label_network_signal_notification_enabled">מהירות הרשת ה\"חיה\" מופעלת</string>
-    <string name="current_version">הגרסה הנוכחית: %1$s</string>
     <string name="upi_summary">תרומה באמצעות UPI</string>
     <string name="read_phone_state_permission">הרשאה לקראת מצב המכשיר</string>
     <string name="swipe_right_to_delete">החלקה ימינה למחיקת פריט</string>
@@ -308,7 +302,6 @@
     <string name="network_signal_summary">תכולה נסיונית</string>
     <string name="heading_data_reset_custom_counter">תוקף החבילה</string>
     <string name="report_mail_summary">שליחת דו\"ח הקריסה בדוא\"ל</string>
-    <string name="label_download_update">הורדת עדכון</string>
     <string name="network_ip">IP הרשת</string>
     <string name="current_connection">החיבור הנוכחי: %1$s</string>
     <string name="report_github_summary">פתיחת Issue חדש ב-Github</string>
@@ -328,7 +321,6 @@
     <string name="combined_notification_icon">סמל ההתראה הממוזגת</string>
     <string name="settings_download_server">שרת ההורדות</string>
     <string name="louis_leblanc_summary">צרפתית</string>
-    <string name="label_changelogs">גלו מה חדש</string>
     <string name="report_telegram_summary">שליחת דו\"ח הקריסה בקבוצת התמיכה בטלגרם</string>
     <string name="dark_theme_summary">נבחרה ערכת הנושא הכהה</string>
     <string name="action_next">הבא</string>
@@ -358,7 +350,6 @@
     <string name="label_custom_server">שרת מותאם</string>
     <string name="connection_error">לא ניתן היה להתחבר.
 \nנא לוודא שיש לך חיבור לאינטרנט.</string>
-    <string name="new_version">גרסה חדשה: %1$s</string>
     <string name="battery_optimisation_enabled_info">מיטוב הסוללה מופעל. זה ישפיע על פעולת מנטר הנתונים.</string>
     <string name="network_signal_notification">מהירות הרשת ה\"חיה\"</string>
     <string name="no_network_connection">לא אותר חיבור רשת!</string>

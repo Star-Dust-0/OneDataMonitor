@@ -14,9 +14,10 @@
 
             <com.drnoob.datamonitor.core.base.Preference
                 android:key="check_for_update"
-                android:title="@string/check_for_update"
+                android:title="@string/settings_updates_title"
                 app:icon="@drawable/ic_refresh"
-                app:summary="@string/check_for_update_summary" />
+                app:summary="@string/check_for_update_summary"
+                app:widgetLayout="@layout/preference_right_arrow" />
 
             <com.drnoob.datamonitor.core.base.Preference
                 android:title="@string/github"

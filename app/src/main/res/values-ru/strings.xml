@@ -102,10 +102,6 @@
     <string name="telegram_support">Поддержка в Telegram</string>
     <string name="telegram_summary">Вступайте в группу поддержки</string>
     <string name="rate_app_summary">Ваши отзывы для нас очень важны</string>
-    <string name="no_update_available">Вы используете последнюю версию.</string>
-    <string name="label_download_update">Загрузить обновление</string>
-    <string name="checking_for_update">Проверка обновлений…</string>
-    <string name="update_fetch_error">Не удалось получить обновление</string>
     <string name="settings_app_theme">Тема</string>
     <string name="app_theme_summary">Выбор темы приложения</string>
     <string name="theme_system">Следовать системной теме</string>
@@ -224,12 +220,7 @@
     <string name="network_diagnostics_info">При диагностике сети может потребоваться около 20-30 МБ данных. Убедитесь, что на вашем тарифном плане достаточное количество трафика и/или тариф позволяет использовать безлимитные данные, иначе за пользование сетью может взиматься дополнительная плата.</string>
     <string name="read_phone_state_body">Устройствам под управлением Android версии 9 и ниже, данное разрешение необходимо предоставить вручную. Никакие личные данные собираться не будут.</string>
     <string name="rate_app">Оценить приложение в Google Play</string>
-    <string name="check_for_update">Проверьте наличие обновлений</string>
-    <string name="current_version">Текущая версия: %1$s</string>
-    <string name="new_version">Новая версия: %1$s</string>
-    <string name="label_update_available">Новая версия уже доступна!</string>
     <string name="new_update_available">Доступна новая версия!</string>
-    <string name="label_changelogs">Узнайте, что нового</string>
     <string name="dark_theme_summary">Выбрана тёмная тема</string>
     <string name="theme_dark">Тёмная</string>
     <string name="theme_light">Светлая</string>

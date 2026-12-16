@@ -272,16 +272,7 @@ Perguntas e respostas, ajuda e solução de problemas
     <string name="telegram_summary">"Junte-se ao grupo de Suporte do Telegram"</string>
     <string name="rate_app">"Avalie o aplicativo no Google Play"</string>
     <string name="rate_app_summary">"Agradeceríamos seu feedback"</string>
-    <string name="check_for_update">"Verificar atualizações"</string>
-    <string name="current_version">"Versão atual: %1$s"</string>
-    <string name="new_version">"Nova versão: %1$s"</string>
-    <string name="label_changelogs">"Veja o que há de novo"</string>
-    <string name="no_update_available">Você está utilizando a versão mais recente.</string>
-    <string name="label_update_available">"Atualização disponível!"</string>
-    <string name="label_download_update">"Baixar atualização"</string>
-    <string name="checking_for_update">Verificando por atualizações…</string>
     <string name="new_update_available">"Uma nova atualização está disponível!"</string>
-    <string name="update_fetch_error">"Não foi possível buscar por atualizações"</string>
     <string name="settings_app_theme">"Tema do aplicativo"</string>
     <string name="app_theme_summary">"Selecione o tema do aplicativo"</string>
     <string name="theme_light">"Tema claro"</string>

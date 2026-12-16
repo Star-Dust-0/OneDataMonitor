@@ -131,17 +131,9 @@
     <string name="network_signal_notification">Tốc độ mang hiện tại</string>
     <string name="label_network_signal_notification_enabled">Đã bật tốc độ mang hiện tại</string>
     <string name="rate_app_summary">Phản hồi của bạn được đánh giá cao</string>
-    <string name="current_version">Phiên bản hiện tại: %1$s</string>
-    <string name="new_version">Phiên bản mới: %1$s</string>
-    <string name="label_changelogs">Khám phá xem có gì mới</string>
-    <string name="label_update_available">Có phiên bản mới!</string>
     <string name="new_update_available">Có một phiên bản mới!</string>
-    <string name="update_fetch_error">Không thể lấy cập nhật</string>
     <string name="dark_theme_summary">Đã chọn chủ đề tôi</string>
-    <string name="no_update_available">Bạn đang chạy phiên bản mới nhất.</string>
     <string name="theme_dark">Tối</string>
-    <string name="label_download_update">Tải xuống cập nhật</string>
-    <string name="check_for_update">Kiểm tra cập nhật</string>
     <string name="settings_app_theme">Chủ đề</string>
     <string name="app_theme_summary">Chọn chủ đề cho ứng dụng</string>
     <string name="theme_light">Sáng</string>
@@ -159,7 +151,6 @@
     <string name="rezaalmanda_summary">Indonesia</string>
     <string name="daily_quota_alert_title">Đã đạt giới hạn dữ liệu hằng ngày!</string>
     <string name="label_daily_quota">Giới hạn hằng ngày: %1$s</string>
-    <string name="checking_for_update">Đang kiểm tra cập nhật…</string>
     <string name="wall_of_thanks_summary">Một nơi để thể hiện sự đánh giá cao của chúng tôi với những người ủng hộ ứng dụng.</string>
     <string name="crash_logs_warning">Nhật ký sự cố; Không được thay đổi</string>
     <string name="error_unknown_telegram_client">Telegram chưa được tải hoặc có một trình khác hiện có. Hãy thử một cách khác.</string>
