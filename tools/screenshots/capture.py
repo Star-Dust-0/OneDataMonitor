@@ -3213,6 +3213,115 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e160_pass(w, h):
+    """E158 and E159: the frame that has been unphotographable all morning.
+
+    Usage access is revoked while the app is running, the app is brought back through recents the
+    way a person would, and the Home screen is photographed with the banner and the last real
+    numbers. The crash buffer is read immediately after, so "no SecurityException on this path"
+    is a fact from the log rather than an absence nobody checked. Then the two usage screens with
+    the permission still revoked, each photographed rather than claimed."""
+    log = []
+    banner_text = 'usage access has stopped'
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e160', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def crash_buffer(tag):
+        out = shell('logcat -d -b crash -t 200')
+        with open(os.path.join(OUT, f'screen-e160-crash-buffer-{tag}-{MODE}.txt'), 'w') as f:
+            f.write(out)
+        hits = [l for l in out.splitlines() if 'SecurityException' in l or 'FATAL EXCEPTION' in l]
+        note(f'crash buffer {tag}', hits[-6:] if hits else 'no FATAL EXCEPTION and no SecurityException')
+        return hits
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.2)
+        return ok
+
+    def on_home():
+        for attempt in range(1, 4):
+            if not tap_bottom_tab(0):
+                time.sleep(1.5)
+                continue
+            time.sleep(2.4)
+            current = labels()
+            if any('today' in l for l in current) or any(banner_text in l for l in current):
+                return True
+            note('home tab', f'attempt {attempt}: {current[:6]}')
+        return False
+
+    def resume_via_recents():
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(0.9)
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(2.6)
+        return PKG in focus_line()
+
+    try:
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.8)
+        if restart() and on_home():
+            frame('screen-e160-home-granted')
+            dump('screen-e160-home-granted')
+            note('home granted')
+
+            shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+            time.sleep(1.2)
+            go_home()
+            time.sleep(1.4)
+            note('resumed through recents', resume_via_recents())
+            reached = on_home()
+            note('home reached with access revoked', reached)
+            frame('screen-e160-home-revoked')
+            dump('screen-e160-home-revoked')
+            current = note('home revoked')
+            note('banner visible', any(banner_text in l for l in current))
+            crash_buffer('after-revoke')
+
+            # The two usage screens with the permission still revoked.
+            if tap_bottom_tab(2):
+                time.sleep(2.8)
+                frame('screen-e160-app-usage-revoked')
+                dump('screen-e160-app-usage-revoked')
+                note('app usage revoked')
+                if tap_label('system apps', 2.6):
+                    time.sleep(2.6)
+                    frame('screen-e160-system-usage-revoked')
+                    dump('screen-e160-system-usage-revoked')
+                    note('system usage revoked')
+                else:
+                    note('system usage', f'the system apps chip was not found: {labels()[:8]}')
+            crash_buffer('after-usage-screens')
+        else:
+            note('home', 'the Home tab was not reached with access granted')
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.6)
+        note('access restored')
+    except Exception as exc:
+        log.append(('exception', repr(exc)))
+        print('e160 exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e160-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e160 pass done', flush=True)
+
+
 def e158_pass(w, h):
     """The three sheets e157 could not photograph, each step verified before it is taken.
 
@@ -7011,6 +7120,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E160_PASS') == '1':
+        e160_pass(w, h)
         return
     if os.environ.get('CAPTURE_E158_PASS') == '1':
         e158_pass(w, h)
