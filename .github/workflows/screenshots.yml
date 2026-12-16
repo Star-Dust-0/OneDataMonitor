@@ -93,6 +93,7 @@ on:
           - e175_updates
           - e176_timepicker
           - e177_dates
+          - e181_crash
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -351,6 +352,7 @@ jobs:
           CAPTURE_E175_UPDATES: ${{ inputs.capture_target == 'e175_updates' && '1' || '0' }}
           CAPTURE_E176_TIMEPICKER: ${{ inputs.capture_target == 'e176_timepicker' && '1' || '0' }}
           CAPTURE_E177_DATES: ${{ inputs.capture_target == 'e177_dates' && '1' || '0' }}
+          CAPTURE_E181_CRASH: ${{ inputs.capture_target == 'e181_crash' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -446,6 +448,11 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'e181_crash' ]]; then
+            for mode in light dark; do
+              [[ -s evidence/e181-report-$mode.txt ]] || { echo "::error::Missing evidence/e181-report-$mode.txt"; exit 1; }
+              compgen -G "evidence/screen-e181-crash-report-$mode*.png" >/dev/null || { echo "::error::Missing the crash report frame ($mode)"; exit 1; }
             done
           elif [[ "$TARGET" == 'e177_dates' ]]; then
             [[ -s evidence/e177-report-light.txt ]] || { echo "::error::Missing evidence/e177-report-light.txt"; exit 1; }
