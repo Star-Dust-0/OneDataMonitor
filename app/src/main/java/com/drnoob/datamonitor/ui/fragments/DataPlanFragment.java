@@ -122,8 +122,7 @@ public class DataPlanFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.screenRoot,
-                requireContext().getResources().getColor(R.color.background, requireContext().getTheme()));
+// The container's bar owns the bar background now: this screen no longer has one of its own.
         // The screen draws its own One UI bar, so the save action is a bar item rather than the
         // toolbar button this screen used to carry.
         requireActivity().addMenuProvider(new MenuProvider() {
