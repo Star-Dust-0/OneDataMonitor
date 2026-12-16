@@ -25,16 +25,17 @@
             android:layout_marginStart="@dimen/page_inset"
             android:layout_marginTop="@dimen/page_inset"
             android:layout_marginEnd="@dimen/page_inset"
-            android:background="@drawable/error_banner_background"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/error_banner_card_background"
             android:elevation="@dimen/elevation_small"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="16dp"
+            android:padding="14dp"
             android:visibility="gone">
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:contentDescription="@null"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_info"
@@ -43,20 +44,20 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:text="@string/usage_access_lost_banner"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
-            <!-- The way out of the state the sentence describes. Same weight as the app's other
-                 inline text actions, and its 30dp box fits inside the banner's 52dp without
-                 making it taller. -->
+            <!-- The way out of the state the sentence describes. 10dp from the text, the same gap
+                 the icon takes, and its 26dp box is shorter than two lines of text, so it cannot
+                 set the banner's height. -->
             <TextView
                 android:id="@+id/usage_access_grant"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="10dp"
                 android:background="@drawable/oneui_row_ripple"
                 android:clickable="true"
                 android:focusable="true"
