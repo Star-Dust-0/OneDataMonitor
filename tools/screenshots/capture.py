@@ -3577,9 +3577,16 @@ def e190_app_limit(w, h):
                 tap(hit[0], hit[1], 3.0)
                 chosen = True
                 break
-            # A user app is not on the first tab; the picker has a System apps tab.
+            # A user app is not on the first tab; the picker has a System apps tab, and the list
+            # itself runs past one screen.
             if attempt == 0 and tap_desc('system apps', 2.6):
                 time.sleep(2.2)
+            else:
+                for _ in range(6):
+                    shell(f'input swipe {int(w * .5)} {int(h * .75)} {int(w * .5)} {int(h * .35)} 300')
+                    time.sleep(1.0)
+                    if find(app):
+                        break
         if not chosen:
             note(f'{app} choice', f'{app} was not in the picker: {labels()[:16]}')
             return False
@@ -3626,6 +3633,21 @@ def e190_app_limit(w, h):
             prefs = limit_prefs()
             note('stored limit for ' + first, prefs[:700])
             note('AppDataUsageMonitor running', service_running())
+            # The fragment starts the service from onCreateView and only when its static list is
+            # already populated, so the first save cannot start it. Leaving and re-entering the
+            # fragment is the shortest way to find out whether that is the whole gap.
+            shell('input keyevent 4')
+            time.sleep(2.0)
+            if find('app data limit'):
+                hit = find('app data limit')
+                tap(hit[0], hit[1], 3.2)
+                time.sleep(3.0)
+                note('AppDataUsageMonitor running after re-entering the fragment', service_running())
+                note('logcat on the monitor after re-entry',
+                     [l for l in shell('logcat -d -t 800').splitlines()
+                      if 'AppDataUsageMonitor' in l or 'onCreateView: started' in l][-6:])
+                shell('input keyevent 4')
+                time.sleep(1.6)
             note('notifications before crossing', notifications())
             # The monitor checks once a minute; two ticks leaves room for the first to be spent
             # registering the alarm.
