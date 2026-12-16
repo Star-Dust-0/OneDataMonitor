@@ -3213,6 +3213,144 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e164_pass(w, h):
+    """The Grant access tap, reached by going back the way we came rather than forward.
+
+    The banner, then App usage and System usage with the permission revoked, then back presses
+    until the labels say Home, then the action itself. Every back press records the labels it
+    landed on, so if back cannot get to Home that is reported as the navigation bug it would be
+    rather than hidden as a capture failure."""
+    log = []
+    banner_text = 'usage access is off'
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e164', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def crash_buffer(tag):
+        out = shell('logcat -d -b crash -t 200')
+        if not out.strip():
+            out = 'the crash buffer is empty: no entry for this window\n'
+        with open(os.path.join(OUT, f'screen-e164-crash-buffer-{tag}-{MODE}.txt'), 'w') as f:
+            f.write(out)
+        hits = [l for l in out.splitlines() if 'SecurityException' in l or 'FATAL' in l]
+        note(f'crash buffer {tag}', hits[-5:] if hits else 'empty: no FATAL and no SecurityException')
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.2)
+        return ok
+
+    def is_home():
+        current = labels()
+        return any('today' in l for l in current) or any(banner_text in l for l in current)
+
+    def on_home():
+        for attempt in range(1, 4):
+            if not tap_bottom_tab(0):
+                time.sleep(1.5)
+                continue
+            time.sleep(2.4)
+            if is_home():
+                return True
+        return False
+
+    def exact_tap(word, pause=3.0):
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return False
+        for node in root.iter('node'):
+            if (node.get('text') or '').strip().lower() == word.lower():
+                m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+                if m:
+                    x1, y1, x2, y2 = map(int, m.groups())
+                    tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                    return True
+        return False
+
+    def resume_via_recents():
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(0.9)
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(2.6)
+        return PKG in focus_line()
+
+    try:
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.8)
+        if restart() and on_home():
+            shell(f'appops set {PKG} GET_USAGE_STATS ignore')
+            time.sleep(1.2)
+            go_home()
+            time.sleep(1.4)
+            resume_via_recents()
+            if on_home() and any(banner_text in l for l in labels()):
+                frame('screen-e164-home-banner')
+                dump('screen-e164-home-banner')
+                note('banner shown')
+
+                # The two usage screens, then back the way we came.
+                if tap_bottom_tab(2):
+                    time.sleep(2.8)
+                    frame('screen-e164-app-usage-revoked')
+                    dump('screen-e164-app-usage-revoked')
+                    note('app usage revoked')
+                    if tap_label('system apps', 2.6):
+                        time.sleep(2.6)
+                        frame('screen-e164-system-usage-revoked')
+                        dump('screen-e164-system-usage-revoked')
+                        note('system usage revoked')
+
+                reached_home = is_home()
+                for step in range(1, 6):
+                    if reached_home:
+                        break
+                    shell('input keyevent KEYCODE_BACK')
+                    time.sleep(2.2)
+                    current = note(f'back press {step}')
+                    reached_home = any('today' in l for l in current) or any(banner_text in l for l in current)
+                note('back returned to Home', reached_home)
+                if reached_home:
+                    frame('screen-e164-home-after-back')
+                    dump('screen-e164-home-after-back')
+                    if exact_tap('grant access', 3.2):
+                        time.sleep(2.6)
+                        frame('screen-e164-grant-access-page')
+                        dump('screen-e164-grant-access-page')
+                        current = note('after grant access tap')
+                        note('grant access reached the usage page',
+                             any('usage access permission' in l or 'grant permission' in l for l in current))
+                    else:
+                        note('grant access', f'the action was not tappable: {labels()[:8]}')
+                crash_buffer('after-grant-access')
+            else:
+                note('banner', f'the banner was not on Home: {labels()[:8]}')
+        shell(f'appops set {PKG} GET_USAGE_STATS allow')
+        time.sleep(0.8)
+        note('access restored')
+    except Exception as exc:
+        log.append(('exception', repr(exc)))
+        print('e164 exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e164-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e164 pass done', flush=True)
+
+
 def e163_pass(w, h):
     """The queue after the banner: the Grant access action, the About row and its tap, and the
     three sheets that were still unphotographed.
@@ -7550,6 +7688,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E164_PASS') == '1':
+        e164_pass(w, h)
         return
     if os.environ.get('CAPTURE_E163_PASS') == '1':
         e163_pass(w, h)
