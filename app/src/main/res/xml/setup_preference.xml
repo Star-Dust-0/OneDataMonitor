@@ -139,11 +139,10 @@
             app:widgetLayout="@layout/preference_right_arrow"/>
 
         <com.drnoob.datamonitor.core.base.Preference
-            android:title="@string/setup_app_data_usage_alert"
+            android:title="@string/label_app_data_limit"
             android:key="app_data_limit"
             app:summary="Notify when an app has consumed a specific amount of data"
             app:iconSpaceReserved="false"
-            app:isPreferenceVisible="false"
             app:widgetLayout="@layout/preference_right_arrow"/>
 
     </PreferenceCategory>
