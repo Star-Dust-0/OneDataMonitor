@@ -56,7 +56,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="@string/app_label_combined_total"
+                    android:text="@string/value_unavailable"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
@@ -150,7 +150,7 @@
             android:layout_height="wrap_content"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
-            android:text="@string/app_label_package_name"
+            android:text="@string/value_unavailable"
             android:textColor="@color/text_secondary"
             android:textSize="16sp" />
 
@@ -161,7 +161,7 @@
             android:layout_height="wrap_content"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
-            android:text="@string/app_label_uid"
+            android:text="@string/value_unavailable"
             android:textColor="@color/text_secondary"
             android:textSize="16sp" />
 
@@ -172,7 +172,7 @@
             android:layout_height="wrap_content"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
-            android:text="@string/app_label_screen_time"
+            android:text="@string/value_unavailable"
             android:textColor="@color/text_secondary"
             android:textSize="16sp" />
 
@@ -183,7 +183,7 @@
             android:layout_height="wrap_content"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
-            android:text="@string/app_label_background_time"
+            android:text="@string/value_unavailable"
             android:textColor="@color/text_secondary"
             android:textSize="16sp" />
 
