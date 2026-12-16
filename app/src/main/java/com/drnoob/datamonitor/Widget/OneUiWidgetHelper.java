@@ -241,14 +241,14 @@ public final class OneUiWidgetHelper {
                 prefs.getInt(PREF_WIDGET_BG_ALPHA, 60));
         String barKey = keyFor(PREF_WIDGET_BAR_COLOR, appWidgetId);
         int barColor = prefs.getInt(barKey,
-                prefs.getInt(PREF_WIDGET_BAR_COLOR, ContextCompat.getColor(context, R.color.oneui_widget_progress_fill)));
+                prefs.getInt(PREF_WIDGET_BAR_COLOR, ContextCompat.getColor(context, R.color.oneui_blue)));
         // The weekly bars are their own colour in the reference (blue, with a green bar for the
         // accent day) while the progress fill is green. A bar colour the user picked still wins.
         int chartBarColor = prefs.contains(barKey) || prefs.contains(PREF_WIDGET_BAR_COLOR)
                 ? barColor
                 : ContextCompat.getColor(context, R.color.oneui_widget_chart_bar);
         int wifiColor = prefs.getInt(keyFor(PREF_WIDGET_WIFI_COLOR, appWidgetId),
-                prefs.getInt(PREF_WIDGET_WIFI_COLOR, ContextCompat.getColor(context, R.color.oneui_widget_accent)));
+                prefs.getInt(PREF_WIDGET_WIFI_COLOR, ContextCompat.getColor(context, R.color.oneui_wifi_icon)));
 
         int resolvedBg = resolveBackgroundColor(context, bgColorPref, bgOpacity);
         boolean lightBg = isLightColor(resolvedBg);

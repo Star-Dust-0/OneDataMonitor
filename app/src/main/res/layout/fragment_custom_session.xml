@@ -34,13 +34,21 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
-                <RelativeLayout
-                    android:id="@+id/date_selection_view"
+                <!-- One card for the group: the date row and the add-time row are two rows of
+                     the same thing, so they share one 26dp card with a hairline between them
+                     instead of two cards with a gap. The hairline starts at the row text (16dp). -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="16dp"
                     android:layout_marginEnd="16dp"
-                    android:background="@drawable/oneui_card_single"
+                    android:background="@drawable/oneui_card_bg"
+                    android:orientation="vertical">
+
+                <RelativeLayout
+                    android:id="@+id/date_selection_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
@@ -83,14 +91,17 @@
 
                 </RelativeLayout>
 
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
+                    android:background="@color/oneui_divider" />
+
                 <TextView
                     android:id="@+id/add_time"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/oneui_card_single"
                     android:clickable="true"
                     android:focusable="true"
                     android:paddingStart="16dp"
@@ -100,6 +111,8 @@
                     android:text="@string/add_time"
                     android:textColor="@color/text_primary"
                     android:textSize="16sp" />
+
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/time_selection_view"

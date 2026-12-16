@@ -663,6 +663,32 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         super.onResume();
         updateData();
         updateDataBalance();
+        refreshUsageAccessBanner();
+    }
+
+    /**
+     * Shows the standing notice when usage access has stopped, hides it when access is back.
+     *
+     * <p>UsageStatsManager does not fail when the permission is revoked: it keeps returning the
+     * last numbers, so a null or empty check never fires. The only honest signal is the permission
+     * itself, checked through the same AppOps call the rest of the app uses. Called on resume and
+     * after the view is created, so returning from system settings updates it without a restart.
+     */
+    private void refreshUsageAccessBanner() {
+        if (getView() == null) {
+            return;
+        }
+        View banner = getView().findViewById(R.id.usage_access_banner);
+        if (banner == null) {
+            return;
+        }
+        boolean granted;
+        try {
+            granted = com.drnoob.datamonitor.Common.isUsageAccessGranted(requireContext());
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            granted = true; // cannot tell, so do not accuse the user of a lost permission
+        }
+        banner.setVisibility(granted ? View.GONE : View.VISIBLE);
     }
 
     @Override

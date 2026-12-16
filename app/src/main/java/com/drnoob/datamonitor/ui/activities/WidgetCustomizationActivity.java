@@ -105,10 +105,10 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
                 prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, 60));
         selectedBarColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, appWidgetId),
                 prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR,
-                        androidx.core.content.ContextCompat.getColor(this, R.color.oneui_widget_progress_fill)));
+                        androidx.core.content.ContextCompat.getColor(this, R.color.oneui_blue)));
         selectedWifiColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, appWidgetId),
                 prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR,
-                        androidx.core.content.ContextCompat.getColor(this, R.color.oneui_widget_accent)));
+                        androidx.core.content.ContextCompat.getColor(this, R.color.oneui_wifi_icon)));
 
         previewCard = findViewById(R.id.preview_widget_card);
         previewTitle = findViewById(R.id.preview_title);
@@ -160,8 +160,8 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         resetBtn.setOnClickListener(v -> {
             selectedBgColor = 0;
             selectedOpacity = 60;
-            selectedBarColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_widget_progress_fill);
-            selectedWifiColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_widget_accent);
+            selectedBarColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_blue);
+            selectedWifiColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_wifi_icon);
             opacitySeekBar.setProgress(60 - OPACITY_MIN);
             opacityValueText.setText("60%");
             rebuildSwatchRows();
