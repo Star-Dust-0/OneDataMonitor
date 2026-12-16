@@ -215,24 +215,32 @@ public class AboutFragment extends Fragment {
                 e.printStackTrace();
                 return null;
             }
+            catch (java.util.NoSuchElementException e) {
+                // An empty body is a failed check, not a dead background thread: scanner.next()
+                // throws when there is nothing to read, and that is not an IOException.
+                e.printStackTrace();
+                return null;
+            }
 
         }
 
         @Override
         protected void onPostExecute(String s) {
             super.onPostExecute(s);
-            if (s != null) {
-                String currentVersion = BuildConfig.VERSION_NAME;
-                if (currentVersion.contains("-")) {
-                    currentVersion = currentVersion.split("-")[0];
+            // The answer can arrive after the user has left About, and then there is no screen left
+            // to show it on: drop it rather than throwing from requireView().
+            if (!isAdded() || getView() == null) {
+                if (updateCheckDialog != null) {
+                    updateCheckDialog.dismiss();
                 }
-                String currentVersionNumber = currentVersion.split("v")[1].replace(".", "");
-                String newVersionNumber = s.split("v")[1].replace(".", "");
+                return;
+            }
+            if (s != null) {
                 if (!isCancelled()) {
-                    if (Float.parseFloat(newVersionNumber) > Float.parseFloat(currentVersionNumber)) {
+                    if (isNewerVersion(s.trim(), BuildConfig.VERSION_NAME)) {
                         isUpdateAvailable = true;
                         updateCheckDialog.dismiss();
-                        updateAvailable(BuildConfig.VERSION_NAME, s);
+                        updateAvailable(BuildConfig.VERSION_NAME, s.trim());
                     }
                     else {
                         updateCheckDialog.dismiss();
@@ -245,6 +253,76 @@ public class AboutFragment extends Fragment {
                 SemToast.makeText(requireView().getContext(), getString(R.string.update_fetch_error), Toast.LENGTH_SHORT).show();
             }
         }
+    }
+
+    /**
+     * The numeric components of a version string.
+     *
+     * <p>Tolerates a leading v, no v at all, one component or four, and a suffix such as -beta:
+     * everything from the first digit up to the first character that is neither a digit nor a dot is
+     * read and the rest is ignored. "2.0" gives {2,0}, "v1.1" gives {1,1}, "v1.1.0-beta" gives
+     * {1,1,0}. A string with no digits at all gives an empty array.
+     */
+    private static int[] versionParts(String version) {
+        if (version == null) {
+            return new int[0];
+        }
+        int start = -1;
+        for (int i = 0; i < version.length(); i++) {
+            if (Character.isDigit(version.charAt(i))) {
+                start = i;
+                break;
+            }
+        }
+        if (start < 0) {
+            return new int[0];
+        }
+        int end = start;
+        while (end < version.length()
+                && (Character.isDigit(version.charAt(end)) || version.charAt(end) == '.')) {
+            end++;
+        }
+        String[] pieces = version.substring(start, end).split("\\.");
+        java.util.List<Integer> parts = new java.util.ArrayList<>();
+        for (String piece : pieces) {
+            if (piece.isEmpty()) {
+                continue;
+            }
+            try {
+                parts.add(Integer.parseInt(piece));
+            }
+            catch (NumberFormatException e) {
+                break;
+            }
+        }
+        int[] out = new int[parts.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = parts.get(i);
+        }
+        return out;
+    }
+
+    /**
+     * Whether {@code candidate} is a newer version than {@code current}, compared component by
+     * component with missing components counting as zero.
+     *
+     * <p>Concatenating the digits and comparing them as one number puts 1.10 below 1.9 and 2.10.0
+     * below 2.9.0, which would tell the user they are up to date when they are not.
+     */
+    private static boolean isNewerVersion(String candidate, String current) {
+        int[] newer = versionParts(candidate);
+        int[] installed = versionParts(current);
+        if (newer.length == 0) {
+            return false;
+        }
+        for (int i = 0; i < Math.max(newer.length, installed.length); i++) {
+            int left = i < newer.length ? newer[i] : 0;
+            int right = i < installed.length ? installed[i] : 0;
+            if (left != right) {
+                return left > right;
+            }
+        }
+        return false;
     }
 
     private void updateAvailable(String current, String update) {
