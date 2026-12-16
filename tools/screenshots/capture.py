@@ -3444,6 +3444,48 @@ def e177_dates(w, h):
         log.append(('dialog exception', repr(exc)))
         print('e177 dialog exception', repr(exc), flush=True)
 
+    # F. The crash report's two checked rows after E180: the mark, and the state after a click.
+    try:
+        def checked_states():
+            try:
+                root = ET.fromstring(fresh_ui_xml())
+            except ET.ParseError:
+                return []
+            out = []
+            for node in root.iter('node'):
+                if (node.get('checkable') or '') == 'true' or (node.get('checked') or '') == 'true':
+                    out.append(((node.get('text') or '')[:40], node.get('checkable'), node.get('checked'),
+                                node.get('class', '').split('.')[-1]))
+            return out
+
+        if restart() and tap_bottom_tab(1):
+            time.sleep(2.0)
+            if open_overflow() and tap_label('settings', 2.8):
+                time.sleep(2.6)
+                if contains_tap('crash report', 3.0):
+                    time.sleep(3.0)
+                    note('crash report page')
+                    note('checked states before', checked_states())
+                    settled('screen-e180-crash-report-before', 1.4)
+                    rows = [l for l in labels() if l and 'navigate up' not in l.lower()]
+                    target = None
+                    for want in ('system log', 'log', 'device', 'diagnostic'):
+                        if find(want):
+                            target = want
+                            break
+                    if target and contains_tap(target, 2.6):
+                        time.sleep(2.4)
+                        note(f'after tapping {target}')
+                        note('checked states after', checked_states())
+                        settled('screen-e180-crash-report-after', 1.4)
+                    else:
+                        note('crash report row', f'no row to tap: {rows[:8]}')
+                else:
+                    note('crash report', f'no Crash report row in Settings: {labels()[:12]}')
+    except Exception as exc:
+        log.append(('crash report exception', repr(exc)))
+        print('e177 crash report exception', repr(exc), flush=True)
+
     # B. The remaining crash: the plan page's own time row still casts to the platform TimePicker.
     try:
         if plan_page():
