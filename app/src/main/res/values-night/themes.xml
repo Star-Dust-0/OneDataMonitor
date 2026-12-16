@@ -60,7 +60,6 @@
         <item name="switchStyle">@style/OneUiSwitchCompat.Dark</item>
         <item name="snackbarStyle">@style/Theme.SnackBar</item>
         <item name="snackbarTextViewStyle">@style/Theme.SnackBar.Text</item>
-        <item name="homeAsUpIndicator">@drawable/ic_arrow_back</item>
     </style>
 
     <style name="BottomSheet" parent="@style/OneUI.BottomSheetDialog">
