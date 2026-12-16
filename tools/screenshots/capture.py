@@ -3213,6 +3213,251 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e146_pass(w, h):
+    """E146/E147: every toolbar's back arrow in one table, the battery wizard rows, and the
+    confirm sheet's geometry above the gesture inset.
+
+    Each page is recorded with its frame and its view tree, so the arrow is measured from its own
+    pixels inside its own back control and the sheet is measured from its real bounds."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e146', tag, current, flush=True)
+        return current
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(1.8)
+        return ok
+
+    def capture(name):
+        shot_screen(name)
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+        note(name)
+
+    def back(name):
+        """The toolbar back control's box on the page in front, so the glyph can be sampled."""
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return None
+        for node in root.iter('node'):
+            desc = (node.get('content-desc') or '').lower()
+            if desc in ('navigate up', 'back', 'navigate back'):
+                return node.get('bounds')
+        return None
+
+    # 1. Settings, About and Updates, all behind the overflow menu.
+    try:
+        if restart():
+            open_overflow()
+            time.sleep(1.0)
+            if tap_label('settings', 2.6):
+                time.sleep(1.2)
+                capture('screen-e146-settings')
+                note('settings back', back('settings'))
+                if tap_label('about', 2.6) or tap_label('about the app', 2.4):
+                    time.sleep(1.2)
+                    capture('screen-e146-about')
+                    note('about back', back('about'))
+                    shell('input keyevent KEYCODE_BACK')
+                    time.sleep(1.6)
+                if tap_label('app updates', 2.8) or tap_label('updates', 2.4):
+                    time.sleep(2.0)
+                    capture('screen-e146-updates')
+                    note('updates back', back('updates'))
+                else:
+                    note('updates', 'no App updates row in Settings')
+            else:
+                note('settings', 'no Settings row in the overflow menu')
+    except Exception as exc:
+        log.append(('settings exception', repr(exc)))
+        print('e146 settings exception', repr(exc), flush=True)
+
+    # 2. Add data plan.
+    try:
+        if restart() and tap_bottom_tab(1):
+            time.sleep(1.4)
+            row = wait_for_row('Edit data plan', w, h, 6) or wait_for_row('Add data plan', w, h, 4)
+            if row:
+                tap(*row, pause=2.2)
+                capture('screen-e146-plan')
+                note('plan back', back('plan'))
+            else:
+                note('plan', 'no data plan row on the Setup tab')
+    except Exception as exc:
+        log.append(('plan exception', repr(exc)))
+        print('e146 plan exception', repr(exc), flush=True)
+
+    # 3. Add custom session through the filter sheet chip, with the activity's own fragment id as
+    #    the fallback.
+    try:
+        reached = False
+        if restart() and tap_bottom_tab(2):
+            time.sleep(2.4)
+            if tap_label('filter', 2.6):
+                time.sleep(2.0)
+                if tap_label('add custom session', 3.0):
+                    time.sleep(2.0)
+                    if 'add custom session' in ' '.join(labels()).lower():
+                        capture('screen-e146-custom-session')
+                        note('custom session back', back('custom session'))
+                        reached = True
+        if not reached:
+            adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.ContainerActivity '
+                        f'--ei GENERAL_FRAGMENT_ID 310')
+            time.sleep(2.6)
+            capture('screen-e146-custom-session')
+            note('custom session back', back('custom session'))
+    except Exception as exc:
+        log.append(('custom session exception', repr(exc)))
+        print('e146 custom session exception', repr(exc), flush=True)
+
+    # 4. Widget style & colors.
+    try:
+        if MODE == 'light':
+            bound = []
+            for attempt in range(1, 3):
+                reset_launcher()
+                widget_inventory_and_update(w, h, diagnostic=True, widget_label='data plan bar (2\u00d71)',
+                                            key='e146-widget', set_test_plan=False)
+                bound = []
+                pending = None
+                for line in shell('dumpsys appwidget').splitlines():
+                    m = re.match(r'\s*\[\d+\] id=(\d+)', line)
+                    if m:
+                        pending = m.group(1)
+                        continue
+                    if pending and 'provider=' in line:
+                        if 'onedatamonitor' in line.lower():
+                            bound.append(pending)
+                        pending = None
+                if bound:
+                    break
+            if bound:
+                adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity '
+                            f'--ei appWidgetId {bound[-1]}')
+                time.sleep(2.8)
+                capture('screen-e146-widget-config')
+                note('widget config back', back('widget config'))
+            else:
+                note('widget config', 'no bound widget id after two placements')
+    except Exception as exc:
+        log.append(('widget exception', repr(exc)))
+        print('e146 widget exception', repr(exc), flush=True)
+
+    # 5. The Exclude apps page, its app picker, and the delete confirmation sheet.
+    try:
+        if restart() and tap_bottom_tab(1):
+            time.sleep(1.4)
+            row = wait_for_row('Exclude apps', w, h, 12)
+            if row and tap(*row, pause=2.6):
+                time.sleep(1.6)
+                capture('screen-e146-exclude')
+                added = False
+                for want in ('add application', 'add', '+'):
+                    hit = exact_label(want)
+                    if hit:
+                        tap(*hit, pause=2.2)
+                        added = True
+                        break
+                if not added:
+                    r2 = package_row('add_app') or package_row('menu_add')
+                    if r2:
+                        tap_rect(r2[0], 2.2)
+                        added = True
+                if added:
+                    time.sleep(1.8)
+                    capture('screen-e146-app-picker')
+                    note('app picker back', back('app picker'))
+                    for want in ('chrome', 'gmail', 'youtube', 'photos', 'maps'):
+                        hit = exact_label(want)
+                        if hit:
+                            tap(*hit, pause=2.0)
+                            break
+                    time.sleep(1.8)
+                    long_press(w * .5, h * .32)
+                    time.sleep(1.6)
+                    if any('delete' in l for l in labels()):
+                        frame('screen-e146-exclude-selection')
+                        hit = exact_label('delete')
+                        if hit:
+                            tap(*hit, pause=2.0)
+                            time.sleep(1.4)
+                            frame('screen-e146-confirm-sheet')
+                            with open(os.path.join(OUT, f'screen-e146-confirm-sheet-view-hierarchy-{MODE}.txt'), 'w') as f:
+                                f.write(shell('dumpsys activity top'))
+                            note('confirm sheet')
+                            note('confirm sheet focus', focus_line().strip()[:140])
+                        else:
+                            note('confirm sheet', 'no Delete action')
+                    else:
+                        note('confirm sheet', 'no selection mode with Delete')
+                else:
+                    note('app picker', 'no add button on the Exclude apps page')
+            else:
+                note('exclude', 'the Exclude apps row was not reached')
+    except Exception as exc:
+        log.append(('exclude exception', repr(exc)))
+        print('e146 exclude exception', repr(exc), flush=True)
+
+    # 6. The battery wizard page and its two rows.
+    try:
+        if MODE == 'light':
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.2)
+            original = read_app_prefs()
+            if 'is_setup_complete' not in original:
+                note('battery', 'run-as could not read user_prefs.xml')
+            else:
+                write_app_prefs(re.sub(r'(<boolean name="is_setup_complete" value=")true(")', r'\1false\2', original))
+                shell(f'am force-stop {PKG}')
+                time.sleep(2.0)
+                adb('shell', f'am start -W -n {LAUNCH}')
+                time.sleep(3.2)
+                if tap_label('get started', 2.8):
+                    time.sleep(2.2)
+                    capture('screen-e146-battery')
+                    note('battery back', back('battery'))
+                else:
+                    note('battery', 'Get started was not found')
+                write_app_prefs(original)
+                shell(f'am force-stop {PKG}')
+                time.sleep(1.2)
+    except Exception as exc:
+        log.append(('battery exception', repr(exc)))
+        print('e146 battery exception', repr(exc), flush=True)
+
+    # 7. The crash report page, which is only ever opened by a crash, so it is started with the
+    #    same extra the reporter uses.
+    try:
+        if MODE == 'light':
+            shell(f'am force-stop {PKG}')
+            time.sleep(1.2)
+            adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.CrashReportActivity '
+                        f'--es datamonitor.crashReport "capture probe"')
+            time.sleep(2.6)
+            capture('screen-e146-crash-report')
+            note('crash report back', back('crash report'))
+    except Exception as exc:
+        log.append(('crash exception', repr(exc)))
+        print('e146 crash exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e146-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e146 pass done', flush=True)
+
+
 def e144c_pass(w, h):
     """E144c: the phone-state permission page. The wizard only shows that step while
     READ_PHONE_STATE is not granted, and on this emulator it is granted at install, which is why
@@ -4523,6 +4768,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E146_PASS') == '1':
+        e146_pass(w, h)
         return
     if os.environ.get('CAPTURE_E144C_PASS') == '1':
         e144c_pass(w, h)
