@@ -91,22 +91,13 @@
             app:layout_constraintTop_toTopOf="parent"
             tools:listitem="@layout/app_data_usage_item" />
 
-        <TextView
+        <include
             android:id="@+id/empty_list"
-            android:layout_width="wrap_content"
+            layout="@layout/layout_empty_state"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:elevation="@dimen/elevation_small"
-            android:drawablePadding="@dimen/margin_small"
-            android:gravity="center"
-            android:visibility="visible"
-            android:alpha="0"
-            android:textColor="@color/error"
-            android:drawableStart="@drawable/ic_sad"
-            android:drawableTint="@color/error"
-            android:text="@string/label_app_data_usage_session_empty"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.5"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 

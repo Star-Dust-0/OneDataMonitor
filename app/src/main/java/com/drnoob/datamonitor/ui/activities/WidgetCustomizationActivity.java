@@ -12,9 +12,11 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.content.Context;
+
+import dev.oneuiproject.oneui.widget.SemToast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -22,10 +24,15 @@ import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.Widget.OneUiWidgetHelper;
-import com.google.android.material.appbar.MaterialToolbar;
+import com.drnoob.datamonitor.utils.LocaleHelper;
 import com.google.android.material.button.MaterialButton;
 
 public class WidgetCustomizationActivity extends AppCompatActivity {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
 
     private static final int[] BG_COLORS = new int[]{
             0,                  // System Auto
@@ -60,6 +67,7 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
     };
 
     private SharedPreferences prefs;
+    private int appWidgetId = android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
     private int selectedBgColor;
     private int selectedOpacity;
     private int selectedBarColor;
@@ -70,32 +78,44 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
             previewMobileLegend, previewWifiLegend, opacityValueText;
     private ImageView previewProgressImg;
     private View previewMobileDot, previewWifiDot;
-    private SeekBar opacitySeekBar;
+    private dev.oneuiproject.oneui.widget.SeekBarPlus opacitySeekBar;
+
+    /** The opacity slider runs on the One UI seek bar: 0..80 on the bar is 20..100 in percent. */
+    private static final int OPACITY_MIN = 20;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         MainActivity.setTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_widget_customization);
+        // The window itself goes edge to edge through the design library; the content then
+        // pads itself by the insets below, which is the only way to sit behind the bars.
+        dev.oneuiproject.oneui.utils.EdgeToEdge.apply(this,
+                dev.oneuiproject.oneui.utils.EdgeToEdge.defaultSystemBarsDarkMode(this));
+        com.drnoob.datamonitor.Common.applySystemBarInsets(this, findViewById(android.R.id.content));
 
         int bgColor = getResources().getColor(R.color.background, getTheme());
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(findViewById(R.id.screen_root), bgColor);
+        com.drnoob.datamonitor.Common.applyOneUiBackButton(findViewById(R.id.screen_root), this);
         getWindow().setStatusBarColor(bgColor);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             getWindow().setNavigationBarColor(bgColor);
         }
 
-        MaterialToolbar toolbar = findViewById(R.id.widget_custom_toolbar);
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
 
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        selectedBgColor = prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, 0);
-        selectedOpacity = prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, 94);
-        selectedBarColor = prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, 0xFFF5822A);
-        selectedWifiColor = prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, 0xFF4CD964);
+        appWidgetId = getIntent().getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID,
+                android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID);
+        selectedBgColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, appWidgetId),
+                prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, 0));
+        selectedOpacity = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, appWidgetId),
+                prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, 60));
+        selectedBarColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, appWidgetId),
+                prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR,
+                        androidx.core.content.ContextCompat.getColor(this, R.color.oneui_blue)));
+        selectedWifiColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, appWidgetId),
+                prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR,
+                        androidx.core.content.ContextCompat.getColor(this, R.color.oneui_wifi_icon)));
 
         previewCard = findViewById(R.id.preview_widget_card);
         previewTitle = findViewById(R.id.preview_title);
@@ -114,21 +134,28 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         opacitySeekBar = findViewById(R.id.bg_opacity_seekbar);
         opacityValueText = findViewById(R.id.bg_opacity_value);
 
-        opacitySeekBar.setProgress(Math.max(0, Math.min(80, selectedOpacity - 20)));
+        opacitySeekBar.setProgress(Math.max(0, selectedOpacity - OPACITY_MIN));
         opacityValueText.setText(selectedOpacity + "%");
-        opacitySeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        opacitySeekBar.setOnSeekBarChangeListener(
+                new androidx.appcompat.widget.SeslSeekBar.OnSeekBarChangeListener() {
             @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                selectedOpacity = 20 + progress;
+            public void onProgressChanged(androidx.appcompat.widget.SeslSeekBar seekBar,
+                                          int progress, boolean fromUser) {
+                selectedOpacity = OPACITY_MIN + progress;
                 opacityValueText.setText(selectedOpacity + "%");
                 updatePreview();
             }
 
             @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {}
+            public void onStartTrackingTouch(androidx.appcompat.widget.SeslSeekBar seekBar) {
+            }
 
             @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {}
+            public void onStopTrackingTouch(androidx.appcompat.widget.SeslSeekBar seekBar) {
+                selectedOpacity = OPACITY_MIN + seekBar.getProgress();
+                opacityValueText.setText(selectedOpacity + "%");
+                updatePreview();
+            }
         });
 
         rebuildSwatchRows();
@@ -139,24 +166,51 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
 
         resetBtn.setOnClickListener(v -> {
             selectedBgColor = 0;
-            selectedOpacity = 94;
-            selectedBarColor = 0xFFF5822A;
-            selectedWifiColor = 0xFF4CD964;
-            opacitySeekBar.setProgress(74);
-            opacityValueText.setText("94%");
+            selectedOpacity = 60;
+            selectedBarColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_blue);
+            selectedWifiColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_wifi_icon);
+            opacitySeekBar.setProgress(60 - OPACITY_MIN);
+            opacityValueText.setText("60%");
             rebuildSwatchRows();
             updatePreview();
         });
 
+        // The widget's tap action is a choice, not a pair of shortcuts: the two rows are radio
+        // bullets in one card, chosen in place, and the widget reads the saved value when it
+        // builds its click intent.
+        dev.oneuiproject.oneui.widget.RadioItemViewGroup tapGroup =
+                findViewById(R.id.widget_tap_action_group);
+        if (tapGroup != null) {
+            tapGroup.check(OneUiWidgetHelper.TAP_ACTION_REFRESH
+                    .equals(OneUiWidgetHelper.getTapAction(this, appWidgetId))
+                    ? R.id.widget_tap_refresh : R.id.widget_tap_open);
+            tapGroup.setOnCheckedChangeListener((group, checkedId) -> {
+                String action = checkedId == R.id.widget_tap_refresh
+                        ? OneUiWidgetHelper.TAP_ACTION_REFRESH : OneUiWidgetHelper.TAP_ACTION_OPEN;
+                OneUiWidgetHelper.setTapAction(this, appWidgetId, action);
+                if (appWidgetId != android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID) {
+                    OneUiWidgetHelper.updateWidgetById(this, appWidgetId);
+                } else {
+                    OneUiWidgetHelper.updateAllOneUiWidgets(this);
+                }
+            });
+        }
+
         applyBtn.setOnClickListener(v -> {
             prefs.edit()
-                    .putInt(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, selectedBgColor)
-                    .putInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, selectedOpacity)
-                    .putInt(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, selectedBarColor)
-                    .putInt(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, selectedWifiColor)
+                    .putInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, appWidgetId), selectedBgColor)
+                    .putInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, appWidgetId), selectedOpacity)
+                    .putInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, appWidgetId), selectedBarColor)
+                    .putInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, appWidgetId), selectedWifiColor)
                     .apply();
-            OneUiWidgetHelper.updateAllOneUiWidgets(this);
-            Toast.makeText(this, R.string.widget_customization_saved, Toast.LENGTH_SHORT).show();
+            if (appWidgetId != android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID) {
+                OneUiWidgetHelper.updateWidgetById(this, appWidgetId);
+                setResult(RESULT_OK, new android.content.Intent()
+                        .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId));
+            } else {
+                OneUiWidgetHelper.updateAllOneUiWidgets(this);
+            }
+            SemToast.makeText(this, R.string.widget_customization_saved, Toast.LENGTH_SHORT).show();
             finish();
         });
     }

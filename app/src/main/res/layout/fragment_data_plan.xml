@@ -1,56 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
+
+
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/container_toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@color/background"
-        android:elevation="0dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:titleTextAppearance="@style/Theme.DataMonitor.ToolbarTitle"
-        app:titleTextColor="@color/text_primary">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/toolbar_save"
-            style="@style/Theme.DataMonitor.MaterialButton"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_gravity="end"
-            android:layout_marginEnd="14dp"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:text="@string/action_save"
-            android:visibility="gone" />
-
-    </com.google.android.material.appbar.MaterialToolbar>
-
+    <!-- match_parent and no top/bottom constraints: the library's ToolbarLayout already takes the
+         system bars and the IME inset off its content, so a zero-height constrained scroll view was
+         being given a negative box when the keyboard opened, which is what emptied the page. -->
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingBottom="32dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/container_toolbar">
+        android:fillViewport="true"
+        android:paddingBottom="32dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp">
+            android:paddingStart="10.7dp"
+            android:paddingEnd="10.7dp">
 
             <TextView
                 android:id="@+id/textView9"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="8dp"
                 android:text="@string/heading_data_reset"
@@ -58,64 +36,40 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <RadioGroup
+            <dev.oneuiproject.oneui.widget.RadioItemViewGroup
                 android:id="@+id/data_reset"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/oneui_card_bg"
-                android:paddingStart="16dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="6dp">
+                android:clipToOutline="true">
 
-                <RadioButton
+                <dev.oneuiproject.oneui.widget.RadioItemView
                     android:id="@+id/daily"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:buttonTint="@color/primary"
+                    android:layout_height="wrap_content"
                     android:checked="true"
-                    android:paddingStart="12dp"
-                    android:text="@string/daily"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
+                    app:title="@string/daily" />
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="@color/oneui_divider" />
-
-                <RadioButton
+                <dev.oneuiproject.oneui.widget.RadioItemView
                     android:id="@+id/monthly"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:buttonTint="@color/primary"
-                    android:paddingStart="12dp"
-                    android:text="@string/monthly"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
+                    android:layout_height="wrap_content"
+                    app:showTopDivider="true"
+                    app:title="@string/monthly" />
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="@color/oneui_divider" />
-
-                <RadioButton
+                <dev.oneuiproject.oneui.widget.RadioItemView
                     android:id="@+id/custom_reset"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:buttonTint="@color/primary"
-                    android:paddingStart="12dp"
-                    android:text="@string/custom"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
+                    android:layout_height="wrap_content"
+                    app:showTopDivider="true"
+                    app:title="@string/custom" />
 
-            </RadioGroup>
+            </dev.oneuiproject.oneui.widget.RadioItemViewGroup>
 
             <TextView
                 android:id="@+id/textView10"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
                 android:text="@string/heading_data_limit"
@@ -123,73 +77,49 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
+            <!-- One row, three parts, no nested containers: the label, the value, and the
+                 library's own segmented control for the unit. -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="56dp"
                 android:background="@drawable/oneui_card_bg"
+                android:clipToOutline="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="16dp">
+                android:paddingStart="18dp"
+                android:paddingEnd="10dp">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/data_limit_view"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                    android:layout_width="0dp"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="12dp"
-                    android:layout_weight="1.2"
-                    app:boxCornerRadiusBottomEnd="16dp"
-                    app:boxCornerRadiusBottomStart="16dp"
-                    app:boxCornerRadiusTopEnd="16dp"
-                    app:boxCornerRadiusTopStart="16dp">
+                    android:text="@string/heading_data_limit_amount"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp" />
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/data_limit"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:hint="@string/data_limit_placeholder"
-                        android:inputType="numberDecimal"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="@color/text_primary" />
-
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <LinearLayout
-                    android:id="@+id/linearLayout15"
+                <EditText
+                    android:id="@+id/data_limit"
                     android:layout_width="0dp"
-                    android:layout_height="52dp"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    android:background="@null"
+                    android:gravity="center_vertical|end"
+                    android:hint="@string/data_limit_placeholder"
+                    android:importantForAutofill="no"
+                    android:inputType="numberDecimal"
+                    android:maxLines="1"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:singleLine="true"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="15sp" />
 
-                    <com.google.android.material.tabs.TabLayout
-                        android:id="@+id/data_type_switcher"
-                        android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:background="@drawable/tab_base"
-                        app:tabBackground="@drawable/tabs_selector"
-                        app:tabGravity="fill"
-                        app:tabIndicatorColor="@android:color/transparent"
-                        app:tabIndicatorHeight="0dp"
-                        app:tabMode="fixed"
-                        app:tabRippleColor="@null"
-                        app:tabSelectedTextColor="@color/white"
-                        app:tabTextColor="@color/text_secondary">
-
-                        <com.google.android.material.tabs.TabItem
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/data_type_mb" />
-
-                        <com.google.android.material.tabs.TabItem
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/data_type_gb" />
-
-                    </com.google.android.material.tabs.TabLayout>
-
-                </LinearLayout>
+                <dev.oneuiproject.oneui.widget.RoundedTabLayout
+                    android:id="@+id/data_type_switcher"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:minWidth="120dp"
+                    app:tabMode="fixed" />
 
             </LinearLayout>
 
@@ -231,7 +161,7 @@
                         android:focusable="true"
                         android:paddingTop="14dp"
                         android:paddingBottom="14dp"
-                        android:text="@string/label_custom_start_date"
+                        android:text="@string/value_unavailable"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp" />
 
@@ -249,7 +179,7 @@
                         android:focusable="true"
                         android:paddingTop="14dp"
                         android:paddingBottom="14dp"
-                        android:text="@string/label_custom_start_time"
+                        android:text="@string/value_unavailable"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp" />
 
@@ -267,7 +197,7 @@
                         android:focusable="true"
                         android:paddingTop="14dp"
                         android:paddingBottom="14dp"
-                        android:text="@string/label_custom_end_date"
+                        android:text="@string/value_unavailable"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp" />
 
@@ -285,7 +215,7 @@
                         android:focusable="true"
                         android:paddingTop="14dp"
                         android:paddingBottom="14dp"
-                        android:text="@string/label_custom_end_time"
+                        android:text="@string/value_unavailable"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp" />
 
@@ -298,3 +228,5 @@
     </androidx.core.widget.NestedScrollView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
+
+

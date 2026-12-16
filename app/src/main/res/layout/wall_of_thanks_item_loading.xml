@@ -24,6 +24,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/margin_small"
         android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+        android:fontFamily="sec"
         android:ems="4"
         android:background="@color/color_wall_of_thanks_loading_background"
         app:layout_constraintEnd_toEndOf="parent"

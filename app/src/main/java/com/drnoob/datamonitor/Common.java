@@ -100,6 +100,22 @@ public class Common {
         });
     }
 
+    /**
+     * Whether usage access is granted, for callers that cannot throw.
+     *
+     * <p>Reading network stats with the permission revoked throws SecurityException, and on a
+     * background thread that takes the whole app down. Every screen that guards a read asks this
+     * first. When the answer itself cannot be read it says granted, so a missing package name never
+     * silently switches a screen off.
+     */
+    public static boolean hasUsageAccess(Context context) {
+        try {
+            return isUsageAccessGranted(context);
+        } catch (PackageManager.NameNotFoundException e) {
+            return true;
+        }
+    }
+
     public static Boolean isUsageAccessGranted(Context context) throws PackageManager.NameNotFoundException {
         ApplicationInfo applicationInfo = context.getPackageManager().getApplicationInfo(context.getPackageName(), 0);
         AppOpsManager appOpsManager = (AppOpsManager) context.getSystemService(APP_OPS_SERVICE);
@@ -241,6 +257,12 @@ public class Common {
     }
 
     public static void setRefreshAlarm(Context context) {
+        if (!hasUsageAccess(context)) {
+            // No permission means no plan end time to read, and the read would throw on whatever
+            // called this. Leave the alarms as they are and say why.
+            Log.w(TAG, "setRefreshAlarm: usage access is missing, no refresh alarm scheduled");
+            return;
+        }
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         long wakeupMillis = 0l;
         try {
@@ -255,13 +277,13 @@ public class Common {
         if (wakeupMillis > System.currentTimeMillis()) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
+                    com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
                 } else {
                     Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted");
                     postAlarmPermissionDeniedNotification(context);
                 }
             } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
+                com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
             }
             Log.d(TAG, "setRefreshAlarm: set");
         } else {
@@ -270,6 +292,10 @@ public class Common {
     }
 
     public static void setDataPlanNotification(Context context) {
+        if (!hasUsageAccess(context)) {
+            Log.w(TAG, "setDataPlanNotification: usage access is missing, no plan notification set");
+            return;
+        }
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         long wakeupMillis = 0l;
         try {
@@ -285,13 +311,13 @@ public class Common {
         if (wakeupMillis > System.currentTimeMillis()) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
+                    com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
                 } else {
                     Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted");
                     postAlarmPermissionDeniedNotification(context);
                 }
             } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
+                com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC_WAKEUP, wakeupMillis, pendingIntent);
             }
             Log.d(TAG, "setDataPlanNotification: set");
         } else {
@@ -345,29 +371,23 @@ public class Common {
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (!alarmManager.canScheduleExactAlarms()) {
-                new MaterialAlertDialogBuilder(context)
+                new com.drnoob.datamonitor.ui.widget.OneUiConfirmSheet(context)
                         .setTitle(context.getString(R.string.error_alarm_permission_denied))
-                        .setMessage(context.getString(R.string.error_alarm_permission_denied_feature_summary))
+                        .setBody(context.getString(R.string.error_alarm_permission_denied_feature_summary))
                         .setCancelable(false)
-                        .setPositiveButton(context.getString(R.string.action_grant), new DialogInterface.OnClickListener() {
+                        .setNegative(context.getString(R.string.action_cancel), null)
+                        .setPositive(context.getString(R.string.action_grant), new Runnable() {
                             @Override
-                            public void onClick(DialogInterface dialog, int which) {
+                            public void run() {
                                 Intent intent = new Intent();
                                 intent.setAction(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
                                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                dialog.dismiss();
                                 context.startActivity(intent);
                             }
                         })
-                        .setNegativeButton(context.getString(R.string.action_cancel), new DialogInterface.OnClickListener() {
+                        .setOnDismiss(new Runnable() {
                             @Override
-                            public void onClick(DialogInterface dialog, int which) {
-                                dialog.dismiss();
-                            }
-                        })
-                        .setOnDismissListener(new DialogInterface.OnDismissListener() {
-                            @Override
-                            public void onDismiss(DialogInterface dialog) {
+                            public void run() {
                                 PreferenceManager.getDefaultSharedPreferences(context).edit()
                                         .putBoolean(ALARM_PERMISSION_DENIED, true)
                                         .apply();
@@ -538,4 +558,148 @@ public class Common {
 
         return output;
     }
+
+    /**
+     * Schedules an exact alarm, or the closest thing the app is still allowed to use.
+     * From Android 12 exact alarms need a user-granted permission, and calling setExact
+     * without it throws SecurityException. Revoking it used to crash the widget and
+     * notification refresh paths, so every exact alarm goes through here.
+     */
+    public static void setExactCompat(android.app.AlarmManager manager, int type, long triggerAt,
+                                      android.app.PendingIntent operation) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+                    && !manager.canScheduleExactAlarms()) {
+                manager.setAndAllowWhileIdle(type, triggerAt, operation);
+            } else {
+                manager.setExact(type, triggerAt, operation);
+            }
+        } catch (SecurityException e) {
+            manager.setAndAllowWhileIdle(type, triggerAt, operation);
+        }
+    }
+
+    /** [setExactCompat] for the while-idle variant. */
+    public static void setExactAndAllowWhileIdleCompat(android.app.AlarmManager manager, int type,
+                                                       long triggerAt, android.app.PendingIntent operation) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+                    && !manager.canScheduleExactAlarms()) {
+                manager.setAndAllowWhileIdle(type, triggerAt, operation);
+            } else {
+                manager.setExactAndAllowWhileIdle(type, triggerAt, operation);
+            }
+        } catch (SecurityException e) {
+            manager.setAndAllowWhileIdle(type, triggerAt, operation);
+        }
+    }
+
+
+    /**
+     * Android 15+ draws every app edge to edge and ignores statusBarColor, so the
+     * system bars' insets become padding on the activity's root instead. Without this
+     * the toolbar slides under the status bar and the bottom bar under the nav bar.
+     */
+    /**
+     * Paints the One UI bar with the page background.
+     *
+     * The design library's bar comes up with a dark band of its own in the light theme: the app
+     * bar wrapper, the collapsing bar and the toolbar all sit in the same rectangle and one of
+     * them paints it. MainActivity has painted those three views by hand since it adopted the bar;
+     * every other screen that uses a ToolbarLayout does the same through this call.
+     */
+    /**
+     * The back affordance on every One UI toolbar in the app: the library's own chevron
+     * (sesl_ic_ab_back_light, two strokes and no shaft) tinted with the icon token.
+     *
+     * <p>A toolbar that is left to supply its own navigation button gets it tinted through the
+     * theme, and since the OneUITheme parent change that resolves to the accent, which is how
+     * Widget style & colors, App picker, Crash report and Updates ended up with an accent-blue
+     * chevron while Container and Setup showed the icon colour.
+     */
+    public static void applyOneUiBackButton(
+            dev.oneuiproject.oneui.layout.ToolbarLayout bar, android.content.Context context) {
+        if (bar == null) {
+            return;
+        }
+        android.graphics.drawable.Drawable icon =
+                androidx.appcompat.content.res.AppCompatResources.getDrawable(context,
+                        androidx.appcompat.R.drawable.sesl_ic_ab_back_light);
+        if (icon == null) {
+            return;
+        }
+        icon = icon.mutate();
+        androidx.core.graphics.drawable.DrawableCompat.setTint(icon,
+                androidx.core.content.ContextCompat.getColor(context, R.color.text_primary));
+        // setNavigationButtonIcon() is not the right call on a bar that shows a back button:
+        // ToolbarLayoutButtonsHandler only pushes the icon to the toolbar inside
+        // `if (!showNavigationButtonAsBack && showNavigationButton)`, so on every screen whose
+        // layout sets app:showNavButtonAsBack="true" the call is stored and never applied, and the
+        // toolbar keeps the library's own theme-tinted chevron (the accent). Setting the icon on
+        // the Toolbar itself has no such guard and is what the library does for the back button.
+        androidx.appcompat.widget.Toolbar toolbar = bar.getToolbar();
+        if (toolbar != null) {
+            toolbar.setNavigationIcon(icon);
+        } else {
+            bar.setNavigationButtonIcon(icon);
+        }
+    }
+
+    /**
+     * Gives a bar the app's own three-dot overflow.
+     *
+     * <p>The App picker is the only screen whose menu has a real overflow item (its single entry is
+     * showAsAction="never"), so it is the only bar where the overflow button's own default glyph is
+     * drawn, and the theme tints that glyph with the accent. Every other bar's dots are a menu item
+     * carrying @drawable/ic_more_vert, so the same drawable and the same text_primary tint are put
+     * on this toolbar directly, the way the back button is.
+     */
+    public static void applyOneUiOverflowIcon(
+            dev.oneuiproject.oneui.layout.ToolbarLayout bar, android.content.Context context) {
+        if (bar == null) {
+            return;
+        }
+        androidx.appcompat.widget.Toolbar toolbar = bar.getToolbar();
+        if (toolbar == null) {
+            return;
+        }
+        android.graphics.drawable.Drawable icon =
+                androidx.appcompat.content.res.AppCompatResources.getDrawable(context,
+                        R.drawable.ic_more_vert);
+        if (icon == null) {
+            return;
+        }
+        icon = icon.mutate();
+        androidx.core.graphics.drawable.DrawableCompat.setTint(icon,
+                androidx.core.content.ContextCompat.getColor(context, R.color.text_primary));
+        toolbar.setOverflowIcon(icon);
+    }
+
+    public static void applyOneUiBarBackground(android.view.View root, int color) {
+        int[] ids = {R.id.toolbarlayout_collapsing_toolbar, R.id.toolbarlayout_app_bar,
+                R.id.toolbarlayout_main_toolbar};
+        for (int id : ids) {
+            android.view.View view = root.findViewById(id);
+            if (view == null) {
+                continue;
+            }
+            view.setBackgroundColor(color);
+            if (view instanceof com.google.android.material.appbar.CollapsingToolbarLayout) {
+                com.google.android.material.appbar.CollapsingToolbarLayout collapsing =
+                        (com.google.android.material.appbar.CollapsingToolbarLayout) view;
+                collapsing.setContentScrimColor(color);
+                collapsing.setStatusBarScrimColor(color);
+            }
+        }
+    }
+
+    public static void applySystemBarInsets(android.app.Activity activity, android.view.View root) {
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            androidx.core.graphics.Insets bars = insets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            view.setPadding(0, bars.top, 0, bars.bottom);
+            return insets;
+        });
+    }
+
 }

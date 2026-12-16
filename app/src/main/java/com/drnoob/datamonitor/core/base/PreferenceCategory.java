@@ -29,6 +29,7 @@ import androidx.preference.PreferenceViewHolder;
 import com.drnoob.datamonitor.R;
 
 public class PreferenceCategory extends androidx.preference.PreferenceCategory {
+
     public PreferenceCategory(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
     }
@@ -51,17 +52,13 @@ public class PreferenceCategory extends androidx.preference.PreferenceCategory {
         if (holder != null) {
             holder.setDividerAllowedAbove(false);
             holder.setDividerAllowedBelow(false);
-            holder.itemView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-            int startPad = Preference.dpToPx(getContext(), 28);
-            int topPad = Preference.dpToPx(getContext(), 20);
-            int bottomPad = Preference.dpToPx(getContext(), 8);
-            holder.itemView.setPadding(startPad, topPad, startPad, bottomPad);
-
-            TextView title = (TextView) holder.findViewById(android.R.id.title);
-            if (title != null) {
-                title.setTextColor(getContext().getResources().getColor(R.color.text_secondary, getContext().getTheme()));
-                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            }
+            // The section title's colour and size are the SESL category layout's
+            // (?android:attr/listSeparatorTextViewStyle); its start inset is the one the SESL
+            // rows use, so the title sits on the same x as the row text (24dp from the edge).
+            int startInset = getContext().getResources().getDimensionPixelSize(
+                    androidx.appcompat.R.dimen.sesl_list_item_padding_horizontal);
+            holder.itemView.setPaddingRelative(startInset, holder.itemView.getPaddingTop(),
+                    holder.itemView.getPaddingEnd(), holder.itemView.getPaddingBottom());
         }
     }
 }

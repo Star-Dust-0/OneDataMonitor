@@ -57,11 +57,11 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.adapters.data.AppDataUsageModel;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.drnoob.datamonitor.utils.NetworkStatsHelper;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
-import com.skydoves.progressview.ProgressView;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -158,7 +158,7 @@ public class AppDataUsageAdapter extends RecyclerView.Adapter<AppDataUsageAdapte
 
 
                 else {
-                    BottomSheetDialog dialog = new BottomSheetDialog(mContext, R.style.BottomSheet);
+                    BottomSheetDialog dialog = new OneUiSheet(mContext);
                     View dialogView = LayoutInflater.from(mContext).inflate(R.layout.app_detail_view, null);
                     dialog.setContentView(dialogView);
 
@@ -468,7 +468,7 @@ public class AppDataUsageAdapter extends RecyclerView.Adapter<AppDataUsageAdapte
         private final ImageView mAppIcon;
         private final TextView mAppName;
         private final TextView mDataUsage;
-        private final ProgressView mProgress;
+        private final android.widget.ProgressBar mProgress;
 
         public AppDataUsageViewHolder(@NonNull View itemView) {
             super(itemView);

@@ -37,6 +37,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.content.Context;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -50,7 +51,7 @@ import com.drnoob.datamonitor.core.task.DatabaseHandler;
 import com.drnoob.datamonitor.databinding.ActivityAppPickerBinding;
 import com.drnoob.datamonitor.utils.CrashReporter;
 import com.drnoob.datamonitor.utils.SharedPreferences;
-import com.google.android.material.elevation.SurfaceColors;
+import com.drnoob.datamonitor.utils.LocaleHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -59,6 +60,11 @@ import java.util.List;
 import java.util.Locale;
 
 public class AppPickerActivity extends AppCompatActivity {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
     private static final String TAG = AppPickerActivity.class.getSimpleName();
 
     ActivityAppPickerBinding binding;
@@ -94,14 +100,15 @@ public class AppPickerActivity extends AppCompatActivity {
         binding = ActivityAppPickerBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        setSupportActionBar(binding.toolbar);
-        getSupportActionBar().setTitle(getString(R.string.title_app_picker));
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        getSupportActionBar().setDisplayShowHomeEnabled(true);
-
-        binding.toolbar.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(this));
-        binding.searchView.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(this));
-        getWindow().setStatusBarColor(SurfaceColors.SURFACE_2.getColor(this));
+        // The bar and its back button come from the layout's One UI bar; it needs the page colour
+        // painted onto it, as MainActivity does.
+        int bgColor = getResources().getColor(R.color.background, getTheme());
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.screenRoot, bgColor);
+        com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.screenRoot, this);
+        // The overflow dots: this bar is the only one whose menu actually overflows, so it is the
+        // only place the presenter's default glyph shows instead of the app's three dots.
+        com.drnoob.datamonitor.Common.applyOneUiOverflowIcon(binding.screenRoot, this);
+        getWindow().setStatusBarColor(bgColor);
 
         /*
         In versions lower than O_MR1, windowLightNavigationBar cannot be applied, which results in the
@@ -230,6 +237,7 @@ public class AppPickerActivity extends AppCompatActivity {
     private void loadApps() {
         mAdapter = new AppsListAdapter(AppPickerActivity.this, mAppsList);
         binding.appsView.setLayoutManager(new LinearLayoutManager(AppPickerActivity.this));
+        binding.appsView.addItemDecoration(oneUiDivider(this));
         binding.appsView.setAdapter(mAdapter);
         mAdapter.notifyDataSetChanged();
         binding.appsView.setHasFixedSize(false);
@@ -364,4 +372,18 @@ public class AppPickerActivity extends AppCompatActivity {
         }
         return super.onOptionsItemSelected(item);
     }
+
+    /** The hairline One UI draws between rows inside one card, and not after the last one. */
+    private static androidx.recyclerview.widget.DividerItemDecoration oneUiDivider(android.content.Context context) {
+        androidx.recyclerview.widget.DividerItemDecoration divider =
+                new androidx.recyclerview.widget.DividerItemDecoration(
+                        context, androidx.recyclerview.widget.DividerItemDecoration.VERTICAL);
+        android.graphics.drawable.Drawable line =
+                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.oneui_list_divider);
+        if (line != null) {
+            divider.setDrawable(line);
+        }
+        return divider;
+    }
+
 }

@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Last row of a One UI card group: rounded on its bottom corners only. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="@color/ripple">
+    android:color="?android:attr/colorControlHighlight">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/oneui_card_bg" />
+            <solid android:color="@color/oneui_card" />
             <corners
-                android:topLeftRadius="0dp"
-                android:topRightRadius="0dp"
-                android:bottomLeftRadius="26dp"
-                android:bottomRightRadius="26dp" />
+                android:bottomLeftRadius="@dimen/radius_card"
+                android:bottomRightRadius="@dimen/radius_card" />
         </shape>
     </item>
 </ripple>

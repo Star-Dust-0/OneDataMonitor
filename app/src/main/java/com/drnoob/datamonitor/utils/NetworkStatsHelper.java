@@ -61,7 +61,7 @@ import com.drnoob.datamonitor.adapters.data.AppModel;
 import com.drnoob.datamonitor.adapters.data.OverviewModel;
 import com.drnoob.datamonitor.ui.fragments.AppDataUsageFragment;
 import com.google.android.material.datepicker.MaterialDatePicker;
-import com.google.common.reflect.TypeToken;
+import com.google.gson.reflect.TypeToken;
 import com.google.gson.Gson;
 
 import java.lang.reflect.Type;
@@ -78,7 +78,7 @@ import java.util.List;
 public class NetworkStatsHelper {
     private static final String TAG = NetworkStatsHelper.class.getSimpleName();
     private static Gson gson = new Gson();
-    private static Type type = new TypeToken<List<AppModel>>() {}.getType();
+    private static Type type = TypeToken.getParameterized(List.class, AppModel.class).getType();
 
     public static String getSubscriberId(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {

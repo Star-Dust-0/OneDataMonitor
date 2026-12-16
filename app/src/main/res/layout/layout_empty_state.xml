@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI empty state: 84 dp accent circle, 40 dp icon, bold title, optional description.
+     Hidden here rather than on each <include>: an <include> only applies layout_* attributes,
+     so the android:alpha / android:visibility the screens used to put on it were dropped and
+     the empty state showed over a list that had rows. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:visibility="gone"
+    android:paddingStart="32dp"
+    android:paddingEnd="32dp">
+
+    <ImageView
+        android:id="@+id/empty_icon"
+        android:layout_width="84dp"
+        android:layout_height="84dp"
+        android:background="@drawable/oneui_empty_circle"
+        android:contentDescription="@null"
+        android:padding="22dp"
+        android:src="@drawable/ic_app_data_usage"
+        app:tint="@color/primary" />
+
+    <TextView
+        android:id="@+id/empty_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:text="@string/label_app_data_usage_session_empty"
+        android:textColor="@color/text_primary"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/empty_description"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:textColor="@color/text_secondary"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/empty_action"
+        style="@style/Theme.DataMonitor.OneUiButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:maxWidth="250dp"
+        android:visibility="gone" />
+
+</LinearLayout>

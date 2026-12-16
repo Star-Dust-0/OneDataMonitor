@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Preserve authentic OneUI 9 Light colors on Android 12+ -->
-    <color name="primary">#3679FD</color>
+    <color name="primary">#387AFF</color>
     <color name="primary_variant">#1B5AE0</color>
     <color name="background">#F4F4F7</color>
     <color name="surface">#FFFFFF</color>

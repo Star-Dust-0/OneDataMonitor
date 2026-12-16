@@ -16,18 +16,22 @@
         android:paddingTop="32dp"
         android:paddingBottom="32dp">
 
+        <!-- No card corner radius on purpose: the launcher asset carries its own tile shape and
+             its own transparent corners, so the header tile is the launcher icon at 96dp and its
+             radius is the launcher's radius by construction, not a number of ours. -->
         <androidx.cardview.widget.CardView
             android:layout_width="96dp"
             android:layout_height="96dp"
-            app:cardBackgroundColor="@color/oneui_card_bg"
-            app:cardCornerRadius="26dp"
+            app:cardBackgroundColor="@android:color/transparent"
+            app:cardCornerRadius="0dp"
             app:cardElevation="0dp">
 
             <ImageView
                 android:id="@+id/about_app_icon"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:src="@drawable/icon" />
+                android:scaleType="fitXY"
+                android:src="@drawable/about_app_icon_legacy" />
 
         </androidx.cardview.widget.CardView>
 
@@ -38,7 +42,7 @@
             android:layout_marginTop="16dp"
             android:text="@string/app_name"
             android:textColor="@color/text_primary"
-            android:textSize="26sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
@@ -51,22 +55,13 @@
             android:textSize="14sp" />
 
         <TextView
-            android:id="@+id/check_for_update"
+            android:id="@+id/app_package"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/oneui_card_single"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingStart="22dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="22dp"
-            android:paddingBottom="10dp"
-            android:text="@string/check_for_update"
-            android:textColor="@color/primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="2dp"
+            android:text="@string/app_package_placeholder"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
 
         <fragment
             android:id="@+id/fragment_about_prefs"
@@ -74,6 +69,19 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp" />
+
+        <TextView
+            android:id="@+id/app_credit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginStart="34dp"
+            android:layout_marginEnd="34dp"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:text="@string/app_credit_line"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
 
     </LinearLayout>
 

@@ -27,8 +27,10 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.view.View;
 import android.widget.RemoteViews;
 
+import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
@@ -49,6 +51,10 @@ public final class OneUiWidgetHelper {
     public static final String PREF_WIDGET_BG_ALPHA = "oneui_widget_bg_alpha";
     public static final String PREF_WIDGET_BAR_COLOR = "oneui_widget_bar_color";
     public static final String PREF_WIDGET_WIFI_COLOR = "oneui_widget_wifi_color";
+    /** What a tap on the widget does: open the app, or refresh the widget in place. */
+    public static final String PREF_WIDGET_TAP_ACTION = "oneui_widget_tap_action";
+    public static final String TAP_ACTION_OPEN = "open";
+    public static final String TAP_ACTION_REFRESH = "refresh";
 
     public static final int STYLE_BAR_2X1 = 1;
     public static final int STYLE_BAR_2X2 = 2;
@@ -89,8 +95,18 @@ public final class OneUiWidgetHelper {
     }
 
     public static Bitmap renderProgressBarBitmap(int percent, int barColor, int trackColor) {
+        return renderProgressBarBitmap(percent, barColor, trackColor, 560, 24);
+    }
+
+    /**
+     * Draws the bar at the aspect ratio it is shown at. The bitmap used to be a fixed 560 x 24 and
+     * the ImageView stretched it with fitXY, which turned the round ends into ellipses: a stadium
+     * only stays a stadium when the bitmap and the view have the same width-to-height ratio.
+     */
+    public static Bitmap renderProgressBarBitmap(int percent, int barColor, int trackColor,
+                                                 int widthDp, int heightDp) {
         int width = 560;
-        int height = 24;
+        int height = Math.max(2, Math.round(width * (float) heightDp / (float) widthDp));
         Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
         float radius = height / 2f;
@@ -205,18 +221,40 @@ public final class OneUiWidgetHelper {
         return s;
     }
 
+    /** Storage key for one widget instance's own setting. */
+    public static String keyFor(String base, int appWidgetId) {
+        return base + "_" + appWidgetId;
+    }
+
+    /** True when this widget has settings of its own rather than the app-wide defaults. */
+    public static boolean hasOwnSettings(Context context, int appWidgetId) {
+        return PreferenceManager.getDefaultSharedPreferences(context)
+                .contains(keyFor(PREF_WIDGET_BG_ALPHA, appWidgetId));
+    }
+
     public static void updateWidget(Context context, AppWidgetManager manager, int appWidgetId, int style) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        int bgColorPref = prefs.getInt(PREF_WIDGET_BG_COLOR, 0);
-        int bgOpacity = prefs.getInt(PREF_WIDGET_BG_ALPHA, 94);
-        int barColor = prefs.getInt(PREF_WIDGET_BAR_COLOR, 0xFFF5822A);
-        int wifiColor = prefs.getInt(PREF_WIDGET_WIFI_COLOR, 0xFF4CD964);
+        // Per-widget values first (set from that widget's own settings), then the app-wide default.
+        int bgColorPref = prefs.getInt(keyFor(PREF_WIDGET_BG_COLOR, appWidgetId),
+                prefs.getInt(PREF_WIDGET_BG_COLOR, 0));
+        int bgOpacity = prefs.getInt(keyFor(PREF_WIDGET_BG_ALPHA, appWidgetId),
+                prefs.getInt(PREF_WIDGET_BG_ALPHA, 60));
+        String barKey = keyFor(PREF_WIDGET_BAR_COLOR, appWidgetId);
+        int barColor = prefs.getInt(barKey,
+                prefs.getInt(PREF_WIDGET_BAR_COLOR, ContextCompat.getColor(context, R.color.oneui_blue)));
+        // The weekly bars are their own colour in the reference (blue, with a green bar for the
+        // accent day) while the progress fill is green. A bar colour the user picked still wins.
+        int chartBarColor = prefs.contains(barKey) || prefs.contains(PREF_WIDGET_BAR_COLOR)
+                ? barColor
+                : ContextCompat.getColor(context, R.color.oneui_widget_chart_bar);
+        int wifiColor = prefs.getInt(keyFor(PREF_WIDGET_WIFI_COLOR, appWidgetId),
+                prefs.getInt(PREF_WIDGET_WIFI_COLOR, ContextCompat.getColor(context, R.color.oneui_wifi_icon)));
 
         int resolvedBg = resolveBackgroundColor(context, bgColorPref, bgOpacity);
         boolean lightBg = isLightColor(resolvedBg);
         int textPrimary = lightBg ? 0xFF111114 : 0xFFFAFAFC;
         int textSecondary = lightBg ? 0xFF6E6E73 : 0xFF9B9BA0;
-        int trackColor = lightBg ? 0x26000000 : 0x2EFFFFFF;
+        int trackColor = ContextCompat.getColor(context, R.color.oneui_widget_track);
 
         boolean needsChart = (style == STYLE_BAR_4X2);
         WidgetSnapshot s = loadSnapshot(context, needsChart);
@@ -238,7 +276,8 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
                 views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : s.cycleLabel);
-                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
+                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor,
+                        Math.round(PROGRESS_2X1_WIDTH_DP), Math.round(PROGRESS_2X1_HEIGHT_DP)));
                 views.setTextViewText(R.id.widget_subtitle,
                         s.hasPlan ? ("mobile · of " + s.limitText) : ("mobile · " + s.cycleLabel));
                 views.setTextColor(R.id.widget_title, textSecondary);
@@ -249,7 +288,8 @@ public final class OneUiWidgetHelper {
             case STYLE_BAR_2X2:
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
-                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
+                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor,
+                        Math.round(PROGRESS_2X2_WIDTH_DP), Math.round(PROGRESS_2X2_HEIGHT_DP)));
                 views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : s.cycleLabel);
                 views.setTextViewText(R.id.widget_plan_left, s.hasPlan ? s.remainingText : "");
                 views.setTextColor(R.id.widget_title, textSecondary);
@@ -262,7 +302,8 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
                 views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : s.cycleLabel);
                 views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : "");
-                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
+                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor,
+                        Math.round(PROGRESS_4X1_WIDTH_DP), Math.round(PROGRESS_4X1_HEIGHT_DP)));
                 views.setTextColor(R.id.widget_plan_limit, textSecondary);
                 views.setTextColor(R.id.widget_percent, textSecondary);
                 break;
@@ -270,9 +311,14 @@ public final class OneUiWidgetHelper {
             case STYLE_BAR_4X2:
                 views.setTextViewText(R.id.widget_cycle_header, context.getString(R.string.title_data_usage) + " · " + s.cycleLabel);
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
-                views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : s.cycleLabel);
-                views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : "0%");
-                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor));
+                // Without a plan there is no limit to name and the cycle label is already in the
+                // header, so the footer would only repeat it.
+                views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : "");
+                views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : "");
+                views.setViewVisibility(R.id.widget_plan_limit, s.hasPlan ? View.VISIBLE : View.GONE);
+                views.setViewVisibility(R.id.widget_percent, s.hasPlan ? View.VISIBLE : View.GONE);
+                views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor,
+                        Math.round(PROGRESS_4X2_WIDTH_DP), Math.round(PROGRESS_4X2_HEIGHT_DP)));
                 views.setTextViewText(R.id.widget_mobile_legend, "Mobile " + s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_legend, "Wi-Fi " + s.wifiText);
                 views.setTextViewText(R.id.widget_days_left, s.daysLeftText);
@@ -282,7 +328,9 @@ public final class OneUiWidgetHelper {
                 views.setTextColor(R.id.widget_mobile_legend, textSecondary);
                 views.setTextColor(R.id.widget_wifi_legend, textSecondary);
                 views.setTextColor(R.id.widget_days_left, textSecondary);
-                Bitmap chartBitmap = renderWeeklyChartBitmap(s.weeklyTotals, barColor, wifiColor);
+                int[] chartSize = chartSizePx(context);
+                Bitmap chartBitmap = renderWeeklyChartBitmap(s.weeklyTotals, chartBarColor, wifiColor,
+                        chartSize[0], chartSize[1]);
                 views.setImageViewBitmap(R.id.widget_weekly_chart, chartBitmap);
                 break;
 
@@ -312,9 +360,14 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_cycle_header, context.getString(R.string.title_data_usage) + " · " + s.cycleLabel);
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
-                views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText + " plan") : s.cycleLabel);
-                views.setTextViewText(R.id.widget_wifi_sub, s.cycleLabel);
-                views.setTextViewText(R.id.widget_plan_left, s.remainingText);
+                // Without a plan the header already carries the cycle label, so the three footer
+                // lines would only repeat it: hide the whole footer instead.
+                views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText + " plan") : "");
+                views.setTextViewText(R.id.widget_wifi_sub, s.hasPlan ? s.cycleLabel : "");
+                views.setTextViewText(R.id.widget_plan_left, s.hasPlan ? s.remainingText : "");
+                views.setViewVisibility(R.id.widget_plan_limit, s.hasPlan ? View.VISIBLE : View.GONE);
+                views.setViewVisibility(R.id.widget_wifi_sub, s.hasPlan ? View.VISIBLE : View.GONE);
+                views.setViewVisibility(R.id.widget_plan_left, s.hasPlan ? View.VISIBLE : View.GONE);
                 views.setTextViewText(R.id.widget_days_left, s.daysLeftText);
                 views.setTextColor(R.id.widget_cycle_header, textSecondary);
                 views.setTextColor(R.id.widget_plan_limit, textSecondary);
@@ -324,14 +377,64 @@ public final class OneUiWidgetHelper {
                 break;
         }
 
-        Intent appIntent = new Intent(context, MainActivity.class);
-        appIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent appPi = PendingIntent.getActivity(
-                context, style * 100 + appWidgetId, appIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        views.setOnClickPendingIntent(R.id.widget_root, appPi);
+        PendingIntent tapPi;
+        if (TAP_ACTION_REFRESH.equals(getTapAction(context, appWidgetId))) {
+            // Refresh in place: the tap goes back through the provider, which re-reads the usage
+            // and re-renders this widget, so nothing opens on top of the home screen.
+            Class<?> provider = providerClassFor(context, appWidgetId);
+            Intent refreshIntent = new Intent(context,
+                    provider != null ? provider : OneUiBar4x2Widget.class)
+                    .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, new int[]{appWidgetId});
+            tapPi = PendingIntent.getBroadcast(
+                    context, style * 100 + appWidgetId, refreshIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        } else {
+            Intent appIntent = new Intent(context, MainActivity.class);
+            appIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            tapPi = PendingIntent.getActivity(
+                    context, style * 100 + appWidgetId, appIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
+        views.setOnClickPendingIntent(R.id.widget_root, tapPi);
 
         manager.updateAppWidget(appWidgetId, views);
+    }
+
+    /** The provider that owns this widget id, so a refresh broadcast re-renders its own style. */
+    private static Class<?> providerClassFor(Context context, int appWidgetId) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        Class<?>[] providers = new Class<?>[]{
+                OneUiBar2x1Widget.class, OneUiBar2x2Widget.class,
+                OneUiBar4x1Widget.class, OneUiBar4x2Widget.class,
+                OneUiNumbers2x1Widget.class, OneUiNumbers2x2Widget.class,
+                OneUiNumbers4x1Widget.class, OneUiNumbers4x2Widget.class
+        };
+        for (Class<?> provider : providers) {
+            int[] ids = manager.getAppWidgetIds(new ComponentName(context, provider));
+            if (ids == null) {
+                continue;
+            }
+            for (int id : ids) {
+                if (id == appWidgetId) {
+                    return provider;
+                }
+            }
+        }
+        return null;
+    }
+
+    public static String getTapAction(android.content.Context context, int appWidgetId) {
+        android.content.SharedPreferences prefs = androidx.preference.PreferenceManager
+                .getDefaultSharedPreferences(context);
+        return prefs.getString(keyFor(PREF_WIDGET_TAP_ACTION, appWidgetId),
+                prefs.getString(PREF_WIDGET_TAP_ACTION, TAP_ACTION_OPEN));
+    }
+
+    public static void setTapAction(android.content.Context context, int appWidgetId, String action) {
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putString(keyFor(PREF_WIDGET_TAP_ACTION, appWidgetId), action)
+                .apply();
     }
 
     private static int getLayoutForStyle(int style) {
@@ -348,9 +451,47 @@ public final class OneUiWidgetHelper {
         }
     }
 
-    private static Bitmap renderWeeklyChartBitmap(long[] totals, int primaryBarColor, int highlightColor) {
-        int width = 324;
-        int height = 156;
+    // Chart geometry copied from the Samsung One UI 4x2 bar-widget reference as ratios of the card,
+    // so it survives any card size the launcher hands us. Reference card: 891 x 429 px.
+    //   bar width 27 px = 3.02% of the width    gap 30 px = 3.36% of the width
+    //   7 bars + 6 gaps = 399 px = 44.7% of the width
+    //   tallest bar 112 px = 26.1% of the height
+    private static final float CHART_WIDTH_RATIO = 0.4126f;   // 7 bars + 6 gaps = 41.3% of the width
+    private static final float CHART_HEIGHT_RATIO = 0.1071f;  // 24dp of the 224dp card: the chart
+                                                              // gives height back to the value, which
+                                                              // stays the largest text in the card
+    private static final float CARD_WIDTH_DP = 366f;
+    private static final float CARD_HEIGHT_DP = 224f;
+    // The bar height follows the widget's row count, not its width: Samsung's 2x1 and 4x1 use a
+    // ~17dp bar and its 2x2 and 4x2 a ~33dp one, even though the 2x2 and 4x2 cards are 148dp and
+    // 339dp wide. Scaled by our cards (1.085x wider), that is 18dp for one row and 35dp for two.
+    // The width is the card width minus the layout's side padding, and the bitmap is drawn at that
+    // same width-to-height ratio so fitXY cannot turn the round ends into ellipses.
+    private static final float PROGRESS_2X1_WIDTH_DP = 156f;   // 183.6 - 14 x 2
+    private static final float PROGRESS_2X2_WIDTH_DP = 148f;   // 183.6 - 18 x 2
+    private static final float PROGRESS_4X1_WIDTH_DP = 331f;   // 367.2 - 18 x 2
+    private static final float PROGRESS_4X2_WIDTH_DP = 334f;   // 367.2 - 16 x 2
+    private static final float PROGRESS_2X1_HEIGHT_DP = 10f;   // one row, 10dp: the reference bar is 26px = 9.9dp tall
+    private static final float PROGRESS_4X1_HEIGHT_DP = 10f;
+    private static final float PROGRESS_2X2_HEIGHT_DP = 10f;   // two rows
+    private static final float PROGRESS_4X2_HEIGHT_DP = 10f;
+
+    /**
+     * The chart view's size in pixels, taken from the reference proportions applied to our card.
+     * The view in the layout is the same size, so the bitmap is never stretched: a bitmap drawn at
+     * one aspect and squeezed into another is what flattened every bar into a disc.
+     */
+    private static int[] chartSizePx(Context context) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int width = Math.round(CARD_WIDTH_DP * CHART_WIDTH_RATIO * density);
+        int height = Math.round(CARD_HEIGHT_DP * CHART_HEIGHT_RATIO * density);
+        return new int[]{width, height};
+    }
+
+    private static Bitmap renderWeeklyChartBitmap(long[] totals, int primaryBarColor, int highlightColor,
+                                                  int width, int height) {
+        width = Math.max(7, width);
+        height = Math.max(7, height);
         Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
 
@@ -360,32 +501,27 @@ public final class OneUiWidgetHelper {
         Paint accentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         accentPaint.setColor(highlightColor);
 
-        long maxVal = 1L;
-        boolean hasData = false;
+        long maxVal = 0L;
         for (long v : totals) {
-            if (v > 0) hasData = true;
             if (v > maxVal) maxVal = v;
         }
 
-        float[] ratios = new float[]{0.35f, 0.58f, 0.28f, 0.72f, 0.48f, 0.88f, 0.62f};
-        if (hasData) {
-            for (int i = 0; i < 7; i++) {
-                ratios[i] = Math.max(0.18f, (float) totals[i] / (float) maxVal);
-            }
-        }
-
-        float gap = 14f;
-        float barWidth = (width - gap * 8f) / 7f;
-        float maxBarHeight = height - 16f;
-        float cornerRadius = barWidth * 0.35f;
+        // Reference proportions: bar width is 47.37% of the pitch (27 px bar, 30 px gap).
+        float pitch = width / 6.4737f;
+        float barWidth = pitch * 0.4737f;
+        float gap = pitch * 0.5263f;
+        float cornerRadius = barWidth / 2f;
+        // The shortest bar collapses to a circle of the bar width; the tallest fills the chart
+        // height. Everything in between is value / max, so the chart always shows the real spread.
+        float minBarH = barWidth;
+        float maxBarH = height;
 
         for (int i = 0; i < 7; i++) {
-            float left = gap + i * (barWidth + gap);
-            float barH = Math.max(24f, maxBarHeight * ratios[i]);
-            float top = height - 8f - barH;
-            float right = left + barWidth;
-            float bottom = height - 8f;
-            RectF rect = new RectF(left, top, right, bottom);
+            float ratio = maxVal > 0L ? (float) totals[i] / (float) maxVal : 0f;
+            float barH = minBarH + (maxBarH - minBarH) * ratio;
+            float left = i * (barWidth + gap);
+            float top = height - barH;
+            RectF rect = new RectF(left, top, left + barWidth, height);
             canvas.drawRoundRect(rect, cornerRadius, cornerRadius, (i == 6) ? accentPaint : mainPaint);
         }
 
@@ -435,6 +571,35 @@ public final class OneUiWidgetHelper {
         } catch (Exception ignored) {
         }
         return "Custom plan";
+    }
+
+    /** Refreshes one widget instance, whichever of the eight providers owns it. */
+    public static void updateWidgetById(Context context, int appWidgetId) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        Class<?>[] providers = new Class<?>[]{
+                OneUiBar2x1Widget.class,
+                OneUiBar2x2Widget.class,
+                OneUiBar4x1Widget.class,
+                OneUiBar4x2Widget.class,
+                OneUiNumbers2x1Widget.class,
+                OneUiNumbers2x2Widget.class,
+                OneUiNumbers4x1Widget.class,
+                OneUiNumbers4x2Widget.class
+        };
+        int[] styles = new int[]{
+                STYLE_BAR_2X1, STYLE_BAR_2X2, STYLE_BAR_4X1, STYLE_BAR_4X2,
+                STYLE_NUMBERS_2X1, STYLE_NUMBERS_2X2, STYLE_NUMBERS_4X1, STYLE_NUMBERS_4X2
+        };
+        for (int i = 0; i < providers.length; i++) {
+            int[] ids = manager.getAppWidgetIds(new ComponentName(context, providers[i]));
+            if (ids == null) continue;
+            for (int id : ids) {
+                if (id == appWidgetId) {
+                    updateWidget(context, manager, appWidgetId, styles[i]);
+                    return;
+                }
+            }
+        }
     }
 
     public static void updateAllOneUiWidgets(Context context) {

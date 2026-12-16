@@ -7,21 +7,15 @@
     android:background="@drawable/bottom_sheet_background"
     android:minHeight="300dp">
 
-    <com.google.android.material.bottomsheet.BottomSheetDragHandleView
-        android:id="@+id/drag_handle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:layout_constraintTop_toTopOf="parent" />
-
     <TextView
         android:id="@+id/textView8"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Select an app"
-        android:textAppearance="@style/TextAppearance.AppCompat.Title"
+        android:textAppearance="@style/OneUI.BottomSheetDialogTitleStyle"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/drag_handle" />
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!--    <com.google.android.material.tabs.TabLayout-->
     <!--        android:id="@+id/tabLayout"-->
@@ -69,19 +63,12 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textView8">
 
-        <com.google.android.material.tabs.TabLayout
+        <dev.oneuiproject.oneui.widget.RoundedTabLayout
             android:id="@+id/app_type_switcher"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/tab_base"
-            app:tabBackground="@drawable/tabs_selector"
             app:tabGravity="fill"
-            app:tabIndicatorColor="@android:color/transparent"
-            app:tabIndicatorHeight="0dp"
-            app:tabMode="fixed"
-            app:tabRippleColor="@null"
-            app:tabSelectedTextColor="@color/white"
-            app:tabTextColor="@color/text_secondary">
+            app:tabMode="fixed">
 
             <com.google.android.material.tabs.TabItem
                 android:id="@+id/app_type_user"
@@ -95,23 +82,24 @@
                 android:layout_height="wrap_content"
                 android:text="System apps" />
 
-        </com.google.android.material.tabs.TabLayout>
+        </dev.oneuiproject.oneui.widget.RoundedTabLayout>
 
     </LinearLayout>
 
-    <com.google.android.material.textfield.TextInputEditText
+    <EditText
         android:id="@+id/search_app"
         android:layout_width="match_parent"
         android:layout_height="50dp"
         android:layout_marginStart="@dimen/margin_small"
         android:layout_marginTop="@dimen/margin_small"
         android:layout_marginEnd="@dimen/margin_small"
-        android:background="@drawable/text_input_background"
+        android:background="@drawable/oneui_text_field_box"
         android:drawableStart="@drawable/ic_baseline_search_24"
         android:drawablePadding="@dimen/margin_medium"
         android:drawableTint="@color/text_secondary"
         android:hint="Search apps here..."
         android:paddingStart="@dimen/margin_medium"
+        android:textColor="@color/text_primary"
         android:textColorHint="@color/text_secondary"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.5"

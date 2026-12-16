@@ -1,17 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One UI 9 bar widget, 4x2: header, big mobile figure with its pill, weekly chart and legends. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
     android:background="@drawable/widget_oneui_card_bg"
-    android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="18dp">
+    android:padding="12dp">
 
-    <!-- Top Row: Usage Headline + 7-day Rounded Bar Chart -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_cycle_header"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Data usage · Today"
+            android:textColor="@color/oneui_widget_text_secondary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/widget_percent"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="21%"
+            android:textColor="@color/oneui_widget_text_secondary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_weight="1"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -22,103 +53,59 @@
             android:orientation="vertical">
 
             <TextView
-                android:id="@+id/widget_cycle_header"
+                android:id="@+id/widget_mobile_value"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Data usage · This cycle"
-                android:textColor="@color/oneui_widget_text_secondary"
-                android:textSize="12sp" />
+                android:text="1.24 GB"
+                android:textColor="@color/oneui_widget_text_primary"
+                android:textSize="22sp"
+                android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="wrap_content"
+            <TextView
+                android:id="@+id/widget_plan_limit"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:gravity="bottom"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/widget_mobile_value"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:text="4.30 GB"
-                    android:textColor="@color/oneui_widget_text_primary"
-                    android:textSize="24sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/widget_plan_limit"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginBottom="3dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="of 6.00 GB"
-                    android:textColor="@color/oneui_widget_text_secondary"
-                    android:textSize="12sp" />
-
-            </LinearLayout>
-
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="of 20 GB"
+                android:textColor="@color/oneui_widget_text_secondary"
+                android:textSize="12sp" />
         </LinearLayout>
 
+        <!-- 151 x 58 dp: the reference chart at 44.7% of the card width and 26.1% of its height.
+             The bitmap is drawn at exactly this size, so fitXY never stretches it. -->
         <ImageView
             android:id="@+id/widget_weekly_chart"
-            android:layout_width="108dp"
-            android:layout_height="52dp"
-            android:scaleType="fitCenter" />
-
+            android:layout_width="151dp"
+            android:layout_height="24dp"
+            android:scaleType="fitXY" />
     </LinearLayout>
 
-    <!-- Middle: Plan used + % + Orange Bar -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:maxLines="1"
-            android:text="Plan used"
-            android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/widget_percent"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:text="72%"
-            android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="11sp" />
-
-    </LinearLayout>
-
+    <!-- 35.4dp = 9.65% of the 367dp card width, the reference bar's height ratio. -->
     <ImageView
         android:id="@+id/widget_progress"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
+        android:layout_height="10dp"
         android:layout_marginTop="6dp"
         android:scaleType="fitXY"
         android:src="@drawable/widget_oneui_progress_orange" />
 
-    <!-- Bottom Row: Mobile dot + Wi-Fi dot + Days left -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <ImageView
-            android:layout_width="7dp"
-            android:layout_height="7dp"
-            android:layout_marginEnd="5dp"
+            android:id="@+id/widget_mobile_dot"
+            android:layout_width="9dp"
+            android:layout_height="9dp"
+            android:layout_marginEnd="6dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
             android:src="@drawable/oneui_dot_orange" />
 
         <TextView
@@ -126,37 +113,39 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:text="Mobile 4.30 GB"
+            android:text="@string/label_mobile_data"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
         <ImageView
-            android:layout_width="7dp"
-            android:layout_height="7dp"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="5dp"
+            android:id="@+id/widget_wifi_dot"
+            android:layout_width="9dp"
+            android:layout_height="9dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="6dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
             android:src="@drawable/oneui_dot_green" />
 
         <TextView
             android:id="@+id/widget_wifi_legend"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="@string/label_wifi"
+            android:textColor="@color/oneui_widget_text_secondary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/widget_days_left"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="end"
+            android:gravity="end"
             android:maxLines="1"
-            android:text="Wi-Fi 18.6 GB"
+            android:text="27 days left"
             android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/widget_days_left"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:text="3 days left"
-            android:textColor="@color/oneui_widget_text_secondary"
-            android:textSize="11sp" />
-
+            android:textSize="12sp" />
     </LinearLayout>
-
 </LinearLayout>

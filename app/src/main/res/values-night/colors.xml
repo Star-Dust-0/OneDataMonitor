@@ -13,7 +13,7 @@
     <color name="light_blue_900">#FF01579B</color>
 
     <!-- OneUI 9 Dark (AMOLED) Palette (aligned with Samsung OneUI 8.5/9) -->
-    <color name="primary">#3679FD</color>
+    <color name="primary">#387AFF</color>
     <color name="primary_variant">#16264A</color>
     <color name="background">#010102</color>
     <color name="surface">#1D1D21</color>
@@ -47,8 +47,9 @@
     <color name="switch_on_track">@color/primary</color>
     <color name="switch_off_track">#5A5A5E</color>
     <color name="bottom_sheet_handle">#5A5A5E</color>
-    <color name="ripple">#1FFFFFFF</color>
     <color name="widget_background">#F00A0A0C</color>
+    <!-- basic_token_sys_surface_container_higher_dark -> basic_token_gray_60 -->
+    <color name="color_wall_of_thanks_loading_background">#FF636368</color>
     <color name="info_banner_bg">#16264A</color>
     <color name="error_banner_bg">#3B201F</color>
     <color name="warning_banner_bg">#3D2A15</color>
@@ -56,30 +57,63 @@
     <color name="banner_tint">@color/surface</color>
     <color name="search_bg">#2A2A2D</color>
     <color name="notification_summary_text">#C2C1CC</color>
-    <color name="chip_selected">#3679FD</color>
+    <color name="chip_selected">#387AFF</color>
     <color name="chip_unselected">#2A2A2D</color>
     <color name="arrow_back">@color/text_primary</color>
 
     <!-- OneUI 9 Dark Semantic Tokens -->
-    <color name="oneui_card_bg">#1D1D21</color>
+    <color name="oneui_card_bg">#CC1D1D21</color>
     <color name="oneui_divider">#1AFFFFFF</color>
     <color name="oneui_nav_bg">#1D1D21</color>
     <color name="oneui_nav_border">#2A2A2D</color>
-    <color name="oneui_nav_active_pill">#16264A</color>
+    <color name="oneui_nav_active_pill">#5A5A5A</color>
     <color name="oneui_orange">#F5822A</color>
     <color name="oneui_green">#4CD964</color>
-    <color name="oneui_blue">#3679FD</color>
+    <color name="oneui_blue">#387AFF</color>
     <color name="oneui_cyan">#3BC9DB</color>
     <color name="oneui_mobile_tint">#3B201F</color>
     <color name="oneui_mobile_icon">#E85B48</color>
     <color name="oneui_wifi_tint">#173621</color>
     <color name="oneui_wifi_icon">#34D058</color>
-    <color name="oneui_track_bg">#2E2E30</color>
+    <color name="oneui_track_bg">#73C9C9CC</color>
     <color name="oneui_action_circle_bg">#242426</color>
     <color name="oneui_widget_bg">#F209090B</color>
     <color name="oneui_widget_stroke">#1AFFFFFF</color>
     <color name="oneui_widget_divider">#1FFFFFFF</color>
     <color name="oneui_widget_text_primary">#FFFFFF</color>
     <color name="oneui_widget_text_secondary">#98989D</color>
-    <color name="oneui_widget_track">#2E2E32</color>
+    <color name="oneui_widget_track">#1B1B1B</color>
+
+    <!-- One UI 9 design tokens, dark -->
+    <color name="oneui_card">#CC1D1D21</color>
+    <color name="oneui_tonal">#2A2A2D</color>
+    <color name="oneui_accent_container">#16264A</color>
+    <color name="oneui_popup">#262626</color>
+    <color name="oneui_popup_base">#262626</color>
+    <color name="oneui_field">#2A2A2D</color>
+    <color name="oneui_chip">#222222</color>
+    <color name="oneui_scrim">#66000000</color>
+    <color name="oneui_slider_track">#5F5F61</color>
+    <color name="oneui_nav_surface">#F21D1D21</color>
+    <color name="oneui_success">#4CD964</color>
+    <color name="oneui_icon_gray">#8A8A90</color>
+    <color name="oneui_switch_track_off">#5A5A5E</color>
+    <color name="oneui_switch_knob">#F2F2F5</color>
+    <color name="oneui_switch_knob_stroke">#33000000</color>
+    <color name="oneui_nav_pill">#24FFFFFF</color>
+    <color name="oneui_row_icon_circle">#16264A</color>
+    <color name="oneui_menu_surface">#2A2A2E</color>
+    <color name="oneui_button_primary">#387AFF</color>
+    <color name="oneui_button_secondary">#2A2A2D</color>
+    <color name="oneui_chart_mobile_start">#3E51FF</color>
+    <color name="oneui_chart_mobile_end">#0DC5FF</color>
+    <color name="oneui_chart_wifi_start">#00FF38</color>
+    <color name="oneui_chart_wifi_end">#66DAFF</color>
+
+    <!-- Dark keeps the widget colours it already had; only light follows the new reference. -->
+    <color name="oneui_widget_progress_fill">#F5822A</color>
+    <color name="oneui_widget_chart_bar">#F5822A</color>
+    <color name="oneui_widget_accent">#4CD964</color>
+    <color name="oneui_widget_dot_mobile">#F5822A</color>
+    <color name="oneui_widget_dot_wifi">#4CD964</color>
 </resources>

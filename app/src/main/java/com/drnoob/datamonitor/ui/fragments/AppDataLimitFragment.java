@@ -39,24 +39,28 @@ import android.os.Handler;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.text.Editable;
-import android.text.SpannableStringBuilder;
 import android.text.TextWatcher;
-import android.text.style.ImageSpan;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import dev.oneuiproject.oneui.widget.SemToast;
+
 import androidx.annotation.NonNull;
+import androidx.core.view.MenuProvider;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.Lifecycle;
 import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
@@ -69,15 +73,13 @@ import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.adapters.AppDataLimitAdapter;
 import com.drnoob.datamonitor.adapters.data.AppDataUsageModel;
 import com.drnoob.datamonitor.core.task.DatabaseHandler;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.drnoob.datamonitor.utils.AppDataUsageMonitor;
 import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
-import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabItem;
 import com.google.android.material.tabs.TabLayout;
-import com.google.android.material.textfield.TextInputEditText;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
@@ -97,20 +99,22 @@ public class AppDataLimitFragment extends Fragment {
     private static List<AppDataUsageModel> list = new ArrayList<>();
     private static List<AppDataUsageModel> toRemoveList = new ArrayList<>();
     private static RecyclerView mAppsView;
-    private TextInputEditText mDataLimit;
+    private EditText mDataLimit;
     private TabLayout mDataType;
     private TabItem mDataTypeMB, mDataTypeGB;
     private FrameLayout mDeleteComfirm;
     private ItemTouchHelper itemTouchHelper;
-    private ProgressBar mProgress;
+    // SeslProgressBar (the library's spinner) extends View, not ProgressBar, so the field is a View.
+    private View mProgress;
     AppDataLimitAdapter mAdapter;
     AppDataLimitAdapter adapter;
     AppDataLimitAdapter searchAdapter;
     RecyclerView mListView;
-    TextView mEmptyList;
-    ExtendedFloatingActionButton mAddApp;
+    View mEmptyList;
+    /** The add action now lives in the bar; this is the click the menu item replays. */
+    private View.OnClickListener mAddAppClickListener;
     LoadAppsData loadAppsData = new LoadAppsData();
-    Type type = new TypeToken<List<AppDataUsageModel>>() {}.getType();
+    Type type = TypeToken.getParameterized(List.class, AppDataUsageModel.class).getType();
 
     @Override
     public void onCreate(@Nullable @org.jetbrains.annotations.Nullable Bundle savedInstanceState) {
@@ -124,7 +128,23 @@ public class AppDataLimitFragment extends Fragment {
 
         mListView = view.findViewById(R.id.list);
         mEmptyList = view.findViewById(R.id.app_data_limit_empty_list);
-        mAddApp = view.findViewById(R.id.add_app_fab);
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.app_data_limit_menu, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                if (menuItem.getItemId() == R.id.menu_add_app) {
+                    if (mAddAppClickListener != null) {
+                        mAddAppClickListener.onClick(requireView());
+                    }
+                    return true;
+                }
+                return false;
+            }
+        }, requireActivity(), Lifecycle.State.RESUMED);
         mDeleteComfirm = view.findViewById(R.id.delete_confirm);
         mProgress = view.findViewById(R.id.load_apps_progress);
 
@@ -166,6 +186,14 @@ public class AppDataLimitFragment extends Fragment {
 
         mListView.setAdapter(mAdapter);
         mListView.setLayoutManager(new LinearLayoutManager(getContext()));
+        mListView.addItemDecoration(oneUiDivider(requireContext()));
+
+        // With no limits yet the list is an empty card: a rounded rectangle with nothing in it
+        // under the title. Show the empty state instead of the bare card.
+        if (mList.isEmpty()) {
+            mListView.setVisibility(View.GONE);
+            mEmptyList.setVisibility(View.VISIBLE);
+        }
 
         mListView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -179,43 +207,18 @@ public class AppDataLimitFragment extends Fragment {
             }
         });
 
-        String s = SharedPreferences.getAppDataLimitPrefs(getContext()).getString("monitor_apps_list", null);
-        Gson gson = new Gson();
-        List<AppDataUsageModel> l = gson.fromJson(s, type);
-        if (mList.size() > 0) {
-            getContext().startService(new Intent(getContext(), AppDataUsageMonitor.class));
-            Log.e(TAG, "onCreateView: started " );
-        }
-
-        mListView.setOnScrollChangeListener(new View.OnScrollChangeListener() {
-            @Override
-            public void onScrollChange(View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {
-//                mListView.setBackgroundColor(getResources().getColor(R.color.warning, null));
-//                Log.e(TAG, "onScrollChange: " + scrollY );
-                if (oldScrollY < -15 && mAddApp.isExtended()) {
-                    mAddApp.shrink();
-                }
-                else if (oldScrollY > 15 && !mAddApp.isExtended()) {
-                    mAddApp.extend();
-                }
-                else if (mListView.computeVerticalScrollOffset() == 0 && !mAddApp.isExtended()) {
-                    mAddApp.extend();
-                }
-            }
-        });
+        startMonitorIfNeeded();
 
         ItemTouchHelper.SimpleCallback simpleCallback = new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
             Drawable background;
             Drawable xMark;
             int xMarkMargin;
             boolean initiated;
-            Boolean isUndoPressed = false;
             Boolean vibrate = true;
             Boolean isSwipable = true;
-            Boolean isSnackBarShowing = false;
+            Boolean isUndoSheetShowing = false;
             Float oldDx = 0F;
             private Paint paint = new Paint();
-            Snackbar snackbar;
 //            Boolean isCurrentlyActive = false;
 
             private void init() {
@@ -228,7 +231,7 @@ public class AppDataLimitFragment extends Fragment {
 
             @Override
             public boolean onMove(@NonNull @NotNull RecyclerView recyclerView, @NonNull @NotNull RecyclerView.ViewHolder viewHolder, @NonNull @NotNull RecyclerView.ViewHolder target) {
-                Toast.makeText(getContext(), "on Move", Toast.LENGTH_SHORT).show();
+                SemToast.makeText(getContext(), "on Move", Toast.LENGTH_SHORT).show();
                 return false;
             }
 
@@ -237,30 +240,29 @@ public class AppDataLimitFragment extends Fragment {
                 Log.e(TAG, "onSwiped: " + direction);
                 vibrate = true;
                 isSwipable = false;
-                isSnackBarShowing = true;
+                isUndoSheetShowing = true;
                 oldDx = 0F;
                 final int position = viewHolder.getAdapterPosition();
                 final AppDataUsageModel swipedModel = mList.get(position);
-                float orig = mAddApp.getTranslationY();
-                snackbar = Snackbar.make(view, swipedModel.getAppName() +
-                        " has been removed from list", Snackbar.LENGTH_SHORT);
-                SpannableStringBuilder buildetTextRight = new SpannableStringBuilder();
-                buildetTextRight.append(" ");
-                buildetTextRight.setSpan(new ImageSpan(getContext(), R.drawable.ic_baseline_close_24),
-                        buildetTextRight.length()-1, buildetTextRight.length(), 0);
-                buildetTextRight.append(" Undo");
-                Drawable drawable = getResources().getDrawable(R.drawable.ic_baseline_close_24, null);
-                drawable.setTint(Color.RED);
-                drawable.setTintMode(PorterDuff.Mode.SRC_ATOP);
-                Button action = snackbar.getView().findViewById(R.id.snackbar_action);
-//                action.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_baseline_close_24, 0, 0, 0);
-//                action.setCompoundDrawablePadding(getResources().getDimensionPixelOffset(R.dimen.margin_small));
-//                action.setGravity(Gravity.CENTER);
-//                action.setPadding(0, 0, 0, 25);
-                snackbar.setAction("Undo", new View.OnClickListener() {
+                final boolean[] undoPressed = {false};
+
+                mList.remove(position);
+                mAdapter.notifyItemRemoved(position);
+                new Handler().postDelayed(new Runnable() {
                     @Override
-                    public void onClick(View v) {
-                        isUndoPressed = true;
+                    public void run() {
+                        mDeleteComfirm.setVisibility(View.GONE);
+                        isSwipable = true;
+                    }
+                }, 500);
+                toRemoveList.add(swipedModel);
+
+                UndoSwipeSheet sheet = new UndoSwipeSheet();
+                sheet.setMessage(swipedModel.getAppName() + " has been removed from list");
+                sheet.setListener(new UndoSwipeSheet.Listener() {
+                    @Override
+                    public void onUndo() {
+                        undoPressed[0] = true;
                         mListView.getAdapter().notifyItemChanged(position);
                         mList.add(position, swipedModel);
                         mAdapter.notifyItemInserted(position);
@@ -269,20 +271,11 @@ public class AppDataLimitFragment extends Fragment {
                             mEmptyList.setVisibility(View.GONE);
                         }
                     }
-                });
-                action.setTextColor(getContext().getColor(R.color.primary));
-                action.setCompoundDrawables(getResources().getDrawable(R.drawable.ic_baseline_close_24, null),
-                        null, null, null);
 
-                snackbar.addCallback(new Snackbar.Callback() {
                     @Override
-                    public void onDismissed(Snackbar transientBottomBar, int event) {
-                        if (!isSnackBarShowing) {
-                            mAddApp.animate().translationY(0).setDuration(200);
-                        }
-//                        mAddApp.animate().translationY(0);
-                        isSnackBarShowing = false;
-                        if (!isUndoPressed) {
+                    public void onDismissed() {
+                        isUndoSheetShowing = false;
+                        if (!undoPressed[0]) {
                             toRemoveList.add(swipedModel);
                             try {
                                 SharedPreferences.getAppDataLimitPrefs(getActivity()).edit().remove(swipedModel.getPackageName()).apply();
@@ -297,56 +290,14 @@ public class AppDataLimitFragment extends Fragment {
                         new Handler().postDelayed(new Runnable() {
                             @Override
                             public void run() {
-                                if (!snackbar.isShown()) {
-                                    mAddApp.animate().translationY(0).setDuration(200);
-                                    if (mList.size() < 1) {
-                                        mEmptyList.setVisibility(View.VISIBLE);
-                                    }
+                                if (mList.size() < 1) {
+                                    mEmptyList.setVisibility(View.VISIBLE);
                                 }
                             }
                         }, 100);
-                        super.onDismissed(transientBottomBar, event);
-                    }
-
-                    @Override
-                    public void onShown(Snackbar sb) {
-                        float translation = snackbar.getView().getBottom() - snackbar.getView().getTop() + 20;
-                        mAddApp.animate().translationY(translation * -1).setDuration(200);
-                        if (isSnackBarShowing) {
-//                            mAddApp.animate().translationY(translation * -1);
-                        }
-                        Log.e(TAG, "onShown: " + mAddApp.getTranslationY() );
-                        super.onShown(sb);
                     }
                 });
-//                TextView delete = mDeleteComfirm.findViewById(R.id.delete);
-//                TextView undo = mDeleteComfirm.findViewById(R.id.undo);
-
-//                delete.animate().alpha(1.0f);
-//                undo.animate().alpha(1.0f);
-//
-//                undo.setOnClickListener(new View.OnClickListener() {
-//                    @Override
-//                    public void onClick(View v) {
-//                        Toast.makeText(getContext(), "undo", Toast.LENGTH_SHORT).show();
-//                    }
-//                });
-
-                dismissOnClick(snackbar);
-//                itemTouchHelper.attachToRecyclerView(mListView);
-                mList.remove(position);
-                mAdapter.notifyItemRemoved(position);
-                new Handler().postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        mDeleteComfirm.setVisibility(View.GONE);
-                        isSwipable = true;
-                    }
-                }, 500);
-                toRemoveList.add(swipedModel);
-//                itemTouchHelper.attachToRecyclerView(null);
-
-                snackbar.show();
+                sheet.show(getChildFragmentManager(), "undo_swipe");
             }
 
             @Override
@@ -582,17 +533,17 @@ public class AppDataLimitFragment extends Fragment {
         itemTouchHelper = new ItemTouchHelper(simpleCallback);
         itemTouchHelper.attachToRecyclerView(mListView);
 
-        mAddApp.setOnClickListener(new View.OnClickListener() {
+        mAddAppClickListener = new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                BottomSheetDialog dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_app_data_limit_add, null);
 
                 LinearLayout appPicker = dialogView.findViewById(R.id.app_picker);
                 CardView appIconView = dialogView.findViewById(R.id.app_icon_view);
                 ImageView appIcon = appPicker.findViewById(R.id.app_icon);
                 TextView appName = appPicker.findViewById(R.id.app_name);
-                TextInputEditText dataLimitInput = dialogView.findViewById(R.id.data_limit);
+                EditText dataLimitInput = dialogView.findViewById(R.id.data_limit);
                 TabLayout dataTypeSwitcher = dialogView.findViewById(R.id.data_type_switcher);
                 ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                 TextView cancel = footer.findViewById(R.id.cancel);
@@ -604,15 +555,15 @@ public class AppDataLimitFragment extends Fragment {
                 appPicker.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                        BottomSheetDialog dialog = new OneUiSheet(getContext());
                         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_apps, null);
 
                         mProgress = dialogView.findViewById(R.id.apps_progress);
                         mAppsView = dialogView.findViewById(R.id.apps_view);
-                        TextInputEditText search = dialogView.findViewById(R.id.search_app);
+                        EditText search = dialogView.findViewById(R.id.search_app);
                         TabLayout appTypeSwitcher = dialogView.findViewById(R.id.app_type_switcher);
 
-                        if (mAppsList.size() < 1 || mSystemAppsList.size() < 1) {
+                        if (mAppsList.size() < 1 && mSystemAppsList.size() < 1) {
                             AppDataUsageModel model = null;
                             for (int i = 0; i < list.size(); i++) {
                                 model = list.get(i);
@@ -753,13 +704,16 @@ public class AppDataLimitFragment extends Fragment {
                         if (selectedModel == null) {
                             selectedModel = searchAdapter.getSelectedAppModel();
                         }
+                        if (selectedModel == null) {
+                            // Neither list has a selection yet: nothing to add, and the code below
+                            // reads the package name off it.
+                            return;
+                        }
                         InputMethodManager manager = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
                         if (SharedPreferences.getAppDataLimitPrefs(getContext()).getString(selectedModel.getPackageName(), null) != null) {
 //                            dialog.dismiss();
-                            Snackbar snackbar = Snackbar.make(dialog.getWindow().getDecorView(), "App is already added", Snackbar.LENGTH_LONG);
+                            SemToast.makeText(getContext(), "App is already added", Toast.LENGTH_LONG).show();
                             manager.hideSoftInputFromWindow(dialog.getWindow().getDecorView().getWindowToken(), 0);
-                            dismissOnClick(snackbar);
-                            snackbar.show();
                         }
                         else {
                             if (selectedModel != null) {
@@ -814,6 +768,7 @@ public class AppDataLimitFragment extends Fragment {
                                     String monitorAppsList = gson.toJson(mList, type);
                                     SharedPreferences.getAppDataLimitPrefs(getContext()).edit()
                                             .putString("monitor_apps_list", monitorAppsList).apply();
+                                    startMonitorIfNeeded();
                                 }
 
 //                                DatabaseHandler handler = new DatabaseHandler(getContext());
@@ -828,7 +783,7 @@ public class AppDataLimitFragment extends Fragment {
                 dialog.setContentView(dialogView);
                 dialog.show();
             }
-        });
+        };
 
         return view;
     }
@@ -935,4 +890,35 @@ public class AppDataLimitFragment extends Fragment {
             }
         }
     }
+
+    /**
+     * The monitor runs exactly when at least one app has a saved limit. The static mList is filled
+     * asynchronously by LoadAppsData, so it cannot answer that question; the saved list can, and
+     * both the screen opening and a saved limit ask it here.
+     */
+    private void startMonitorIfNeeded() {
+        if (getContext() == null) {
+            return;
+        }
+        String saved = SharedPreferences.getAppDataLimitPrefs(getContext()).getString("monitor_apps_list", null);
+        List<AppDataUsageModel> savedLimits = new Gson().fromJson(saved, type);
+        if (savedLimits != null && !savedLimits.isEmpty()) {
+            getContext().startService(new Intent(getContext(), AppDataUsageMonitor.class));
+            Log.e(TAG, "startMonitorIfNeeded: started " );
+        }
+    }
+
+    /** The hairline One UI draws between rows inside one card, and not after the last one. */
+    private static androidx.recyclerview.widget.DividerItemDecoration oneUiDivider(android.content.Context context) {
+        androidx.recyclerview.widget.DividerItemDecoration divider =
+                new androidx.recyclerview.widget.DividerItemDecoration(
+                        context, androidx.recyclerview.widget.DividerItemDecoration.VERTICAL);
+        android.graphics.drawable.Drawable line =
+                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.oneui_list_divider);
+        if (line != null) {
+            divider.setDrawable(line);
+        }
+        return divider;
+    }
+
 }

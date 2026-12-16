@@ -33,6 +33,7 @@ import android.os.Handler;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.webkit.URLUtil;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -43,27 +44,46 @@ import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.core.Values;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.ProcessDialog;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
 
 import fr.bmartel.speedtest.SpeedTestReport;
 import fr.bmartel.speedtest.SpeedTestSocket;
 import fr.bmartel.speedtest.inter.ISpeedTestListener;
 import fr.bmartel.speedtest.model.SpeedTestError;
 import fr.bmartel.speedtest.utils.SpeedTestUtils;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
-public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
+public class DiagnosticsSettingsFragment extends OneUiPreferenceFragment {
     public static final int TYPE_DOWNLOAD_URL = 1;
     public static final int TYPE_UPLOAD_URL = 2;
 
     private static final String TAG = DiagnosticsSettingsFragment.class.getSimpleName();
 
     Preference downloadServer, uploadServer;
+
+    @Override
+    public void onViewCreated(android.view.View view, Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        String preview = com.drnoob.datamonitor.ui.widget.DebugPreview
+                .requested(getActivity());
+        if (preview != null) {
+            Preference preference = findPreference(preview);
+            if (preference != null) {
+                view.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        preference.performClick();
+                    }
+                });
+            }
+        }
+    }
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -77,10 +97,11 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
         downloadServer.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                BottomSheetDialog dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_download_server, null);
-                RadioGroup downloadServerGroup = dialogView.findViewById(R.id.download_server_group);
-                TextInputEditText customServer = dialogView.findViewById(R.id.custom_server);
+                dev.oneuiproject.oneui.widget.RadioItemViewGroup downloadServerGroup =
+                        dialogView.findViewById(R.id.download_server_group);
+                EditText customServer = dialogView.findViewById(R.id.custom_server);
                 ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                 TextView cancel = footer.findViewById(R.id.cancel);
                 TextView ok = footer.findViewById(R.id.ok);
@@ -153,9 +174,9 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
                     }
                 });
 
-                downloadServerGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+                downloadServerGroup.setOnCheckedChangeListener(new dev.oneuiproject.oneui.widget.RadioItemViewGroup.OnCheckedChangeListener() {
                     @Override
-                    public void onCheckedChanged(RadioGroup radioGroup, int i) {
+                    public void onCheckedChanged(dev.oneuiproject.oneui.widget.RadioItemViewGroup radioGroup, int i) {
                         if (radioGroup.getCheckedRadioButtonId() != -1) {
                             customServer.setText("");
                             customServer.clearFocus();
@@ -196,10 +217,11 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
         uploadServer.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                BottomSheetDialog dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_upload_server, null);
-                RadioGroup uploadServerGroup = dialogView.findViewById(R.id.upload_server_group);
-                TextInputEditText customServer = dialogView.findViewById(R.id.custom_server);
+                dev.oneuiproject.oneui.widget.RadioItemViewGroup uploadServerGroup =
+                        dialogView.findViewById(R.id.upload_server_group);
+                EditText customServer = dialogView.findViewById(R.id.custom_server);
                 ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                 TextView cancel = footer.findViewById(R.id.cancel);
                 TextView ok = footer.findViewById(R.id.ok);
@@ -272,9 +294,9 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
                     }
                 });
 
-                uploadServerGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+                uploadServerGroup.setOnCheckedChangeListener(new dev.oneuiproject.oneui.widget.RadioItemViewGroup.OnCheckedChangeListener() {
                     @Override
-                    public void onCheckedChanged(RadioGroup radioGroup, int i) {
+                    public void onCheckedChanged(dev.oneuiproject.oneui.widget.RadioItemViewGroup radioGroup, int i) {
                         if (radioGroup.getCheckedRadioButtonId() != -1) {
                             customServer.setText("");
                             customServer.clearFocus();
@@ -330,7 +352,7 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
         private View dialogView;
         private ProcessDialog processDialog;
         private BottomSheetDialog dialog;
-        private TextInputLayout customURLInput;
+        private EditText customURLInput;
         private long startTime, endTime;
 
         public View getDialogView() {
@@ -400,7 +422,7 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
         protected void onPostExecute(String s) {
             super.onPostExecute(s);
             if (s != null) {
-                Snackbar snackbar;
+                SemToast snackbar;
                 if (s.equalsIgnoreCase("valid")) {
                     if (type == TYPE_DOWNLOAD_URL) {
                         PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
@@ -423,23 +445,16 @@ public class DiagnosticsSettingsFragment extends PreferenceFragmentCompat {
                         }
                     });
                     dialog.dismiss();
-                    snackbar = Snackbar.make(getView(),
-                            context.getString(R.string.label_custom_server_save_success),
-                            Snackbar.LENGTH_SHORT);
+                    snackbar = SemToast.makeText(getView().getContext(), context.getString(R.string.label_custom_server_save_success), Toast.LENGTH_SHORT);
                 }
                 else if (s.equalsIgnoreCase("invalid")) {
-                    snackbar = Snackbar.make(getDialogView().getRootView(),
-                            context.getString(R.string.error_invaliid_url),
-                            Snackbar.LENGTH_SHORT);
+                    snackbar = SemToast.makeText(getDialogView().getRootView().getContext(), context.getString(R.string.error_invaliid_url), Toast.LENGTH_SHORT);
                 }
                 else {
-                    snackbar = Snackbar.make(getDialogView().getRootView(),
-                            context.getString(R.string.error_url_verification_failed),
-                            Snackbar.LENGTH_SHORT);
+                    snackbar = SemToast.makeText(getDialogView().getRootView().getContext(), context.getString(R.string.error_url_verification_failed), Toast.LENGTH_SHORT);
                 }
                 processDialog.dismiss();
                 processDialog.cancel();
-                dismissOnClick(snackbar);
                 snackbar.show();
             }
             else {

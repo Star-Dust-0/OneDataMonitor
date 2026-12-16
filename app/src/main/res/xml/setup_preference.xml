@@ -1,216 +1,200 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One UI groups the rows of a category into one card, and the library draws that card:
+     PreferenceFragmentCompat rounds the corners each row asks for with seslSetRoundedBg.
+     InsetPreferenceCategory is the gap between two cards. -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <Preference
         android:layout="@layout/layout_setup_header"/>
 
-    <com.drnoob.datamonitor.core.base.PreferenceHeader
-        android:title="@string/title_setup"
-        app:allowDividerBelow="false"
-        app:allowDividerAbove="false"
-        app:iconSpaceReserved="false">
+    <dev.oneuiproject.oneui.preference.InsetPreferenceCategory />
+
+    <PreferenceCategory>
 
         <com.drnoob.datamonitor.core.base.Preference
-            android:icon="@drawable/ic_widget"
+            app:iconSpaceReserved="false"
             android:key="setup_widget"
             android:title="@string/setup_widget"
             app:widgetLayout="@layout/preference_right_arrow"/>
 
         <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-            android:icon="@drawable/ic_notification"
+            app:iconSpaceReserved="false"
             android:key="setup_notification"
             android:title="@string/setup_notification" />
 
         <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-            android:icon="@drawable/ic_mobile_data"
+            app:iconSpaceReserved="false"
             android:key="network_signal_notification"
             android:title="@string/network_signal_notification"/>
 
-    </com.drnoob.datamonitor.core.base.PreferenceHeader>
+    </PreferenceCategory>
 
-    <com.drnoob.datamonitor.core.base.PreferenceHeader
-        app:allowDividerAbove="false"
-        app:allowDividerBelow="false"
-        app:iconSpaceReserved="false">
+    <dev.oneuiproject.oneui.preference.InsetPreferenceCategory />
 
-        <com.drnoob.datamonitor.core.base.PreferenceCategory
-            android:title="@string/setup_widget_title"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false"
-            app:iconSpaceReserved="false">
+    <PreferenceCategory android:title="@string/setup_widget_title">
 
-            <com.drnoob.datamonitor.core.base.Preference
-                android:title="@string/setup_widget_refresh_interval"
-                app:iconSpaceReserved="false"
-                android:key="widget_refresh_interval"
-                android:summary="@string/refresh_interval_placeholder"
-                app:widgetLayout="@layout/preference_right_arrow"/>
-
-            <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-                android:title="@string/setup_show_remaining_data"
-                app:iconSpaceReserved="false"
-                android:key="remaining_data_info"
-                android:defaultValue="true"/>
-
-            <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-                android:title="@string/setup_show_wifi_usage"
-                app:iconSpaceReserved="false"
-                android:key="widget_show_wifi_usage"
-                android:defaultValue="true"/>
-
-            <com.drnoob.datamonitor.core.base.Preference
-                android:title="@string/setup_refresh_widget"
-                android:summary="@string/refresh_widget_summary"
-                android:key="refresh_widget"
-                app:iconSpaceReserved="false"/>
-
-
-        </com.drnoob.datamonitor.core.base.PreferenceCategory>
-
-        <com.drnoob.datamonitor.core.base.PreferenceCategory
-            android:title="@string/setup_notification_title"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false"
-            app:iconSpaceReserved="false">
-
-            <com.drnoob.datamonitor.core.base.Preference
-                android:title="@string/setup_notification_refresh_interval"
-                app:iconSpaceReserved="false"
-                android:key="notification_refresh_interval"
-                android:summary="@string/refresh_interval_placeholder"
-                app:widgetLayout="@layout/preference_right_arrow"/>
-
-            <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-                android:title="@string/setup_show_mobile_usage"
-                android:key="show_mobile_data_notification"
-                app:iconSpaceReserved="false"
-                android:defaultValue="true"/>
-
-            <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-                android:title="@string/setup_show_wifi_usage"
-                android:key="show_wifi_notification"
-                app:iconSpaceReserved="false"
-                android:defaultValue="true"/>
-
-            <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-                android:title="@string/always_show_total"
-                android:summary="@string/always_show_total_summary"
-                android:key="always_show_total"
-                app:iconSpaceReserved="false"
-                android:defaultValue="true"/>
-
-            <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-                android:title="@string/auto_hide_live_network"
-                android:summary="@string/auto_hide_live_network_summary"
-                android:key="auto_hide_network_speed"
-                app:iconSpaceReserved="false"
-                android:defaultValue="false"/>
-
-            <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-                android:title="@string/combine_notifications"
-                android:summary="@string/combine_notifications_summary"
-                android:key="combine_notifications"
-                app:iconSpaceReserved="false"
-                android:defaultValue="false"/>
-
-            <com.drnoob.datamonitor.core.base.Preference
-                android:title="@string/combined_notification_icon"
-                app:iconSpaceReserved="false"
-                android:key="combined_notification_icon"
-                android:summary="@string/combined_notification_icon_summary"
-                app:isPreferenceVisible="false"
-                app:widgetLayout="@layout/preference_right_arrow"/>
-
-            <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-                android:title="@string/lockscreen_notification"
-                android:key="lockscreen_notification"
-                app:iconSpaceReserved="false"
-                android:defaultValue="false"/>
-
-        </com.drnoob.datamonitor.core.base.PreferenceCategory>
-
-        <com.drnoob.datamonitor.core.base.PreferenceCategory
-            android:title="@string/monitor_data"
+        <com.drnoob.datamonitor.core.base.Preference
+            android:title="@string/setup_widget_refresh_interval"
             app:iconSpaceReserved="false"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false">
+            android:key="widget_refresh_interval"
+            android:summary="@string/refresh_interval_placeholder"
+            app:widgetLayout="@layout/preference_right_arrow"/>
 
-            <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-                android:title="@string/setup_data_alert"
-                android:key="data_usage_alert"
-                app:iconSpaceReserved="false"
-                app:summary="@string/data_alert_summary"/>
-
-            <com.drnoob.datamonitor.core.base.Preference
-                android:title="@string/title_data_warning_trigger"
-                android:key="data_warning_trigger_level"
-                app:summary="@string/label_data_trigger_level"
-                app:iconSpaceReserved="false"
-                app:widgetLayout="@layout/preference_right_arrow"/>
-
-            <com.drnoob.datamonitor.core.base.Preference
-                android:title="@string/setup_app_data_usage_alert"
-                android:key="app_data_limit"
-                app:summary="Notify when an app has consumed a specific amount of data"
-                app:iconSpaceReserved="false"
-                app:isPreferenceVisible="false"
-                app:widgetLayout="@layout/preference_right_arrow"/>
-
-        </com.drnoob.datamonitor.core.base.PreferenceCategory>
-
-        <com.drnoob.datamonitor.core.base.PreferenceCategory
-            android:title="@string/settings_general"
+        <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
+            android:title="@string/setup_show_remaining_data"
             app:iconSpaceReserved="false"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false">
+            android:key="remaining_data_info"
+            android:defaultValue="true"/>
 
-            <com.drnoob.datamonitor.core.base.Preference
-                android:title="@string/setup_add_data_plan"
-                android:key="add_data_plan"
-                app:iconSpaceReserved="false"
-                app:widgetLayout="@layout/preference_right_arrow"
-                app:summary="@string/add_data_plan_summary"/>
+        <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
+            android:title="@string/setup_show_wifi_usage"
+            app:iconSpaceReserved="false"
+            android:key="widget_show_wifi_usage"
+            android:defaultValue="true"/>
 
-            <com.drnoob.datamonitor.core.base.Preference
-                android:title="@string/setup_usage_reset_time"
-                android:key="data_usage_reset_time"
-                app:iconSpaceReserved="false"
-                app:widgetLayout="@layout/preference_right_arrow"
-                app:summary="@string/usage_reset_time_placeholder"/>
+        <com.drnoob.datamonitor.core.base.Preference
+            android:title="@string/setup_refresh_widget"
+            android:summary="@string/refresh_widget_summary"
+            android:key="refresh_widget"
+            app:iconSpaceReserved="false"/>
 
-            <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-                android:title="@string/setup_auto_update_data_plan"
-                android:key="auto_update_data_plan"
-                app:iconSpaceReserved="false"
-                app:summary="@string/auto_update_data_plan_summary"
-                android:defaultValue="false"
-                app:isPreferenceVisible="false"/>
+    </PreferenceCategory>
 
-            <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-                android:title="@string/setup_smart_data_allocation"
-                android:key="smart_data_allocation"
-                app:iconSpaceReserved="false"
-                app:summary="@string/smart_data_allocation_summary"
-                android:defaultValue="false"/>
+    <dev.oneuiproject.oneui.preference.InsetPreferenceCategory />
 
-            <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
-                android:title="@string/setup_daily_quota_alert"
-                android:key="daily_quota_alert"
-                app:iconSpaceReserved="false"
-                app:summary="@string/daily_quota_alert_summary"
-                android:defaultValue="false"
-                app:isPreferenceVisible="false"/>
+    <PreferenceCategory android:title="@string/setup_notification_title">
 
-            <com.drnoob.datamonitor.core.base.Preference
-                android:title="@string/exclude_apps"
-                android:key="exclude_apps"
-                app:iconSpaceReserved="false"
-                app:widgetLayout="@layout/preference_right_arrow"
-                app:summary="@string/exclude_apps_summary"/>
+        <com.drnoob.datamonitor.core.base.Preference
+            android:title="@string/setup_notification_refresh_interval"
+            app:iconSpaceReserved="false"
+            android:key="notification_refresh_interval"
+            android:summary="@string/refresh_interval_placeholder"
+            app:widgetLayout="@layout/preference_right_arrow"/>
 
-        </com.drnoob.datamonitor.core.base.PreferenceCategory>
+        <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
+            android:title="@string/setup_show_mobile_usage"
+            android:key="show_mobile_data_notification"
+            app:iconSpaceReserved="false"
+            android:defaultValue="true"/>
 
-    </com.drnoob.datamonitor.core.base.PreferenceHeader>
+        <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
+            android:title="@string/setup_show_wifi_usage"
+            android:key="show_wifi_notification"
+            app:iconSpaceReserved="false"
+            android:defaultValue="true"/>
+
+        <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
+            android:title="@string/always_show_total"
+            android:summary="@string/always_show_total_summary"
+            android:key="always_show_total"
+            app:iconSpaceReserved="false"
+            android:defaultValue="true"/>
+
+        <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
+            android:title="@string/auto_hide_live_network"
+            android:summary="@string/auto_hide_live_network_summary"
+            android:key="auto_hide_network_speed"
+            app:iconSpaceReserved="false"
+            android:defaultValue="false"/>
+
+        <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
+            android:title="@string/combine_notifications"
+            android:summary="@string/combine_notifications_summary"
+            android:key="combine_notifications"
+            app:iconSpaceReserved="false"
+            android:defaultValue="false"/>
+
+        <com.drnoob.datamonitor.core.base.Preference
+            android:title="@string/combined_notification_icon"
+            app:iconSpaceReserved="false"
+            android:key="combined_notification_icon"
+            android:summary="@string/combined_notification_icon_summary"
+            app:isPreferenceVisible="false"
+            app:widgetLayout="@layout/preference_right_arrow"/>
+
+        <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
+            android:title="@string/lockscreen_notification"
+            android:key="lockscreen_notification"
+            app:iconSpaceReserved="false"
+            android:defaultValue="false"/>
+
+    </PreferenceCategory>
+
+    <dev.oneuiproject.oneui.preference.InsetPreferenceCategory />
+
+    <PreferenceCategory android:title="@string/monitor_data">
+
+        <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
+            android:title="@string/setup_data_alert"
+            android:key="data_usage_alert"
+            app:iconSpaceReserved="false"
+            app:summary="@string/data_alert_summary"/>
+
+        <com.drnoob.datamonitor.core.base.Preference
+            android:title="@string/title_data_warning_trigger"
+            android:key="data_warning_trigger_level"
+            app:summary="@string/label_data_trigger_level"
+            app:iconSpaceReserved="false"
+            app:widgetLayout="@layout/preference_right_arrow"/>
+
+        <com.drnoob.datamonitor.core.base.Preference
+            android:title="@string/label_app_data_limit"
+            android:key="app_data_limit"
+            app:summary="Notify when an app has consumed a specific amount of data"
+            app:iconSpaceReserved="false"
+            app:widgetLayout="@layout/preference_right_arrow"/>
+
+    </PreferenceCategory>
+
+    <dev.oneuiproject.oneui.preference.InsetPreferenceCategory />
+
+    <PreferenceCategory android:title="@string/settings_general">
+
+        <com.drnoob.datamonitor.core.base.Preference
+            android:title="@string/setup_add_data_plan"
+            android:key="add_data_plan"
+            app:iconSpaceReserved="false"
+            app:widgetLayout="@layout/preference_right_arrow"
+            app:summary="@string/add_data_plan_summary"/>
+
+        <com.drnoob.datamonitor.core.base.Preference
+            android:title="@string/setup_usage_reset_time"
+            android:key="data_usage_reset_time"
+            app:iconSpaceReserved="false"
+            app:widgetLayout="@layout/preference_right_arrow"
+            app:summary="@string/usage_reset_time_placeholder"/>
+
+        <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
+            android:title="@string/setup_auto_update_data_plan"
+            android:key="auto_update_data_plan"
+            app:iconSpaceReserved="false"
+            app:summary="@string/auto_update_data_plan_summary"
+            android:defaultValue="false"
+            app:isPreferenceVisible="false"/>
+
+        <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
+            android:title="@string/setup_smart_data_allocation"
+            android:key="smart_data_allocation"
+            app:iconSpaceReserved="false"
+            app:summary="@string/smart_data_allocation_summary"
+            android:defaultValue="false"/>
+
+        <com.drnoob.datamonitor.core.base.SwitchPreferenceCompat
+            android:title="@string/setup_daily_quota_alert"
+            android:key="daily_quota_alert"
+            app:iconSpaceReserved="false"
+            app:summary="@string/daily_quota_alert_summary"
+            android:defaultValue="false"
+            app:isPreferenceVisible="false"/>
+
+        <com.drnoob.datamonitor.core.base.Preference
+            android:title="@string/exclude_apps"
+            android:key="exclude_apps"
+            app:iconSpaceReserved="false"
+            app:widgetLayout="@layout/preference_right_arrow"
+            app:summary="@string/exclude_apps_summary"/>
+
+    </PreferenceCategory>
 
 </PreferenceScreen>

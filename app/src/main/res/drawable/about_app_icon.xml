@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's adaptive icon, drawn the way the launcher draws it: the background tile fills the
+     card, and the foreground sits at 60% of the card in the middle. 96dp card -> 58dp foreground. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_launcher_background" />
+    <item
+        android:drawable="@drawable/ic_launcher_foreground"
+        android:gravity="center"
+        android:width="58dp"
+        android:height="58dp" />
+</layer-list>

@@ -6,6 +6,43 @@
     <dimen name="margin_null">0dp</dimen>
     <dimen name="elevation_null">0dp</dimen>
     <dimen name="margin_extra_small">5dp</dimen>
+    <!-- Page inset: the distance from the screen edge to the card edge, one value for every page. -->
+    <dimen name="page_inset">10dp</dimen>
+    <!-- The sheet title's inset on all three sides: the library's BottomSheetDialogTitleStyle
+         value. The top one is the gap between the sheet's edge and the first text. -->
+    <dimen name="sheet_title_inset">22dp</dimen>
+    <!-- The confirm sheet's title and body sit inside a card that is itself 12dp in from the sheet
+         edge, so the horizontal inset is separate from the vertical one: 12dp + 10dp puts the title
+         ink about 24dp from the sheet edge, which is where One UI puts it (the library's own time
+         picker sheet measures 22.9dp). Lowering sheet_title_inset itself would also pull the title
+         12dp up from the card's top, which nobody asked for. -->
+    <dimen name="sheet_title_inset_horizontal">10dp</dimen>
+
+    <!-- The floating bottom bar's own height, and the space a scrolling page under it leaves:
+         bar height + 16dp. Both read the same token, so a bar height change moves the page inset.
+         63dp is the One UI reference's drawn bar surface (62.9dp measured off its frame).
+         The bar's height comes from this token through android:minHeight on the widget, NOT
+         through android:layout_height: the SESL BottomNavigationView in this build overrides
+         onMeasure and builds its height from getSuggestedMinimumHeight() plus padding, so it
+         never reads layout_height at all. That is why 80dp once drew a 60dp bar (the style's
+         own minHeight) and looked like 20dp had gone missing. Keep the two attributes pointing
+         at this one token; minHeight is the one that takes effect today. -->
+    <dimen name="bottom_bar_height">63dp</dimen>
+    <dimen name="page_bottom_inset_bar">79dp</dimen>
+
+    <!-- Divider inset: a divider starts where its row's text starts, never at the card edge.
+         Android resources cannot add dimens together, so the formula is written here and the token
+         is named for the row anatomy it serves, not for the screen that uses it. Change the anatomy
+         of a row type and this one value moves every divider that serves it.
+           row_icon38 = row paddingStart 14dp + icon frame 38dp + text gap 16dp
+           row_icon40 = row paddingStart 16dp + icon frame 38dp + text gap 16dp
+           row_plain  = row paddingStart 20dp + no icon -->
+    <dimen name="divider_inset_row_icon38">68dp</dimen>
+    <dimen name="divider_inset_row_icon40">70dp</dimen>
+    <dimen name="divider_inset_row_plain">20dp</dimen>
+    <!-- Same rule, card rows whose padding is 14dp: the line starts at the row text start. -->
+    <dimen name="divider_inset_row_plain_card">14dp</dimen>
+
     <dimen name="margin_small">10dp</dimen>
     <dimen name="margin_medium">15dp</dimen>
     <dimen name="radius_large">100dp</dimen>
@@ -27,7 +64,7 @@
     <dimen name="ripple_radius">100dp</dimen>
     <dimen name="padding_medium">15dp</dimen>
     <dimen name="text_run_diagnostics">20sp</dimen>
-    <dimen name="button_default">55dp</dimen>
+    <dimen name="button_default">52dp</dimen>
     <dimen name="margin_tiny">2dp</dimen>
     <dimen name="text_widget_title">18sp</dimen>
     <dimen name="company_logo_height">14dp</dimen>
@@ -38,4 +75,27 @@
     <dimen name="activity_vertical_margin">16dp</dimen>
     <dimen name="user_image">80dip</dimen>
     <dimen name="user_image_featured">64dp</dimen>
+    <!-- One UI 9 metrics -->
+    <dimen name="widget_corner_radius">24dp</dimen>
+
+    <!-- see values-w251dp-v13: the row's own start padding is 14dp so the row text lands
+         24dp from the screen edge (10dp card inset + 14dp), as in the One UI kit. -->
+    <!-- One UI row padding. This value is what the library's own rows read: it is the horizontal
+         padding inside CardItemView and RadioItemView (oui_des_widget_radio_item.xml uses
+         ?listPreferredItemPaddingStart/End, which resolve through this token), so changing it moves
+         the text inside every library row, not only ours. 14dp is the One UI value. -->
+    <dimen name="sesl_list_item_padding_horizontal">14dp</dimen>
+
+    <!-- Three corner radii, the whole app. Card and sheet surfaces, the bar and pills, and a
+         full round. Nothing in res/drawable carries a literal radius any more. -->
+    <dimen name="radius_card">26dp</dimen>
+    <dimen name="radius_bar">20dp</dimen>
+    <!-- The floating bottom bar is a full pill: its radius is half its 63dp height. It cannot
+         share radius_bar, which is the 20dp corner the dialogs and buttons use. -->
+    <dimen name="radius_nav_bar">31.5dp</dimen>
+    <!-- The selection capsule, fixed at the size measured off the One UI reference frame. -->
+    <dimen name="nav_pill_width">72dp</dimen>
+    <dimen name="nav_pill_height">51dp</dimen>
+    <dimen name="radius_small">4dp</dimen>
+    <dimen name="radius_full">100dp</dimen>
 </resources>

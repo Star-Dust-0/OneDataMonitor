@@ -1,59 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The bar is an overlay, not a footer: the page runs to the bottom of the window and the
+     floating bar sits on top of it, the way One UI does it. The library's footer slot would
+     cut the content off above the bar, which leaves an empty strip under the last card. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main_root"
+    android:id="@+id/main_window"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
     tools:context=".ui.activities.MainActivity">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/main_toolbar"
-        style="@style/Widget.Material3.Toolbar"
+    <!-- The app bar is the One UI design library's ToolbarLayout: it owns the large title, the
+         collapsing behaviour and the system bar insets, so nothing here is measured by hand. -->
+    <dev.oneuiproject.oneui.layout.ToolbarLayout
+        android:id="@+id/main_root"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="match_parent"
         android:background="@color/background"
-        android:elevation="0dp"
-        android:paddingStart="6dp"
-        android:paddingEnd="8dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:titleTextAppearance="@style/Theme.DataMonitor.ToolbarTitle"
-        app:titleTextColor="@color/text_primary" />
+        app:expanded="true"
+        app:handleInsets="true"
+        app:mainRoundedCorners="top"
+        app:title="@string/app_name"
+        app:toolbarGravity="top">
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/main_nav_host_fragment"
-        android:name="androidx.navigation.fragment.NavHostFragment"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        app:defaultNavHost="true"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/main_toolbar"
-        app:navGraph="@navigation/nav_graph" />
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/main_nav_host_fragment"
+            android:name="androidx.navigation.fragment.NavHostFragment"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:defaultNavHost="true"
+            app:navGraph="@navigation/nav_graph" />
+    </dev.oneuiproject.oneui.layout.ToolbarLayout>
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
+    <!-- android:minHeight below is NOT what sets this bar's height: the SESL BottomNavigationView
+         overwrites it in its own constructor, and layout_height is not read at all. The height is
+         set in OneUiNavBar's constructor from the same dimen. The attribute stays only so a stock
+         Material build, which does read it, lands on the same number. -->
+    <com.drnoob.datamonitor.ui.widget.OneUiNavBar
         android:id="@+id/bottomNavigationView"
-        style="@style/Widget.Material3.BottomNavigationView"
-        android:layout_width="0dp"
-        android:layout_height="64dp"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/oneui_floating_nav_bg"
-        android:elevation="8dp"
-        app:backgroundTint="@null"
-        app:itemActiveIndicatorStyle="@style/Theme.DataMonitor.BottomNavIndicator"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/bottom_bar_height"
+        android:layout_gravity="bottom"
+        android:minHeight="@dimen/bottom_bar_height"
+        android:layout_marginStart="29.3dp"
+        android:layout_marginEnd="29.3dp"
+        android:layout_marginBottom="5dp"
+        android:background="@drawable/oneui_nav_bg"
+        app:itemActiveIndicatorStyle="@style/OneUiNavNoIndicator"
         app:itemIconSize="24dp"
-        app:itemIconTint="@color/oneui_nav_item_tint"
-        app:itemRippleColor="@android:color/transparent"
-        app:labelVisibilityMode="unlabeled"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
+        app:itemTextAppearanceActive="@style/OneUiNavLabelActive"
+        app:itemTextAppearanceInactive="@style/OneUiNavLabel"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_menu" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

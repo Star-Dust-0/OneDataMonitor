@@ -20,10 +20,12 @@
 package com.drnoob.datamonitor.utils;
 
 import static com.drnoob.datamonitor.core.Values.APP_DATA_USAGE_WARNING_CHANNEL_ID;
+import static com.drnoob.datamonitor.core.Values.DATA_USAGE_NOTIFICATION_CHANNEL_ID;
 import static com.drnoob.datamonitor.core.Values.APP_DATA_USAGE_WARNING_NOTIFICATION_ID;
 import static com.drnoob.datamonitor.core.Values.SESSION_TODAY;
 import static com.drnoob.datamonitor.utils.NetworkStatsHelper.formatData;
 import static com.drnoob.datamonitor.utils.NetworkStatsHelper.getAppMobileDataUsage;
+import static com.drnoob.datamonitor.utils.NetworkStatsHelper.getTimePeriod;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -32,13 +34,17 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.Manifest;
 import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.app.NotificationManagerCompat;
 
 import com.drnoob.datamonitor.R;
@@ -61,15 +67,40 @@ public class AppDataUsageMonitor extends Service {
         return null;
     }
 
+    /** The monitor's own ongoing notification, required for it to run as a foreground service. */
+    // Kept above the per-app alert ids (190 + hash & 0x7FFF, so at most 32757) so the two
+    // can never overwrite each other in the notification shade.
+    private static final int MONITOR_NOTIFICATION_ID = 0x8000;
+
     @Override
     public void onCreate() {
         super.onCreate();
-        startForeground(0, null);
+        startForegroundCompat();
         startMonitor(this);
         AlarmManager manager = (AlarmManager) getSystemService(ALARM_SERVICE);
         Intent intent = new Intent(this, AppDataMonitor.class);
         PendingIntent pendingIntent = PendingIntent.getBroadcast(this, 1, intent, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
-        manager.setExact(AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
+        com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
+    }
+
+    private void startForegroundCompat() {
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this,
+                DATA_USAGE_NOTIFICATION_CHANNEL_ID);
+        builder.setSmallIcon(R.drawable.ic_mobile_data)
+                .setContentTitle(getString(R.string.setup_app_data_usage_alert))
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setOngoing(true)
+                .setShowWhen(false);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(MONITOR_NOTIFICATION_ID, builder.build(),
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(MONITOR_NOTIFICATION_ID, builder.build());
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     @Override
@@ -104,7 +135,13 @@ public class AppDataUsageMonitor extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
-            Type type = new TypeToken<List<AppDataUsageModel>>() {}.getType();
+            if (!com.drnoob.datamonitor.Common.hasUsageAccess(context)) {
+                // The per-app read below would throw for every app in the list. Skip this tick and
+                // say why; the receiver is called again on the next schedule.
+                Log.w(TAG, "onReceive: usage access is missing, skipping the app monitor check");
+                return;
+            }
+            Type type = TypeToken.getParameterized(List.class, AppDataUsageModel.class).getType();
             AppDataUsageModel model = null;
             Gson gson = new Gson();
             String s = SharedPreferences.getAppDataLimitPrefs(context).getString("monitor_apps_list", null);
@@ -114,6 +151,12 @@ public class AppDataUsageMonitor extends Service {
                     stopMonitor(context);
                 }
                 else {
+                    long periodEnd = 0L;
+                    try {
+                        periodEnd = getTimePeriod(context, SESSION_TODAY, 1)[1];
+                    } catch (ParseException e) {
+                        e.printStackTrace();
+                    }
                     for (int i = 0; i < list.size(); i++) {
                         String jsonText = SharedPreferences.getAppDataLimitPrefs(context).getString(list.get(i).getPackageName(), null);
                         if (jsonText != null) {
@@ -129,13 +172,29 @@ public class AppDataUsageMonitor extends Service {
                             else {
                                 isNotificationShown = "no";
                             }
+                            long shownPeriodEnd = 0L;
+                            if (data.length > 4) {
+                                try {
+                                    shownPeriodEnd = Long.parseLong(data[4]);
+                                } catch (NumberFormatException e) {
+                                    shownPeriodEnd = 0L;
+                                }
+                            }
+                            // The flag only holds for the period it was set in; when the session
+                            // window rolls over the app is alerted again in the new period.
+                            if (shownPeriodEnd != periodEnd) {
+                                isNotificationShown = "no";
+                            }
 
                             try {
                                 String totalData = formatData(getAppMobileDataUsage(context, context.getPackageManager().getApplicationInfo(list.get(i).getPackageName(), 0).uid, SESSION_TODAY)[0],
                                         getAppMobileDataUsage(context, context.getPackageManager().getApplicationInfo(list.get(i).getPackageName(), 0).uid, SESSION_TODAY)[1])[2];
                                 String totalDataType = totalData.split("\\s+")[1];
                                 Float totalDataUsed = Float.parseFloat(totalData.split("\\s+")[0]);
-                                int dataLimit = Integer.parseInt(model.getDataLimit());
+                                // The limit is stored as the text the reader typed, and the input
+                                // accepts decimals (layout_app_data_limit_add.xml, numberDecimal),
+                                // so this was a NumberFormatException waiting for "1.5".
+                                float dataLimit = Float.parseFloat(model.getDataLimit());
 
                                 if (totalDataType.equals(context.getString(R.string.data_type_gb))) {
                                     totalDataUsed = totalDataUsed * 1024;
@@ -144,12 +203,20 @@ public class AppDataUsageMonitor extends Service {
                                     dataLimit = dataLimit * 1024;
                                 }
 
-                                if (totalDataUsed.intValue() >= dataLimit || totalDataUsed.intValue() == dataLimit) {
+                                if (totalDataUsed >= dataLimit) {
                                     if (isNotificationShown.equals("no")) {
-                                        showNotification(context, model.getAppName());
-                                        data = new String[] {data[0], data[1], data[2], "yes"};
-                                        jsonText = gson.toJson(data, String[].class);
-                                        SharedPreferences.getAppDataLimitPrefs(context).edit().putString(model.getPackageName(), jsonText).apply();
+                                        // The reader typed the limit, so the usage is rendered in the
+                                        // limit's own unit and the two numbers compare at a glance.
+                                        boolean limitInGb = model.getDataType().equals("1");
+                                        String limitText = model.getDataLimit() + " " + context.getString(
+                                                limitInGb ? R.string.data_type_gb : R.string.data_type_mb);
+                                        String usedText = String.format("%.2f", limitInGb ? totalDataUsed / 1024f : totalDataUsed)
+                                                + " " + context.getString(limitInGb ? R.string.data_type_gb : R.string.data_type_mb);
+                                        if (showNotification(context, model.getAppName(), model.getPackageName(), usedText, limitText)) {
+                                            data = new String[] {data[0], data[1], data[2], "yes", String.valueOf(periodEnd)};
+                                            jsonText = gson.toJson(data, String[].class);
+                                            SharedPreferences.getAppDataLimitPrefs(context).edit().putString(model.getPackageName(), jsonText).apply();
+                                        }
                                     }
                                     else {
 
@@ -176,22 +243,28 @@ public class AppDataUsageMonitor extends Service {
 
         }
 
-        private void showNotification(Context context, String appName) {
+        private boolean showNotification(Context context, String appName, String packageName, String used, String limit) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                return false;
+            }
             NotificationCompat.Builder builder = new NotificationCompat.Builder(context, APP_DATA_USAGE_WARNING_CHANNEL_ID);
             builder.setContentTitle(context.getString(R.string.title_data_warning_notification))
-                    .setContentText(context.getString(R.string.body_app_data_warning_notification, appName))
+                    .setContentText(context.getString(R.string.body_app_data_limit_reached, appName, used, limit))
                     .setPriority(NotificationCompat.PRIORITY_MAX)
                     .setSmallIcon(R.drawable.ic_info)
                     .setVibrate(new long[]{0, 100, 1000, 300});
             NotificationManagerCompat managerCompat = NotificationManagerCompat.from(context);
-            managerCompat.notify(APP_DATA_USAGE_WARNING_NOTIFICATION_ID, builder.build());
+            managerCompat.notify(APP_DATA_USAGE_WARNING_NOTIFICATION_ID + (packageName.hashCode() & 0x7FFF), builder.build());
+            return true;
         }
 
         private static void setRepeating(Context context) {
             Intent intent = new Intent(context, AppDataUsageMonitor.AppDataMonitor.class);
             PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
             AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
-            manager.setExact(AlarmManager.RTC, System.currentTimeMillis() + 60000, pendingIntent);
+            com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis() + 60000, pendingIntent);
 
         }
 
@@ -199,7 +272,7 @@ public class AppDataUsageMonitor extends Service {
             Intent intent = new Intent(context, AppDataUsageMonitor.AppDataMonitor.class);
             PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
             AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
-            manager.setExact(AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
+            com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
         }
     }
 }

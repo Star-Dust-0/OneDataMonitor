@@ -19,10 +19,13 @@
 
 package com.drnoob.datamonitor.adapters
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -69,11 +72,33 @@ class DonorAdapter: RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         return when (this.viewType) {
             VIEW_TYPE_NORMAL -> DonorViewHolder(itemView)
-            VIEW_TYPE_NORMAL_LOADING -> DonorViewHolder(itemViewLoading)
+            VIEW_TYPE_NORMAL_LOADING -> DonorViewHolder(itemViewLoading).also { startSkeletonPulse(it.itemView) }
             VIEW_TYPE_FEATURED -> FeaturedDonorViewHolder(featuredItemView)
-            VIEW_TYPE_FEATURED_LOADING -> FeaturedDonorViewHolder(featuredItemViewLoading)
+            VIEW_TYPE_FEATURED_LOADING -> FeaturedDonorViewHolder(featuredItemViewLoading).also { startSkeletonPulse(it.itemView) }
             else -> DonorViewHolder(itemView)
         }
+    }
+
+    /** The placeholder rows breathe while the list loads, the way One UI loading placeholders do. */
+    private fun startSkeletonPulse(view: View) {
+        val animator = ObjectAnimator.ofFloat(view, View.ALPHA, 1f, 0.45f).apply {
+            duration = 750
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
+        }
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                if (!animator.isStarted) {
+                    animator.start()
+                }
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                animator.cancel()
+                v.alpha = 1f
+            }
+        })
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {

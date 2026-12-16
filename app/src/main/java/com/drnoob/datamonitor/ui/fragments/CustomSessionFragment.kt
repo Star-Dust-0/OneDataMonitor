@@ -25,11 +25,15 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
+import androidx.core.view.MenuProvider
+import androidx.lifecycle.Lifecycle
+import androidx.picker.widget.SeslTimePicker
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.TimePicker
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.fragment.app.Fragment
@@ -39,15 +43,14 @@ import com.drnoob.datamonitor.R
 import com.drnoob.datamonitor.databinding.FragmentCustomSessionBinding
 import com.drnoob.datamonitor.utils.VibrationUtils
 import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.elevation.SurfaceColors
-import com.google.android.material.snackbar.Snackbar
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.TimeZone
+import android.widget.Toast
+import dev.oneuiproject.oneui.widget.SemToast
 
 class CustomSessionFragment: Fragment() {
     companion object {
@@ -85,11 +88,22 @@ class CustomSessionFragment: Fragment() {
     @SuppressLint("SimpleDateFormat")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val baseActivity = (activity as AppCompatActivity)
-        baseActivity.setSupportActionBar(binding.containerToolbar)
-        baseActivity.supportActionBar?.title = context?.getString(R.string.add_custom_session)
-        baseActivity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        binding.containerToolbar.setBackgroundColor(SurfaceColors.SURFACE_2.getColor(requireContext()))
+        // The container's bar owns the bar background now: this screen no longer has one of its own.
+        // The screen draws its own One UI bar, so reset is a bar item rather than the text button
+        // the bar used to carry.
+        requireActivity().addMenuProvider(object : MenuProvider {
+            override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+                menuInflater.inflate(R.menu.custom_session_menu, menu)
+            }
+
+            override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+                if (menuItem.itemId == R.id.menu_reset) {
+                    resetSession()
+                    return true
+                }
+                return false
+            }
+        }, viewLifecycleOwner, Lifecycle.State.RESUMED)
 
         val date = Date()
         val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(date.time).lowercase()
@@ -109,53 +123,33 @@ class CustomSessionFragment: Fragment() {
         }
 
 
-        binding.toolbarReset.setOnClickListener {
-            isTimeSet = false
-            AppDataUsageFragment.shouldShowTime = false
-            filterDate = null
-
-            startHour = 0
-            startMinute = 0
-            endHour = 23
-            endMinute = 59
-
-            binding.selectedDate.visibility = View.GONE
-            binding.timeSelectionView.visibility = View.GONE
-            binding.addTime.visibility = View.VISIBLE
-
-            startDateMillis = 0
-            endDateMillis = 0
-
-            AppDataUsageFragment.customFilter.postValue(null)
-            AppDataUsageFragment.customFilterDateMillis.postValue(null)
-            AppDataUsageFragment.customFilterTime.postValue(null)
-            AppDataUsageFragment.customFilterDate.postValue(null)
-
-            updateTime()
-        }
 
         binding.dateSelectionView.setOnClickListener {
-            val datePicker = MaterialDatePicker.Builder.dateRangePicker().build()
+            // One UI's own sheet in range mode; it reports UTC midnights like MaterialDatePicker
+            // did, so the conversions below are the ones this screen already used.
+            com.drnoob.datamonitor.ui.widget.OneUiDateSheet(requireContext())
+                .setTitle(getString(R.string.label_select_date_range))
+                .setMode(com.drnoob.datamonitor.ui.widget.OneUiDateSheet.MODE_RANGE)
+                .setSelection(if (startDateMillis != 0L) Common.localToUTC(startDateMillis) else 0L,
+                    if (endDateMillis != 0L) Common.localToUTC(endDateMillis) else 0L)
+                .setOnDateSelected { selectedStart, selectedEnd ->
+                    startDateMillis = Common.UTCToLocal(selectedStart)
+                    endDateMillis = Common.UTCToLocal(selectedEnd)
+                    val dateFormat = SimpleDateFormat("dd/MM/yyyy")
+                    dateFormat.timeZone = TimeZone.getDefault()
+                    val startDate = dateFormat.format(Date(startDateMillis))
+                    val endDate = dateFormat.format(Date(endDateMillis))
 
-            datePicker.addOnPositiveButtonClickListener { pair ->
-                startDateMillis = Common.UTCToLocal(pair.first)
-                endDateMillis = Common.UTCToLocal(pair.second)
-                val dateFormat = SimpleDateFormat("dd/MM/yyyy")
-                dateFormat.timeZone = TimeZone.getDefault()
-                val startDate = dateFormat.format(Date(startDateMillis))
-                val endDate = dateFormat.format(Date(endDateMillis))
-
-                filterDate = if (pair.first == pair.second) {
-                    startDate
+                    filterDate = if (selectedStart == selectedEnd) {
+                        startDate
+                    }
+                    else {
+                        "$startDate - $endDate"
+                    }
+                    binding.selectedDate.text = filterDate
+                    binding.selectedDate.visibility = View.VISIBLE
                 }
-                else {
-                    "$startDate - $endDate"
-                }
-                binding.selectedDate.text = filterDate
-                binding.selectedDate.visibility = View.VISIBLE
-            }
-
-            datePicker.show(childFragmentManager, datePicker.tag)
+                .show()
         }
 
         binding.addTime.setOnClickListener {
@@ -190,8 +184,7 @@ class CustomSessionFragment: Fragment() {
                 startTimeMillis < 0 ||
                 endTimeMillis < 0 ||
                 startTimeMillis > endTimeMillis) {
-                Snackbar.make(binding.root, getString(R.string.error_invalid_session), Snackbar.LENGTH_SHORT)
-                    .setAnchorView(R.id.apply_filter).show()
+                SemToast.makeText(requireContext(), getString(R.string.error_invalid_session), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -237,18 +230,18 @@ class CustomSessionFragment: Fragment() {
     }
 
     private fun showTimePicker(type: Int) {
-        val dialog = BottomSheetDialog(requireContext(), R.style.BottomSheet)
+        // OneUiSheet, not a plain BottomSheetDialog: it is what the other twelve sheets use, and it
+        // brings the float margins and the bottom inset from max(systemGestures, navigationBars) with
+        // it. Without them the Cancel/OK row sits on the sheet's bottom edge and inside the gesture
+        // band. The two other time pickers in the app (DataPlanFragment, SetupFragment) are already
+        // built this way; this was the only one that was not.
+        val dialog = com.drnoob.datamonitor.ui.widget.OneUiSheet(requireContext())
         val dialogView = LayoutInflater.from(context).inflate(R.layout.layout_time_picker, null)
         val title = dialogView.findViewById<TextView>(R.id.title)
-        val timePicker = dialogView.findViewById<TimePicker>(R.id.reset_time_picker)
+        val timePicker = dialogView.findViewById<SeslTimePicker>(R.id.reset_time_picker)
         val footer = dialogView.findViewById<ConstraintLayout>(R.id.footer)
         val cancel = footer.findViewById<TextView>(R.id.cancel)
         val ok = footer.findViewById<TextView>(R.id.ok)
-
-        ((timePicker.getChildAt(0) as LinearLayout).getChildAt(0) as LinearLayout)
-            .getChildAt(0).isVerticalScrollBarEnabled = false
-        ((timePicker.getChildAt(0) as LinearLayout).getChildAt(0) as LinearLayout)
-            .getChildAt(2).isVerticalScrollBarEnabled = false
 
         timePicker.setIs24HourView(!is12HourView)
 
@@ -301,4 +294,30 @@ class CustomSessionFragment: Fragment() {
 
         dialog.show()
     }
+    /** The bar's reset action: the code the toolbar button used to run. */
+    private fun resetSession() {
+            isTimeSet = false
+            AppDataUsageFragment.shouldShowTime = false
+            filterDate = null
+
+            startHour = 0
+            startMinute = 0
+            endHour = 23
+            endMinute = 59
+
+            binding.selectedDate.visibility = View.GONE
+            binding.timeSelectionView.visibility = View.GONE
+            binding.addTime.visibility = View.VISIBLE
+
+            startDateMillis = 0
+            endDateMillis = 0
+
+            AppDataUsageFragment.customFilter.postValue(null)
+            AppDataUsageFragment.customFilterDateMillis.postValue(null)
+            AppDataUsageFragment.customFilterTime.postValue(null)
+            AppDataUsageFragment.customFilterDate.postValue(null)
+
+            updateTime()
+    }
+
 }

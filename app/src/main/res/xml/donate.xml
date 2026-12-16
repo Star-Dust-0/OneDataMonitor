@@ -17,7 +17,7 @@
 
                 <intent
                     android:action="android.intent.action.VIEW"
-                    android:data="https://paypal.me/itsdrnoob"/>
+                    android:data="@string/paypal_address"/>
 
             </com.drnoob.datamonitor.core.base.Preference>
 

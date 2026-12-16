@@ -90,15 +90,13 @@ import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 
 import com.drnoob.datamonitor.R;
-import com.drnoob.datamonitor.Widget.DataUsageWidget;
 import com.drnoob.datamonitor.adapters.data.OverviewModel;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
+import com.drnoob.datamonitor.ui.activities.SetupActivity;
 import com.drnoob.datamonitor.utils.NotificationService;
 import com.drnoob.datamonitor.utils.SmartDataAllocationService;
 import com.drnoob.datamonitor.utils.VibrationUtils;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.snackbar.Snackbar;
-import com.skydoves.progressview.ProgressView;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -107,6 +105,8 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 
 public class HomeFragment extends Fragment implements View.OnLongClickListener {
@@ -124,14 +124,16 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
             mWifiDataSent,
             mWifiFataReceived;
     private Long[] mobile, wifi;
-    private Snackbar snackbar;
+    private SemToast snackbar;
     private LinearLayout mMobileDataUsageToday, mWifiUsageToday;
-    private static ProgressView mMobileMon, mMobileTue, mMobileWed, mMobileThurs, mMobileFri, mMobileSat, mMobileSun,
+    private static android.view.View mMobileMon, mMobileTue, mMobileWed, mMobileThurs, mMobileFri, mMobileSat, mMobileSun,
             mWifiMon, mWifiTue, mWifiWed, mWifiThurs, mWifiFri, mWifiSat, mWifiSun;
     private LinearLayout mMonView, mTueView, mWedView, mThursView, mFriView, mSatView, mSunView;
     private static ConstraintLayout mOverview;
     private static ConstraintLayout mOverviewLoading;
     private static ImageView mRefreshOverview;
+    /** Shown in place of the chart when the overview load fails. */
+    private static View mOverviewLoadError;
     private static Context mContext;
     private static List<OverviewModel> mList = new ArrayList<>();
     private boolean openQuickView = false;
@@ -166,9 +168,7 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                     @Override
                     public void onActivityResult(ActivityResult result) {
                         if (result.getResultCode() == Activity.RESULT_OK) {
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                            getString(R.string.label_data_plan_saved), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_data_plan_saved), Toast.LENGTH_SHORT);
                             if (PreferenceManager.getDefaultSharedPreferences(requireContext())
                                     .getString(DATA_RESET, "null").equals(DATA_RESET_CUSTOM)) {
                                 if (PreferenceManager.getDefaultSharedPreferences(requireContext())
@@ -180,20 +180,13 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                             }
                             mSetupDataPlan.setVisibility(View.GONE);
                             updateDataBalance();
-                            dismissOnClick(snackbar);
                             snackbar.show();
-                            AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                            int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                            Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                            intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                            intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
                             boolean updateNotification = PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean("setup_notification", false);
                             if (updateNotification) {
                                 Intent notificationIntent = new Intent(getContext(), NotificationService.NotificationUpdater.class);
                                 getContext().sendBroadcast(notificationIntent);
                             }
 
-                            getContext().sendBroadcast(intent);
                             com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                         }
                     }
@@ -250,6 +243,11 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         }
 
         mOverview = view.findViewById(R.id.overview);
+        debugChartSeed = com.drnoob.datamonitor.ui.widget.DebugPreview.chartSeed(mContext);
+        if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
+            android.util.Log.d("ChartSeed", "seed=" + (debugChartSeed == null ? "null"
+                    : debugChartSeed.length + " values"));
+        }
         mOverviewLoading = view.findViewById(R.id.overview_loading);
 
         mMobileMon = mOverview.findViewById(R.id.progress_mobile_mon);
@@ -285,6 +283,7 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         mSunView.setOnLongClickListener(this::onLongClick);
 
         mRefreshOverview = view.findViewById(R.id.overview_refresh);
+        mOverviewLoadError = view.findViewById(R.id.overview_load_error);
 
         updateData();
         updateDataBalance();
@@ -414,6 +413,12 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     }
 
     private void updateDataBalance() {
+        if (!hasUsageAccess()) {
+            // The plan card keeps its last numbers for the same reason as the totals above: a read
+            // with the permission gone throws, and mobileData would stay null and be dereferenced.
+            // On a fresh view the layout's dash placeholders stay instead, which is the same rule.
+            return;
+        }
         Long[] mobileData = null;
         int date = preferences.getInt(DATA_RESET_DATE, 1);
         String planDetailsTitle = requireContext().getString(R.string.label_plan_details_title_unknown);
@@ -663,46 +668,211 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     @Override
     public void onResume() {
         super.onResume();
+        // The banner goes first. Everything below reads network stats, and with the permission
+        // revoked that read throws, so telling the user before anything is read is the only order
+        // where the notice is guaranteed to be on screen.
+        refreshUsageAccessBanner();
         updateData();
         updateDataBalance();
+    }
+
+    /**
+     * Shows the standing notice when usage access has stopped, hides it when access is back.
+     *
+     * <p>UsageStatsManager does not fail when the permission is revoked: it keeps returning the
+     * last numbers, so a null or empty check never fires. The only honest signal is the permission
+     * itself, checked through the same AppOps call the rest of the app uses. Called on resume and
+     * after the view is created, so returning from system settings updates it without a restart.
+     */
+    private void refreshUsageAccessBanner() {
+        if (getView() == null) {
+            return;
+        }
+        View banner = getView().findViewById(R.id.usage_access_banner);
+        if (banner == null) {
+            return;
+        }
+        View grant = getView().findViewById(R.id.usage_access_grant);
+        if (grant != null) {
+            grant.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    // The same path the cold-start redirect takes: the wizard's usage access page,
+                    // which sends the user to the system setting and comes back to a fresh Home.
+                    startActivity(new Intent(requireContext(), SetupActivity.class)
+                            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            .putExtra(com.drnoob.datamonitor.core.Values.SETUP_VALUE,
+                                    com.drnoob.datamonitor.core.Values.USAGE_ACCESS_DISABLED));
+                }
+            });
+        }
+        banner.setVisibility(hasUsageAccess() ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * Whether usage access is still granted.
+     *
+     * <p>When the answer cannot be read, this says granted: the alternative is accusing the user of
+     * losing a permission on a guess, and skipping the read would blank a screen that may be fine.
+     */
+    private boolean hasUsageAccess() {
+        try {
+            return com.drnoob.datamonitor.Common.isUsageAccessGranted(requireContext());
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return true;
+        }
     }
 
     @Override
     public void onPause() {
         super.onPause();
-        if (snackbar != null) {
-            snackbar.dismiss();
-        }
     }
 
     private void updateData() {
+        if (!hasUsageAccess()) {
+            // Nothing is read with the permission gone: the read throws SecurityException and the
+            // activity cannot resume. On a view that already showed numbers they are the last real
+            // ones and the banner says so. On a fresh view - arriving by BACK, which recreates the
+            // fragment - there are no last numbers to keep, and the layout's dash placeholders are
+            // what stays on screen. That is why the layout defaults are dashes and never format
+            // strings: a path that skips this method used to leave the raw "%1$s" visible.
+            return;
+        }
         try {
             mobile = getDeviceMobileDataUsage(getContext(), SESSION_TODAY, 1);
             wifi = getDeviceWifiDataUsage(getContext(), SESSION_TODAY);
-
-            String[] mobileData = formatData(mobile[0], mobile[1]);
-            String[] wifiData = formatData(wifi[0], wifi[1]);
-            mMobileDataUsage.setText(mobileData[2]);
-            mWifiDataUsage.setText(wifiData[2]);
-
-            String mobileDataSent = getResources().getString(R.string.home_mobile_data_sent,
-                    mobileData[0]);
-            String mobileDataReceived = getResources().getString(R.string.home_mobile_data_received,
-                    mobileData[1]);
-            String wifiDataSent = getResources().getString(R.string.home_wifi_data_sent,
-                    wifiData[0]);
-            String wifiDataReceived = getResources().getString(R.string.home_wifi_data_received,
-                    wifiData[1]);
-
-            mMobileDataSent.setText(mobileDataSent);
-            mMobileDataReceived.setText(mobileDataReceived);
-            mWifiDataSent.setText(wifiDataSent);
-            mWifiFataReceived.setText(wifiDataReceived);
-
-
+        } catch (SecurityException e) {
+            // Revoked between the check above and the read itself. Same handling as the check: the
+            // numbers stay, the banner explains. This catch covers the two reads only, so no other
+            // failure changes behaviour.
+            refreshUsageAccessBanner();
+            return;
         } catch (ParseException | RemoteException e) {
             e.printStackTrace();
+            return;
         }
+        String[] mobileData = formatData(mobile[0], mobile[1]);
+        String[] wifiData = formatData(wifi[0], wifi[1]);
+        mMobileDataUsage.setText(mobileData[2]);
+        mWifiDataUsage.setText(wifiData[2]);
+
+        String mobileDataSent = getResources().getString(R.string.home_mobile_data_sent,
+                mobileData[0]);
+        String mobileDataReceived = getResources().getString(R.string.home_mobile_data_received,
+                mobileData[1]);
+        String wifiDataSent = getResources().getString(R.string.home_wifi_data_sent,
+                wifiData[0]);
+        String wifiDataReceived = getResources().getString(R.string.home_wifi_data_received,
+                wifiData[1]);
+
+        mMobileDataSent.setText(mobileDataSent);
+        mMobileDataReceived.setText(mobileDataReceived);
+        mWifiDataSent.setText(wifiDataSent);
+        mWifiFataReceived.setText(wifiDataReceived);
+    }
+
+    /** What a chart column shows: the fill percentage and the day's data volume. */
+    private static class ChartColumn {
+        final float progress;
+        final String label;
+
+        ChartColumn(float progress, String label) {
+            this.progress = progress;
+            this.label = label;
+        }
+    }
+
+    private static float getBarProgress(android.view.View bar) {
+        Object tag = bar.getTag();
+        return tag instanceof ChartColumn ? ((ChartColumn) tag).progress : 0f;
+    }
+
+    private static String getBarLabel(android.view.View bar) {
+        Object tag = bar.getTag();
+        return tag instanceof ChartColumn ? ((ChartColumn) tag).label : null;
+    }
+
+    /** DEBUG preview: the seven day columns, fourteen values, mobile and wifi per day. */
+    private static float[] debugChartSeed;
+
+    private static int chartSeedIndex(android.view.View bar) {
+        int id = bar.getId();
+        if (id == R.id.progress_mobile_mon) return 0;
+        if (id == R.id.progress_wifi_mon) return 1;
+        if (id == R.id.progress_mobile_tue) return 2;
+        if (id == R.id.progress_wifi_tue) return 3;
+        if (id == R.id.progress_mobile_wed) return 4;
+        if (id == R.id.progress_wifi_wed) return 5;
+        if (id == R.id.progress_mobile_thurs) return 6;
+        if (id == R.id.progress_wifi_thurs) return 7;
+        if (id == R.id.progress_mobile_fri) return 8;
+        if (id == R.id.progress_wifi_fri) return 9;
+        if (id == R.id.progress_mobile_sat) return 10;
+        if (id == R.id.progress_wifi_sat) return 11;
+        if (id == R.id.progress_mobile_sun) return 12;
+        if (id == R.id.progress_wifi_sun) return 13;
+        return -1;
+    }
+
+    /** A chart column: the bar fills the bottom of its day slot by the given percentage. */
+    private static void setChartBar(final android.view.View bar, float progress, String label) {
+        if (debugChartSeed != null) {
+            int index = chartSeedIndex(bar);
+            if (index >= 0 && index < debugChartSeed.length) {
+                // Same scale the live chart uses: 500 MB is 20 on the bar, plus 2 of headroom.
+                float mb = debugChartSeed[index];
+                progress = mb / 25f + 2f;
+                label = String.format(java.util.Locale.US, "%.1f GB", mb / 1024f);
+            }
+        }
+        bar.setTag(new ChartColumn(progress, label));
+        final float pct = Math.max(0f, Math.min(100f, progress)) / 100f;
+        // The slot's height is only known after layout, so apply it then, and once more on the
+        // next frame if the first attempt lands before the chart has been measured.
+        final Runnable apply = new Runnable() {
+            @Override
+            public void run() {
+                android.view.View parent = (android.view.View) bar.getParent();
+                if (parent == null || parent.getHeight() <= 0) {
+                    return;
+                }
+                android.view.ViewGroup.LayoutParams lp = bar.getLayoutParams();
+                lp.height = Math.max(2, (int) (parent.getHeight() * pct));
+                bar.setLayoutParams(lp);
+                if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
+                    android.util.Log.d("ChartSeed", "bar=" + bar.getId()
+                            + " pct=" + pct + " parentH=" + parent.getHeight()
+                            + " height=" + lp.height);
+                }
+            }
+        };
+        bar.post(new Runnable() {
+            @Override
+            public void run() {
+                apply.run();
+                android.view.View parent = (android.view.View) bar.getParent();
+                if (parent != null && parent.getHeight() > 0) {
+                    return;
+                }
+                // The slot can still be unmeasured here (the card is inside a scroll view and the
+                // page is often laid out a frame or two later), and one animation frame is not
+                // enough to bet on. Wait for the first draw after a layout instead, then size the
+                // bar from the height the slot actually got.
+                final android.view.ViewTreeObserver.OnPreDrawListener wait = new android.view.ViewTreeObserver.OnPreDrawListener() {
+                    @Override
+                    public boolean onPreDraw() {
+                        android.view.View parent2 = (android.view.View) bar.getParent();
+                        if (parent2 == null || parent2.getHeight() <= 0) {
+                            return true;
+                        }
+                        bar.getViewTreeObserver().removeOnPreDrawListener(this);
+                        apply.run();
+                        return true;
+                    }
+                };
+                bar.getViewTreeObserver().addOnPreDrawListener(wait);
+            }
+        });
     }
 
     private static void resetOverview() {
@@ -721,52 +891,38 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
             String wifi = formatData(wifiSent, wifiReceived)[2];
             switch (i) {
                 case 0:
-                    mMobileMon.setProgress((model.getTotalMobile() / 25) + 2);  // 500 MB is 20 in the progressBar, so divided by 25. Added 2 to fix margin issue
-                    mWifiMon.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileMon.setLabelText(data);
-                    mWifiMon.setLabelText(wifi);
+                    setChartBar(mMobileMon, (model.getTotalMobile() / 25) + 2, data);  // 500 MB is 20 in the progressBar, so divided by 25. Added 2 to fix margin issue
+                    setChartBar(mWifiMon, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
 
                 case 1:
-                    mMobileTue.setProgress((model.getTotalMobile() / 25) + 2);
-                    mWifiTue.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileTue.setLabelText(data);
-                    mWifiTue.setLabelText(wifi);
+                    setChartBar(mMobileTue, (model.getTotalMobile() / 25) + 2, data);
+                    setChartBar(mWifiTue, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
 
                 case 2:
-                    mMobileWed.setProgress((model.getTotalMobile() / 25) + 2);
-                    mWifiWed.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileWed.setLabelText(data);
-                    mWifiWed.setLabelText(wifi);
+                    setChartBar(mMobileWed, (model.getTotalMobile() / 25) + 2, data);
+                    setChartBar(mWifiWed, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
 
                 case 3:
-                    mMobileThurs.setProgress((model.getTotalMobile() / 25) + 2);
-                    mWifiThurs.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileThurs.setLabelText(data);
-                    mWifiThurs.setLabelText(wifi);
+                    setChartBar(mMobileThurs, (model.getTotalMobile() / 25) + 2, data);
+                    setChartBar(mWifiThurs, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
 
                 case 4:
-                    mMobileFri.setProgress((model.getTotalMobile() / 25) + 2);
-                    mWifiFri.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileFri.setLabelText(data);
-                    mWifiFri.setLabelText(wifi);
+                    setChartBar(mMobileFri, (model.getTotalMobile() / 25) + 2, data);
+                    setChartBar(mWifiFri, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
 
                 case 5:
-                    mMobileSat.setProgress((model.getTotalMobile() / 25) + 2);
-                    mWifiSat.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileSat.setLabelText(data);
-                    mWifiSat.setLabelText(wifi);
+                    setChartBar(mMobileSat, (model.getTotalMobile() / 25) + 2, data);
+                    setChartBar(mWifiSat, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
 
                 case 6:
-                    mMobileSun.setProgress((model.getTotalMobile() / 25) + 2);
-                    mWifiSun.setProgress((model.getTotalWifi() / 25) + 2);
-                    mMobileSun.setLabelText(data);
-                    mWifiSun.setLabelText(wifi);
+                    setChartBar(mMobileSun, (model.getTotalMobile() / 25) + 2, data);
+                    setChartBar(mWifiSun, (model.getTotalWifi() / 25) + 2, wifi);
                     break;
             }
         }
@@ -789,52 +945,38 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                 String wifi = formatData(wifiSent, wifiReceived)[2];
                 switch (i) {
                     case 0:
-                        mMobileMon.setProgress((model.getTotalMobile() / 25) + 2);  // 500 MB is 20 in the progressBar, so divided by 25. Added 2 to fix margin issue
-                        mWifiMon.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileMon.setLabelText(data);
-                        mWifiMon.setLabelText(wifi);
+                        setChartBar(mMobileMon, (model.getTotalMobile() / 25) + 2, data);  // 500 MB is 20 in the progressBar, so divided by 25. Added 2 to fix margin issue
+                        setChartBar(mWifiMon, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
 
                     case 1:
-                        mMobileTue.setProgress((model.getTotalMobile() / 25) + 2);
-                        mWifiTue.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileTue.setLabelText(data);
-                        mWifiTue.setLabelText(wifi);
+                        setChartBar(mMobileTue, (model.getTotalMobile() / 25) + 2, data);
+                        setChartBar(mWifiTue, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
 
                     case 2:
-                        mMobileWed.setProgress((model.getTotalMobile() / 25) + 2);
-                        mWifiWed.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileWed.setLabelText(data);
-                        mWifiWed.setLabelText(wifi);
+                        setChartBar(mMobileWed, (model.getTotalMobile() / 25) + 2, data);
+                        setChartBar(mWifiWed, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
 
                     case 3:
-                        mMobileThurs.setProgress((model.getTotalMobile() / 25) + 2);
-                        mWifiThurs.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileThurs.setLabelText(data);
-                        mWifiThurs.setLabelText(wifi);
+                        setChartBar(mMobileThurs, (model.getTotalMobile() / 25) + 2, data);
+                        setChartBar(mWifiThurs, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
 
                     case 4:
-                        mMobileFri.setProgress((model.getTotalMobile() / 25) + 2);
-                        mWifiFri.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileFri.setLabelText(data);
-                        mWifiFri.setLabelText(wifi);
+                        setChartBar(mMobileFri, (model.getTotalMobile() / 25) + 2, data);
+                        setChartBar(mWifiFri, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
 
                     case 5:
-                        mMobileSat.setProgress((model.getTotalMobile() / 25) + 2);
-                        mWifiSat.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileSat.setLabelText(data);
-                        mWifiSat.setLabelText(wifi);
+                        setChartBar(mMobileSat, (model.getTotalMobile() / 25) + 2, data);
+                        setChartBar(mWifiSat, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
 
                     case 6:
-                        mMobileSun.setProgress((model.getTotalMobile() / 25) + 2);
-                        mWifiSun.setProgress((model.getTotalWifi() / 25) + 2);
-                        mMobileSun.setLabelText(data);
-                        mWifiSun.setLabelText(wifi);
+                        setChartBar(mMobileSun, (model.getTotalMobile() / 25) + 2, data);
+                        setChartBar(mWifiSun, (model.getTotalWifi() / 25) + 2, wifi);
                         break;
                 }
             }
@@ -899,114 +1041,84 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
 
     private String[] getDataUsage(View view) {
         String mobile, wifi;
-        switch (view.getId()) {
-            case R.id.view_mon:
-                mobile = mMobileMon.getLabelText().toString();
-                wifi = mWifiMon.getLabelText().toString();
-                break;
-
-            case R.id.view_tue:
-                mobile = mMobileTue.getLabelText().toString();
-                wifi = mWifiTue.getLabelText().toString();
-                break;
-
-            case R.id.view_wed:
-                mobile = mMobileWed.getLabelText().toString();
-                wifi = mWifiWed.getLabelText().toString();
-                break;
-
-            case R.id.view_thurs:
-                mobile = mMobileThurs.getLabelText().toString();
-                wifi = mWifiThurs.getLabelText().toString();
-                break;
-
-            case R.id.view_fri:
-                mobile = mMobileFri.getLabelText().toString();
-                wifi = mWifiFri.getLabelText().toString();
-                break;
-
-            case R.id.view_sat:
-                mobile = mMobileSat.getLabelText().toString();
-                wifi = mWifiSat.getLabelText().toString();
-                break;
-
-            case R.id.view_sun:
-                mobile = mMobileSun.getLabelText().toString();
-                wifi = mWifiSun.getLabelText().toString();
-                break;
-
-            default:
-                mobile = getString(R.string.app_data_usage_placeholder);
-                wifi = getString(R.string.app_data_usage_placeholder);
+        if (view.getId() == R.id.view_mon) {
+            mobile = getBarLabel(mMobileMon);
+                            wifi = getBarLabel(mWifiMon);
+} else if (view.getId() == R.id.view_tue) {
+            mobile = getBarLabel(mMobileTue);
+                            wifi = getBarLabel(mWifiTue);
+} else if (view.getId() == R.id.view_wed) {
+            mobile = getBarLabel(mMobileWed);
+                            wifi = getBarLabel(mWifiWed);
+} else if (view.getId() == R.id.view_thurs) {
+            mobile = getBarLabel(mMobileThurs);
+                            wifi = getBarLabel(mWifiThurs);
+} else if (view.getId() == R.id.view_fri) {
+            mobile = getBarLabel(mMobileFri);
+                            wifi = getBarLabel(mWifiFri);
+} else if (view.getId() == R.id.view_sat) {
+            mobile = getBarLabel(mMobileSat);
+                            wifi = getBarLabel(mWifiSat);
+} else if (view.getId() == R.id.view_sun) {
+            mobile = getBarLabel(mMobileSun);
+                            wifi = getBarLabel(mWifiSun);
+} else {
+            mobile = getString(R.string.app_data_usage_placeholder);
+                            wifi = getString(R.string.app_data_usage_placeholder);
         }
         return new String[]{mobile, wifi};
     }
 
     private Float getTranslation(View view) {
         float translation;
-        switch (view.getId()) {
-            case R.id.view_mon:
-                if (mMobileMon.getProgress() > 90 || mWifiMon.getProgress() > 90) {
-                    translation = 230;
-                } else if (mMobileMon.getProgress() < 20 || mWifiMon.getProgress() > 20) {
-                    translation = 230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            case R.id.view_tue:
-                if (mMobileTue.getProgress() > 90 || mWifiTue.getProgress() > 90) {
-                    translation = 230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            case R.id.view_wed:
-                if (mMobileWed.getProgress() > 90 || mWifiWed.getProgress() > 90) {
-                    translation = -230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            case R.id.view_thurs:
-                if (mMobileThurs.getProgress() > 90 || mWifiThurs.getProgress() > 90) {
-                    translation = 230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            case R.id.view_fri:
-                if (mMobileFri.getProgress() > 90 || mWifiFri.getProgress() > 90) {
-                    translation = 230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            case R.id.view_sat:
-                if (mMobileSat.getProgress() > 90 || mWifiSat.getProgress() > 90) {
-                    translation = 230;
-                } else if (mMobileSat.getProgress() < 20 || mWifiSat.getProgress() > 20) {
-                    translation = -230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            case R.id.view_sun:
-                if (mMobileSun.getProgress() > 90 || mWifiSun.getProgress() > 90) {
-                    translation = 230;
-                } else {
-                    translation = 100;
-                }
-                break;
-
-            default:
-                translation = 100;
+        if (view.getId() == R.id.view_mon) {
+            if (getBarProgress(mMobileMon) > 90 || getBarProgress(mWifiMon) > 90) {
+                                translation = 230;
+                            } else if (getBarProgress(mMobileMon) < 20 || getBarProgress(mWifiMon) > 20) {
+                                translation = 230;
+                            } else {
+                                translation = 100;
+                            }
+} else if (view.getId() == R.id.view_tue) {
+            if (getBarProgress(mMobileTue) > 90 || getBarProgress(mWifiTue) > 90) {
+                                translation = 230;
+                            } else {
+                                translation = 100;
+                            }
+} else if (view.getId() == R.id.view_wed) {
+            if (getBarProgress(mMobileWed) > 90 || getBarProgress(mWifiWed) > 90) {
+                                translation = -230;
+                            } else {
+                                translation = 100;
+                            }
+} else if (view.getId() == R.id.view_thurs) {
+            if (getBarProgress(mMobileThurs) > 90 || getBarProgress(mWifiThurs) > 90) {
+                                translation = 230;
+                            } else {
+                                translation = 100;
+                            }
+} else if (view.getId() == R.id.view_fri) {
+            if (getBarProgress(mMobileFri) > 90 || getBarProgress(mWifiFri) > 90) {
+                                translation = 230;
+                            } else {
+                                translation = 100;
+                            }
+} else if (view.getId() == R.id.view_sat) {
+            if (getBarProgress(mMobileSat) > 90 || getBarProgress(mWifiSat) > 90) {
+                                translation = 230;
+                            } else if (getBarProgress(mMobileSat) < 20 || getBarProgress(mWifiSat) > 20) {
+                                translation = -230;
+                            } else {
+                                translation = 100;
+                            }
+} else if (view.getId() == R.id.view_sun) {
+            if (getBarProgress(mMobileSun) > 90 || getBarProgress(mWifiSun) > 90) {
+                                translation = 230;
+                            } else {
+                                translation = 100;
+                            }
+} else {
+            translation = 100;
         }
         return translation;
     }
@@ -1084,6 +1196,11 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                 e.printStackTrace();
             } catch (RemoteException e) {
                 e.printStackTrace();
+            } catch (SecurityException e) {
+                // Usage access revoked: the same read as the totals above, on a background thread.
+                // list stays null, which is the error state onPostExecute already draws, so the
+                // chart shows its own notice instead of the app dying in a worker thread.
+                e.printStackTrace();
             }
 
             return list;
@@ -1092,6 +1209,20 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         @Override
         protected void onPostExecute(List<OverviewModel> list) {
             super.onPostExecute(list);
+            if (list == null) {
+                // doInBackground leaves the list null when the load throws (ParseException or
+                // RemoteException). Show the error state instead of an empty 260dp chart box.
+                mOverviewLoading.animate().alpha(0.0f);
+                mOverview.setVisibility(View.GONE);
+                if (mOverviewLoadError != null) {
+                    mOverviewLoadError.setVisibility(View.VISIBLE);
+                }
+                return;
+            }
+            mOverview.setVisibility(View.VISIBLE);
+            if (mOverviewLoadError != null) {
+                mOverviewLoadError.setVisibility(View.GONE);
+            }
             mOverview.animate().alpha(1.0f);
             mOverviewLoading.animate().alpha(0.0f);
             refreshOverview();

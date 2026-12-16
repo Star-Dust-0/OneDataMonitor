@@ -103,8 +103,6 @@
     <string name="read_phone_state_body">Enehter som kjører Android 9 og tidligere nå innvilge dette manuelt. Ingen personvernsdata blir samlet inn.</string>
     <string name="read_phone_state_permission">Tilgang til å lese enhetstilstanden</string>
     <string name="rate_app_summary">Din tilbakemelding verdsettes</string>
-    <string name="check_for_update">Se etter oppdateringer</string>
-    <string name="label_changelogs">Finn ut hva som er nytt</string>
     <string name="settings_app_theme">Drakt</string>
     <string name="app_theme_summary">Velg programdrakten</string>
     <string name="theme_light">Lys</string>
@@ -114,8 +112,6 @@
     <string name="system_theme_summary">Følger systemet</string>
     <string name="hudaifa_abdullah_summary">Arabisk</string>
     <string name="license_summary">Vis programlisenser</string>
-    <string name="checking_for_update">Ser etter oppdateringer …</string>
-    <string name="update_fetch_error">Kunne ikke hente oppdateringer</string>
     <string name="liviogasp_summary">Italiensk</string>
     <string name="holydemon_summary">Malayalam</string>
     <string name="app_name">Datamonitor</string>
@@ -217,7 +213,6 @@
     <string name="network_diagnostics">Nettverksdiagnostikk</string>
     <string name="running_diagnostics">Diagnostikk-kjøring</string>
     <string name="network_latency_ms">%1$s ms</string>
-    <string name="current_version">Nåværende versjon: %1$s</string>
     <string name="avg_latency">Gjen. forsinkelse</string>
     <string name="network_ip">Nettverks-IP</string>
     <string name="isp">Nettverkstilbyder</string>
@@ -237,14 +232,10 @@
     <string name="network_speed_download">Nedlasting: %1$s</string>
     <string name="action_permission_granted">Tilgang innvilget</string>
     <string name="telegram_support">Telegram-støtte</string>
-    <string name="label_update_available">Ny versjon tilgjengelig!</string>
     <string name="network_signal_summary">Betafunksjon</string>
     <string name="telegram_summary">Ta del i brukerstøttegruppen</string>
-    <string name="label_download_update">Last ned den nyeste versjonen</string>
     <string name="new_update_available">En ny versjon er tilgjengelig!</string>
     <string name="rate_app">Vurder programmet på Google Play</string>
-    <string name="new_version">Ny versjon: %1$s</string>
-    <string name="no_update_available">Du kjører den nyeste versjonen.</string>
     <string name="dark_theme_summary">Mørk drakt iført</string>
     <string name="comradekingu_summary">Oversettelsesstøtte</string>
     <string name="connection_error">Kunne ikke koble til.
@@ -254,12 +245,12 @@
     <string name="testing_latency">Testing av nettverksforsinkelse</string>
     <string name="current_connection">Nåværende tilkobling: %1$s</string>
     <string name="network_diagnostics_info">Nettverksdiagnostikk kan bruke rundt 20–30 MB data. Forsikre deg om at du har dette tilgjengelig, ellers kan det koste ekstra.</string>
-    <string name="crash_report_body">Det virker som Data Monitor har krasjet. Du kan sende krasjrapporten til utvikleren for å analysere problemet og løse det raskere. Hvis det ikke skjedde noen krasj, vennligst ignorer.</string>
+    <string name="crash_report_body">Det virker som OneDataMonitor har krasjet. Du kan sende krasjrapporten til utvikleren for å analysere problemet og løse det raskere. Hvis det ikke skjedde noen krasj, vennligst ignorer.</string>
     <string name="crash_logs_warning">krasj logger; Ikke endre</string>
     <string name="error_unknown_telegram_client">Telegram ikke installert eller ukjent klient til stede. Prøv en annen metode.</string>
     <string name="label_select_app">Velg program</string>
     <string name="label_crash_logs_share_chat">Del for å chatte: @datamonitor</string>
-    <string name="crash_logs_extra_text">Data Monitor krasjlogger</string>
+    <string name="crash_logs_extra_text">OneDataMonitor krasjlogger</string>
     <string name="error_no_crash_logs">Ingen krasjlogger funnet. Er du sikker på at det skjedde et krasj\?</string>
     <string name="label_battery_optimisation">Batterioptimalisering</string>
     <string name="label_copy_logs">Kopier logger</string>
@@ -296,7 +287,7 @@
 \nAndroid-versjon</string>
     <string name="label_crash_logs_copied">Krasjlogger kopiert til utklippstavle</string>
     <string name="label_mail">E-post</string>
-    <string name="battery_optimisation_enabled_info">Batterioptimalisering er aktivert. Dette vil forstyrre driften av Data Monitor. Klikk for å deaktivere.</string>
+    <string name="battery_optimisation_enabled_info">Batterioptimalisering er aktivert. Dette vil forstyrre driften av OneDataMonitor. Klikk for å deaktivere.</string>
     <string name="settings_network_diagnostics">Nettverksdiagnostikk</string>
     <string name="network_diagnostics_summary">Server for svitsjdiagnostikk</string>
     <string name="settings_diagnostics_server">Tjener</string>

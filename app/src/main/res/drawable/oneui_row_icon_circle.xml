@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI settings row: a monochrome icon on a tinted circle, the same on every row. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/oneui_row_icon_circle" />
+</shape>

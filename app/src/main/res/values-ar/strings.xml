@@ -232,17 +232,8 @@
     <string name="telegram_chat">"https://t.me/datamonitor"</string>
     <string name="rate_app">"قيم التطبيق على متجر بلاي"</string>
     <string name="rate_app_summary">"نحن نقدر ملاحظاتك"</string>
-    <string name="check_for_update">"التحقق من التحديثات"</string>
-    <string name="current_version">"الإصدار الحالي : %1$s"</string>
-    <string name="new_version">"الإصدار الجديد : %1$s"</string>
     <!-- Fuzzy -->
-    <string name="label_changelogs">"البحث عن ما هو جديد"</string>
-    <string name="no_update_available">انت تقوم الان بتشغيل أحدث إصدار.</string>
-    <string name="label_update_available">"تحديث متاح!"</string>
-    <string name="label_download_update">تنزيل التحديث</string>
-    <string name="checking_for_update">جاري التحقق من وجود تحديثات…</string>
     <string name="new_update_available">"تحديث جديد متاح!"</string>
-    <string name="update_fetch_error">"تعذر جلب التحديثات"</string>
     <string name="settings_app_theme">"سمة التطبيق"</string>
     <string name="app_theme_summary">"حدد سمة التطبيق"</string>
     <string name="theme_light">"مظهر فاتح"</string>
@@ -341,6 +332,7 @@
     <string name="app_search_hint">ابحث عن تطبيق</string>
     <string name="label_show_system_apps">إظهار تطبيقات النظام</string>
     <string name="diagnostics_history">سجل التشخيص</string>
+    <string name="diagnostics_history_empty_description">شغّل الديجنوستيكس ونتايجه هتظهر هنا</string>
     <string name="settings_save_results">حفظ النتائج</string>
     <string name="action_select_all">حدد الكل</string>
     <string name="save_results_summary">حفظ نتائج تشخيص الشبكة</string>

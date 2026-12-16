@@ -192,10 +192,6 @@
     <string name="telegram_support">Telegram desteği</string>
     <string name="telegram_summary">Destek grubuna katılın</string>
     <string name="rate_app">Google Play\'de uygulamayı değerlendirin</string>
-    <string name="check_for_update">Güncellemeleri kontrol et</string>
-    <string name="current_version">Mevcut sürüm: %1$s</string>
-    <string name="new_version">Yeni sürüm: %1$s</string>
-    <string name="label_changelogs">Yenilikleri öğrenin</string>
     <string name="app_theme_summary">Uygulama temasını seçin</string>
     <string name="theme_light">Açık</string>
     <string name="theme_dark">Koyu</string>
@@ -240,13 +236,8 @@
     <string name="network_speed_upload">Yükleme: %1$s</string>
     <string name="network_signal_notification">Canlı ağ hızı</string>
     <string name="network_signal_summary">Beta özelliği</string>
-    <string name="no_update_available">En son sürümü çalıştırıyorsunuz.</string>
-    <string name="label_download_update">Güncellemeyi indir</string>
-    <string name="checking_for_update">Güncellemeler kontrol ediliyor…</string>
-    <string name="update_fetch_error">Güncellemeler alınamadı</string>
     <string name="settings_app_theme">Tema</string>
     <string name="network_diagnostics_info">Ağ tanılamaları yaklaşık 20-30 MB veri kullanabilir. Bunun planınızda mevcut olduğundan emin olun, aksi takdirde şebeke ücretleri uygulanabilir.</string>
-    <string name="label_update_available">Yeni sürüm mevcut!</string>
     <string name="new_update_available">Yeni bir sürüm mevcut!</string>
     <string name="system_theme_summary">Sistem teması izleniyor</string>
     <string name="hudaifa_abdullah_summary">Arapça</string>
@@ -271,7 +262,7 @@
     <string name="error_unknown_telegram_client">Telegram yüklü değil veya bilinmeyen istemci mevcut. Lütfen başka bir yöntem deneyin.</string>
     <string name="label_select_app">Uygulama seç</string>
     <string name="label_crash_logs">Çökme günlükleri</string>
-    <string name="crash_report_body">Data Monitor çökmüş gibi görünüyor. Sorunu analiz etmeye ve daha hızlı çözmeye yardımcı olması için kilitlenme raporunu geliştiriciye gönderebilirsiniz. Herhangi bir kaza meydana gelmediyse, lütfen görmezden gelin.</string>
+    <string name="crash_report_body">OneDataMonitor çökmüş gibi görünüyor. Sorunu analiz etmeye ve daha hızlı çözmeye yardımcı olması için kilitlenme raporunu geliştiriciye gönderebilirsiniz. Herhangi bir kaza meydana gelmediyse, lütfen görmezden gelin.</string>
     <string name="label_telegram">Telegram</string>
     <string name="report_telegram_summary">Kilitlenme raporunu Telegram destek sohbetinde gönderin</string>
     <string name="auto_hide_live_network">Ağ hızını otomatik gizle</string>
@@ -347,7 +338,7 @@
     <string name="iqb4lsp_summary">Endonezyaca</string>
     <string name="MarongHappy_summary">Korece</string>
     <string name="U1M450W_summary">Özbekçe</string>
-    <string name="action_add_application">Uygulama Ekle</string>
+    <string name="action_add_application">Uygulama ekle</string>
     <string name="label_hide_system_apps">Sistem uygulamalarını gizle</string>
     <string name="Master2050_summary">Geleneksel Çince, Portekizce, Fransızca, Norveççe Bokmål, İspanyolca, Almanca, Romence, Korece, Türkçe, Basitleştirilmiş Çince, Ukraynaca, Hintçe, Rusça, Arapça</string>
     <string name="bonbonboi_summary">Arapça</string>

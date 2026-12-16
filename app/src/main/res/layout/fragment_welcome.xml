@@ -4,8 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
-    android:paddingStart="20dp"
-    android:paddingEnd="20dp"
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp"
     android:paddingBottom="28dp">
 
     <androidx.core.widget.NestedScrollView
@@ -22,7 +22,7 @@
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingTop="36dp"
+            android:paddingTop="24dp"
             android:paddingBottom="20dp">
 
             <androidx.cardview.widget.CardView
@@ -37,7 +37,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:padding="10dp"
-                    android:src="@drawable/ic_launcher_foreground" />
+                    android:src="@drawable/ic_app_logo" />
 
             </androidx.cardview.widget.CardView>
 
@@ -50,7 +50,7 @@
                 android:letterSpacing="-0.02"
                 android:text="@string/label_welcome_header"
                 android:textColor="@color/text_primary"
-                android:textSize="30sp"
+                android:textSize="34sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -69,12 +69,12 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
+                android:layout_marginTop="22dp"
                 android:background="@drawable/oneui_card_bg"
                 android:orientation="vertical"
-                android:paddingStart="18dp"
+                android:paddingStart="16dp"
                 android:paddingTop="14dp"
-                android:paddingEnd="18dp"
+                android:paddingEnd="16dp"
                 android:paddingBottom="14dp">
 
                 <LinearLayout
@@ -86,13 +86,13 @@
                     android:paddingBottom="10dp">
 
                     <FrameLayout
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
                         android:background="@drawable/oneui_icon_squircle_mobile">
 
                         <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_cell_tower"
                             app:tint="@color/oneui_mobile_icon" />
@@ -101,7 +101,7 @@
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="14dp"
+                        android:layout_marginStart="16dp"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
@@ -127,7 +127,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginStart="54dp"
+                    android:layout_marginStart="@dimen/divider_inset_row_icon40"
                     android:background="@color/oneui_divider" />
 
                 <LinearLayout
@@ -197,7 +197,7 @@
             android:id="@+id/get_started"
             style="@style/Theme.DataMonitor.MaterialButton"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
+            android:layout_height="52dp"
             android:clickable="true"
             android:gravity="center"
             android:text="@string/get_started"
@@ -208,7 +208,7 @@
         <TextView
             android:id="@+id/skip_setup"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="52dp"
             android:layout_marginTop="8dp"
             android:background="@drawable/oneui_card_single"
             android:clickable="true"

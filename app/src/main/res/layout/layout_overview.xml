@@ -26,28 +26,28 @@
         app:layout_constraintTop_toTopOf="parent">
 
 
-        <View
-            android:id="@+id/view2"
-            android:layout_width="1dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/margin_extra_large"
-            android:layout_marginBottom="@dimen/margin_mid_large"
-            android:background="@color/graph_divider_primary"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            <View
+                android:id="@+id/view2"
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/margin_extra_large"
+                android:layout_marginBottom="@dimen/margin_mid_large"
+                android:background="@color/graph_divider_primary"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
-        <View
-            android:id="@+id/view"
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginStart="@dimen/margin_mid_large"
-            android:layout_marginEnd="@dimen/margin_mid_large"
-            android:layout_marginBottom="@dimen/margin_large"
-            android:background="@color/graph_divider_primary"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            <View
+                android:id="@+id/view"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="@dimen/margin_mid_large"
+                android:layout_marginEnd="@dimen/margin_mid_large"
+                android:layout_marginBottom="@dimen/margin_large"
+                android:background="@color/graph_divider_primary"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
 
         <LinearLayout
             android:id="@+id/linearLayout9"
@@ -287,32 +287,24 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:gravity="center">
+            android:gravity="bottom|center_horizontal">
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_mobile_mon"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#0DC5FF"
-                app:progressView_colorGradientStart="#3E51FF"
-                app:progressView_orientation="vertical"/>
+                android:background="@drawable/oneui_chart_bar_mobile" />
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_wifi_mon"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginStart="@dimen/margin_extra_small"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#66DAFF"
-                app:progressView_colorGradientStart="#00FF38"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_wifi" />
 
         </LinearLayout>
 
@@ -321,32 +313,24 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:gravity="center">
+            android:gravity="bottom|center_horizontal">
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_mobile_tue"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#0DC5FF"
-                app:progressView_colorGradientStart="#3E51FF"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_mobile" />
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_wifi_tue"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginStart="@dimen/margin_extra_small"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#66DAFF"
-                app:progressView_colorGradientStart="#00FF38"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_wifi" />
 
         </LinearLayout>
 
@@ -355,32 +339,24 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:gravity="center">
+            android:gravity="bottom|center_horizontal">
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_mobile_wed"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#0DC5FF"
-                app:progressView_colorGradientStart="#3E51FF"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_mobile" />
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_wifi_wed"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginStart="@dimen/margin_extra_small"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#66DAFF"
-                app:progressView_colorGradientStart="#00FF38"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_wifi" />
 
         </LinearLayout>
 
@@ -389,32 +365,24 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:gravity="center">
+            android:gravity="bottom|center_horizontal">
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_mobile_thurs"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#0DC5FF"
-                app:progressView_colorGradientStart="#3E51FF"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_mobile" />
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_wifi_thurs"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginStart="@dimen/margin_extra_small"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#66DAFF"
-                app:progressView_colorGradientStart="#00FF38"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_wifi" />
 
         </LinearLayout>
 
@@ -423,32 +391,24 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:gravity="center">
+            android:gravity="bottom|center_horizontal">
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_mobile_fri"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#0DC5FF"
-                app:progressView_colorGradientStart="#3E51FF"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_mobile" />
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_wifi_fri"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginStart="@dimen/margin_extra_small"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#66DAFF"
-                app:progressView_colorGradientStart="#00FF38"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_wifi" />
 
         </LinearLayout>
 
@@ -457,32 +417,24 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:gravity="center">
+            android:gravity="bottom|center_horizontal">
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_mobile_sat"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#0DC5FF"
-                app:progressView_colorGradientStart="#3E51FF"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_mobile" />
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_wifi_sat"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginStart="@dimen/margin_extra_small"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#66DAFF"
-                app:progressView_colorGradientStart="#00FF38"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_wifi" />
 
         </LinearLayout>
 
@@ -491,32 +443,24 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:gravity="center">
+            android:gravity="bottom|center_horizontal">
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_mobile_sun"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#0DC5FF"
-                app:progressView_colorGradientStart="#3E51FF"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_mobile" />
 
-            <com.skydoves.progressview.ProgressView
+            <View
                 android:id="@+id/progress_wifi_sun"
                 android:layout_width="@dimen/margin_small"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginStart="@dimen/margin_extra_small"
                 android:layout_marginBottom="@dimen/margin_negative_extra_small"
-                app:progressView_animation="accelerateDecelerate"
-                app:progressView_autoAnimate="true"
-                app:progressView_colorBackground="@android:color/transparent"
-                app:progressView_colorGradientEnd="#66DAFF"
-                app:progressView_colorGradientStart="#00FF38"
-                app:progressView_orientation="vertical" />
+                android:background="@drawable/oneui_chart_bar_wifi" />
 
         </LinearLayout>
 

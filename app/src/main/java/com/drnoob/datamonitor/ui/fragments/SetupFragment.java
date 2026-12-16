@@ -72,10 +72,7 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.RadioGroup;
 import android.widget.TextView;
-import android.widget.TimePicker;
 
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultCallback;
@@ -86,6 +83,7 @@ import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.picker.widget.SeslTimePicker;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
 import androidx.work.ExistingWorkPolicy;
@@ -94,13 +92,14 @@ import androidx.work.WorkManager;
 
 import com.drnoob.datamonitor.Common;
 import com.drnoob.datamonitor.R;
-import com.drnoob.datamonitor.Widget.DataUsageWidget;
 import com.drnoob.datamonitor.core.Values;
-import com.drnoob.datamonitor.core.base.DatePicker;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.SwitchPreferenceCompat;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
 import com.drnoob.datamonitor.ui.activities.MainActivity;
+import com.drnoob.datamonitor.ui.widget.OneUiDatePickerSheet;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.drnoob.datamonitor.utils.CompoundNotification;
 import com.drnoob.datamonitor.utils.DailyQuotaAlertReceiver;
 import com.drnoob.datamonitor.utils.DataUsageMonitor;
@@ -111,14 +110,13 @@ import com.drnoob.datamonitor.utils.SmartDataAllocationService;
 import com.drnoob.datamonitor.utils.VibrationUtils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.slider.LabelFormatter;
-import com.google.android.material.slider.Slider;
-import com.google.android.material.snackbar.Snackbar;
 
 import org.jetbrains.annotations.NotNull;
 
 import java.text.ParseException;
 import java.util.Calendar;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
 public class SetupFragment extends Fragment {
     private static final String TAG = SetupFragment.class.getSimpleName();
@@ -128,7 +126,7 @@ public class SetupFragment extends Fragment {
         // Required empty public constructor
     }
 
-    public static class SetupPreference extends PreferenceFragmentCompat {
+    public static class SetupPreference extends OneUiPreferenceFragment {
         private static final String TAG = SetupPreference.class.getSimpleName();
         private final int CALENDAR_YEAR = 2000;
 
@@ -139,7 +137,7 @@ public class SetupFragment extends Fragment {
                 mShowMobileData, mShowWifi, mShowDataWarning, mNetworkSignalNotification,
                 mAutoHideNetworkSpeed, mCombineNotifications, mLockscreenNotifications, mAlwaysShowTotal,
                 mAutoUpdateDataPlan, mSmartDataAllocation, mDailyQuotaAlert;
-        private Snackbar snackbar;
+        private SemToast snackbar;
         private Long planStartDateMillis, planEndDateMillis;
         private Intent liveNetworkMonitorIntent;
         private ActivityResultLauncher<Intent> dataPlanLauncher;
@@ -158,14 +156,30 @@ public class SetupFragment extends Fragment {
         @Override
         public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
             super.onViewCreated(view, savedInstanceState);
+            // The page keeps the bottom bar's height clear in MainActivity now, so the list
+            // no longer pads itself by a hard-coded 120dp to dodge the bar.
+            if (getListView() != null) {
+                getListView().setClipToPadding(false);
+            }
+            String preview = com.drnoob.datamonitor.ui.widget.DebugPreview.requested(getActivity());
+            if (com.drnoob.datamonitor.ui.widget.DebugPreview.DATA_WARNING_TRIGGER.equals(preview)) {
+                final androidx.preference.Preference trigger =
+                        findPreference("data_warning_trigger_level");
+                if (trigger != null) {
+                    getListView().post(new Runnable() {
+                        @Override
+                        public void run() {
+                            trigger.performClick();
+                        }
+                    });
+                }
+            }
             dataPlanLauncher = registerForActivityResult(
                     new ActivityResultContracts.StartActivityForResult(), new ActivityResultCallback<ActivityResult>() {
                         @Override
                         public void onActivityResult(ActivityResult result) {
                             if (result.getResultCode() == Activity.RESULT_OK) {
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                                getString(R.string.label_data_plan_saved), Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_data_plan_saved), Toast.LENGTH_SHORT);
                                 updateResetData();
                                 refreshDataPlanSettingsVisibility();
                                 refreshQuotaAlertVisibility();
@@ -180,21 +194,14 @@ public class SetupFragment extends Fragment {
                                         setDataPlanNotification(requireContext());
                                     }
                                 }
-                                dismissOnClick(snackbar);
                                 snackbar.show();
-                                AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                                int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                                Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                                intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                                intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
+                                com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
 
                                 boolean updateNotification = PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean("setup_notification", false);
                                 if (updateNotification) {
                                     Intent notificationIntent = new Intent(getContext(), NotificationUpdater.class);
                                     getContext().sendBroadcast(notificationIntent);
                                 }
-
-                                getContext().sendBroadcast(intent);
                             }
                         }
                     }
@@ -310,10 +317,7 @@ public class SetupFragment extends Fragment {
                         boolean isCombinedNotifiationEnabled = PreferenceManager.getDefaultSharedPreferences(getContext())
                                 .getBoolean("combine_notifications", false);
                         if (isCombinedNotifiationEnabled) {
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                            getString(R.string.error_combine_notifications_enabled),
-                                            Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.error_combine_notifications_enabled), Toast.LENGTH_SHORT);
                             mSetupNotification.setChecked(true);
                         }
                         else {
@@ -321,19 +325,14 @@ public class SetupFragment extends Fragment {
                             if (isChecked) {
                                 getContext().startService(new Intent(getContext(), NotificationService.class));
                                 Log.d(TAG, "onPreferenceClick: Notification started");
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                                getString(R.string.label_notification_enabled), Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_notification_enabled), Toast.LENGTH_SHORT);
                             }
                             else {
                                 getContext().stopService(new Intent(getContext(), NotificationService.class));
                                 Log.d(TAG, "onPreferenceClick: Notification stopped");
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                                getString(R.string.notification_disabled), Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.notification_disabled), Toast.LENGTH_SHORT);
                             }
                         }
-                        dismissOnClick(snackbar);
                         snackbar.show();
                     }
                     return false;
@@ -346,10 +345,7 @@ public class SetupFragment extends Fragment {
                     boolean isCombinedNotifiationEnabled = PreferenceManager.getDefaultSharedPreferences(getContext())
                             .getBoolean("combine_notifications", false);
                     if (isCombinedNotifiationEnabled) {
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.error_combine_notifications_enabled),
-                                        Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.error_combine_notifications_enabled), Toast.LENGTH_SHORT);
                         mNetworkSignalNotification.setChecked(true);
                     }
                     else {
@@ -358,19 +354,14 @@ public class SetupFragment extends Fragment {
                             getContext().startService(new Intent(getContext(), LiveNetworkMonitor.class));
 //                        getContext().startService(liveNetworkMonitorIntent);
                             Log.d(TAG, "onPreferenceClick: Notification started");
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                            getString(R.string.label_network_signal_notification_enabled), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_network_signal_notification_enabled), Toast.LENGTH_SHORT);
                         } else {
                             getContext().stopService(new Intent(getContext(), LiveNetworkMonitor.class));
 //                        getContext().stopService(liveNetworkMonitorIntent);
                             Log.d(TAG, "onPreferenceClick: Notification stopped");
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                            getString(R.string.label_network_signal_notification_disabled), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_network_signal_notification_disabled), Toast.LENGTH_SHORT);
                         }
                     }
-                    dismissOnClick(snackbar);
                     snackbar.show();
                     return false;
                 }
@@ -379,7 +370,7 @@ public class SetupFragment extends Fragment {
             mSetupWidget.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                    BottomSheetDialog dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_widget_setup, null);
                     dialog.setContentView(dialogView);
                     dialog.setOnShowListener(new DialogInterface.OnShowListener() {
@@ -398,9 +389,10 @@ public class SetupFragment extends Fragment {
             mWidgetRefreshInterval.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                    BottomSheetDialog dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_refresh_interval, null);
-                    RadioGroup intervalGroup = dialogView.findViewById(R.id.refresh_interval_group);
+                    dev.oneuiproject.oneui.widget.RadioItemViewGroup intervalGroup =
+                            dialogView.findViewById(R.id.refresh_interval_group);
                     ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                     TextView cancel = footer.findViewById(R.id.cancel);
                     TextView ok = footer.findViewById(R.id.ok);
@@ -441,50 +433,31 @@ public class SetupFragment extends Fragment {
                         public void onClick(View v) {
                             int elapsedTime = 60000;
                             String refreshGap = getString(R.string.option_1_min);
-                            switch (intervalGroup.getCheckedRadioButtonId()) {
-                                case R.id.interval_1_min:
-                                    elapsedTime = 60000;
-                                    refreshGap = getString(R.string.option_1_min);
-                                    break;
-
-                                case R.id.interval_2_min:
-                                    elapsedTime = 120000;
-                                    refreshGap = getString(R.string.option_2_min);
-                                    break;
-
-                                case R.id.interval_5_min:
-                                    elapsedTime = 300000;
-                                    refreshGap = getString(R.string.option_5_min);
-                                    break;
-
-                                case R.id.interval_10_min:
-                                    elapsedTime = 600000;
-                                    refreshGap = getString(R.string.option_10_min);
-                                    break;
-
-                                case R.id.interval_15_min:
-                                    elapsedTime = 900000;
-                                    refreshGap = getString(R.string.option_15_min);
-                                    break;
+                            if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_1_min) {
+                                elapsedTime = 60000;
+                                                                    refreshGap = getString(R.string.option_1_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_2_min) {
+                                elapsedTime = 120000;
+                                                                    refreshGap = getString(R.string.option_2_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_5_min) {
+                                elapsedTime = 300000;
+                                                                    refreshGap = getString(R.string.option_5_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_10_min) {
+                                elapsedTime = 600000;
+                                                                    refreshGap = getString(R.string.option_10_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_15_min) {
+                                elapsedTime = 900000;
+                                                                    refreshGap = getString(R.string.option_15_min);
                             }
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit().putInt(WIDGET_REFRESH_INTERVAL,
                                     elapsedTime).apply();
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit().putString(WIDGET_REFRESH_INTERVAL_SUMMARY,
                                     refreshGap).apply();
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                    getContext().getString(R.string.label_widget_refresh_interval_change, refreshGap), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                            dismissOnClick(snackbar);
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getContext().getString(R.string.label_widget_refresh_interval_change, refreshGap), Toast.LENGTH_SHORT);
                             dialog.dismiss();
                             mWidgetRefreshInterval.setSummary(refreshGap);
-                            dismissOnClick(snackbar);
                             snackbar.show();
-                            AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                            int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                            Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                            intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                            intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                            getContext().sendBroadcast(intent);
+                            com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                         }
                     });
 
@@ -515,7 +488,7 @@ public class SetupFragment extends Fragment {
 //                        snackbar.show();
 //                    }
 //                    else {
-//                        BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+//                        BottomSheetDialog dialog = new OneUiSheet(getContext());
 //                        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_refresh_interval, null);
 //                        RadioGroup intervalGroup = dialogView.findViewById(R.id.refresh_interval_group);
 //                        ConstraintLayout footer = dialogView.findViewById(R.id.footer);
@@ -612,9 +585,10 @@ public class SetupFragment extends Fragment {
 //                        dialog.show();
 //                    }
 
-                    BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                    BottomSheetDialog dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_notification_refresh_interval, null);
-                    RadioGroup intervalGroup = dialogView.findViewById(R.id.refresh_interval_group);
+                    dev.oneuiproject.oneui.widget.RadioItemViewGroup intervalGroup =
+                            dialogView.findViewById(R.id.refresh_interval_group);
                     ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                     TextView cancel = footer.findViewById(R.id.cancel);
                     TextView ok = footer.findViewById(R.id.ok);
@@ -677,57 +651,38 @@ public class SetupFragment extends Fragment {
                         public void onClick(View v) {
                             int elapsedTime = 60000;
                             String refreshGap = getString(R.string.option_1_min);
-                            switch (intervalGroup.getCheckedRadioButtonId()) {
-                                case R.id.interval_1_sec:
-                                    elapsedTime = 1000;
-                                    refreshGap = getString(R.string.option_1_sec);
-                                    break;
-
-                                case R.id.interval_15_sec:
-                                    elapsedTime = 15000;
-                                    refreshGap = getString(R.string.option_15_sec);
-                                    break;
-
-                                case R.id.interval_30_sec:
-                                    elapsedTime = 30000;
-                                    refreshGap = getString(R.string.option_30_sec);
-                                    break;
-
-                                case R.id.interval_1_min:
-                                    elapsedTime = 60000;
-                                    refreshGap = getString(R.string.option_1_min);
-                                    break;
-
-                                case R.id.interval_2_min:
-                                    elapsedTime = 120000;
-                                    refreshGap = getString(R.string.option_2_min);
-                                    break;
-
-                                case R.id.interval_5_min:
-                                    elapsedTime = 300000;
-                                    refreshGap = getString(R.string.option_5_min);
-                                    break;
-
-                                case R.id.interval_10_min:
-                                    elapsedTime = 600000;
-                                    refreshGap = getString(R.string.option_10_min);
-                                    break;
-
-                                case R.id.interval_15_min:
-                                    elapsedTime = 900000;
-                                    refreshGap = getString(R.string.option_15_min);
-                                    break;
+                            if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_1_sec) {
+                                elapsedTime = 1000;
+                                                                    refreshGap = getString(R.string.option_1_sec);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_15_sec) {
+                                elapsedTime = 15000;
+                                                                    refreshGap = getString(R.string.option_15_sec);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_30_sec) {
+                                elapsedTime = 30000;
+                                                                    refreshGap = getString(R.string.option_30_sec);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_1_min) {
+                                elapsedTime = 60000;
+                                                                    refreshGap = getString(R.string.option_1_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_2_min) {
+                                elapsedTime = 120000;
+                                                                    refreshGap = getString(R.string.option_2_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_5_min) {
+                                elapsedTime = 300000;
+                                                                    refreshGap = getString(R.string.option_5_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_10_min) {
+                                elapsedTime = 600000;
+                                                                    refreshGap = getString(R.string.option_10_min);
+} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_15_min) {
+                                elapsedTime = 900000;
+                                                                    refreshGap = getString(R.string.option_15_min);
                             }
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit().putInt(NOTIFICATION_REFRESH_INTERVAL,
                                     elapsedTime).apply();
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit().putString(NOTIFICATION_REFRESH_INTERVAL_SUMMARY,
                                     refreshGap).apply();
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                            getString(R.string.label_notification_refresh_interval_change, refreshGap), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_notification_refresh_interval_change, refreshGap), Toast.LENGTH_SHORT);
                             dialog.dismiss();
                             mNotificationRefreshInterval.setSummary(refreshGap);
-                            dismissOnClick(snackbar);
                             snackbar.show();
                             Intent i = new Intent(getContext(), NotificationUpdater.class);
                             if (isCombinedNotificationEnabled) {
@@ -762,27 +717,15 @@ public class SetupFragment extends Fragment {
                     if (PreferenceManager.getDefaultSharedPreferences(getContext()).getFloat(DATA_LIMIT, -1) > 0) {
 //                    Log.d(TAG, "onPreferenceClick: " + PreferenceManager.getDefaultSharedPreferences(getContext()).getInt("data_limit", -1) );
                         if (isChecked) {
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                    getString(R.string.remaining_data_info_enabled), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.remaining_data_info_enabled), Toast.LENGTH_SHORT);
                         } else {
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                    getString(R.string.remaining_data_info_disabled), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.remaining_data_info_disabled), Toast.LENGTH_SHORT);
                         }
-                        AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                        int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                        Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                        intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                        intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                        getContext().sendBroadcast(intent);
+                        com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                     } else {
                         mRemainingDataInfo.setChecked(false);
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                getString(R.string.label_monitoring_no_plan), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_monitoring_no_plan), Toast.LENGTH_SHORT);
                     }
-                    dismissOnClick(snackbar);
                     snackbar.show();
                     return false;
                 }
@@ -791,12 +734,7 @@ public class SetupFragment extends Fragment {
             mShowWifiWidget.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                    int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                    Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                    intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                    intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                    getContext().sendBroadcast(intent);
+                    com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                     return false;
                 }
             });
@@ -804,15 +742,8 @@ public class SetupFragment extends Fragment {
             mWidgetRefresh.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                            getString(R.string.label_widget_refreshed), Snackbar.LENGTH_SHORT)
-                            .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                    AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                    int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                    Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                    intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                    intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                    getContext().sendBroadcast(intent);
+                    snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_widget_refreshed), Toast.LENGTH_SHORT);
+                    com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                     snackbar.show();
                     return false;
                 }
@@ -832,10 +763,7 @@ public class SetupFragment extends Fragment {
                             if (!PreferenceManager.getDefaultSharedPreferences(getContext())
                                     .getBoolean("show_wifi_notification", true)) {
                                 mShowMobileData.setChecked(true);
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_notification_cannot_disable_both), Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                                dismissOnClick(snackbar);
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_notification_cannot_disable_both), Toast.LENGTH_SHORT);
                                 snackbar.show();
                             } else {
                                 PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
@@ -846,10 +774,7 @@ public class SetupFragment extends Fragment {
                         getContext().sendBroadcast(i);
                     } else {
                         mShowMobileData.setChecked(true);
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                getString(R.string.label_setup_notification_first), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                        dismissOnClick(snackbar);
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_setup_notification_first), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     return false;
@@ -870,10 +795,7 @@ public class SetupFragment extends Fragment {
                             if (!PreferenceManager.getDefaultSharedPreferences(getContext())
                                     .getBoolean("show_mobile_data_notification", true)) {
                                 mShowWifi.setChecked(true);
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_notification_cannot_disable_both), Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                                dismissOnClick(snackbar);
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_notification_cannot_disable_both), Toast.LENGTH_SHORT);
                                 snackbar.show();
                             } else {
                                 PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
@@ -884,10 +806,7 @@ public class SetupFragment extends Fragment {
                         getContext().sendBroadcast(i);
                     } else {
                         mShowWifi.setChecked(true);
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                getString(R.string.label_setup_notification_first), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                        dismissOnClick(snackbar);
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_setup_notification_first), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     return false;
@@ -1010,10 +929,7 @@ public class SetupFragment extends Fragment {
                     }
                     else {
                         mCombineNotifications.setChecked(false);
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_setup_notification_first), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                        dismissOnClick(snackbar);
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_setup_notification_first), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     return false;
@@ -1023,10 +939,11 @@ public class SetupFragment extends Fragment {
             mCombinedNotificationIcon.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(@NonNull androidx.preference.Preference preference) {
-                    BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                    BottomSheetDialog dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext())
                             .inflate(R.layout.layout_combined_notification_icon, null);
-                    RadioGroup iconGroup = dialogView.findViewById(R.id.combined_notification_icon_group);
+                    dev.oneuiproject.oneui.widget.RadioItemViewGroup iconGroup =
+                            dialogView.findViewById(R.id.combined_notification_icon_group);
                     ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                     TextView cancel = footer.findViewById(R.id.cancel);
                     TextView ok = footer.findViewById(R.id.ok);
@@ -1046,14 +963,10 @@ public class SetupFragment extends Fragment {
                         public void onClick(View view) {
                             int selectedIcon = iconGroup.getCheckedRadioButtonId();
                             String icon = "";
-                            switch (selectedIcon) {
-                                case R.id.icon_data_usage_percent:
-                                    icon = ICON_DATA_USAGE;
-                                    break;
-
-                                case R.id.icon_network_speed:
-                                    icon = ICON_NETWORK_SPEED;
-                                    break;
+                            if (selectedIcon == R.id.icon_data_usage_percent) {
+                                icon = ICON_DATA_USAGE;
+} else if (selectedIcon == R.id.icon_network_speed) {
+                                icon = ICON_NETWORK_SPEED;
                             }
 
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
@@ -1089,128 +1002,59 @@ public class SetupFragment extends Fragment {
             mUsageResetTime.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    int hour, minute, year, month, dayOfMonth;
-                    hour = PreferenceManager.getDefaultSharedPreferences(getContext())
-                            .getInt(DATA_RESET_HOUR, 0);
-                    minute = PreferenceManager.getDefaultSharedPreferences(getContext())
-                            .getInt(DATA_RESET_MIN, 0);
+                    // The five locals that used to live here are gone with the wheels that read
+                    // them: the monthly branch keeps only the picked day and the daily branch reads
+                    // resetHour and resetMinute further down. Keeping them shadowed the lambda
+                    // parameters below, which javac rejects, and none of them was read anyway.
 
                     if (PreferenceManager.getDefaultSharedPreferences(getContext()).getString(DATA_RESET, "null")
                             .equals(DATA_RESET_MONTHLY)) {
-                        BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
-                        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_date_picker, null);
-
-                        DatePicker datePicker = (DatePicker) dialogView.findViewById(R.id.reset_date_picker);
-                        Calendar calendar = Calendar.getInstance();
-                        datePicker.init(CALENDAR_YEAR, 0, 1, null);
-                        ConstraintLayout footer = dialogView.findViewById(R.id.footer);
-                        TextView cancel = footer.findViewById(R.id.cancel);
-                        TextView ok = footer.findViewById(R.id.ok);
-
-                        (((LinearLayout) ((LinearLayout) datePicker.getChildAt(0)).getChildAt(0)).getChildAt(0)).setVerticalScrollBarEnabled(false);
-                        (((LinearLayout) ((LinearLayout) datePicker.getChildAt(0)).getChildAt(0)).getChildAt(2)).setVerticalScrollBarEnabled(false);
-
                         int resetDate = PreferenceManager.getDefaultSharedPreferences(getContext())
                                 .getInt(DATA_RESET_DATE, -1);
 
-                        if (resetDate > 0) {
-                            datePicker.updateDate(datePicker.getYear(), datePicker.getMonth(), resetDate);
-                        }
+                        // The day of the month the cycle resets on. The library's SeslDatePicker is
+                        // a calendar grid, so the year and month wheels this sheet used to hide by
+                        // their android:id are gone and only the picked day is kept. The grid still
+                        // has to draw a month, so it opens on this year's January, the one month
+                        // that holds all 31 days: opening on the current month would clamp a stored
+                        // 31 to 30 in a short month and save the clamped day.
+                        Calendar today = Calendar.getInstance();
+                        new OneUiDatePickerSheet(getContext())
+                                .setTitle(getContext().getString(R.string.setup_usage_reset_date))
+                                .setDate(today.get(Calendar.YEAR), Calendar.JANUARY, resetDate > 0 ? resetDate : 1)
+                                .setOnDateSelected((year, month, dayOfMonth) -> {
+                                    PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
+                                            .putInt(DATA_RESET_DATE, dayOfMonth).apply();
 
-                        datePicker.setOnDateChangedListener(new android.widget.DatePicker.OnDateChangedListener() {
-                            @Override
-                            public void onDateChanged(android.widget.DatePicker datePicker, int i, int i1, int i2) {
-                                if (!PreferenceManager.getDefaultSharedPreferences(getContext())
-                                        .getBoolean("disable_haptics", false)) {
-                                    VibrationUtils.hapticMinor(getContext());
-                                }
-                                datePicker.updateDate(CALENDAR_YEAR, 0, datePicker.getDayOfMonth());
-                            }
-                        });
+                                    Intent i = new Intent(getContext(), NotificationUpdater.class);
+                                    getContext().sendBroadcast(i);
+                                    com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
 
-                        int yearField = getContext().getResources().getIdentifier("android:id/year", null, null);
-                        int monthField = getContext().getResources().getIdentifier("android:id/month", null, null);
-                        if(yearField != 0){
-                            View yearPicker = datePicker.findViewById(yearField);
-                            if(yearPicker != null){
-                                yearPicker.setVisibility(View.GONE);
-                            }
-                        }
-                        if(monthField != 0){
-                            View monthPicker = datePicker.findViewById(monthField);
-                            if(monthPicker != null){
-                                monthPicker.setVisibility(View.GONE);
-                            }
-                        }
+                                    String ordinal = formatOrdinalNumber(dayOfMonth, requireContext());
 
-                        cancel.setOnClickListener(new View.OnClickListener() {
-                            @Override
-                            public void onClick(View view) {
-                                dialog.dismiss();
-                            }
-                        });
+                                    mUsageResetTime.setSummary(getContext().getString(R.string.label_reset_every_month,
+                                            ordinal));
 
-                        ok.setOnClickListener(new View.OnClickListener() {
-                            @Override
-                            public void onClick(View view) {
-                                PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                                        .putInt(DATA_RESET_DATE, datePicker.getDayOfMonth()).apply();
+                                    if (PreferenceManager.getDefaultSharedPreferences(requireContext())
+                                            .getBoolean("data_usage_alert", false)) {
+                                        DataUsageMonitor.updateServiceRestart(requireContext());
+                                    }
 
-                                Intent i = new Intent(getContext(), NotificationUpdater.class);
-                                getContext().sendBroadcast(i);
-                                AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                                int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                                Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                                intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                                intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                                getContext().sendBroadcast(intent);
-
-                                int date = datePicker.getDayOfMonth();
-                                String ordinal = formatOrdinalNumber(date, requireContext());
-
-                                mUsageResetTime.setSummary(getContext().getString(R.string.label_reset_every_month,
-                                        ordinal));
-
-                                dialog.dismiss();
-
-                                if (PreferenceManager.getDefaultSharedPreferences(requireContext())
-                                        .getBoolean("data_usage_alert", false)) {
-                                    DataUsageMonitor.updateServiceRestart(requireContext());
-                                }
-
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_data_usage_reset_date_change, ordinal),
-                                        Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                                dismissOnClick(snackbar);
-                                snackbar.show();
-                                updateDailyQuota();
-                            }
-                        });
-
-                        dialog.setContentView(dialogView);
-                        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-                            @Override
-                            public void onShow(DialogInterface dialogInterface) {
-                                BottomSheetDialog bottomSheetDialog = (BottomSheetDialog) dialogInterface;
-                                FrameLayout bottomSheet = bottomSheetDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                                BottomSheetBehavior.from(bottomSheet).setState(BottomSheetBehavior.STATE_EXPANDED);
-                            }
-                        });
-                        dialog.show();
+                                    snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_data_usage_reset_date_change, ordinal), Toast.LENGTH_SHORT);
+                                    snackbar.show();
+                                    updateDailyQuota();
+                                })
+                                .show();
                     }
                     else if (PreferenceManager.getDefaultSharedPreferences(getContext()).getString(DATA_RESET, "null")
                             .equals(DATA_RESET_DAILY)) {
-                        BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                        BottomSheetDialog dialog = new OneUiSheet(getContext());
                         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_time_picker, null);
 
-                        TimePicker timePicker = (TimePicker) dialogView.findViewById(R.id.reset_time_picker);
+                        SeslTimePicker timePicker = dialogView.findViewById(R.id.reset_time_picker);
                         ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                         TextView cancel = footer.findViewById(R.id.cancel);
                         TextView ok = footer.findViewById(R.id.ok);
-
-                        (((LinearLayout) ((LinearLayout) timePicker.getChildAt(0)).getChildAt(0)).getChildAt(0)).setVerticalScrollBarEnabled(false);
-                        (((LinearLayout) ((LinearLayout) timePicker.getChildAt(0)).getChildAt(0)).getChildAt(2)).setVerticalScrollBarEnabled(false);
 
                         int resetHour = PreferenceManager.getDefaultSharedPreferences(getContext())
                                 .getInt(DATA_RESET_HOUR, -1);
@@ -1222,13 +1066,12 @@ public class SetupFragment extends Fragment {
                             timePicker.setMinute(resetMinute);
                         }
 
-                        timePicker.setOnTimeChangedListener(new TimePicker.OnTimeChangedListener() {
-                            @Override
-                            public void onTimeChanged(TimePicker timePicker, int i, int i1) {
-                                if (!PreferenceManager.getDefaultSharedPreferences(getContext())
-                                        .getBoolean("disable_haptics", false)) {
-                                    VibrationUtils.hapticMinor(getContext());
-                                }
+                        // SeslTimePicker declares its own change listener; the platform
+                        // TimePicker's type is not the one this widget carries.
+                        timePicker.setOnTimeChangedListener((view, hourOfDay, minute) -> {
+                            if (!PreferenceManager.getDefaultSharedPreferences(getContext())
+                                    .getBoolean("disable_haptics", false)) {
+                                VibrationUtils.hapticMinor(getContext());
                             }
                         });
 
@@ -1249,12 +1092,7 @@ public class SetupFragment extends Fragment {
 
                                 Intent i = new Intent(getContext(), NotificationUpdater.class);
                                 getContext().sendBroadcast(i);
-                                AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getContext());
-                                int[] ids = appWidgetManager.getAppWidgetIds(new ComponentName(getContext(), DataUsageWidget.class));
-                                Intent intent = new Intent(getContext(), DataUsageWidget.class);
-                                intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                                intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                                getContext().sendBroadcast(intent);
+                                com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
 
                                 int h, m;
                                 m = timePicker.getMinute();
@@ -1315,10 +1153,7 @@ public class SetupFragment extends Fragment {
                                     DataUsageMonitor.updateServiceRestart(requireContext());
                                 }
 
-                                snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_data_usage_reset_time_change, interval, time), Snackbar.LENGTH_SHORT)
-                                        .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                                dismissOnClick(snackbar);
+                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_data_usage_reset_time_change, interval, time), Toast.LENGTH_SHORT);
                                 snackbar.show();
                                 updateDailyQuota();
 
@@ -1338,17 +1173,11 @@ public class SetupFragment extends Fragment {
                     }
                     else if (PreferenceManager.getDefaultSharedPreferences(getContext()).getString(DATA_RESET, "null")
                             .equals(DATA_RESET_CUSTOM)) {
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                getString(R.string.setup_usage_reset_date_custom_selected), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                        dismissOnClick(snackbar);
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.setup_usage_reset_date_custom_selected), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     else {
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                getString(R.string.label_add_data_plan_first), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
-                        dismissOnClick(snackbar);
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_add_data_plan_first), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     return false;
@@ -1371,9 +1200,7 @@ public class SetupFragment extends Fragment {
                                 .getFloat(DATA_LIMIT, -1);
                         if (dataLimit < 0) {
                             mShowDataWarning.setChecked(false);
-                            snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                            getString(R.string.label_add_data_plan_first), Snackbar.LENGTH_SHORT)
-                                    .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_add_data_plan_first), Toast.LENGTH_SHORT);
                             snackbar.show();
                         }
                         else {
@@ -1391,96 +1218,48 @@ public class SetupFragment extends Fragment {
             mDataWarningTrigger.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                    BottomSheetDialog dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_data_warning_trigger, null);
 
-                    Slider slider = dialogView.findViewById(R.id.slider);
+                    dev.oneuiproject.oneui.widget.SeekBarPlus seekBar =
+                            dialogView.findViewById(R.id.data_warning_seekbar);
                     TextView currentLevel = dialogView.findViewById(R.id.current_trigger_level);
                     ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                     TextView cancel = footer.findViewById(R.id.cancel);
                     TextView ok = footer.findViewById(R.id.ok);
 
-                    int value = PreferenceManager.getDefaultSharedPreferences(getContext()).getInt(DATA_WARNING_TRIGGER_LEVEL, 85);
-                    String level = String.valueOf(value);
+                    int value = PreferenceManager.getDefaultSharedPreferences(getContext())
+                            .getInt(DATA_WARNING_TRIGGER_LEVEL, 85);
 
                     final int dataType = PreferenceManager.getDefaultSharedPreferences(getContext())
                             .getInt(DATA_TYPE, 0);
                     final Float dataLimit = PreferenceManager.getDefaultSharedPreferences(getContext())
                             .getFloat(DATA_LIMIT, -1);
 
-                    String triggerDataLevelValue = null;
-                    Double triggerDataLevel = dataLimit.doubleValue() * value / 100;
-                    if (dataType == 1) {
-                        triggerDataLevel = triggerDataLevel / 1024;
-                        triggerDataLevelValue = String.format("%.2f", triggerDataLevel.floatValue()) + " GB";
-                    } else {
-                        triggerDataLevelValue = String.format("%.2f", triggerDataLevel.floatValue()) + " MB";
-                    }
+                    // The bar runs 0..50 so the One UI seek bar stays seamless on API 24;
+                    // the stored trigger is the percentage 50..100.
+                    seekBar.setMax(50);
+                    seekBar.setProgress(Math.max(0, value - 50));
+                    updateTriggerLevelText(currentLevel, value, dataType, dataLimit);
 
-                    if (PreferenceManager.getDefaultSharedPreferences(getContext())
-                            .getFloat(DATA_LIMIT, -1) > 0) {
-                        currentLevel.setText(getContext().getString(R.string.label_current_data_warning_trigger_level_limit_set,
-                                level, triggerDataLevelValue));
-                    }
-                    else {
-                        currentLevel.setText(getContext().getString(R.string.label_current_data_warning_trigger_level_limit_not_set,
-                                level));
-                    }
-
-
-//                    Log.d(TAG, "onPreferenceClick: " + triggerDataLevel );
-
-                    slider.setValueFrom(0);
-                    slider.setValueTo(50);
-                    slider.setValue(value - 50);
-                    slider.setStepSize(1);
-                    slider.setLabelFormatter(new LabelFormatter() {
-                        @NonNull
-                        @NotNull
+                    seekBar.setOnSeekBarChangeListener(
+                            new androidx.appcompat.widget.SeslSeekBar.OnSeekBarChangeListener() {
                         @Override
-                        public String getFormattedValue(float value) {
-                            Float newValue = value + 50; // To ensure value is correct as slider slides
-                            String rawValue = newValue.toString();
-                            String output;
-                            if (rawValue.contains(",")) {
-                                output = rawValue.replace(",0", "");
-                            }
-                            else if (rawValue.contains("٫")) {
-                                output = rawValue.replace("٫0", "");
-                            }
-                            else {
-                                output = rawValue.replace(".0", "");
-                            }
-                            int sliderValue = Integer.parseInt(output);
-                            String triggerDataLevelValue = null;
-                            Double triggerDataLevel = dataLimit.doubleValue() * sliderValue / 100;
-                            if (dataType == 1) {
-                                triggerDataLevel = triggerDataLevel / 1024;
-                                triggerDataLevelValue = String.format("%.2f", triggerDataLevel.floatValue()) + " GB";
-                            } else {
-                                triggerDataLevelValue = String.format("%.2f", triggerDataLevel.floatValue()) + " MB";
-                            }
-
-                            if (PreferenceManager.getDefaultSharedPreferences(getContext())
-                                    .getFloat(DATA_LIMIT, -1) > 0) {
-                                currentLevel.setText(getContext().getString(R.string.label_current_data_warning_trigger_level_limit_set,
-                                        output, triggerDataLevelValue));
-                            }
-                            else {
-                                currentLevel.setText(getContext().getString(R.string.label_current_data_warning_trigger_level_limit_not_set,
-                                        output));
-                            }
-                            return output;
-                        }
-                    });
-
-                    slider.addOnChangeListener(new Slider.OnChangeListener() {
-                        @Override
-                        public void onValueChange(@NonNull @NotNull Slider slider, float value, boolean fromUser) {
+                        public void onProgressChanged(androidx.appcompat.widget.SeslSeekBar bar,
+                                                      int progress, boolean fromUser) {
+                            updateTriggerLevelText(currentLevel, progress + 50, dataType, dataLimit);
                             if (fromUser && !PreferenceManager.getDefaultSharedPreferences(getContext())
                                     .getBoolean("disable_haptics", false)) {
                                 VibrationUtils.hapticMinor(getContext());
                             }
+                        }
+
+                        @Override
+                        public void onStartTrackingTouch(androidx.appcompat.widget.SeslSeekBar bar) {
+                        }
+
+                        @Override
+                        public void onStopTrackingTouch(androidx.appcompat.widget.SeslSeekBar bar) {
                         }
                     });
 
@@ -1494,18 +1273,7 @@ public class SetupFragment extends Fragment {
                     ok.setOnClickListener(new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
-                            Float value = slider.getValue() + 50;
-                            String rawValue = value.toString();
-                            String output;
-                            if (rawValue.contains(",")) {
-                                output = rawValue.replace(",0", "");
-                            }
-                            else if (rawValue.contains("٫")) {
-                                output = rawValue.replace("٫0", "");
-                            }
-                            else {
-                                output = rawValue.replace(".0", "");
-                            }
+                            String output = String.valueOf(seekBar.getProgress() + 50);
                             PreferenceManager.getDefaultSharedPreferences(getContext()).edit().putInt(DATA_WARNING_TRIGGER_LEVEL,
                                     Integer.parseInt(output)).apply();
                             mDataWarningTrigger.setSummary(getContext().getString(R.string.label_data_trigger_level, output));
@@ -1581,9 +1349,7 @@ public class SetupFragment extends Fragment {
                     WorkManager workManager = WorkManager.getInstance(requireContext());
                     if (dataLimit < 0) {
                         mSmartDataAllocation.setChecked(false);
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_add_data_plan_first), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_add_data_plan_first), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     else {
@@ -1620,9 +1386,7 @@ public class SetupFragment extends Fragment {
                             .getFloat(DATA_LIMIT, -1);
                     if (dataLimit < 0) {
                         mDailyQuotaAlert.setChecked(false);
-                        snackbar = Snackbar.make(getActivity().findViewById(R.id.main_root),
-                                        getString(R.string.label_add_data_plan_first), Snackbar.LENGTH_SHORT)
-                                .setAnchorView(getActivity().findViewById(R.id.bottomNavigationView));
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_add_data_plan_first), Toast.LENGTH_SHORT);
                         snackbar.show();
                     }
                     else {
@@ -1630,7 +1394,7 @@ public class SetupFragment extends Fragment {
                         PendingIntent pendingIntent = PendingIntent.getBroadcast(getContext(), 1000, intent, PendingIntent.FLAG_IMMUTABLE);
                         AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
                         if (isChecked) {
-                            alarmManager.setExactAndAllowWhileIdle(
+                            com.drnoob.datamonitor.Common.setExactAndAllowWhileIdleCompat(alarmManager, 
                                     AlarmManager.RTC_WAKEUP,
                                     System.currentTimeMillis(),
                                     pendingIntent
@@ -1767,6 +1531,27 @@ public class SetupFragment extends Fragment {
 
             mUsageResetTime.setTitle(resetTitle);
             mUsageResetTime.setSummary(resetSummary);
+        }
+
+        /** Sets the live trigger line: the percentage plus the data volume it stands for. */
+        private void updateTriggerLevelText(TextView currentLevel, int percent,
+                                           int dataType, Float dataLimit) {
+            String level = String.valueOf(percent);
+            if (dataLimit > 0) {
+                Double triggerDataLevel = dataLimit.doubleValue() * percent / 100;
+                String triggerDataLevelValue;
+                if (dataType == 1) {
+                    triggerDataLevel = triggerDataLevel / 1024;
+                    triggerDataLevelValue = String.format("%.2f", triggerDataLevel.floatValue()) + " GB";
+                } else {
+                    triggerDataLevelValue = String.format("%.2f", triggerDataLevel.floatValue()) + " MB";
+                }
+                currentLevel.setText(getString(R.string.label_current_data_warning_trigger_level_limit_set,
+                        level, triggerDataLevelValue));
+            } else {
+                currentLevel.setText(getString(R.string.label_current_data_warning_trigger_level_limit_not_set,
+                        level));
+            }
         }
 
         private void updateDailyQuota() {

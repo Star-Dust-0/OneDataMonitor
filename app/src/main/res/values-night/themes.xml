@@ -1,7 +1,36 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme - OneUI 9 Dark (AMOLED) -->
-    <style name="Theme.DataMonitor" parent="Theme.Material3.Dark">
+    <style name="Theme.DataMonitor" parent="@style/OneUITheme">
+        <!-- One UI design library styles, taken from its OneUITheme so its components get their
+             own look while the app keeps the Material3 theme our widgets need. -->
+        <!-- From OneUITheme: content may draw into the cutout, and list rows use the library's
+             own choice indicator. The button, spinner, edit-text and picker dialog styles come
+             from OneUITheme's AppCompat parent, so they are not repeated here. -->
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
+        <item name="android:listChoiceBackgroundIndicator">?attr/listChoiceBackgroundIndicator</item>
+        <!-- Material widgets still need a Material theme: the overlay gives them Material3's
+             component defaults without changing the app's One UI base. -->
+        <item name="materialThemeOverlay">@style/ThemeOverlay.DataMonitor.Material</item>
+        <!-- Any sheet built straight from the app theme must get the zero-height handle too. -->
+        <item name="bottomSheetDragHandleStyle">@style/Theme.DataMonitor.NoDragHandle</item>
+        <item name="collapsingToolbarLayoutStyle">@style/Widget.Design.CollapsingToolbar</item>
+        <item name="bottomNavigationStyle">@style/Widget.Design.BottomNavigationView</item>
+        <item name="bottomNavigationTextStyle">@style/Widget.Design.BottomNavigationView.Text</item>
+        <item name="tabStyle">@style/OneUI.TabLayoutStyle</item>
+        <item name="seekBarPreferenceProStyle">@style/OneUI.SeekBarPreferencePro</item>
+        <item name="floatingActionButtonStyle">@style/OneUI.FloatingActionButton</item>
+        <item name="alertDialogTheme">@style/OneUI.ThemeOverlay.AlertDialog</item>
+        <!-- The same overlay for Material's dialog builder: MaterialAlertDialogBuilder reads
+             materialAlertDialogTheme, not alertDialogTheme, so without this line every dialog
+             built with it (About, Exclude apps, Main, Crash report, Common) drew Material's
+             card while the rest of the app was One UI. -->
+        <item name="materialAlertDialogTheme">@style/OneUI.ThemeOverlay.AlertDialog</item>
+        <item name="bottomSheetDialogTheme">@style/OneUI.BottomSheetDialog</item>
+        <item name="drawerBackgroundColor">@color/oui_des_drawerlayout_drawer_bg_color</item>
+        <item name="drawerSelectedBackgroundColor">@color/oui_des_drawer_menu_item_selected_bg_color</item>
+
         <item name="colorPrimary">@color/primary</item>
+        <item name="android:colorControlActivated">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primary_variant</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorSecondary">@color/primary</item>
@@ -17,14 +46,36 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:fontFamily">sec</item>
+        <!-- Same as the light theme: without these, fields and chips fall back to Material
+             defaults in dark only, and split-touch behaves differently between themes. -->
+        <item name="textInputStyle">@style/OneUiTextInput</item>
+        <item name="chipStyle">@style/OneUiChip</item>
+        <item name="android:splitMotionEvents">false</item>
+        <item name="android:windowEnableSplitTouch">false</item>
+        <!-- One UI bar actions are plain text in the accent colour, not Material's near-white. -->
+        <item name="actionMenuTextColor">?attr/colorPrimary</item>
+        <!-- One UI's list row height. The SESL theme sets listPreferredItemHeight to
+             sesl_list_preferred_item_height = 58.5dp; Material's default is 64dp, which is the
+             5.5dp each radio row was carrying on top of what the library's RadioItemView expects. -->
+        <item name="listPreferredItemHeight">58.5dp</item>
+
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
         <item name="android:overScrollMode">never</item>
+        <item name="switchStyle">@style/OneUiSwitchCompat.Dark</item>
         <item name="snackbarStyle">@style/Theme.SnackBar</item>
         <item name="snackbarTextViewStyle">@style/Theme.SnackBar.Text</item>
-        <item name="materialButtonStyle">@style/Theme.DataMonitor.MaterialButton</item>
-        <item name="switchStyle">@style/Theme.DataMonitor.Switches</item>
-        <item name="homeAsUpIndicator">@drawable/ic_arrow_back</item>
+    </style>
+
+    <style name="BottomSheet" parent="@style/OneUI.BottomSheetDialog">
+        <item name="bottomSheetDragHandleStyle">@style/Theme.DataMonitor.NoDragHandle</item>
+        <item name="bottomSheetStyle">@style/Theme.DataMonitor.BottomSheetStyle</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
+
+    <style name="OneUiSwitchCompat.Dark" parent="OneUiSwitchCompat">
+        <item name="android:thumb">@drawable/sesl_switch_thumb_selector_dark</item>
+        <item name="android:track">@drawable/sesl_switch_track_selector_dark</item>
     </style>
 
     <style name="ThemeOverlay.DataUsage.AppWidgetContainer" parent="">
@@ -35,6 +86,7 @@
     <style name="Theme.SnackBar" parent="Widget.MaterialComponents.Snackbar">
         <item name="android:layout_margin">16dp</item>
         <item name="backgroundTint">@color/surface</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.DataMonitor.Snackbar</item>
     </style>
 
     <style name="Theme.SnackBar.Text" parent="Widget.MaterialComponents.Snackbar.TextView">
@@ -46,21 +98,4 @@
         <item name="android:windowExitAnimation">@android:anim/fade_out</item>
     </style>
 
-    <style name="Widget.App.Slider" parent="Widget.MaterialComponents.Slider">
-        <item name="materialThemeOverlay">@style/ThemeOverlay.App.Slider</item>
-        <item name="labelStyle">@style/Widget.App.Tooltip</item>
-    </style>
-
-    <style name="ThemeOverlay.App.Slider" parent="">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <item name="colorOnSurface">@color/on_surface</item>
-    </style>
-
-    <style name="Widget.App.Tooltip" parent="Widget.Material3.Tooltip">
-        <item name="android:textAppearance">@style/TextAppearance.App.Tooltip</item>
-        <item name="backgroundTint">@color/primary</item>
-    </style>
-
-    <style name="TextAppearance.App.Tooltip" parent="TextAppearance.Material3.BodySmall"/>
 </resources>

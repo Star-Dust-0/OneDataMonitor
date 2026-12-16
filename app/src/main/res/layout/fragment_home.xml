@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="@color/background"
     android:clipToPadding="false"
-    android:paddingBottom="96dp"
+    android:paddingBottom="@dimen/page_bottom_inset_bar"
     tools:context=".ui.fragments.HomeFragment">
 
     <LinearLayout
@@ -14,21 +14,85 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- OneUI 9 Hero Usage Header -->
+        <!-- Standing notice for lost usage access. The read does not fail when the permission is
+             revoked, it keeps returning the last numbers, so the page cannot detect it from the
+             data. This banner is the honest signal: it appears above the content, leaves the
+             numbers in place, and goes away by itself when access comes back. -->
         <LinearLayout
+            android:id="@+id/usage_access_banner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/page_inset"
+            android:layout_marginTop="@dimen/page_inset"
+            android:layout_marginEnd="@dimen/page_inset"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/error_banner_card_background"
+            android:elevation="@dimen/elevation_small"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="14dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_info"
+                app:tint="@color/error" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:text="@string/usage_access_lost_banner"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+
+            <!-- The way out of the state the sentence describes. 10dp from the text, the same gap
+                 the icon takes, and its 26dp box is shorter than two lines of text, so it cannot
+                 set the banner's height. -->
+            <TextView
+                android:id="@+id/usage_access_grant"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/oneui_row_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingStart="8dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="4dp"
+                android:text="@string/action_grant_access"
+                android:textColor="@color/primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- OneUI 9 Hero Usage Header -->
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:id="@+id/hero_usage_section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="10dp"
+            android:layout_marginTop="4dp"
+            android:background="@color/oneui_card_bg"
             android:orientation="vertical"
-            android:paddingStart="22dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="22dp"
-            android:paddingBottom="16dp">
+            android:paddingStart="14dp"
+            android:paddingTop="18dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="18dp"
+            app:roundedCorners="all"
+            app:roundedCornerColor="@color/background">
 
             <TextView
                 android:id="@+id/hero_carrier_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFamily="sec"
                 android:text="@string/label_mobile_data"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
@@ -45,9 +109,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:letterSpacing="-0.02"
-                    android:text="@string/app_data_usage_placeholder"
+                    android:fontFamily="sec"
+                    android:text="@string/value_unavailable"
                     android:textColor="@color/text_primary"
-                    android:textSize="36sp"
+                    android:textSize="34sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -121,7 +186,7 @@
 
             </LinearLayout>
 
-        </LinearLayout>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <!-- Section Header: Today -->
         <LinearLayout
@@ -139,32 +204,35 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:fontFamily="sec"
                 android:text="@string/label_today"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/home_data_remaining"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/data_remaining_placeholder"
+                android:text="@string/value_unavailable"
                 android:textColor="@color/primary"
                 android:textSize="13sp" />
 
         </LinearLayout>
 
         <!-- Grouped Today Card (OneUI 9 26dp Rounded Surface) -->
-        <LinearLayout
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:id="@+id/linearLayout4"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:background="@drawable/oneui_card_bg"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="10dp"
+            android:background="@color/oneui_card_bg"
             android:orientation="vertical"
             android:paddingTop="4dp"
-            android:paddingBottom="4dp">
+            android:paddingBottom="4dp"
+            app:roundedCorners="all"
+            app:roundedCornerColor="@color/background">
 
             <!-- Mobile Data Row -->
             <LinearLayout
@@ -176,20 +244,20 @@
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="18dp"
+                android:paddingStart="14dp"
                 android:paddingTop="14dp"
-                android:paddingEnd="18dp"
+                android:paddingEnd="14dp"
                 android:paddingBottom="14dp">
 
                 <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:background="@drawable/oneui_icon_squircle_mobile">
 
                     <ImageView
                         android:id="@+id/imageView"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_cell_tower"
                         app:tint="@color/oneui_mobile_icon" />
@@ -199,7 +267,7 @@
                     android:id="@+id/linearLayout"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="16dp"
                     android:layout_marginEnd="10dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
@@ -209,8 +277,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/label_mobile_data"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:textSize="16sp" />
 
                     <LinearLayout
                         android:id="@+id/linearLayout2"
@@ -224,25 +291,25 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:maxLines="1"
-                            android:text="@string/home_mobile_data_sent"
+                            android:text="@string/value_unavailable"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text=" · "
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
 
                         <TextView
                             android:id="@+id/mobile_data_received"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:maxLines="1"
-                            android:text="@string/home_mobile_data_received"
+                            android:text="@string/value_unavailable"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
 
                     </LinearLayout>
 
@@ -259,17 +326,16 @@
                     android:maxLines="1"
                     android:scrollHorizontally="true"
                     android:singleLine="true"
-                    android:text="@string/app_data_usage_placeholder"
+                    android:text="@string/value_unavailable"
                     android:textColor="@color/text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:textSize="16sp" />
 
             </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="74dp"
+                android:layout_marginStart="@dimen/divider_inset_row_icon38"
                 android:layout_marginEnd="18dp"
                 android:background="@color/oneui_divider" />
 
@@ -283,20 +349,20 @@
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="18dp"
+                android:paddingStart="14dp"
                 android:paddingTop="14dp"
-                android:paddingEnd="18dp"
+                android:paddingEnd="14dp"
                 android:paddingBottom="14dp">
 
                 <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:background="@drawable/oneui_icon_squircle_wifi">
 
                     <ImageView
                         android:id="@+id/imageView2"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_nest_wifi"
                         app:tint="@color/oneui_wifi_icon" />
@@ -305,7 +371,7 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="16dp"
                     android:layout_marginEnd="10dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
@@ -315,8 +381,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/label_wifi"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:textSize="16sp" />
 
                     <LinearLayout
                         android:id="@+id/linearLayout3"
@@ -330,25 +395,25 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:maxLines="1"
-                            android:text="@string/home_wifi_data_sent"
+                            android:text="@string/value_unavailable"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text=" · "
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
 
                         <TextView
                             android:id="@+id/wifi_data_received"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:maxLines="1"
-                            android:text="@string/home_wifi_data_received"
+                            android:text="@string/value_unavailable"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
 
                     </LinearLayout>
 
@@ -365,17 +430,16 @@
                     android:maxLines="1"
                     android:scrollHorizontally="true"
                     android:singleLine="true"
-                    android:text="@string/app_data_usage_placeholder"
+                    android:text="@string/value_unavailable"
                     android:textColor="@color/text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:textSize="16sp" />
 
             </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="18dp"
+                android:layout_marginStart="@dimen/divider_inset_row_icon38"
                 android:layout_marginEnd="18dp"
                 android:background="@color/oneui_divider" />
 
@@ -389,9 +453,9 @@
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="18dp"
+                android:paddingStart="14dp"
                 android:paddingTop="14dp"
-                android:paddingEnd="18dp"
+                android:paddingEnd="14dp"
                 android:paddingBottom="14dp">
 
                 <LinearLayout
@@ -426,22 +490,23 @@
 
             </LinearLayout>
 
-        </LinearLayout>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <!-- Data Plan Banner & Details Card -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/data_plan_banner_view"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp">
 
-            <LinearLayout
+            <dev.oneuiproject.oneui.widget.RoundedLinearLayout
                 android:id="@+id/setup_data_plan"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:background="@drawable/oneui_card_bg"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:background="@color/oneui_card_bg"
                 android:clickable="true"
                 android:focusable="true"
                 android:orientation="vertical"
@@ -449,15 +514,16 @@
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent">
+                app:layout_constraintTop_toTopOf="parent"
+            app:roundedCorners="all"
+            app:roundedCornerColor="@color/background">
 
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/action_add_data_plan_home"
                     android:textColor="@color/text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:textSize="16sp" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="match_parent"
@@ -488,20 +554,20 @@
                         style="@style/Theme.DataMonitor.MaterialButton"
                         android:layout_width="wrap_content"
                         android:layout_height="40dp"
-                        android:paddingStart="18dp"
-                        android:paddingEnd="18dp"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
                         android:text="@string/title_add_data_plan" />
 
                 </LinearLayout>
 
-            </LinearLayout>
+            </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/plan_details_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
                 android:background="@drawable/oneui_card_bg"
                 android:padding="20dp"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -525,7 +591,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="@string/home_plan_usage_details"
+                    android:text="@string/home_plan_usage_unavailable"
                     android:textColor="@color/primary"
                     android:textSize="15sp"
                     android:textStyle="bold"
@@ -537,7 +603,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="@string/label_daily_quota"
+                    android:text="@string/home_daily_quota_unavailable"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp"
                     app:layout_constraintStart_toStartOf="parent"
@@ -548,7 +614,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="@string/label_plan_validity"
+                    android:text="@string/home_plan_validity_unavailable"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp"
                     app:layout_constraintStart_toStartOf="parent"
@@ -563,9 +629,9 @@
             android:id="@+id/graph_view"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="10dp"
             android:layout_marginTop="14dp"
-            android:layout_marginEnd="16dp"
+            android:layout_marginEnd="10dp"
             android:background="@drawable/oneui_card_bg"
             android:paddingTop="18dp"
             android:paddingBottom="16dp">
@@ -576,9 +642,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="20dp"
                 android:gravity="start|center_vertical"
+                android:fontFamily="sec"
                 android:text="@string/heading_week_overview"
                 android:textColor="@color/text_primary"
-                android:textSize="17sp"
+                android:textSize="16sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toStartOf="@+id/overview_refresh"
                 app:layout_constraintStart_toStartOf="parent"
@@ -616,7 +683,7 @@
                     android:gravity="center_vertical"
                     android:text="@string/label_mobile_data"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="13sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -627,7 +694,7 @@
                     android:gravity="center_vertical"
                     android:text="@string/label_wifi"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="13sp" />
 
             </LinearLayout>
 
@@ -653,6 +720,8 @@
                 android:layout_width="0dp"
                 android:layout_height="260dp"
                 android:layout_marginTop="14dp"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"

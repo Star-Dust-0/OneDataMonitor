@@ -65,7 +65,9 @@ public class SystemDataUsageFragment extends Fragment {
     private static Context mContext;
     private static Activity mActivity;
     private static SwipeRefreshLayout mDataRefresh;
-    private static TextView mSession, mType, mEmptyList;
+    private static TextView mSession, mType;
+    /** The empty state is the shared One UI empty-state layout, so its root is not a TextView. */
+    private static View mEmptyList;
     public static LinearLayout mTopBar;
     private static List<AppDataUsageModel> mList;
     private static AppDataUsageAdapter mAdapter;
@@ -149,8 +151,13 @@ public class SystemDataUsageFragment extends Fragment {
         mLoading.animate().alpha(0.0f);
         mAppsView.animate().alpha(1.0f);
         mDataRefresh.setRefreshing(false);
+        // Shown and hidden by visibility: the empty state is the shared One UI layout, whose
+        // alpha/visibility cannot be set from the <include> tag.
         if (mList.size() <= 0) {
-            mEmptyList.animate().alpha(1.0f);
+            mEmptyList.setVisibility(View.VISIBLE);
+        }
+        else {
+            mEmptyList.setVisibility(View.GONE);
         }
 //        else {
 //            setSession(mList.get(0).getSession());
@@ -174,13 +181,19 @@ public class SystemDataUsageFragment extends Fragment {
             super.onPreExecute();
             mLoading.animate().alpha(1.0f);
             mAppsView.animate().alpha(0.0f);
-            mEmptyList.animate().alpha(0.0f);
+            mEmptyList.setVisibility(View.GONE);
             mDataRefresh.setRefreshing(true);
             mList.clear();
         }
 
         @Override
         protected Object doInBackground(Object[] objects) {
+            if (!com.drnoob.datamonitor.Common.hasUsageAccess(mContext)) {
+                // Same shape as the app usage list: the list stays empty and onDataLoaded shows the
+                // empty state, rather than the read throwing in this thread.
+                Log.e(TAG, "doInBackground: usage access missing, leaving the list empty");
+                return null;
+            }
             Long sent = 0L,
                     received = 0L,
                     totalSystemSent = 0L,

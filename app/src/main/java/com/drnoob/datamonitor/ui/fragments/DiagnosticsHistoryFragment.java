@@ -44,8 +44,7 @@ import com.drnoob.datamonitor.adapters.data.DiagnosticsHistoryModel;
 import com.drnoob.datamonitor.adapters.data.LiveData;
 import com.drnoob.datamonitor.databinding.FragmentDiagnosticsHistoryBinding;
 import com.drnoob.datamonitor.utils.SharedPreferences;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.common.reflect.TypeToken;
+import com.google.gson.reflect.TypeToken;
 import com.google.gson.Gson;
 
 import java.lang.reflect.Type;
@@ -63,7 +62,7 @@ public class DiagnosticsHistoryFragment extends Fragment {
     private List<DiagnosticsHistoryModel> mList;
     private LiveData mLiveData;
     private Gson gson = new Gson();
-    private Type type = new TypeToken<List<DiagnosticsHistoryModel>>() {}.getType();
+    private Type type = TypeToken.getParameterized(List.class, DiagnosticsHistoryModel.class).getType();
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -94,11 +93,12 @@ public class DiagnosticsHistoryFragment extends Fragment {
             public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
                 if (menuItem.getItemId() == R.id.menu_delete) {
                     requireContext();
-                    new MaterialAlertDialogBuilder(requireContext())
-                            .setTitle(R.string.title_delete_results)
-                            .setPositiveButton(R.string.action_ok, new DialogInterface.OnClickListener() {
+                    new com.drnoob.datamonitor.ui.widget.OneUiConfirmSheet(requireContext())
+                            .setTitle(getString(R.string.title_delete_results))
+                            .setNegative(getString(R.string.action_cancel), null)
+                            .setPositive(getString(R.string.action_delete), new Runnable() {
                                 @Override
-                                public void onClick(DialogInterface dialogInterface, int i) {
+                                public void run() {
                                     mList.removeAll(mLiveData.getSelectedResults().getValue());
                                     mAdapter.notifyDataSetChanged();
                                     String jsonData = gson.toJson(mList, type);
@@ -106,14 +106,7 @@ public class DiagnosticsHistoryFragment extends Fragment {
                                                     .putString(DIAGNOSTICS_HISTORY_LIST, jsonData)
                                                     .apply();
 
-                                    dialogInterface.dismiss();
-                                    getActivity().onBackPressed();
-                                }
-                            })
-                            .setNegativeButton(R.string.action_cancel, new DialogInterface.OnClickListener() {
-                                @Override
-                                public void onClick(DialogInterface dialogInterface, int i) {
-                                    dialogInterface.cancel();
+                                    getActivity().getOnBackPressedDispatcher().onBackPressed();
                                 }
                             })
                             .show();
@@ -138,6 +131,15 @@ public class DiagnosticsHistoryFragment extends Fragment {
         binding.historyView.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.historyView.setAdapter(mAdapter);
 
+        // The empty state speaks for this screen: a history icon and a line saying how
+        // results get here, instead of a bare "No data available".
+        View emptyState = binding.emptyState.getRoot();
+        ((android.widget.ImageView) emptyState.findViewById(R.id.empty_icon))
+                .setImageResource(R.drawable.ic_baseline_history_24);
+        android.widget.TextView emptyDescription = emptyState.findViewById(R.id.empty_description);
+        emptyDescription.setText(R.string.diagnostics_history_empty_description);
+        emptyDescription.setVisibility(View.VISIBLE);
+
         refreshResults();
 
     }
@@ -156,6 +158,7 @@ public class DiagnosticsHistoryFragment extends Fragment {
             }
         });
         mAdapter.notifyDataSetChanged();
-        binding.historyView.setVisibility(View.VISIBLE);
+        binding.historyView.setVisibility(mList.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.emptyState.getRoot().setVisibility(mList.isEmpty() ? View.VISIBLE : View.GONE);
     }
 }

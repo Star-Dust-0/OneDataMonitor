@@ -42,18 +42,21 @@ import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.R;
+import com.drnoob.datamonitor.core.base.OneUiPreferenceFragment;
 import com.drnoob.datamonitor.core.base.Preference;
 import com.drnoob.datamonitor.core.base.SwitchPreferenceCompat;
 import com.drnoob.datamonitor.ui.activities.ContainerActivity;
+import com.drnoob.datamonitor.ui.widget.OneUiSheet;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.snackbar.Snackbar;
+import dev.oneuiproject.oneui.widget.SemToast;
+import android.widget.Toast;
 
-public class SettingsFragment extends PreferenceFragmentCompat {
+public class SettingsFragment extends OneUiPreferenceFragment {
     private static final String TAG = SettingsFragment.class.getSimpleName();
-    private Preference mAppThemePicker, mWidgetCustomization, mLanguagePicker, mDiagnosticsSettings,
+    private Preference mAppThemePicker, mLanguagePicker, mDiagnosticsSettings,
             mAppUpdates, mAbout;
     private SwitchPreferenceCompat mDisableHaptics;
-    private Snackbar snackbar;
+    private SemToast snackbar;
 
     public SettingsFragment() {
         // Required empty public constructor
@@ -69,7 +72,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         setPreferencesFromResource(R.xml.app_settings, rootKey);
 
         mAppThemePicker = (Preference) findPreference("app_theme");
-        mWidgetCustomization = (Preference) findPreference("widget_customization");
         mLanguagePicker = (Preference) findPreference("language_picker");
         mDiagnosticsSettings = (Preference) findPreference("network_diagnostics");
         mDisableHaptics = (SwitchPreferenceCompat) findPreference("disable_haptics");
@@ -83,10 +85,11 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         mAppThemePicker.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                BottomSheetDialog dialog = new BottomSheetDialog(getContext(), R.style.BottomSheet);
+                BottomSheetDialog dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_app_theme, null);
 
-                RadioGroup themeGroup = dialogView.findViewById(R.id.themes_group);
+                dev.oneuiproject.oneui.widget.RadioItemViewGroup themeGroup =
+                        dialogView.findViewById(R.id.themes_group);
                 ConstraintLayout footer = dialogView.findViewById(R.id.footer);
                 TextView cancel = footer.findViewById(R.id.cancel);
                 TextView ok = footer.findViewById(R.id.ok);
@@ -123,30 +126,22 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     public void onClick(View v) {
                         String theme;
                         String summary;
-                        switch (themeGroup.getCheckedRadioButtonId()) {
-                            case R.id.theme_light:
-                                // Light theme
-                                theme = "light";
-                                summary = getString(R.string.light_theme_summary);
-                                break;
-
-                            case R.id.theme_dark:
-                                // Dark theme
-                                theme = "dark";
-                                summary = getString(R.string.dark_theme_summary);
-                                break;
-
-                            case R.id.theme_system:
-                                // System theme
-                                theme = "system";
-                                summary = getString(R.string.system_theme_summary);
-                                break;
-
-                            default:
-                                // Set system theme as default
-                                theme = "system";
-                                summary = getString(R.string.system_theme_summary);
-                                break;
+                        if (themeGroup.getCheckedRadioButtonId() == R.id.theme_light) {
+                            // Light theme
+                                                            theme = "light";
+                                                            summary = getString(R.string.light_theme_summary);
+} else if (themeGroup.getCheckedRadioButtonId() == R.id.theme_dark) {
+                            // Dark theme
+                                                            theme = "dark";
+                                                            summary = getString(R.string.dark_theme_summary);
+} else if (themeGroup.getCheckedRadioButtonId() == R.id.theme_system) {
+                            // System theme
+                                                            theme = "system";
+                                                            summary = getString(R.string.system_theme_summary);
+} else {
+                            // Set system theme as default
+                                                            theme = "system";
+                                                            summary = getString(R.string.system_theme_summary);
                         }
                         PreferenceManager.getDefaultSharedPreferences(getContext())
                                 .edit()
@@ -204,10 +199,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             public boolean onPreferenceClick(@NonNull androidx.preference.Preference preference) {
                 boolean isChecked = PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean("disable_haptics", false);
                 if (isChecked) {
-                    snackbar = Snackbar.make(getView(), "Haptic feedback disabled", Snackbar.LENGTH_SHORT);
+                    snackbar = SemToast.makeText(getView().getContext(), "Haptic feedback disabled", Toast.LENGTH_SHORT);
                 }
                 else {
-                    snackbar = Snackbar.make(getView(), "Haptic feedback enabled", Snackbar.LENGTH_SHORT);
+                    snackbar = SemToast.makeText(getView().getContext(), "Haptic feedback enabled", Toast.LENGTH_SHORT);
                 }
                 PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
                                 .putBoolean("disable_haptics", isChecked).apply();
@@ -215,16 +210,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 return false;
             }
         });
-
-        if (mWidgetCustomization != null) {
-            mWidgetCustomization.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
-                @Override
-                public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    startActivity(new Intent(getContext(), com.drnoob.datamonitor.ui.activities.WidgetCustomizationActivity.class));
-                    return true;
-                }
-            });
-        }
 
         if (mAppUpdates != null) {
             String curVer = com.drnoob.datamonitor.utils.AppUpdater.currentVersion(requireContext());
@@ -252,8 +237,5 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onPause() {
         super.onPause();
-        if (snackbar != null) {
-            snackbar.dismiss();
-        }
     }
 }
