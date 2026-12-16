@@ -34,6 +34,13 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Release APK
+        env:
+          # The three SESL dependencies live in private GitHub Packages repositories and
+          # build.gradle reads these two variables for their credentials. Without them the release
+          # build fails at mergeReleaseNativeLibs with "Could not resolve
+          # io.github.tribalfs:oneui-design", which is what the first dry run did.
+          GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
         run: |
           set +e
           ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
