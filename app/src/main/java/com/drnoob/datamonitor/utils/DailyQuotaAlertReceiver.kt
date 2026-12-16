@@ -48,6 +48,13 @@ class DailyQuotaAlertReceiver: BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context?, intent: Intent?) {
+        // A revoked permission makes the read below throw, and a receiver that throws on every run
+        // fails where nobody sees it. Skip this run, say why, and leave the alarm alone: retrying in
+        // a loop would only fill the log.
+        if (!com.drnoob.datamonitor.Common.hasUsageAccess(context!!)) {
+            Log.w(TAG, "onReceive: usage access is missing, skipping the quota check")
+            return
+        }
         val dataQuota = PreferenceManager.getDefaultSharedPreferences(context!!)
             .getFloat(DATA_QUOTA, -1f)
         val preference = PreferenceManager.getDefaultSharedPreferences(context)
