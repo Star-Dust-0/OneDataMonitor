@@ -4480,41 +4480,33 @@ def e177_dates(w, h):
             if tap_resource('custom_reset', 2.6):
                 time.sleep(1.6)
                 note('custom plan rows', labels()[:16])
-                if tap_resource('custom_start_date', 2.6):
+                # The custom plan is refused unless its start is in the past and its end is in the
+                # future, so both dates are set before Save. The cells are described in full,
+                # "tuesday, december 1, 2026", so they are tapped by that description.
+                month = shell('date +%B').strip().lower() or 'december'
+                year = shell('date +%Y').strip() or '2026'
+                last = '31' if month in ('january', 'march', 'may', 'july', 'august', 'october', 'december') else '30'
+                for row_id, day, tag in (('custom_start_date', '1', 'start'),
+                                         ('custom_end_date', last, 'end')):
+                    if not tap_resource(row_id, 2.6):
+                        note(f'{tag} date', f'no {tag} date row: {labels()[:16]}')
+                        continue
                     time.sleep(2.6)
-                    note('start date sheet', labels()[:16])
-                    if sheet_visible():
-                        settled('screen-e177-plan-start-date-sheet', 1.4)
-                        # A custom plan needs a start in the past, so day 1 of this month.
-                        if exact_tap('1', 2.2):
-                            time.sleep(1.2)
-                            if exact_tap('ok', 3.0):
-                                time.sleep(2.2)
-                                note('after start date ok', labels()[:16])
-                            else:
-                                note('start ok', 'no OK on the start date sheet')
+                    if not sheet_visible():
+                        note(f'{tag} date sheet', f'the sheet did not open: {labels()[:12]}')
+                        continue
+                    settled(f'screen-e177-plan-{tag}-date-sheet', 1.4)
+                    cell = [l for l in labels() if f'{month} {day}, {year}' in l]
+                    note(f'{tag} date cell', cell[:2])
+                    if cell and contains_tap(f'{month} {day}, {year}', 2.2):
+                        time.sleep(1.2)
+                        if exact_tap('ok', 3.0):
+                            time.sleep(2.2)
+                            note(f'after {tag} date ok', labels()[:16])
                         else:
-                            note('start day', 'day 1 was not tappable')
+                            note(f'{tag} ok', f'no OK on the {tag} date sheet')
                     else:
-                        note('start date sheet', f'the sheet did not open: {labels()[:12]}')
-                else:
-                    note('start date', f'no start date row: {labels()[:16]}')
-                if tap_resource('custom_end_date', 2.6):
-                    time.sleep(2.6)
-                    if sheet_visible():
-                        settled('screen-e177-plan-end-date-sheet', 1.4)
-                        # The end must be in the future; 31 of this month is, on the 16th.
-                        if exact_tap('31', 2.2):
-                            time.sleep(1.2)
-                            if exact_tap('ok', 3.0):
-                                time.sleep(2.2)
-                                note('after end date ok', labels()[:16])
-                            else:
-                                note('end ok', 'no OK on the end date sheet')
-                    else:
-                        note('end date sheet', f'the sheet did not open: {labels()[:12]}')
-                else:
-                    note('end date', f'no end date row: {labels()[:16]}')
+                        note(f'{tag} day', f'{month} {day}, {year} was not in the grid')
                 note('stored data_reset custom', save_plan('plan-dates'))
                 xml_after = prefs()
                 save_prefs('prefs-after-plan-dates', xml_after)
