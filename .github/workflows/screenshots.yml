@@ -95,6 +95,7 @@ on:
           - e177_dates
           - e181_crash
           - e184_locale
+          - e185_sheet
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -355,6 +356,7 @@ jobs:
           CAPTURE_E177_DATES: ${{ inputs.capture_target == 'e177_dates' && '1' || '0' }}
           CAPTURE_E181_CRASH: ${{ inputs.capture_target == 'e181_crash' && '1' || '0' }}
           CAPTURE_E184_LOCALE: ${{ inputs.capture_target == 'e184_locale' && '1' || '0' }}
+          CAPTURE_E185_SHEET: ${{ inputs.capture_target == 'e185_sheet' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -450,6 +452,14 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'e185_sheet' ]]; then
+            for mode in light dark; do
+              [[ -s evidence/e185-report-$mode.txt ]] || { echo "::error::Missing evidence/e185-report-$mode.txt"; exit 1; }
+              compgen -G "evidence/screen-e185-time-picker-sheet-$mode*.png" >/dev/null || { echo "::error::Missing the time picker sheet frame ($mode)"; exit 1; }
+              compgen -G "evidence/ui-screen-e185-time-picker-sheet-$mode.xml" >/dev/null || { echo "::error::Missing the time picker sheet hierarchy ($mode)"; exit 1; }
+              compgen -G "evidence/screen-e185-confirm-sheet-$mode*.png" >/dev/null || { echo "::error::Missing the confirm sheet frame ($mode)"; exit 1; }
+              compgen -G "evidence/ui-screen-e185-confirm-sheet-$mode.xml" >/dev/null || { echo "::error::Missing the confirm sheet hierarchy ($mode)"; exit 1; }
             done
           elif [[ "$TARGET" == 'e184_locale' ]]; then
             [[ -s evidence/e184-report-light.txt ]] || { echo "::error::Missing evidence/e184-report-light.txt"; exit 1; }
