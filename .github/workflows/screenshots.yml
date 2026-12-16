@@ -78,6 +78,7 @@ on:
           - e149c_pass
           - e150_pass
           - e151_pass
+          - e152_pass
         default: chart
       wipe_emulator:
         description: 'Start a clean emulator if the launcher ANR persisted in two attempts'
@@ -321,6 +322,7 @@ jobs:
           CAPTURE_E149C_PASS: ${{ inputs.capture_target == 'e149c_pass' && '1' || '0' }}
           CAPTURE_E150_PASS: ${{ inputs.capture_target == 'e150_pass' && '1' || '0' }}
           CAPTURE_E151_PASS: ${{ inputs.capture_target == 'e151_pass' && '1' || '0' }}
+          CAPTURE_E152_PASS: ${{ inputs.capture_target == 'e152_pass' && '1' || '0' }}
           CAPTURE_E59_WIDGET_REPLAY: ${{ inputs.capture_target == 'widget_e59_replay' && '1' || '0' }}
           CAPTURE_WIDGET_DIAGNOSTIC: ${{ (inputs.capture_target == 'widget_diagnostic' || inputs.capture_target == 'widget_e59_replay' || inputs.capture_target == 'widget_home_verify') && '1' || '0' }}
           CAPTURE_POSTFIX: ${{ inputs.capture_target == 'postfix_surfaces' && '1' || '0' }}
@@ -416,6 +418,15 @@ jobs:
               if grep -q "Error inflating RemoteViews" "evidence/$key-widget-placement-all-processes.log"; then
                 echo "::error::$key: the launcher reported Error inflating RemoteViews"; exit 1
               fi
+            done
+          elif [[ "$TARGET" == 'e152_pass' ]]; then
+            [[ -s evidence/e152-report-light.txt ]] || { echo "::error::Missing evidence/e152-report-light.txt"; exit 1; }
+            [[ -s evidence/e152-report-dark.txt ]] || { echo "::error::Missing evidence/e152-report-dark.txt"; exit 1; }
+            for f in evidence/screen-e152-confirm-sheet-light*.png \
+                     evidence/screen-e152-confirm-sheet-dark*.png \
+                     evidence/screen-e152-app-picker-light*.png \
+                     evidence/screen-e152-app-picker-menu-light*.png; do
+              compgen -G "$f" >/dev/null || echo "::notice::Not reached: $f"
             done
           elif [[ "$TARGET" == 'e151_pass' ]]; then
             [[ -s evidence/e151-report-light.txt ]] || { echo "::error::Missing evidence/e151-report-light.txt"; exit 1; }

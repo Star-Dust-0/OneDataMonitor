@@ -3213,6 +3213,139 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e152_pass(w, h):
+    """E152: the two frames the e151_pass run did not reach, on the same tree.
+
+    Both sections are the sequence e149c proved on this emulator and are run first, before any
+    other screen leaves state behind: the confirm sheet from the row the picker just added, and
+    the App picker's overflow dots with a tap on the button that opens the panel."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e152', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.0)
+        return ok
+
+    def exclude_page():
+        if not restart():
+            note('exclude', 'the app did not come to the front')
+            return False
+        if not tap_bottom_tab(1):
+            note('exclude', 'the bottom bar was not found')
+            return False
+        time.sleep(1.8)
+        hit = wait_for_row('Exclude apps', w, h, 3)
+        if hit and tap(*hit, pause=2.6):
+            return True
+        for _ in range(4):
+            drag(w * 0.5, h * 0.80, w * 0.5, h * 0.28, 600)
+            time.sleep(1.2)
+            if tap_label('exclude apps', 2.6):
+                return True
+        note('exclude', f'the Exclude apps row was not reached: {labels()[:8]}')
+        return False
+
+    # 1. The confirm sheet, from the row the picker adds.
+    try:
+        if exclude_page():
+            time.sleep(1.8)
+            if tap_label('add application', 2.6):
+                time.sleep(2.4)
+                picked = False
+                for want in ('onedatamonitor', 'com.onedatamonitor.app'):
+                    h3 = exact_label(want)
+                    if h3:
+                        tap(*h3, pause=2.6)
+                        picked = True
+                        break
+                if picked:
+                    time.sleep(2.2)
+                    row = exact_label('onedatamonitor') or exact_label('com.onedatamonitor.app')
+                    if row:
+                        long_press(row[0], row[1], 1100)
+                        time.sleep(1.8)
+                        current = note('exclude selection')
+                        if any('delete' in l for l in current):
+                            h4 = exact_label('delete')
+                            if h4:
+                                tap(*h4, pause=2.2)
+                                time.sleep(1.8)
+                                frame('screen-e152-confirm-sheet')
+                                dump('screen-e152-confirm-sheet')
+                                note('confirm sheet')
+                            else:
+                                note('confirm sheet', 'no Delete action')
+                        else:
+                            note('confirm sheet', 'no selection mode after the long press')
+                    else:
+                        note('confirm sheet', 'the added row was not found')
+                else:
+                    note('confirm sheet', 'no app row in the picker')
+            else:
+                note('confirm sheet', 'no add button on the Exclude apps page')
+    except Exception as exc:
+        log.append(('confirm sheet exception', repr(exc)))
+        print('e152 confirm sheet exception', repr(exc), flush=True)
+
+    # 2. The App picker's overflow: the dots, then the panel they open.
+    try:
+        if exclude_page():
+            time.sleep(1.8)
+            if tap_label('add application', 2.6):
+                time.sleep(2.4)
+                frame('screen-e152-app-picker')
+                dump('screen-e152-app-picker')
+                note('app picker')
+                box = None
+                try:
+                    root = ET.fromstring(fresh_ui_xml())
+                    for node in root.iter('node'):
+                        desc = ((node.get('content-desc') or '') + ' ' + (node.get('text') or '')).lower()
+                        if 'more options' in desc:
+                            box = node.get('bounds')
+                            break
+                except ET.ParseError:
+                    box = None
+                note('overflow bounds', box)
+                if box:
+                    m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', box)
+                    if m:
+                        x1, y1, x2, y2 = map(int, m.groups())
+                        tap((x1 + x2) // 2, (y1 + y2) // 2, 2.6)
+                        time.sleep(2.0)
+                        frame('screen-e152-app-picker-menu')
+                        dump('screen-e152-app-picker-menu')
+                        note('app picker menu')
+                else:
+                    note('overflow menu', 'the overflow button was not found')
+            else:
+                note('app picker', 'no add button on the Exclude apps page')
+    except Exception as exc:
+        log.append(('app picker exception', repr(exc)))
+        print('e152 app picker exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e152-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e152 pass done', flush=True)
+
+
 def e151_pass(w, h):
     """E151: the confirm sheet's dead band and the App picker's overflow dots, plus the two
     reference measurements the parent asked for.
@@ -6239,6 +6372,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E152_PASS') == '1':
+        e152_pass(w, h)
         return
     if os.environ.get('CAPTURE_E151_PASS') == '1':
         e151_pass(w, h)
