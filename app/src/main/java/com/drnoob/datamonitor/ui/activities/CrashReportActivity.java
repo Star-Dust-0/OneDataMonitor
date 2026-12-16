@@ -36,7 +36,6 @@ import android.os.Bundle;
 import android.os.Parcelable;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.CompoundButton;
 import android.widget.Toast;
 
 import dev.oneuiproject.oneui.widget.SemToast;
@@ -99,13 +98,17 @@ public class CrashReportActivity extends AppCompatActivity {
         }
 
         // One UI draws a choice row, not a bare checkbox: the row carries the title with the
-        // checkbox at its end and the whole row toggles it. Both start selected.
+        // One UI check mark at its end and the whole row toggles it. Both start selected.
         binding.crashLogsRow.setChecked(true);
         binding.deviceInfoLogsRow.setChecked(true);
         // The row is what the reader taps; the library row does not toggle itself on click, it only
-        // carries the state down to the checkbox inside it.
-        binding.deviceInfoLogsRow.setOnClickListener(
-                v -> ((dev.oneuiproject.oneui.widget.CheckableLinearLayout) v).toggle());
+        // carries the state down to the check mark inside it.
+        binding.deviceInfoLogsRow.setOnClickListener(v -> {
+            dev.oneuiproject.oneui.widget.CheckableLinearLayout row =
+                    (dev.oneuiproject.oneui.widget.CheckableLinearLayout) v;
+            row.toggle();
+            includeDeviceInfo = row.isChecked();
+        });
 
         mErrorLogs = getIntent().getStringExtra(CRASH_REPORT_KEY);
         includeDeviceInfo = binding.deviceInfoLogs.isChecked();
@@ -118,13 +121,6 @@ public class CrashReportActivity extends AppCompatActivity {
                         .setBody(getString(R.string.device_info_body))
                         .setPositive(getString(R.string.action_ok), null)
                         .show();
-            }
-        });
-
-        binding.deviceInfoLogs.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
-                includeDeviceInfo = b;
             }
         });
 
