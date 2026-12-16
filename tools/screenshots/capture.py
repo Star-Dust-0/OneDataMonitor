@@ -3307,6 +3307,24 @@ def e162_pass(w, h):
                 note('grant action present', any('grant access' in l for l in current))
                 crash_buffer('after-mid-session-revoke')
 
+                # The two usage screens with the permission still revoked, which the wizard
+                # redirect made unreachable until E162: with the redirect cold-start only the app
+                # stays on Home, so these can finally be photographed.
+                if tap_bottom_tab(2):
+                    time.sleep(2.8)
+                    frame('screen-e162-app-usage-revoked')
+                    dump('screen-e162-app-usage-revoked')
+                    note('app usage revoked')
+                    if tap_label('system apps', 2.6):
+                        time.sleep(2.6)
+                        frame('screen-e162-system-usage-revoked')
+                        dump('screen-e162-system-usage-revoked')
+                        note('system usage revoked')
+                    else:
+                        note('system usage', f'the system apps chip was not found: {labels()[:8]}')
+                    if tap_bottom_tab(0):
+                        time.sleep(2.4)
+
                 # 4. The Grant access action.
                 if tap_label('grant access', 3.0):
                     time.sleep(2.4)
