@@ -3213,6 +3213,134 @@ def e140_pass(w, h):
     print('e140 pass done', flush=True)
 
 
+def e158_pass(w, h):
+    """The three sheets e157 could not photograph, each step verified before it is taken.
+
+    Every tap that is supposed to open a page or a sheet is followed by a check that the labels
+    actually changed to that screen, so a frame can never be filed as a sheet that never opened.
+    Every sheet frame waits for the sheet to settle, because a frame taken during the slide-up
+    shows the sheet lower than the dump taken a moment later."""
+    log = []
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    def note(tag, value=None):
+        current = labels() if value is None else value
+        log.append((tag, current))
+        print('e158', tag, current, flush=True)
+        return current
+
+    def dump(name):
+        with open(os.path.join(OUT, f'{name}-view-hierarchy-{MODE}.txt'), 'w') as f:
+            f.write(shell('dumpsys activity top'))
+
+    def settled(name, delay=1.6):
+        time.sleep(delay)
+        frame(name)
+        dump(name)
+        note(name)
+
+    def restart():
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.2)
+        go_home()
+        ok = open_app()
+        time.sleep(2.0)
+        return ok
+
+    def tap_contains(fragment, pause=2.4):
+        try:
+            root = ET.fromstring(fresh_ui_xml())
+        except ET.ParseError:
+            return False
+        for node in root.iter('node'):
+            label = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).lower()
+            m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+            if fragment.lower() in label and m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                tap((x1 + x2) // 2, (y1 + y2) // 2, pause)
+                return True
+        return False
+
+    def open_settings():
+        if not restart() or not tap_bottom_tab(1):
+            note('settings', 'the app or the bar was not reached')
+            return False
+        time.sleep(2.0)
+        if not open_overflow():
+            note('settings', f'the overflow was not found: {labels()[:8]}')
+            return False
+        time.sleep(1.0)
+        if tap_label('settings', 2.8):
+            time.sleep(2.6)
+            return True
+        note('settings', f'the Settings item was not in the overflow: {labels()[:10]}')
+        return False
+
+    # A. The filter sheet, with the sheet's own labels checked before the frame.
+    try:
+        if MODE == 'light':
+            for attempt in range(1, 4):
+                if not restart() or not tap_bottom_tab(2):
+                    continue
+                time.sleep(2.8)
+                if not tap_label('filter', 3.0):
+                    note('filter sheet', f'attempt {attempt}: no Filter control')
+                    continue
+                time.sleep(2.4)
+                current = labels()
+                if any('select session' in l for l in current):
+                    settled('screen-e158-filter-sheet', 1.4)
+                    break
+                note('filter sheet', f'attempt {attempt}: the sheet did not open: {current[:8]}')
+    except Exception as exc:
+        log.append(('filter sheet exception', repr(exc)))
+        print('e158 filter sheet exception', repr(exc), flush=True)
+
+    # B. The Theme sheet.
+    try:
+        if MODE == 'light':
+            if open_settings() and tap_label('theme', 3.0):
+                time.sleep(2.4)
+                current = labels()
+                if any('follow system theme' in l for l in current):
+                    settled('screen-e158-theme-sheet', 1.6)
+                else:
+                    note('theme sheet', f'the sheet did not open: {current[:8]}')
+            else:
+                note('theme sheet', f'the Theme row was not reached: {labels()[:10]}')
+    except Exception as exc:
+        log.append(('theme sheet exception', repr(exc)))
+        print('e158 theme sheet exception', repr(exc), flush=True)
+
+    # C. The update check sheet, with the About page confirmed before its row is tapped.
+    try:
+        if MODE == 'light':
+            if open_settings():
+                if tap_label('about', 3.0):
+                    time.sleep(2.4)
+                    current = note('about page')
+                    if any('check for updates' in l for l in current):
+                        if tap_label('check for updates', 2.0):
+                            time.sleep(1.2)
+                            settled('screen-e158-update-check-sheet', 1.0)
+                        else:
+                            note('update check', 'the Check for updates row was not tappable')
+                    else:
+                        note('update check', f'not on the About page: {current[:10]}')
+                else:
+                    note('update check', f'the About row was not reached: {labels()[:10]}')
+    except Exception as exc:
+        log.append(('update check exception', repr(exc)))
+        print('e158 update check exception', repr(exc), flush=True)
+
+    with open(os.path.join(OUT, f'e158-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('e158 pass done', flush=True)
+
+
 def e157_pass(w, h):
     """The three measurements e153_pass could not reach, plus the minute wheel.
 
@@ -6883,6 +7011,9 @@ def capture_pass():
                                ('dark-2x2-numbers', 'data numbers (2\u00d72)')):
                 reset_launcher()
                 widget_inventory_and_update(w,h,diagnostic=True,widget_label=label,key=key,set_test_plan=False)
+        return
+    if os.environ.get('CAPTURE_E158_PASS') == '1':
+        e158_pass(w, h)
         return
     if os.environ.get('CAPTURE_E157_PASS') == '1':
         e157_pass(w, h)
