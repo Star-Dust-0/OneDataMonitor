@@ -3328,7 +3328,12 @@ def e186_sheets(w, h):
             if not tap_scrolled(row, 3.0):
                 note(f'{name} row', f'no row for {row!r}: {labels()[:12]}')
                 continue
-            time.sleep(2.8)
+            # A sheet can take longer than one sleep to appear, and two cards were reported as not
+            # opening while their page was still settling.
+            for _ in range(8):
+                time.sleep(1.0)
+                if sheet_visible():
+                    break
             if sheet_visible():
                 settled(f'screen-e186-{name}')
             else:
