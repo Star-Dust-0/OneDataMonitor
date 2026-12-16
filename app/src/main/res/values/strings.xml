@@ -216,6 +216,7 @@
     <string name="title_data_warning_notification">Data usage warning</string>
     <string name="body_data_warning_notification">You have used %1$d%% of your data limit</string>
     <string name="body_app_data_warning_notification">%1$s has used up its data quota</string>
+    <string name="body_app_data_limit_reached">%1$s has used %2$s of its %3$s limit</string>
     <string name="title_data_usage_notification">Data usage today: %1$s</string>
     <string name="body_data_usage_notification_loading">Loading…</string>
     <string name="label_data_remaining">%1$s remaining</string>

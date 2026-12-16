@@ -197,6 +197,24 @@
         </service>
 
         <service
+            android:name=".utils.AppDataUsageMonitor"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Service used to watch per-app data limits" />
+        </service>
+
+        <receiver
+            android:name=".utils.AppDataUsageMonitor$AppDataMonitor"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.SCREEN_ON" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <service
             android:name=".utils.DataUsageMonitor"
             android:enabled="true"
             android:exported="true" />
