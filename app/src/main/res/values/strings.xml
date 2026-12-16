@@ -56,6 +56,7 @@
     <string name="label_current_data_warning_trigger_level_limit_set">Current trigger level: %1$s%% (%2$s)</string>
     <string name="label_current_data_warning_trigger_level_limit_not_set">Current trigger level: %1$s%%</string>
     <string name="label_data_trigger_level">When %1$s%% of the data is used</string>
+    <string name="label_app_data_limit">App data limit</string>
 
     <string name="hello_blank_fragment" translatable="false"></string>
     <string name="app_label_package_name">Package name: %1$s</string>
