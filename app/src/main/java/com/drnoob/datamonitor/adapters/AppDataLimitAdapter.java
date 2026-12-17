@@ -36,9 +36,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import android.app.Dialog;
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.adapters.data.AppDataUsageModel;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -49,7 +49,7 @@ public class AppDataLimitAdapter extends RecyclerView.Adapter<AppDataLimitAdapte
     private static final String TAG = AppDataLimitAdapter.class.getSimpleName();
     private final List<AppDataUsageModel> mList;
     private final Context mContext;
-    private BottomSheetDialog dialog;
+    private Dialog dialog;
     private AppDataUsageModel selectedAppModel;
 
     public AppDataLimitAdapter(List<AppDataUsageModel> mList, Context mContext) {
@@ -57,7 +57,7 @@ public class AppDataLimitAdapter extends RecyclerView.Adapter<AppDataLimitAdapte
         this.mContext = mContext;
     }
 
-    public void setDialog(BottomSheetDialog dialog) {
+    public void setDialog(Dialog dialog) {
         this.dialog = dialog;
     }
 

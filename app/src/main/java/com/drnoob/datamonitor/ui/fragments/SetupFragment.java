@@ -370,17 +370,9 @@ public class SetupFragment extends Fragment {
             mSetupWidget.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    BottomSheetDialog dialog = new OneUiSheet(getContext());
+                    OneUiSheet dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_widget_setup, null);
                     dialog.setContentView(dialogView);
-                    dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-                        @Override
-                        public void onShow(DialogInterface dialogInterface) {
-                            BottomSheetDialog bottomSheetDialog = (BottomSheetDialog) dialogInterface;
-                            FrameLayout bottomSheet = bottomSheetDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                            BottomSheetBehavior.from(bottomSheet).setState(BottomSheetBehavior.STATE_EXPANDED);
-                        }
-                    });
                     dialog.show();
                     return false;
                 }
@@ -389,7 +381,7 @@ public class SetupFragment extends Fragment {
             mWidgetRefreshInterval.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    BottomSheetDialog dialog = new OneUiSheet(getContext());
+                    OneUiSheet dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_refresh_interval, null);
                     dev.oneuiproject.oneui.widget.RadioItemViewGroup intervalGroup =
                             dialogView.findViewById(R.id.refresh_interval_group);
@@ -462,14 +454,6 @@ public class SetupFragment extends Fragment {
                     });
 
                     dialog.setContentView(dialogView);
-                    dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-                        @Override
-                        public void onShow(DialogInterface dialogInterface) {
-                            BottomSheetDialog bottomSheetDialog = (BottomSheetDialog) dialogInterface;
-                            FrameLayout bottomSheet = bottomSheetDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                            BottomSheetBehavior.from(bottomSheet).setState(BottomSheetBehavior.STATE_EXPANDED);
-                        }
-                    });
                     dialog.show();
                     return false;
                 }
@@ -488,7 +472,7 @@ public class SetupFragment extends Fragment {
 //                        snackbar.show();
 //                    }
 //                    else {
-//                        BottomSheetDialog dialog = new OneUiSheet(getContext());
+//                        OneUiSheet dialog = new OneUiSheet(getContext());
 //                        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_refresh_interval, null);
 //                        RadioGroup intervalGroup = dialogView.findViewById(R.id.refresh_interval_group);
 //                        ConstraintLayout footer = dialogView.findViewById(R.id.footer);
@@ -585,7 +569,7 @@ public class SetupFragment extends Fragment {
 //                        dialog.show();
 //                    }
 
-                    BottomSheetDialog dialog = new OneUiSheet(getContext());
+                    OneUiSheet dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_notification_refresh_interval, null);
                     dev.oneuiproject.oneui.widget.RadioItemViewGroup intervalGroup =
                             dialogView.findViewById(R.id.refresh_interval_group);
@@ -696,14 +680,6 @@ public class SetupFragment extends Fragment {
                     });
 
                     dialog.setContentView(dialogView);
-                    dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-                        @Override
-                        public void onShow(DialogInterface dialogInterface) {
-                            BottomSheetDialog bottomSheetDialog = (BottomSheetDialog) dialogInterface;
-                            FrameLayout bottomSheet = bottomSheetDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                            BottomSheetBehavior.from(bottomSheet).setState(BottomSheetBehavior.STATE_EXPANDED);
-                        }
-                    });
                     dialog.show();
                     return false;
                 }
@@ -939,7 +915,7 @@ public class SetupFragment extends Fragment {
             mCombinedNotificationIcon.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(@NonNull androidx.preference.Preference preference) {
-                    BottomSheetDialog dialog = new OneUiSheet(getContext());
+                    OneUiSheet dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext())
                             .inflate(R.layout.layout_combined_notification_icon, null);
                     dev.oneuiproject.oneui.widget.RadioItemViewGroup iconGroup =
@@ -1048,7 +1024,7 @@ public class SetupFragment extends Fragment {
                     }
                     else if (PreferenceManager.getDefaultSharedPreferences(getContext()).getString(DATA_RESET, "null")
                             .equals(DATA_RESET_DAILY)) {
-                        BottomSheetDialog dialog = new OneUiSheet(getContext());
+                        OneUiSheet dialog = new OneUiSheet(getContext());
                         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_time_picker, null);
 
                         SeslTimePicker timePicker = dialogView.findViewById(R.id.reset_time_picker);
@@ -1161,14 +1137,6 @@ public class SetupFragment extends Fragment {
                         });
 
                         dialog.setContentView(dialogView);
-                        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-                            @Override
-                            public void onShow(DialogInterface dialogInterface) {
-                                BottomSheetDialog bottomSheetDialog = (BottomSheetDialog) dialogInterface;
-                                FrameLayout bottomSheet = bottomSheetDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                                BottomSheetBehavior.from(bottomSheet).setState(BottomSheetBehavior.STATE_EXPANDED);
-                            }
-                        });
                         dialog.show();
                     }
                     else if (PreferenceManager.getDefaultSharedPreferences(getContext()).getString(DATA_RESET, "null")
@@ -1218,7 +1186,7 @@ public class SetupFragment extends Fragment {
             mDataWarningTrigger.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    BottomSheetDialog dialog = new OneUiSheet(getContext());
+                    OneUiSheet dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_data_warning_trigger, null);
 
                     dev.oneuiproject.oneui.widget.SeekBarPlus seekBar =
@@ -1308,14 +1276,6 @@ public class SetupFragment extends Fragment {
                     });
 
                     dialog.setContentView(dialogView);
-                    dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-                        @Override
-                        public void onShow(DialogInterface dialogInterface) {
-                            BottomSheetDialog bottomSheetDialog = (BottomSheetDialog) dialogInterface;
-                            FrameLayout bottomSheet = bottomSheetDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                            BottomSheetBehavior.from(bottomSheet).setState(BottomSheetBehavior.STATE_EXPANDED);
-                        }
-                    });
                     dialog.show();
                     return false;
                 }

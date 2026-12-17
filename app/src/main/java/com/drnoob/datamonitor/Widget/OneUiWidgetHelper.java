@@ -343,8 +343,11 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_cycle_header, context.getString(R.string.title_data_usage) + " · " + s.cycleLabel);
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
+                // The header already carries the cycle label, so without a plan the line under the
+                // figure would only repeat it ("Data usage · Today" over "Today"): hide it instead.
                 views.setTextViewText(R.id.widget_plan_sub,
-                        s.hasPlan ? ("of " + s.limitText + " · " + s.remainingText) : s.cycleLabel);
+                        s.hasPlan ? ("of " + s.limitText + " · " + s.remainingText) : "");
+                views.setViewVisibility(R.id.widget_plan_sub, s.hasPlan ? View.VISIBLE : View.GONE);
                 views.setTextColor(R.id.widget_cycle_header, textSecondary);
                 views.setTextColor(R.id.widget_plan_sub, textSecondary);
                 break;

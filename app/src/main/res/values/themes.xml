@@ -225,23 +225,6 @@
         <item name="android:textColor">@color/text_primary</item>
     </style>
 
-    <style name="OneUiNavLabel" parent="TextAppearance.Material3.LabelSmall">
-        <item name="android:fontFamily">sec</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:textStyle">normal</item>
-    </style>
-
-    <!-- The bar draws its own pill behind icon + label; Material's icon-only one is switched off. -->
-    <style name="OneUiNavNoIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:width">0dp</item>
-        <item name="android:height">0dp</item>
-        <item name="android:color">@android:color/transparent</item>
-    </style>
-
-    <style name="OneUiNavLabelActive" parent="OneUiNavLabel">
-        <item name="android:textStyle">bold</item>
-    </style>
-
     <style name="OneUiSectionLabel" parent="TextAppearance.Material3.TitleSmall">
         <item name="android:fontFamily">sec</item>
         <item name="android:textSize">14sp</item>
@@ -351,7 +334,7 @@
         <item name="textAppearanceSubtitle1">@style/OneUiRowTitle</item>
         <item name="textAppearanceTitleMedium">@style/OneUiSmallTitle</item>
         <item name="textAppearanceLabelLarge">@style/OneUiRowTitle</item>
-        <item name="textAppearanceLabelMedium">@style/OneUiNavLabel</item>
+        <item name="textAppearanceLabelMedium">@style/OneUiRowSummary</item>
         <item name="textAppearanceButton">@style/OneUiRowTitle</item>
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.DataMonitor.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.DataMonitor.Medium</item>

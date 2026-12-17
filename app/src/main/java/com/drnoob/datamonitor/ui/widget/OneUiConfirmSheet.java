@@ -1,25 +1,21 @@
 /*
- * One UI confirmation sheet: title, optional body, cancel/confirm footer.
- * Every delete confirmation in the app uses this, so they all look the same.
+ * One UI confirmation dialog backed by SESL AlertDialog.Builder so every confirmation and action
+ * prompt in the app uses genuine One UI dialog geometry, padding, dividers, and animations.
  */
 package com.drnoob.datamonitor.ui.widget;
 
 import android.content.Context;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.appcompat.app.AlertDialog;
 
-import com.drnoob.datamonitor.R;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
+import java.util.ArrayList;
+import java.util.List;
 
 public class OneUiConfirmSheet {
 
     private final Context context;
-    private final BottomSheetDialog dialog;
-    private final View root;
+    private AlertDialog dialog;
 
     private String title;
     private String body;
@@ -29,14 +25,11 @@ public class OneUiConfirmSheet {
     private Runnable onNegative;
     private Runnable onDismiss;
     private boolean cancelable = true;
-    private final java.util.List<String> optionLabels = new java.util.ArrayList<>();
-    private final java.util.List<Runnable> optionActions = new java.util.ArrayList<>();
-    private final java.util.List<Boolean> optionAccents = new java.util.ArrayList<>();
+    private final List<String> optionLabels = new ArrayList<>();
+    private final List<Runnable> optionActions = new ArrayList<>();
 
     public OneUiConfirmSheet(Context context) {
         this.context = context;
-        this.dialog = new OneUiSheet(context);
-        this.root = LayoutInflater.from(context).inflate(R.layout.layout_confirm_sheet, null);
     }
 
     public OneUiConfirmSheet setTitle(String title) {
@@ -61,10 +54,9 @@ public class OneUiConfirmSheet {
         return this;
     }
 
-    /** A stacked full-width action row, for sheets that need more than two actions. */
+    /** A stacked action option, mapped onto AlertDialog buttons/items. */
     public OneUiConfirmSheet addOption(String label, boolean accent, @Nullable Runnable action) {
         optionLabels.add(label);
-        optionAccents.add(accent);
         optionActions.add(action);
         return this;
     }
@@ -79,100 +71,85 @@ public class OneUiConfirmSheet {
         return this;
     }
 
-    public BottomSheetDialog getDialog() {
+    @Nullable
+    public AlertDialog getDialog() {
         return dialog;
     }
 
     public OneUiConfirmSheet show() {
-        TextView titleView = root.findViewById(R.id.confirm_title);
-        titleView.setText(title);
-
-        TextView bodyView = root.findViewById(R.id.confirm_body);
+        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        if (title != null && !title.isEmpty()) {
+            builder.setTitle(title);
+        }
         if (body != null && !body.isEmpty()) {
-            bodyView.setText(body);
-            bodyView.setVisibility(View.VISIBLE);
-        } else {
-            bodyView.setVisibility(View.GONE);
+            builder.setMessage(body);
         }
 
-        android.widget.LinearLayout options = root.findViewById(R.id.confirm_options);
-        for (int i = 0; i < optionLabels.size(); i++) {
-            TextView row = (TextView) LayoutInflater.from(context)
-                    .inflate(R.layout.layout_sheet_option_row, options, false);
-            row.setText(optionLabels.get(i));
-            row.setTextColor(androidx.core.content.ContextCompat.getColor(context,
-                    optionAccents.get(i) ? R.color.primary : R.color.text_primary));
-            final Runnable action = optionActions.get(i);
-            row.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    dialog.dismiss();
+        boolean hasFooter = negativeLabel != null || positiveLabel != null;
+        if (!optionLabels.isEmpty()) {
+            if (optionLabels.size() <= 3 && !hasFooter) {
+                builder.setPositiveButton(optionLabels.get(0), (d, w) -> {
+                    Runnable action = optionActions.get(0);
                     if (action != null) {
                         action.run();
                     }
+                });
+                if (optionLabels.size() >= 2) {
+                    builder.setNeutralButton(optionLabels.get(1), (d, w) -> {
+                        Runnable action = optionActions.get(1);
+                        if (action != null) {
+                            action.run();
+                        }
+                    });
                 }
-            });
-            options.addView(row);
+                if (optionLabels.size() == 3) {
+                    builder.setNegativeButton(optionLabels.get(2), (d, w) -> {
+                        Runnable action = optionActions.get(2);
+                        if (action != null) {
+                            action.run();
+                        }
+                    });
+                }
+            } else {
+                CharSequence[] items = optionLabels.toArray(new CharSequence[0]);
+                builder.setItems(items, (d, which) -> {
+                    Runnable action = optionActions.get(which);
+                    if (action != null) {
+                        action.run();
+                    }
+                });
+            }
         }
-        options.setVisibility(optionLabels.isEmpty() ? View.GONE : View.VISIBLE);
-
-        ConstraintLayout footer = root.findViewById(R.id.footer);
-        TextView cancel = footer.findViewById(R.id.cancel);
-        TextView confirm = footer.findViewById(R.id.ok);
-
-        boolean hasFooter = negativeLabel != null || positiveLabel != null;
-        footer.setVisibility(hasFooter ? View.VISIBLE : View.GONE);
 
         if (negativeLabel != null) {
-            cancel.setText(negativeLabel);
-            cancel.setVisibility(View.VISIBLE);
-            cancel.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    dialog.cancel();
-                    if (onNegative != null) {
-                        onNegative.run();
-                    }
+            builder.setNegativeButton(negativeLabel, (d, w) -> {
+                if (onNegative != null) {
+                    onNegative.run();
                 }
             });
-        } else {
-            // One button: no divider beside it, and it takes the row instead of its half.
-            OneUiFooter.showOnly(footer, confirm);
         }
-
         if (positiveLabel != null) {
-            confirm.setText(positiveLabel);
-            confirm.setVisibility(View.VISIBLE);
-            confirm.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    dialog.dismiss();
-                    if (onPositive != null) {
-                        onPositive.run();
-                    }
+            builder.setPositiveButton(positiveLabel, (d, w) -> {
+                if (onPositive != null) {
+                    onPositive.run();
                 }
             });
-        } else {
-            OneUiFooter.showOnly(footer, cancel);
         }
 
-        // A sheet with no action row and no footer would trap the user: always let it close.
         boolean nothingToTap = !hasFooter && optionLabels.isEmpty();
-        dialog.setCancelable(cancelable || nothingToTap);
+        builder.setCancelable(cancelable || nothingToTap);
         if (onDismiss != null) {
-            dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
-                @Override
-                public void onDismiss(android.content.DialogInterface dialogInterface) {
-                    onDismiss.run();
-                }
-            });
+            builder.setOnDismissListener(d -> onDismiss.run());
         }
-        dialog.setContentView(root);
+
+        dialog = builder.create();
         dialog.show();
         return this;
     }
 
     public void dismiss() {
-        dialog.dismiss();
+        if (dialog != null) {
+            dialog.dismiss();
+        }
     }
 }

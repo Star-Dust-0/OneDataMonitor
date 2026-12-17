@@ -226,7 +226,7 @@ public class AppDataUsageFragment extends Fragment {
                 if (isDataLoading()) {
                     return;
                 }
-                BottomSheetDialog dialog = new OneUiSheet(getContext());
+                OneUiSheet dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_app_usage_filter, null);
 
                 ChipGroup sessionGroup = dialogView.findViewById(R.id.session_group);
@@ -380,14 +380,6 @@ public class AppDataUsageFragment extends Fragment {
                 });
 
                 dialog.setContentView(dialogView);
-                dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-                    @Override
-                    public void onShow(DialogInterface dialogInterface) {
-                        BottomSheetDialog bottomSheetDialog = (BottomSheetDialog) dialogInterface;
-                        FrameLayout bottomSheet = bottomSheetDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                        BottomSheetBehavior.from(bottomSheet).setState(BottomSheetBehavior.STATE_EXPANDED);
-                    }
-                });
                 dialog.show();
 
             }

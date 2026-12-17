@@ -1,61 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The bar is an overlay, not a footer: the page runs to the bottom of the window and the
-     floating bar sits on top of it, the way One UI does it. The library's footer slot would
-     cut the content off above the bar, which leaves an empty strip under the last card. -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<dev.oneuiproject.oneui.layout.ToolbarLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main_window"
+    android:id="@+id/main_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
+    app:expanded="true"
+    app:handleInsets="true"
+    app:title="@string/app_name"
     tools:context=".ui.activities.MainActivity">
 
-    <!-- The app bar is the One UI design library's ToolbarLayout: it owns the large title, the
-         collapsing behaviour and the system bar insets, so nothing here is measured by hand. -->
-    <dev.oneuiproject.oneui.layout.ToolbarLayout
-        android:id="@+id/main_root"
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/main_nav_host_fragment"
+        android:name="androidx.navigation.fragment.NavHostFragment"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/background"
-        app:expanded="true"
-        app:handleInsets="true"
-        app:mainRoundedCorners="top"
-        app:title="@string/app_name"
-        app:toolbarGravity="top">
+        app:defaultNavHost="true"
+        app:layout_location="main_content"
+        app:navGraph="@navigation/nav_graph" />
 
-        <androidx.fragment.app.FragmentContainerView
-            android:id="@+id/main_nav_host_fragment"
-            android:name="androidx.navigation.fragment.NavHostFragment"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            app:defaultNavHost="true"
-            app:navGraph="@navigation/nav_graph" />
-    </dev.oneuiproject.oneui.layout.ToolbarLayout>
-
-    <!-- android:minHeight below is NOT what sets this bar's height: the SESL BottomNavigationView
-         overwrites it in its own constructor, and layout_height is not read at all. The height is
-         set in OneUiNavBar's constructor from the same dimen. The attribute stays only so a stock
-         Material build, which does read it, lands on the same number. -->
-        <!-- No app:itemActiveIndicatorStyle here on purpose: SESL's NavigationBarView turns its
-             own active indicator ON as soon as that attribute is present (NavigationBarView.java,
-             "if (activeIndicatorStyleResId != 0) setItemActiveIndicatorEnabled(true)"), whatever
-             size the style asks for. That drew a second capsule behind the item next to the one
-             this bar draws. OneUiNavBar switches the library indicator off in its constructor. -->
-    <com.drnoob.datamonitor.ui.widget.OneUiNavBar
+    <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigationView"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/bottom_bar_height"
-        android:layout_gravity="bottom"
-        android:minHeight="@dimen/bottom_bar_height"
-        android:layout_marginStart="29.3dp"
-        android:layout_marginEnd="29.3dp"
-        android:layout_marginBottom="5dp"
-        android:background="@drawable/oneui_nav_bg"
-        app:itemIconSize="24dp"
-        app:itemTextAppearanceActive="@style/OneUiNavLabelActive"
-        app:itemTextAppearanceInactive="@style/OneUiNavLabel"
-        app:labelVisibilityMode="labeled"
+        android:layout_height="wrap_content"
+        app:layout_location="footer"
         app:menu="@menu/bottom_nav_menu" />
 
-</FrameLayout>
+</dev.oneuiproject.oneui.layout.ToolbarLayout>

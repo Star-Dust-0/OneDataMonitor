@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The One UI popup menu surface: the dialog card radius, on the popup surface colour. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/oneui_popup" />
-    <corners android:radius="@dimen/radius_card" />
-</shape>

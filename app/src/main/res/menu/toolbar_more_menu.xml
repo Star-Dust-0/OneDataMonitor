@@ -2,11 +2,14 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <item android:id="@+id/toolbar_more"
-        android:title="@string/more"
-        android:icon="@drawable/ic_more_vert"
-        android:iconTint="@color/text_primary"
-        app:iconTint="@color/text_primary"
-        app:showAsAction="always" />
+    <item
+        android:id="@+id/menu_settings"
+        android:title="@string/settings"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_about"
+        android:title="@string/about"
+        app:showAsAction="never" />
 
 </menu>

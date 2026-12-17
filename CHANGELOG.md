@@ -1,6 +1,21 @@
 # Changelogs
 
-All notable changes to Data Monitor will be documented in this file.
+All notable changes to OneDataMonitor will be documented in this file.
+
+
+## v1.1.0
+
+OneDataMonitor v1.1.0 — genuine `tribalfs/oneui-design` + SESL8 UI rebuild & fixes.
+
+### One UI Design & Animations
+- Replaced custom overflow `PopupWindow` with native SESL `ToolbarLayout` overflow menu (`SeslMenuPopupWindow`) with genuine One UI corners, ripple, and enter/exit animations.
+- Replaced custom `OneUiNavBar` with native SESL `BottomNavigationView` placed in `ToolbarLayout`'s `footer` slot — fixes the square-vs-oval press/selection mismatch and prevents content from being cut off behind the bottom bar.
+- Restored native `ToolbarLayout` collapsible One UI header and animations on all top-level screens.
+- Migrated Theme picker, confirmation dialogs (`OneUiConfirmSheet`), and custom sheets (`OneUiSheet`) to native SESL `AlertDialog` (`@style/OneUI.ThemeOverlay.AlertDialog`) with proper One UI borders, padding, dividers, and animations.
+
+### Widgets & Cleanup
+- Updated 2x2 Numbers widget to stack "Mobile" and "Wi-Fi" labels above their values (no more "Mob..." truncation or repeated "Today" line).
+- Consolidated repository to `main` branch only and updated release workflow.
 
 
 ## v2.4.0

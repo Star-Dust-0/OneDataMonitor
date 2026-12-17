@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- One UI selection capsule: it holds the icon and its label as one block. 26dp is half of the
-     52dp capsule height, so it is a true pill, the way the reference draws it. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/oneui_nav_active_pill" />
-    <corners android:radius="@dimen/radius_card" />
-</shape>
