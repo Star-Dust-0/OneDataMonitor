@@ -7,17 +7,23 @@ package com.drnoob.datamonitor.ui.widget;
 
 import android.animation.ObjectAnimator;
 import android.content.Context;
+import android.graphics.Paint;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import com.drnoob.datamonitor.R;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class OneUiNavBar extends BottomNavigationView {
 
@@ -51,6 +57,14 @@ public class OneUiNavBar extends BottomNavigationView {
         // than an onMeasure override so the next person finds it where the override happens.
         setMinimumHeight(getResources().getDimensionPixelSize(R.dimen.bottom_bar_height));
 
+        // SESL's NavigationBarView switches its own active indicator on as soon as
+        // app:itemActiveIndicatorStyle is present, whatever size that style asks for
+        // (NavigationBarView.java: "if (activeIndicatorStyleResId != 0)
+        // setItemActiveIndicatorEnabled(true)"). With the style removed from the layout and the
+        // library indicator off here, the capsule this class draws is the only selection
+        // indicator on the bar.
+        setItemActiveIndicatorEnabled(false);
+
         pill = new View(context);
         pill.setBackground(ContextCompat.getDrawable(context, R.drawable.oneui_nav_indicator));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(0, 0);
@@ -68,6 +82,74 @@ public class OneUiNavBar extends BottomNavigationView {
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
         placePill(false);
+        fitLabels();
+    }
+
+    /** The smallest label size this bar has needed so far, or 0 when nothing was shrunk yet. */
+    private float fittedLabelSize = 0f;
+
+    /**
+     * "Diagnostics" is the longest of the four labels and the bar is 301dp wide, so on a 360dp
+     * screen at a raised font scale it was the only one that ellipsised ("Diagnosti..."). The
+     * labels shrink together, and only as far as the widest one needs, so the four stay the same
+     * size and no label is ever cut. 8sp is the floor.
+     */
+    private void fitLabels() {
+        List<TextView> labels = new ArrayList<>();
+        collectLabels(this, labels);
+        if (labels.isEmpty()) {
+            return;
+        }
+        float scaledDensity = getResources().getDisplayMetrics().scaledDensity;
+        float minSize = 8f * scaledDensity;
+        float target = Float.MAX_VALUE;
+        for (TextView label : labels) {
+            CharSequence text = label.getText();
+            if (text == null || text.length() == 0) {
+                continue;
+            }
+            int available = label.getWidth() - label.getPaddingStart() - label.getPaddingEnd();
+            if (available <= 0) {
+                continue;
+            }
+            Paint paint = label.getPaint();
+            float original = label.getTextSize();
+            paint.setTextSize(original);
+            if (paint.measureText(text.toString()) <= available) {
+                continue;
+            }
+            float size = original;
+            while (size > minSize && paint.measureText(text.toString()) > available) {
+                size -= 0.25f * scaledDensity;
+                paint.setTextSize(size);
+            }
+            paint.setTextSize(original);
+            target = Math.min(target, size);
+        }
+        if (target == Float.MAX_VALUE && fittedLabelSize == 0f) {
+            return;
+        }
+        if (fittedLabelSize != 0f) {
+            target = Math.min(target, fittedLabelSize);
+        }
+        target = Math.max(target, minSize);
+        fittedLabelSize = target;
+        for (TextView label : labels) {
+            label.setTextSize(TypedValue.COMPLEX_UNIT_PX, target);
+        }
+    }
+
+    private static void collectLabels(View view, List<TextView> out) {
+        if (view instanceof TextView) {
+            out.add((TextView) view);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectLabels(group.getChildAt(i), out);
+            }
+        }
     }
 
     private int selectedIndex() {

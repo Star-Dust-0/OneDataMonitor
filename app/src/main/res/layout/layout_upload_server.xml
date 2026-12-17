@@ -84,19 +84,16 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textView10">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/custom_upload_url_hint"
-                android:textColor="@color/text_secondary"
-                android:textSize="@dimen/text_small" />
-
+            <!-- The placeholder sits inside the box, the way a One UI field does: it used to
+                 be a second grey label above an empty rectangle, so the field read as blank. -->
             <EditText
                 android:id="@+id/custom_server"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:layout_marginTop="@dimen/margin_tiny"
+                android:hint="@string/custom_upload_url_hint"
                 android:background="@drawable/oneui_text_field_box"
+                android:gravity="center_vertical"
+                android:textColorHint="@color/text_secondary"
                 android:importantForAutofill="no"
                 android:inputType="textUri"
                 android:maxLines="1"
