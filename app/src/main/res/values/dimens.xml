@@ -98,4 +98,7 @@
     <dimen name="nav_pill_height">51dp</dimen>
     <dimen name="radius_small">4dp</dimen>
     <dimen name="radius_full">100dp</dimen>
+    <!-- One UI text fields: the filled box the fields sit in, the same 16dp the Material
+         filled box uses, so every field in the app has one radius. -->
+    <dimen name="radius_field">16dp</dimen>
 </resources>

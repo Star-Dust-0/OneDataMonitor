@@ -37,6 +37,11 @@
          overwrites it in its own constructor, and layout_height is not read at all. The height is
          set in OneUiNavBar's constructor from the same dimen. The attribute stays only so a stock
          Material build, which does read it, lands on the same number. -->
+        <!-- No app:itemActiveIndicatorStyle here on purpose: SESL's NavigationBarView turns its
+             own active indicator ON as soon as that attribute is present (NavigationBarView.java,
+             "if (activeIndicatorStyleResId != 0) setItemActiveIndicatorEnabled(true)"), whatever
+             size the style asks for. That drew a second capsule behind the item next to the one
+             this bar draws. OneUiNavBar switches the library indicator off in its constructor. -->
     <com.drnoob.datamonitor.ui.widget.OneUiNavBar
         android:id="@+id/bottomNavigationView"
         android:layout_width="match_parent"
@@ -47,7 +52,6 @@
         android:layout_marginEnd="29.3dp"
         android:layout_marginBottom="5dp"
         android:background="@drawable/oneui_nav_bg"
-        app:itemActiveIndicatorStyle="@style/OneUiNavNoIndicator"
         app:itemIconSize="24dp"
         app:itemTextAppearanceActive="@style/OneUiNavLabelActive"
         app:itemTextAppearanceInactive="@style/OneUiNavLabel"
