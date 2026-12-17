@@ -16,7 +16,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_oneui_card_bg"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="18dp">
 
     <TextView
         android:id="@+id/widget_cycle_header"

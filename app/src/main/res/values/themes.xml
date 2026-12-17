@@ -48,6 +48,7 @@
 
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
+        <item name="colorControlNormal">@color/text_primary</item>
         <item name="android:fontFamily">sec</item>
         <!-- One UI bar actions are plain text in the accent colour, not Material's near-white. -->
         <item name="actionMenuTextColor">?attr/colorPrimary</item>

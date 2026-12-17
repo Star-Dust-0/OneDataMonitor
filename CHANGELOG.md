@@ -3,6 +3,15 @@
 All notable changes to OneDataMonitor will be documented in this file.
 
 
+## v1.1.1
+
+### One UI Polish & Fixes
+- **2×2 Numbers Widget**: Aligned edge padding to the standard `18dp` One UI widget inset (matching the 2×2 Bar widget).
+- **Floating Pill Bottom Bar**: Switched to a genuine One UI 8 floating pill bar (`OneUiFloatingNavBar`) using `tribalfs/oneui-design`'s floating bar surface, pill touch ripple, and `SINE_IN_OUT_90` sliding selection pill — zero square-vs-oval ripple conflict and clean footer spacing.
+- **Weekly Overview Chart**: Redesigned to Samsung One UI Device Care style — alternating vertical column strips, right-aligned Y-axis labels, flat solid One UI blue/green pill bars, and a circular highlight badge on today's day.
+- **Overflow Icon**: Fixed the 3-dot (`⋮`) toolbar overflow icon to render white in dark mode and dark in light mode (`@color/text_primary`) instead of blue.
+
+
 ## v1.1.0
 
 OneDataMonitor v1.1.0 — genuine `tribalfs/oneui-design` + SESL8 UI rebuild & fixes.

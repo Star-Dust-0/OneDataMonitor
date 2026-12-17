@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <corners android:radius="@dimen/radius_small" />
-    <gradient
-        android:angle="90"
-        android:endColor="@color/oneui_chart_mobile_end"
-        android:startColor="@color/oneui_chart_mobile_start" />
+    <corners android:radius="999dp" />
+    <solid android:color="@color/oneui_blue" />
 </shape>
