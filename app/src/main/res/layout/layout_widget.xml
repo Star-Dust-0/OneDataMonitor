@@ -8,7 +8,7 @@
 
     <TextView
         android:id="@+id/textView4"
-        style="@style/TextAppearance.Material3.ActionBar.Subtitle"
+        style="@style/OneUiRowSummary"
         android:textSize="@dimen/text_widget_title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -75,7 +75,7 @@
             android:layout_height="wrap_content"
             android:text="@string/app_data_usage_placeholder"
             android:textColor="@color/text_primary"
-            android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+            android:textAppearance="@style/OneUiRowTitle"
             android:layout_alignParentEnd="true"
             android:paddingEnd="@dimen/margin_small"
             android:paddingTop="@dimen/margin_tiny"
@@ -127,7 +127,7 @@
             android:layout_height="wrap_content"
             android:text="@string/app_data_usage_placeholder"
             android:textColor="@color/text_primary"
-            android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+            android:textAppearance="@style/OneUiRowTitle"
             android:layout_alignParentEnd="true"
             android:paddingEnd="@dimen/margin_small"
             android:paddingTop="@dimen/margin_tiny"

@@ -189,7 +189,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/app_open_settings"
-            style="@style/Theme.DataMonitor.MaterialButton"
+            style="@style/Theme.DataMonitor.OneUiButton"
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="18dp"

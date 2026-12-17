@@ -3,7 +3,7 @@
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/oneui_tonal" />
-            <corners android:radius="@dimen/radius_bar" />
+            <corners android:radius="@dimen/radius_full" />
         </shape>
     </item>
 </ripple>

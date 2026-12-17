@@ -28,7 +28,7 @@
         android:layout_height="wrap_content"
         android:background="@color/color_wall_of_thanks_loading_background"
         android:layout_margin="@dimen/margin_small"
-        android:textAppearance="@style/TextAppearance.Material3.HeadlineSmall"
+        android:textAppearance="@style/OneUiSmallTitle"
         android:fontFamily="sec"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.5"

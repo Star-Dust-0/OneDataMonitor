@@ -21,24 +21,23 @@ package com.drnoob.datamonitor.ui.activities
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.View
-import android.view.WindowManager
 import android.view.animation.Interpolator
 import androidx.appcompat.app.AppCompatActivity
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.android.volley.DefaultRetryPolicy
 import com.android.volley.Request
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
+import com.drnoob.datamonitor.Common
 import com.drnoob.datamonitor.Common.dismissOnClick
 import com.drnoob.datamonitor.R
 import com.drnoob.datamonitor.adapters.DonorAdapter
@@ -87,7 +86,16 @@ class WallOfThanksActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         binding = ActivityWallOfThanksBinding.inflate(layoutInflater)
         super.onCreate(savedInstanceState)
-        window.setFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+        // The bar owns the system bar insets (app:handleInsets="true") and the back
+        // button, so the window no longer draws into the cutout and nothing is padded
+        // from the navigation bar height by hand.
+        val bgColor = resources.getColor(R.color.background, theme)
+        Common.applyOneUiBarBackground(binding.wallRoot, bgColor)
+        Common.applyOneUiBackButton(binding.wallRoot, this)
+        window.statusBarColor = bgColor
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            window.navigationBarColor = bgColor
+        }
         setContentView(binding.root)
 
         initialiseLayout()
@@ -341,9 +349,8 @@ class WallOfThanksActivity : AppCompatActivity() {
     }
 
     private fun initialiseLayout() {
-        val lp: ConstraintLayout.LayoutParams = binding.donate.layoutParams as ConstraintLayout.LayoutParams
-        lp.bottomMargin = getNavBarHeight() + 20
-        binding.donate.layoutParams = lp
+        // The donate button is a fixed 16dp above the bottom of the content area, which the
+        // ToolbarLayout has already inset for the navigation bar.
 
 //        fadeInView(binding.scrollView)
 
@@ -372,16 +379,6 @@ class WallOfThanksActivity : AppCompatActivity() {
                 }
             })
             .start()
-    }
-
-    @SuppressLint("InternalInsetResource", "DiscouragedApi")
-    private fun getNavBarHeight(): Int {
-        var navigationBarHeight = 0
-        val resourceId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
-        if (resourceId > 0) {
-            navigationBarHeight = resources.getDimensionPixelSize(resourceId)
-        }
-        return navigationBarHeight
     }
 
     private class UniformSpeedInterpolator : Interpolator {

@@ -28,7 +28,7 @@
             android:layout_marginTop="-30dp"
             android:padding="@dimen/margin_large"
             android:text="@string/donate_info"
-            android:textAppearance="@style/TextAppearance.Material3.HeadlineSmall"
+            android:textAppearance="@style/OneUiSmallTitle"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="0.5"
             app:layout_constraintStart_toStartOf="parent"

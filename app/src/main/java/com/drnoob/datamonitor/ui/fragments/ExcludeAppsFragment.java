@@ -55,7 +55,6 @@ import com.drnoob.datamonitor.adapters.data.LiveData;
 import com.drnoob.datamonitor.databinding.FragmentExcludeAppsBinding;
 import com.drnoob.datamonitor.ui.activities.AppPickerActivity;
 import com.drnoob.datamonitor.utils.SharedPreferences;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.Gson;
 

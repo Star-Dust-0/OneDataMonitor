@@ -15,7 +15,7 @@
         android:paddingStart="@dimen/margin_large"
         android:paddingEnd="@dimen/margin_large"
         android:text="Dialog Title"
-        style="@style/TextAppearance.Material3.ActionBar.Title"
+        style="@style/OneUiSmallTitle"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintStart_toStartOf="parent"

@@ -38,7 +38,7 @@
             android:paddingBottom="@dimen/margin_tiny"
             android:gravity="center_vertical"
             android:textSize="@dimen/text_mid_large"
-            android:textAppearance="@style/TextAppearance.Material3.LabelLarge"/>
+            android:textAppearance="@style/OneUiRowTitle"/>
 
         <TextView
             android:id="@+id/history_up_down_summary"

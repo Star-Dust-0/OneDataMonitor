@@ -6,6 +6,11 @@
         <!-- From OneUITheme: content may draw into the cutout, and list rows use the library's
              own choice indicator. The button, spinner, edit-text and picker dialog styles come
              from OneUITheme's AppCompat parent, so they are not repeated here. -->
+        <!-- One UI bar actions are plain text in the accent colour with only a touch ripple
+             behind them. Material fills a rounded background, which is the grey blob on Save.
+             The light theme has carried this since it was written; without it here every
+             toolbar action in dark mode drew Material's grey pill. -->
+        <item name="actionBarItemBackground">?attr/selectableItemBackgroundBorderless</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
         <item name="android:listChoiceBackgroundIndicator">?attr/listChoiceBackgroundIndicator</item>
         <!-- Material widgets still need a Material theme: the overlay gives them Material3's

@@ -542,7 +542,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/dismiss_add_plan_banner"
-                        style="@style/Widget.Material3.Button.TextButton"
+                        style="@style/Theme.DataMonitor.OneUiTextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="40dp"
                         android:layout_marginEnd="8dp"
@@ -551,7 +551,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/add_data_plan"
-                        style="@style/Theme.DataMonitor.MaterialButton"
+                        style="@style/Theme.DataMonitor.OneUiButton"
                         android:layout_width="wrap_content"
                         android:layout_height="40dp"
                         android:paddingStart="14dp"

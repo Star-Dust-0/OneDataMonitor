@@ -236,7 +236,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/apply_filter"
-            style="@style/Theme.DataMonitor.MaterialButton"
+            style="@style/Theme.DataMonitor.OneUiButton"
             android:layout_width="0dp"
             android:layout_height="@dimen/button_default"
             android:layout_marginStart="16dp"
