@@ -23,7 +23,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/margin_small"
-        android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+        android:textAppearance="@style/OneUiRowTitle"
         android:fontFamily="sec"
         android:ems="4"
         android:background="@color/color_wall_of_thanks_loading_background"

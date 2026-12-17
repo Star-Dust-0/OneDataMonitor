@@ -31,7 +31,7 @@
                 android:layout_height="wrap_content"
                 android:layout_alignParentStart="true"
                 android:text="@string/network_ip"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
+                android:textAppearance="@style/OneUiSmallTitle" />
 
             <TextView
                 android:id="@+id/network_ip"
@@ -39,7 +39,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_extra_small"
                 android:textColor="@color/primary"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
+                android:textAppearance="@style/OneUiRowSummary" />
 
         </LinearLayout>
 
@@ -64,7 +64,7 @@
                 android:layout_height="wrap_content"
                 android:layout_alignParentStart="true"
                 android:text="@string/isp"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"/>
+                android:textAppearance="@style/OneUiSmallTitle"/>
 
             <TextView
                 android:id="@+id/isp"
@@ -72,7 +72,7 @@
                 android:layout_height="wrap_content"
                 android:textColor="@color/primary"
                 android:layout_marginTop="@dimen/margin_extra_small"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"/>
+                android:textAppearance="@style/OneUiRowSummary"/>
 
         </LinearLayout>
 
@@ -96,14 +96,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/isp_server"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"/>
+                android:textAppearance="@style/OneUiSmallTitle"/>
 
             <TextView
                 android:id="@+id/isp_server"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_extra_small"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textAppearance="@style/OneUiRowSummary"
                 android:textColor="@color/primary"/>
 
         </LinearLayout>
@@ -128,14 +128,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/isp_region"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"/>
+                android:textAppearance="@style/OneUiSmallTitle"/>
 
             <TextView
                 android:id="@+id/isp_region"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_extra_small"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textAppearance="@style/OneUiRowSummary"
                 android:textColor="@color/primary"/>
 
         </LinearLayout>
@@ -196,14 +196,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/avg_download_speed"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"/>
+                android:textAppearance="@style/OneUiSmallTitle"/>
 
             <TextView
                 android:id="@+id/avg_download_speed"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_extra_small"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textAppearance="@style/OneUiRowSummary"
                 android:textColor="@color/primary"
                 android:text="@string/value_unavailable"/>
 
@@ -265,14 +265,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/avg_upload_speed"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"/>
+                android:textAppearance="@style/OneUiSmallTitle"/>
 
             <TextView
                 android:id="@+id/avg_upload_speed"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_extra_small"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textAppearance="@style/OneUiRowSummary"
                 android:textColor="@color/primary"
                 android:text="@string/value_unavailable"/>
 
@@ -298,14 +298,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/min_latency"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"/>
+                android:textAppearance="@style/OneUiSmallTitle"/>
 
             <TextView
                 android:id="@+id/min_latency"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_extra_small"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textAppearance="@style/OneUiRowSummary"
                 android:textColor="@color/primary"
                 android:text="@string/value_unavailable"/>
 
@@ -331,14 +331,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/avg_latency"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"/>
+                android:textAppearance="@style/OneUiSmallTitle"/>
 §
             <TextView
                 android:id="@+id/avg_latency"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_extra_small"
-                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textAppearance="@style/OneUiRowSummary"
                 android:textColor="@color/primary"
                 android:text="@string/value_unavailable"/>
 

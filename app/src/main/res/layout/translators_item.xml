@@ -32,7 +32,7 @@
             android:ellipsize="marquee"
             android:fadingEdge="horizontal"
             android:singleLine="false"
-            android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
+            android:textAppearance="@style/OneUiRowTitle" />
 
         <TextView
             android:id="@+id/summary"

@@ -64,7 +64,9 @@ jobs:
           RELEASE_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           VERSION_TAG="${GITHUB_REF_NAME}"
           if [[ "$VERSION_TAG" != v* ]]; then
-            VERSION_TAG="v1.1"
+            # A branch build is named after the version it carries, not a hard-coded tag.
+            VERSION_NAME=$(grep -oP "versionName '\K[^']+" app/build.gradle | head -n 1)
+            VERSION_TAG="v${VERSION_NAME:-0.0.0}"
           fi
           OUT_APK="OneDataMonitor-${VERSION_TAG}.apk"
           echo "OUT_APK=$OUT_APK" >> $GITHUB_ENV
@@ -110,7 +112,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: OneDataMonitor V 1.0.0
+          name: OneDataMonitor ${{ github.ref_name }}
           body: |
             ## OneDataMonitor 1.0.0
 
