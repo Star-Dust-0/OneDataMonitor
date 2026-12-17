@@ -287,11 +287,6 @@ class CustomSessionFragment: Fragment() {
             dialog.dismiss()
         }
         dialog.setContentView(dialogView)
-
-        dialog.setOnShowListener {
-            dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
-        }
-
         dialog.show()
     }
     /** The bar's reset action: the code the toolbar button used to run. */
