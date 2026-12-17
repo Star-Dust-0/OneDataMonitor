@@ -536,7 +536,7 @@ public class AppDataLimitFragment extends Fragment {
         mAddAppClickListener = new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                BottomSheetDialog dialog = new OneUiSheet(getContext());
+                OneUiSheet dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_app_data_limit_add, null);
 
                 LinearLayout appPicker = dialogView.findViewById(R.id.app_picker);
@@ -555,7 +555,7 @@ public class AppDataLimitFragment extends Fragment {
                 appPicker.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        BottomSheetDialog dialog = new OneUiSheet(getContext());
+                        OneUiSheet dialog = new OneUiSheet(getContext());
                         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_apps, null);
 
                         mProgress = dialogView.findViewById(R.id.apps_progress);
@@ -682,8 +682,6 @@ public class AppDataLimitFragment extends Fragment {
                             }
                         });
 
-                        dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
-                        dialog.getBehavior().setSkipCollapsed(true);
                         dialog.setContentView(dialogView);
                         dialog.setCanceledOnTouchOutside(false);
                         dialog.show();

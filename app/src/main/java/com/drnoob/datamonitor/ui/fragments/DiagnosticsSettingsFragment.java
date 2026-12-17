@@ -97,7 +97,7 @@ public class DiagnosticsSettingsFragment extends OneUiPreferenceFragment {
         downloadServer.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                BottomSheetDialog dialog = new OneUiSheet(getContext());
+                OneUiSheet dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_download_server, null);
                 dev.oneuiproject.oneui.widget.RadioItemViewGroup downloadServerGroup =
                         dialogView.findViewById(R.id.download_server_group);
@@ -194,20 +194,6 @@ public class DiagnosticsSettingsFragment extends OneUiPreferenceFragment {
                     }
                 });
 
-                dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-                    @Override
-                    public void onShow(DialogInterface dialog) {
-                        new Handler().postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                BottomSheetDialog d = (BottomSheetDialog) dialog;
-                                FrameLayout bottomSheet = d.findViewById(R.id.design_bottom_sheet);
-                                BottomSheetBehavior bottomSheetBehavior = BottomSheetBehavior.from(bottomSheet);
-                                bottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
-                            }
-                        },0);
-                    }
-                });
                 dialog.setContentView(dialogView);
                 dialog.show();
                 return false;
@@ -217,7 +203,7 @@ public class DiagnosticsSettingsFragment extends OneUiPreferenceFragment {
         uploadServer.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                BottomSheetDialog dialog = new OneUiSheet(getContext());
+                OneUiSheet dialog = new OneUiSheet(getContext());
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_upload_server, null);
                 dev.oneuiproject.oneui.widget.RadioItemViewGroup uploadServerGroup =
                         dialogView.findViewById(R.id.upload_server_group);
@@ -314,20 +300,6 @@ public class DiagnosticsSettingsFragment extends OneUiPreferenceFragment {
                     }
                 });
 
-                dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-                    @Override
-                    public void onShow(DialogInterface dialog) {
-                        new Handler().postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                BottomSheetDialog d = (BottomSheetDialog) dialog;
-                                FrameLayout bottomSheet = d.findViewById(R.id.design_bottom_sheet);
-                                BottomSheetBehavior bottomSheetBehavior = BottomSheetBehavior.from(bottomSheet);
-                                bottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
-                            }
-                        },0);
-                    }
-                });
                 dialog.setContentView(dialogView);
                 dialog.show();
                 return false;
@@ -351,7 +323,7 @@ public class DiagnosticsSettingsFragment extends OneUiPreferenceFragment {
         private String url;
         private View dialogView;
         private ProcessDialog processDialog;
-        private BottomSheetDialog dialog;
+        private OneUiSheet dialog;
         private EditText customURLInput;
         private long startTime, endTime;
 
@@ -359,7 +331,7 @@ public class DiagnosticsSettingsFragment extends OneUiPreferenceFragment {
             return dialogView;
         }
 
-        public ValidateURL(Context context, int type, String url, View dialogView, BottomSheetDialog dialog) {
+        public ValidateURL(Context context, int type, String url, View dialogView, OneUiSheet dialog) {
             this.context = context;
             this.type = type;
             this.url = url;

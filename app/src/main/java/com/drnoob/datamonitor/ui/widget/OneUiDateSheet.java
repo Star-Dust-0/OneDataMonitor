@@ -38,7 +38,7 @@ public class OneUiDateSheet {
     }
 
     private final Context context;
-    private final BottomSheetDialog dialog;
+    private final OneUiSheet dialog;
     private final GridLayout grid;
     private final TextView monthLabel;
     private final TextView okButton;

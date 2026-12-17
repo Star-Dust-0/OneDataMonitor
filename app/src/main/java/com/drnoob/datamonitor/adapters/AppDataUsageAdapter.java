@@ -158,7 +158,7 @@ public class AppDataUsageAdapter extends RecyclerView.Adapter<AppDataUsageAdapte
 
 
                 else {
-                    BottomSheetDialog dialog = new OneUiSheet(mContext);
+                    OneUiSheet dialog = new OneUiSheet(mContext);
                     View dialogView = LayoutInflater.from(mContext).inflate(R.layout.app_detail_view, null);
                     dialog.setContentView(dialogView);
 
@@ -240,17 +240,6 @@ public class AppDataUsageAdapter extends RecyclerView.Adapter<AppDataUsageAdapte
                     } catch (PackageManager.NameNotFoundException e) {
                         e.printStackTrace();
                     }
-
-                    dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-                        @Override
-                        public void onShow(DialogInterface dialogInterface) {
-                            BottomSheetDialog bottomSheetDialog = (BottomSheetDialog) dialogInterface;
-                            FrameLayout bottomSheet = bottomSheetDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                            BottomSheetBehavior behavior = BottomSheetBehavior.from(bottomSheet);
-                            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
-                            behavior.setSkipCollapsed(true);
-                        }
-                    });
 
                     dialog.show();
                 }

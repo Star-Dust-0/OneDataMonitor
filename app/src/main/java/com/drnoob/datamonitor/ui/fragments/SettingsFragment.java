@@ -85,93 +85,51 @@ public class SettingsFragment extends OneUiPreferenceFragment {
         mAppThemePicker.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                BottomSheetDialog dialog = new OneUiSheet(getContext());
-                View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_app_theme, null);
-
-                dev.oneuiproject.oneui.widget.RadioItemViewGroup themeGroup =
-                        dialogView.findViewById(R.id.themes_group);
-                ConstraintLayout footer = dialogView.findViewById(R.id.footer);
-                TextView cancel = footer.findViewById(R.id.cancel);
-                TextView ok = footer.findViewById(R.id.ok);
-
-                String theme = PreferenceManager.getDefaultSharedPreferences(getContext())
+                final String[] labels = new String[] {
+                        getString(R.string.theme_light),
+                        getString(R.string.theme_dark),
+                        getString(R.string.theme_system)
+                };
+                final String[] values = new String[] { "light", "dark", "system" };
+                String current = PreferenceManager.getDefaultSharedPreferences(requireContext())
                         .getString(APP_THEME, "system");
-                switch (theme) {
-                    case "dark":
-                        themeGroup.check(R.id.theme_dark);
-                        break;
+                final int[] selected = new int[] {
+                        "light".equals(current) ? 0 : ("dark".equals(current) ? 1 : 2)
+                };
 
-                    case "light":
-                        themeGroup.check(R.id.theme_light);
-                        break;
-
-                    case "system":
-                        themeGroup.check(R.id.theme_system);
-                        break;
-
-                    default:
-                        themeGroup.check(R.id.theme_system);
-                        break;
-                }
-
-                cancel.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        dialog.dismiss();
-                    }
-                });
-
-                ok.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        String theme;
-                        String summary;
-                        if (themeGroup.getCheckedRadioButtonId() == R.id.theme_light) {
-                            // Light theme
-                                                            theme = "light";
-                                                            summary = getString(R.string.light_theme_summary);
-} else if (themeGroup.getCheckedRadioButtonId() == R.id.theme_dark) {
-                            // Dark theme
-                                                            theme = "dark";
-                                                            summary = getString(R.string.dark_theme_summary);
-} else if (themeGroup.getCheckedRadioButtonId() == R.id.theme_system) {
-                            // System theme
-                                                            theme = "system";
-                                                            summary = getString(R.string.system_theme_summary);
-} else {
-                            // Set system theme as default
-                                                            theme = "system";
-                                                            summary = getString(R.string.system_theme_summary);
-                        }
-                        PreferenceManager.getDefaultSharedPreferences(getContext())
-                                .edit()
-                                .putString(APP_THEME, theme)
-                                .putString(APP_THEME_SUMMARY, summary)
-                                .apply();
-                        switch (theme) {
-                            case "dark":
-                                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
-                                break;
-
-                            case "light":
-                                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-                                break;
-
-                            case "system":
-                                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-                                break;
-
-                            default:
-                                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-                                break;
-                        }
-                        mAppThemePicker.setSummary(summary);
-                        dialog.dismiss();
-                    }
-                });
-
-                dialog.setContentView(dialogView);
-                dialog.show();
+                new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                        .setTitle(R.string.settings_app_theme)
+                        .setSingleChoiceItems(labels, selected[0], (d, which) -> selected[0] = which)
+                        .setNegativeButton(R.string.action_cancel, null)
+                        .setPositiveButton(R.string.action_ok, (d, which) -> {
+                            String chosen = values[selected[0]];
+                            String summary;
+                            if ("light".equals(chosen)) {
+                                summary = getString(R.string.light_theme_summary);
+                            } else if ("dark".equals(chosen)) {
+                                summary = getString(R.string.dark_theme_summary);
+                            } else {
+                                summary = getString(R.string.system_theme_summary);
+                            }
+                            PreferenceManager.getDefaultSharedPreferences(requireContext())
+                                    .edit()
+                                    .putString(APP_THEME, chosen)
+                                    .putString(APP_THEME_SUMMARY, summary)
+                                    .apply();
+                            switch (chosen) {
+                                case "dark":
+                                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+                                    break;
+                                case "light":
+                                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+                                    break;
+                                default:
+                                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+                                    break;
+                            }
+                            mAppThemePicker.setSummary(summary);
+                        })
+                        .show();
                 return false;
             }
         });

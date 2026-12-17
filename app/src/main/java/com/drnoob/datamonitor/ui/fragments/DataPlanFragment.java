@@ -362,7 +362,7 @@ public class DataPlanFragment extends Fragment {
     }
 
     private void showTimePicker(int type) {
-        BottomSheetDialog dialog = new OneUiSheet(getContext());
+        OneUiSheet dialog = new OneUiSheet(getContext());
         View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_time_picker, null);
 
         // The One UI wheel is androidx.picker.widget.SeslTimePicker, the widget layout_time_picker
@@ -429,14 +429,6 @@ public class DataPlanFragment extends Fragment {
         });
 
         dialog.setContentView(dialogView);
-        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-            @Override
-            public void onShow(DialogInterface dialogInterface) {
-                BottomSheetDialog bottomSheetDialog = (BottomSheetDialog) dialogInterface;
-                FrameLayout bottomSheet = bottomSheetDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                BottomSheetBehavior.from(bottomSheet).setState(BottomSheetBehavior.STATE_EXPANDED);
-            }
-        });
         dialog.show();
     }
 

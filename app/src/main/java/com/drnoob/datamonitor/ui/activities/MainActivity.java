@@ -217,35 +217,11 @@ public class MainActivity extends AppCompatActivity {
                             }
                         });
                 int bgColor = getResources().getColor(R.color.background, getTheme());
-                binding.mainRoot.getAppBarLayout().setBackgroundColor(bgColor);
+                com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.mainRoot, bgColor);
                 getWindow().setStatusBarColor(bgColor);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                     getWindow().setNavigationBarColor(bgColor);
                 }
-                binding.bottomNavigationView.setClipToOutline(true);
-                // The bar floats over the page instead of being a footer, so the page has to know
-                // how much of itself the bar covers. The navigation inset lifts the bar, and the
-                // scrollable inside the current screen gets that space as bottom padding, so the
-                // last card clears the bar instead of being sliced by the content edge.
-                // 5dp, not 8dp: measured on the Home frame, the gap from the bar's bottom edge to
-                // the gesture handle's top was 18.3dp where the One UI reference is 15.2dp, and the
-                // handle's top sits 13.7dp above the screen bottom, so the bar belongs 28.9dp up:
-                // the 24dp navigation inset plus 4.9dp. The inset is part of that gap already, so
-                // the margin is what is left, not something added on top of the inset.
-                ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
-                    int navBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-                    ViewGroup.LayoutParams barParams = binding.bottomNavigationView.getLayoutParams();
-                    if (barParams instanceof ViewGroup.MarginLayoutParams) {
-                        ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) barParams;
-                        int target = Math.round(5 * getResources().getDisplayMetrics().density) + navBottom;
-                        if (margins.bottomMargin != target) {
-                            margins.bottomMargin = target;
-                            binding.bottomNavigationView.setLayoutParams(margins);
-                        }
-                    }
-                    return insets;
-                });
-                binding.bottomNavigationView.post(this::applyBarSpace);
                 com.drnoob.datamonitor.utils.AppUpdater.init(this);
                 com.drnoob.datamonitor.utils.AppUpdater.autoCheck(this);
 
@@ -261,7 +237,6 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onDestinationChanged(@NotNull NavController navController, @NotNull NavDestination navDestination, @Nullable Bundle bundle) {
                         changeBanner(navDestination);
-                        binding.mainNavHostFragment.post(MainActivity.this::applyBarSpace);
                         MenuItem barItem = binding.bottomNavigationView.getMenu()
                                 .findItem(navDestination.getId());
                         if (barItem != null) {
@@ -477,73 +452,13 @@ public class MainActivity extends AppCompatActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    /** The ⋮ button the app bar carries, and the One UI grid menu behind it. */
+    /** Configure ToolbarLayout using native One UI design library collapsing behavior. */
     private void setupTopBar() {
         if (binding.mainRoot == null) {
             return;
         }
-        // The folded title is the toolbar's own title, so its type comes from the toolbar, not
-        // from CollapsingToolbarLayout or from a titleTextAppearance item in the theme: the
-        // library's SemToolbar inflates with defStyleAttr = ?attr/toolbarStyle, and that style
-        // (Widget.Material3.Toolbar) already sets titleTextAppearance to ?attr/textAppearanceTitleMedium,
-        // which wins over the theme. Set it on the toolbar itself, which is the view that draws
-        // the folded title.
-        binding.mainRoot.getToolbar().setTitleTextAppearance(this, R.style.OneUiSmallTitle);
-        binding.mainRoot.getToolbar().setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == R.id.toolbar_more) {
-                showOverflowMenu(binding.mainRoot.getToolbar());
-                return true;
-            }
-            return false;
-        });
-        // The SESL app bar sizes an expandable bar from a proportion of the available height
-        // (AppBarLayout.calculateInternalHeight). Measured on the emulator, the base is 2209px,
-        // so 0.23 gave a 508px bar: 193dp below the status bar, which left a dead gap under the
-        // large title. One UI's large-title bar is about 120dp there, which is 318px, so the
-        // proportion is 318 / 2209. The collapse, the fade of the large title and the fade-in of
-        // the toolbar title all stay SESL's own behaviour.
-        binding.mainRoot.getAppBarLayout().seslSetCustomHeightProportion(true, 0.145f);
-
-        // The collapsing bar paints its own scrim once the title folds away, and that scrim is
-        // the library default rather than the page colour: on a light page it comes out black
-        // with the dark collapsed title on top of it. Point both scrims at the page background
-        // so the folded bar is the same surface as the expanded one.
-        // The folded bar paints itself dark: the dump shows the folded bar's band as the app bar
-        // wrapper, the collapsing bar and the toolbar, all three in the same rectangle, so the
-        // colour is painted by one of them and not by a scrim. Paint the band itself.
         int background = getResources().getColor(R.color.background, getTheme());
-        View collapsingBar = binding.mainRoot.findViewById(R.id.toolbarlayout_collapsing_toolbar);
-        if (collapsingBar != null) {
-            collapsingBar.setBackgroundColor(background);
-            if (collapsingBar instanceof CollapsingToolbarLayout) {
-                CollapsingToolbarLayout collapsing = (CollapsingToolbarLayout) collapsingBar;
-                collapsing.setContentScrimColor(background);
-                collapsing.setStatusBarScrimColor(background);
-                // The library hands its large title to Material's CollapsingToolbarLayout, and
-                // Material's defaults centre that title horizontally and pin it to the top of the
-                // bar, which is what the light screenshot showed: a centred title with the page
-                // action a row below it. One UI keeps the large title at the left edge, 24dp in,
-                // sitting at the bottom of the bar, with the bar's actions on the row above it
-                // (app:toolbarGravity="top" in activity_main.xml). The sizes are the One UI 9
-                // large and collapsed title appearances.
-                collapsing.setExpandedTitleGravity(Gravity.START | Gravity.BOTTOM);
-                collapsing.setCollapsedTitleGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-                collapsing.setExpandedTitleMarginStart(dp(24));
-                collapsing.setExpandedTitleMarginBottom(dp(12));
-                collapsing.setExpandedTitleTextAppearance(R.style.OneUiLargeTitle);
-                // No collapsed appearance here on purpose: the library sets the folded title on
-                // the toolbar itself (mainToolbar.title), so its weight and size come from the
-                // theme's titleTextAppearance, not from CollapsingToolbarLayout.
-            }
-        }
-        View appBarBand = binding.mainRoot.findViewById(R.id.toolbarlayout_app_bar);
-        if (appBarBand != null) {
-            appBarBand.setBackgroundColor(background);
-        }
-        View mainToolbar = binding.mainRoot.findViewById(R.id.toolbarlayout_main_toolbar);
-        if (mainToolbar != null) {
-            mainToolbar.setBackgroundColor(background);
-        }
+        com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.mainRoot, background);
     }
 
     /**
@@ -622,24 +537,6 @@ public class MainActivity extends AppCompatActivity {
         } else if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle(title);
         }
-    }
-
-    /** One UI grid menu behind the ⋮ button: Settings and a real About screen. */
-    private void showOverflowMenu(View anchor) {
-        com.drnoob.datamonitor.ui.widget.OneUiPopupMenu menu =
-                new com.drnoob.datamonitor.ui.widget.OneUiPopupMenu(this);
-        menu.add(R.id.menu_settings, getString(R.string.settings));
-        menu.add(R.id.menu_about, getString(R.string.about));
-        menu.setOnItemClickListener(itemId -> {
-            if (itemId == R.id.menu_settings) {
-                startActivity(new Intent(MainActivity.this, ContainerActivity.class)
-                        .putExtra(GENERAL_FRAGMENT_ID, BOTTOM_NAVBAR_ITEM_SETTINGS));
-            } else if (itemId == R.id.menu_about) {
-                startActivity(new Intent(MainActivity.this, ContainerActivity.class)
-                        .putExtra(GENERAL_FRAGMENT_ID, ABOUT_FRAGMENT));
-            }
-        });
-        menu.show(anchor);
     }
 
     private void changeBanner(NavDestination navDestination) {
@@ -805,15 +702,21 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onOptionsItemSelected(@NonNull @NotNull MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
+        int id = item.getItemId();
+        if (id == android.R.id.home) {
             if (value == DATA_USAGE_SYSTEM) {
-                                value = 0;
-                                finish();
-                            }
-} else if (item.getItemId() == R.id.toolbar_settings) {
+                value = 0;
+                finish();
+            }
+            return true;
+        } else if (id == R.id.menu_settings || id == R.id.toolbar_settings) {
             startActivity(new Intent(MainActivity.this, ContainerActivity.class)
-                                    .putExtra(GENERAL_FRAGMENT_ID, BOTTOM_NAVBAR_ITEM_SETTINGS));
-            //                startActivity(new Intent(MainActivity.this, MainActivity.class));
+                    .putExtra(GENERAL_FRAGMENT_ID, BOTTOM_NAVBAR_ITEM_SETTINGS));
+            return true;
+        } else if (id == R.id.menu_about) {
+            startActivity(new Intent(MainActivity.this, ContainerActivity.class)
+                    .putExtra(GENERAL_FRAGMENT_ID, ABOUT_FRAGMENT));
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }
@@ -1322,47 +1225,6 @@ public class MainActivity extends AppCompatActivity {
                 break;
         }
 
-    }
-
-    private int barSpace;
-
-    /** Bottom padding the page needs so the floating bar never covers the end of the content. */
-    private void applyBarSpace() {
-        int space = binding.bottomNavigationView.getHeight();
-        ViewGroup.LayoutParams params = binding.bottomNavigationView.getLayoutParams();
-        if (params instanceof ViewGroup.MarginLayoutParams) {
-            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
-            space += margins.topMargin + margins.bottomMargin;
-        }
-        space += Math.round(8 * getResources().getDisplayMetrics().density);
-        if (space <= 0) {
-            return;
-        }
-        barSpace = space;
-        giveBarSpaceToScrollable(binding.mainNavHostFragment);
-    }
-
-    private boolean giveBarSpaceToScrollable(View view) {
-        if (view instanceof androidx.core.widget.NestedScrollView
-                || view instanceof android.widget.ScrollView
-                || view instanceof androidx.recyclerview.widget.RecyclerView
-                || view instanceof android.widget.ListView) {
-            view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
-                    view.getPaddingRight(), barSpace);
-            if (view instanceof ViewGroup) {
-                ((ViewGroup) view).setClipToPadding(false);
-            }
-            return true;
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                if (giveBarSpaceToScrollable(group.getChildAt(i))) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
 }
