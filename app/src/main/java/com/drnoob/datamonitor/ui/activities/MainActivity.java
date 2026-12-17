@@ -771,13 +771,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     protected void disableSelectedItem(int selectedItemIndex) {
-        for (int i = 0; i <= 3; i++) {
-            if (i == selectedItemIndex) {
-                binding.bottomNavigationView.getMenu().getItem(selectedItemIndex).setEnabled(false);
-            } else {
-                binding.bottomNavigationView.getMenu().getItem(i).setEnabled(true);
-            }
-        }
+        // Handled natively by OneUiFloatingNavBar selection state.
     }
 
     private static class FetchApps extends AsyncTask {
