@@ -237,11 +237,7 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onDestinationChanged(@NotNull NavController navController, @NotNull NavDestination navDestination, @Nullable Bundle bundle) {
                         changeBanner(navDestination);
-                        MenuItem barItem = binding.bottomNavigationView.getMenu()
-                                .findItem(navDestination.getId());
-                        if (barItem != null) {
-                            barItem.setChecked(true);
-                        }
+                        binding.bottomNavigationView.selectSilently(navDestination.getId());
                         if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
                             StringBuilder fragments = new StringBuilder();
                             NavHostFragment host = (NavHostFragment) getSupportFragmentManager()
@@ -259,19 +255,9 @@ public class MainActivity extends AppCompatActivity {
                     }
                 });   // working
 
-                // One explicit navigate per tab tap. The library's own wiring asks for
-                // restoreState, and navigation 2.x answers that silently: it restores a saved
-                // back stack instead of adding the destination's fragment, which is how the
-                // Setup list stayed on screen under the App usage title. The four tabs are
-                // top-level screens with nothing to restore, so each tap is single top with a
-                // pop back to the start destination and no state saved or restored.
                 final int startDestinationId = controller.getGraph().getStartDestinationId();
                 final NavHostFragment navHost = navHostFragment;
-                binding.bottomNavigationView.setOnItemSelectedListener(item -> {
-                    // A page fragment can come back from a restored state without a view: it sits at
-                    // CREATED, the previous page's view stays in the container, and the destination
-                    // shows the old screen under the new title. Clear such a shell first, then let
-                    // the navigate below build the destination again.
+                binding.bottomNavigationView.setOnItemSelectedListener(itemId -> {
                     boolean clearedShell = false;
                     for (Fragment fragment : navHost.getChildFragmentManager().getFragments()) {
                         if (fragment.getView() == null) {
@@ -281,7 +267,7 @@ public class MainActivity extends AppCompatActivity {
                         }
                     }
                     NavDestination current = controller.getCurrentDestination();
-                    if (!clearedShell && current != null && current.getId() == item.getItemId()) {
+                    if (!clearedShell && current != null && current.getId() == itemId) {
                         return true;
                     }
                     NavOptions options = new NavOptions.Builder()
@@ -289,15 +275,15 @@ public class MainActivity extends AppCompatActivity {
                             .setPopUpTo(startDestinationId, false)
                             .build();
                     try {
-                        controller.navigate(item.getItemId(), null, options);
+                        controller.navigate(itemId, null, options);
                     } catch (IllegalArgumentException e) {
-                        Log.e("MainActivityNav", "no destination for bar item " + item.getItemId(), e);
+                        Log.e("MainActivityNav", "no destination for bar item " + itemId, e);
                         return false;
                     }
                     if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
-                        logNavState(controller, "right after tap " + item.getItemId());
+                        logNavState(controller, "right after tap " + itemId);
                         binding.mainNavHostFragment.postDelayed(
-                                () -> logNavState(controller, "after tap " + item.getItemId()), 700);
+                                () -> logNavState(controller, "after tap " + itemId), 700);
                     }
                     return true;
                 });
@@ -319,8 +305,8 @@ public class MainActivity extends AppCompatActivity {
                 value = getIntent().getIntExtra(DATA_USAGE_VALUE, 0);
 
                 if (value == DATA_USAGE_SYSTEM) {
-                    binding.bottomNavigationView.setVisibility(View.GONE);
-                    binding.bottomNavigationView.setSelectedItemId(R.id.bottom_menu_app_data_usage);
+                    binding.bottomBarFooter.setVisibility(View.GONE);
+                    binding.bottomNavigationView.selectSilently(R.id.bottom_menu_app_data_usage);
                     setScreenTitle(getString(R.string.system_data_usage));
                     binding.mainRoot.setShowNavigationButtonAsBack(true);
                     controller.navigate(R.id.system_data_usage);  // >> working
@@ -459,6 +445,19 @@ public class MainActivity extends AppCompatActivity {
         }
         int background = getResources().getColor(R.color.background, getTheme());
         com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.mainRoot, background);
+        tintOverflowIcon();
+    }
+
+    private void tintOverflowIcon() {
+        if (binding == null || binding.mainRoot == null) {
+            return;
+        }
+        android.graphics.drawable.Drawable overflow = binding.mainRoot.getToolbar().getOverflowIcon();
+        if (overflow != null) {
+            int tint = getResources().getColor(R.color.text_primary, getTheme());
+            overflow.mutate().setTint(tint);
+            binding.mainRoot.getToolbar().setOverflowIcon(overflow);
+        }
     }
 
     /**
@@ -694,9 +693,10 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        // the app bar carries one action: the ⋮ that opens the grid menu. Inflating it here
-        // rather than on the toolbar directly keeps it when the action bar re-creates the menu.
         getMenuInflater().inflate(R.menu.toolbar_more_menu, menu);
+        if (binding != null && binding.mainRoot != null) {
+            binding.mainRoot.getToolbar().post(this::tintOverflowIcon);
+        }
         return true;
     }
 

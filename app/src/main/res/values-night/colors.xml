@@ -116,4 +116,6 @@
     <color name="oneui_widget_accent">#4CD964</color>
     <color name="oneui_widget_dot_mobile">#F5822A</color>
     <color name="oneui_widget_dot_wifi">#4CD964</color>
+    <color name="oneui_chart_band_a">#33000000</color>
+    <color name="oneui_chart_band_b">#08FFFFFF</color>
 </resources>

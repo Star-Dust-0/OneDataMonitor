@@ -50,6 +50,7 @@
 
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
+        <item name="colorControlNormal">@color/text_primary</item>
         <item name="android:fontFamily">sec</item>
         <!-- Same as the light theme: without these, fields and chips fall back to Material
              defaults in dark only, and split-touch behaves differently between themes. -->

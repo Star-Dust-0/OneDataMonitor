@@ -282,6 +282,29 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         mSatView.setOnLongClickListener(this::onLongClick);
         mSunView.setOnLongClickListener(this::onLongClick);
 
+        int[] dayLabelIds = new int[] {
+                R.id.label_mon, R.id.label_tue, R.id.label_wed,
+                R.id.label_thurs, R.id.label_fri, R.id.label_sat, R.id.label_sun
+        };
+        int dow = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK);
+        int todayIdx = (dow == java.util.Calendar.SUNDAY) ? 6 : (dow - java.util.Calendar.MONDAY);
+        int badgeText = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.background);
+        int normalText = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary);
+        for (int i = 0; i < dayLabelIds.length; i++) {
+            TextView lbl = mOverview.findViewById(dayLabelIds[i]);
+            if (lbl != null) {
+                if (i == todayIdx) {
+                    lbl.setBackgroundResource(R.drawable.oneui_chart_today_badge);
+                    lbl.setTextColor(badgeText);
+                    lbl.setTypeface(null, android.graphics.Typeface.BOLD);
+                } else {
+                    lbl.setBackground(null);
+                    lbl.setTextColor(normalText);
+                    lbl.setTypeface(null, android.graphics.Typeface.NORMAL);
+                }
+            }
+        }
+
         mRefreshOverview = view.findViewById(R.id.overview_refresh);
         mOverviewLoadError = view.findViewById(R.id.overview_load_error);
 

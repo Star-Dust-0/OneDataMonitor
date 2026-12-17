@@ -20,11 +20,24 @@
         app:layout_location="main_content"
         app:navGraph="@navigation/nav_graph" />
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/bottomNavigationView"
+    <FrameLayout
+        android:id="@+id/bottom_bar_footer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:layout_location="footer"
-        app:menu="@menu/bottom_nav_menu" />
+        android:background="@color/background"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp"
+        app:layout_location="footer">
+
+        <com.drnoob.datamonitor.ui.widget.OneUiFloatingNavBar
+            android:id="@+id/bottomNavigationView"
+            android:layout_width="match_parent"
+            android:layout_height="64dp" />
+
+    </FrameLayout>
 
 </dev.oneuiproject.oneui.layout.ToolbarLayout>
