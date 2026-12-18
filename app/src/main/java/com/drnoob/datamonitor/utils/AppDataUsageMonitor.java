@@ -153,7 +153,15 @@ public class AppDataUsageMonitor extends Service {
             Type type = TypeToken.getParameterized(List.class, AppDataUsageModel.class).getType();
             Gson gson = new Gson();
             String s = appPrefs.getString("monitor_apps_list", null);
-            List<AppDataUsageModel> list = gson.fromJson(s, type);
+            List<AppDataUsageModel> list;
+            try {
+                list = gson.fromJson(s, type);
+            } catch (RuntimeException invalidSavedList) {
+                Log.w(TAG, "onReceive: saved app-limit list is invalid; stopping monitor", invalidSavedList);
+                stopMonitor(context);
+                context.stopService(new Intent(context, AppDataUsageMonitor.class));
+                return;
+            }
             if (list == null || list.isEmpty()) {
                 stopMonitor(context);
                 context.stopService(new Intent(context, AppDataUsageMonitor.class));
@@ -164,11 +172,13 @@ public class AppDataUsageMonitor extends Service {
                 rescheduleMonitor(context);
                 return;
             }
-            long periodEnd = 0L;
+            final long periodEnd;
             try {
                 periodEnd = getTimePeriod(context, SESSION_TODAY, 1)[1];
             } catch (ParseException e) {
-                Log.w(TAG, "onReceive: unable to determine the current usage period", e);
+                Log.w(TAG, "onReceive: unable to determine the current usage period; retrying later", e);
+                rescheduleMonitor(context);
+                return;
             }
 
             for (AppDataUsageModel appModel : list) {
