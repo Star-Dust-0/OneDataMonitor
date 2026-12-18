@@ -569,20 +569,24 @@ public class CompoundNotification extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (intent.getAction().equals(Intent.ACTION_SCREEN_OFF)) {
-                // Screen turned off. Cancel task
-                try {
-                    mTimerTask.cancel();
-                    isServiceRunning = false;
-                }
-                catch (Exception e) {
-                    e.printStackTrace();
-                }
+            boolean isCombined = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean("combine_notifications", false);
+            if (!isCombined || intent == null) {
+                return;
             }
-            else {
-                if (!isServiceRunning) {
-                    restartService(context, true, false);
+
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                // Pause one-second sampling while the screen is off.
+                try {
+                    if (mTimerTask != null) {
+                        mTimerTask.cancel();
+                    }
+                    isServiceRunning = false;
+                } catch (Exception e) {
+                    Log.w(TAG, "Unable to pause combined notification sampling", e);
                 }
+            } else if (!isServiceRunning) {
+                restartService(context, false, false);
             }
         }
     }
