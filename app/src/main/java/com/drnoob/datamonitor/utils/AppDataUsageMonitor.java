@@ -163,102 +163,98 @@ public class AppDataUsageMonitor extends Service {
                 rescheduleMonitor(context);
                 return;
             }
-            AppDataUsageModel model = null;
-            {
-                    long periodEnd = 0L;
+            long periodEnd = 0L;
+            try {
+                periodEnd = getTimePeriod(context, SESSION_TODAY, 1)[1];
+            } catch (ParseException e) {
+                Log.w(TAG, "onReceive: unable to determine the current usage period", e);
+            }
+
+            for (AppDataUsageModel appModel : list) {
+                if (appModel == null || appModel.getPackageName() == null) {
+                    Log.w(TAG, "onReceive: invalid monitored-app entry; skipping it");
+                    continue;
+                }
+
+                String jsonText = appPrefs.getString(appModel.getPackageName(), null);
+                if (jsonText == null) {
+                    continue;
+                }
+
+                final String[] data;
+                try {
+                    data = gson.fromJson(jsonText, String[].class);
+                } catch (RuntimeException parseError) {
+                    Log.w(TAG, "onReceive: invalid saved limit for " + appModel.getPackageName(), parseError);
+                    continue;
+                }
+                if (data == null || data.length < 3) {
+                    Log.w(TAG, "onReceive: incomplete saved limit for " + appModel.getPackageName());
+                    continue;
+                }
+
+                appModel.setDataLimit(data[1]);
+                appModel.setDataType(data[2]);
+                appModel.setIsAppsList(false);
+
+                String isNotificationShown = data.length > 3 ? data[3] : "no";
+                long shownPeriodEnd = 0L;
+                if (data.length > 4) {
                     try {
-                        periodEnd = getTimePeriod(context, SESSION_TODAY, 1)[1];
-                    } catch (ParseException e) {
-                        e.printStackTrace();
+                        shownPeriodEnd = Long.parseLong(data[4]);
+                    } catch (NumberFormatException ignored) {
+                        shownPeriodEnd = 0L;
                     }
-                    for (int i = 0; i < list.size(); i++) {
-                        String jsonText = appPrefs.getString(list.get(i).getPackageName(), null);
-                        if (jsonText != null) {
-                            String[] data = gson.fromJson(jsonText, String[].class);
-                            if (data == null || data.length < 3 || list.get(i) == null) {
-                                Log.w(TAG, "onReceive: invalid saved app-limit entry; skipping it");
-                                continue;
-                            }
-                            model = list.get(i);
-                            model.setDataLimit(data[1]);
-                            model.setDataType(data[2]);
-                            model.setIsAppsList(false);
-                            String isNotificationShown;
-                            if (data.length > 3) {
-                                isNotificationShown = data[3];
-                            }
-                            else {
-                                isNotificationShown = "no";
-                            }
-                            long shownPeriodEnd = 0L;
-                            if (data.length > 4) {
-                                try {
-                                    shownPeriodEnd = Long.parseLong(data[4]);
-                                } catch (NumberFormatException e) {
-                                    shownPeriodEnd = 0L;
-                                }
-                            }
-                            // The flag only holds for the period it was set in; when the session
-                            // window rolls over the app is alerted again in the new period.
-                            if (shownPeriodEnd != periodEnd) {
-                                isNotificationShown = "no";
-                            }
+                }
+                if (shownPeriodEnd != periodEnd) {
+                    isNotificationShown = "no";
+                }
 
-                            try {
-                                ApplicationInfo appInfo = context.getPackageManager()
-                                        .getApplicationInfo(list.get(i).getPackageName(), 0);
-                                Long[] appUsage = getAppMobileDataUsage(context, appInfo.uid, SESSION_TODAY);
-                                if (appUsage == null || appUsage.length < 3
-                                        || appUsage[0] == null || appUsage[1] == null || appUsage[2] == null) {
-                                    Log.w(TAG, "onReceive: NetworkStats returned an incomplete usage snapshot");
-                                    continue;
-                                }
+                try {
+                    ApplicationInfo appInfo = context.getPackageManager()
+                            .getApplicationInfo(appModel.getPackageName(), 0);
+                    Long[] appUsage = getAppMobileDataUsage(context, appInfo.uid, SESSION_TODAY);
+                    if (appUsage == null || appUsage.length < 3
+                            || appUsage[0] == null || appUsage[1] == null || appUsage[2] == null) {
+                        Log.w(TAG, "onReceive: NetworkStats returned an incomplete usage snapshot");
+                        continue;
+                    }
 
-                                // Compare raw bytes, not the rounded two-decimal display string. This
-                                // prevents threshold delays and avoids parsing locale-formatted numbers.
-                                boolean limitInGb = model.getDataType().equals("1");
-                                double limitBytes = Double.parseDouble(model.getDataLimit())
-                                        * 1048576d * (limitInGb ? 1024d : 1d);
-                                long usedBytes = appUsage[2];
+                    // Compare raw bytes rather than rounded, locale-formatted display text.
+                    boolean limitInGb = "1".equals(appModel.getDataType());
+                    double limitBytes = Double.parseDouble(appModel.getDataLimit())
+                            * 1048576d * (limitInGb ? 1024d : 1d);
+                    long usedBytes = appUsage[2];
 
-                                if (usedBytes >= limitBytes) {
-                                    if (isNotificationShown.equals("no")) {
-                                        String limitText = model.getDataLimit() + " " + context.getString(
-                                                limitInGb ? R.string.data_type_gb : R.string.data_type_mb);
-                                        double divisor = limitInGb ? 1073741824d : 1048576d;
-                                        String usedText = String.format(Locale.getDefault(), "%.2f", usedBytes / divisor)
-                                                + " " + context.getString(limitInGb ? R.string.data_type_gb : R.string.data_type_mb);
-                                        if (showNotification(context, model.getAppName(), model.getPackageName(), usedText, limitText)) {
-                                            data = new String[] {data[0], data[1], data[2], "yes", String.valueOf(periodEnd)};
-                                            jsonText = gson.toJson(data, String[].class);
-                                            appPrefs.edit().putString(model.getPackageName(), jsonText).apply();
-                                        }
-                                    }
-                                    else {
+                    if (usedBytes >= limitBytes && "no".equals(isNotificationShown)) {
+                        String unit = context.getString(
+                                limitInGb ? R.string.data_type_gb : R.string.data_type_mb);
+                        String limitText = appModel.getDataLimit() + " " + unit;
+                        double divisor = limitInGb ? 1073741824d : 1048576d;
+                        String usedText = String.format(Locale.getDefault(), "%.2f", usedBytes / divisor)
+                                + " " + unit;
 
-                                    }
-
-                                }
-
-
-
-                                Log.e(TAG, "onReceive: " + totalDataUsed + " " + model.getDataLimit() + "  " + model.getDataType() );
-
-                            } catch (RemoteException e) {
-                                e.printStackTrace();
-                            } catch (ParseException e) {
-                                e.printStackTrace();
-                            } catch (PackageManager.NameNotFoundException e) {
-                                Log.w(TAG, "onReceive: monitored package is no longer installed", e);
-                            } catch (NumberFormatException e) {
-                                Log.w(TAG, "onReceive: invalid saved app data limit", e);
-                            }
+                        if (showNotification(context, appModel.getAppName(), appModel.getPackageName(),
+                                usedText, limitText)) {
+                            String[] updatedData = new String[]{
+                                    data[0], data[1], data[2], "yes", String.valueOf(periodEnd)
+                            };
+                            appPrefs.edit().putString(appModel.getPackageName(),
+                                    gson.toJson(updatedData, String[].class)).apply();
                         }
                     }
-                    setRepeating(context);
+
+                    Log.d(TAG, "App limit check: " + appModel.getPackageName()
+                            + ", used bytes=" + usedBytes + ", limit bytes=" + (long) limitBytes);
+                } catch (RemoteException | ParseException | PackageManager.NameNotFoundException
+                         | NumberFormatException e) {
+                    Log.w(TAG, "onReceive: app limit check failed for " + appModel.getPackageName(), e);
+                } catch (SecurityException e) {
+                    Log.w(TAG, "onReceive: usage access was revoked during the check", e);
                 }
             }
 
+            setRepeating(context);
         }
 
         private boolean showNotification(Context context, String appName, String packageName, String used, String limit) {
