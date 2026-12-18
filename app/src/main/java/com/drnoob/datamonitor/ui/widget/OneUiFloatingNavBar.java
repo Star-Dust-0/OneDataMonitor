@@ -76,18 +76,16 @@ public class OneUiFloatingNavBar extends FrameLayout {
     public OneUiFloatingNavBar(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
 
-        setBackgroundResource(dev.oneuiproject.oneui.design.R.drawable.oui_des_floating_action_bar_layout_bg);
-        setElevation(getResources().getDimension(
-                dev.oneuiproject.oneui.design.R.dimen.oui_des_floating_action_bar_elevation));
+        setBackgroundResource(R.drawable.oneui_floating_bar_bg);
+        setElevation(dp(6));
         setClipToOutline(true);
         setClipChildren(true);
 
-        int barHeight = dp(64);
+        int barHeight = dp(62);
         setMinimumHeight(barHeight);
 
         activePill = new View(context);
-        activePill.setBackgroundResource(
-                dev.oneuiproject.oneui.design.R.drawable.oui_des_floating_action_bar_selected_btn_bg);
+        activePill.setBackgroundResource(R.drawable.oneui_floating_bar_pill);
         addView(activePill, new LayoutParams(0, LayoutParams.MATCH_PARENT));
 
         itemsRow = new LinearLayout(context);
@@ -114,8 +112,7 @@ public class OneUiFloatingNavBar extends FrameLayout {
         item.setClickable(true);
         item.setFocusable(true);
         item.setPadding(dp(4), dp(6), dp(4), dp(6));
-        item.setBackgroundResource(
-                dev.oneuiproject.oneui.design.R.drawable.oui_des_floating_action_bar_unselected_ripple);
+        item.setBackgroundResource(R.drawable.oneui_floating_bar_item_ripple);
 
         ImageView icon = new ImageView(context);
         icon.setImageResource(iconRes);

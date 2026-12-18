@@ -859,8 +859,15 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                 if (parent == null || parent.getHeight() <= 0) {
                     return;
                 }
+                int available = Math.max(0,
+                        parent.getHeight() - parent.getPaddingTop() - parent.getPaddingBottom());
                 android.view.ViewGroup.LayoutParams lp = bar.getLayoutParams();
-                lp.height = Math.max(2, (int) (parent.getHeight() * pct));
+                if (pct <= 0f) {
+                    lp.height = 0;
+                } else {
+                    int minDot = Math.max(2, lp.width > 0 ? lp.width : 2);
+                    lp.height = Math.min(available, Math.max(minDot, Math.round(available * pct)));
+                }
                 bar.setLayoutParams(lp);
                 if (com.drnoob.datamonitor.BuildConfig.DEBUG) {
                     android.util.Log.d("ChartSeed", "bar=" + bar.getId()
