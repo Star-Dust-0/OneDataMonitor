@@ -14,6 +14,8 @@ A data usage monitor for Android, rebuilt in Samsung One UI 9. It tracks mobile 
 
 ## Screenshots
 
+The automated refresh updates selected screens using captures from the running app on a GitHub Actions Android Emulator. Other curated screenshots are retained.
+
 | Home | App usage | Data plan |
 | --- | --- | --- |
 | <img src="docs/screenshots/01-home.png" width="240"/> | <img src="docs/screenshots/02-app-usage.png" width="240"/> | <img src="docs/screenshots/03-data-plan.png" width="240"/> |
@@ -25,7 +27,6 @@ A data usage monitor for Android, rebuilt in Samsung One UI 9. It tracks mobile 
 | Home in dark mode | Widget style and colors | Widgets on the home screen |
 | --- | --- | --- |
 | <img src="docs/screenshots/07-home-dark.png" width="240"/> | <img src="docs/screenshots/08-widget-style.png" width="240"/> | <img src="docs/screenshots/09-widget-home.png" width="240"/> |
-
 ## Features
 
 | Feature | What it does |
