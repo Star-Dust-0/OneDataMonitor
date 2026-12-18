@@ -250,9 +250,6 @@ public class LiveNetworkMonitor extends Service {
                 .getBoolean("lockscreen_notification", false);
 
         if (isNetworkConnected) {
-            if (!isLiveNetworkReceiverRegistered) {
-                registerNetworkReceiver(context);
-            }
             if (serviceRestart) {
                 updateInitialData();
             }
@@ -308,9 +305,6 @@ public class LiveNetworkMonitor extends Service {
                     e.printStackTrace();
                 }
                 mLiveNetworkMonitor.stopForeground(true);
-                if (isLiveNetworkReceiverRegistered) {
-                    unregisterNetworkReceiver();
-                }
                 isTaskPaused = true;
                 return;
             } else {
