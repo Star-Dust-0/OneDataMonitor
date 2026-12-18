@@ -219,7 +219,7 @@ public class CompoundNotification extends Service {
                     updateNotification(CompoundNotification.this, interval);
                     interval++;
                     int elapsedTime = PreferenceManager.getDefaultSharedPreferences(CompoundNotification.this)
-                            .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
+                            .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
                     elapsedTime /= 1000;
                     if (interval > elapsedTime) {
                         interval = 1;
@@ -303,7 +303,7 @@ public class CompoundNotification extends Service {
                 .getString("combined_notification_icon", ICON_NETWORK_SPEED);
 
         int elapsedTime = PreferenceManager.getDefaultSharedPreferences(context)
-                .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
+                .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
         elapsedTime /= 1000;
 
         int percent = 0;
@@ -637,7 +637,7 @@ public class CompoundNotification extends Service {
                     interval++;
                     serviceRestart = false;
                     int elapsedTime = PreferenceManager.getDefaultSharedPreferences(context)
-                            .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
+                            .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
                     elapsedTime /= 1000;
                     if (interval > elapsedTime) {
                         interval = 1;
