@@ -281,33 +281,26 @@ public class SetupFragment extends Fragment {
             mSetupNotification.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
-                        showAlarmPermissionDeniedDialog(requireContext());
-                        mSetupNotification.setChecked(false);
+                    boolean isCombinedNotifiationEnabled = PreferenceManager.getDefaultSharedPreferences(getContext())
+                            .getBoolean("combine_notifications", false);
+                    if (isCombinedNotifiationEnabled) {
+                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.error_combine_notifications_enabled), Toast.LENGTH_SHORT);
+                        mSetupNotification.setChecked(true);
                     }
                     else {
-                        boolean isCombinedNotifiationEnabled = PreferenceManager.getDefaultSharedPreferences(getContext())
-                                .getBoolean("combine_notifications", false);
-                        if (isCombinedNotifiationEnabled) {
-                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.error_combine_notifications_enabled), Toast.LENGTH_SHORT);
-                            mSetupNotification.setChecked(true);
+                        boolean isChecked = PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean("setup_notification", false);
+                        if (isChecked) {
+                            getContext().startService(new Intent(getContext(), NotificationService.class));
+                            Log.d(TAG, "onPreferenceClick: Notification started");
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_notification_enabled), Toast.LENGTH_SHORT);
                         }
                         else {
-                            boolean isChecked = PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean("setup_notification", false);
-                            if (isChecked) {
-                                getContext().startService(new Intent(getContext(), NotificationService.class));
-                                Log.d(TAG, "onPreferenceClick: Notification started");
-                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_notification_enabled), Toast.LENGTH_SHORT);
-                            }
-                            else {
-                                getContext().stopService(new Intent(getContext(), NotificationService.class));
-                                Log.d(TAG, "onPreferenceClick: Notification stopped");
-                                snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.notification_disabled), Toast.LENGTH_SHORT);
-                            }
+                            getContext().stopService(new Intent(getContext(), NotificationService.class));
+                            Log.d(TAG, "onPreferenceClick: Notification stopped");
+                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.notification_disabled), Toast.LENGTH_SHORT);
                         }
-                        snackbar.show();
                     }
+                    snackbar.show();
                     return false;
                 }
             });
