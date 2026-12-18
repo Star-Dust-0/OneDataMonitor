@@ -36,6 +36,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.Manifest;
 import android.content.pm.PackageManager;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
@@ -77,10 +78,8 @@ public class AppDataUsageMonitor extends Service {
         super.onCreate();
         startForegroundCompat();
         startMonitor(this);
-        AlarmManager manager = (AlarmManager) getSystemService(ALARM_SERVICE);
-        Intent intent = new Intent(this, AppDataMonitor.class);
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(this, 1, intent, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
-        com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
+        // Run the first check immediately; subsequent checks use the user's inexact interval.
+        sendBroadcast(new Intent(this, AppDataMonitor.class));
     }
 
     private void startForegroundCompat() {
@@ -119,15 +118,40 @@ public class AppDataUsageMonitor extends Service {
         intentFilter.setPriority(100);
         intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
-        context.registerReceiver(appDataMonitor, intentFilter);
+        try {
+            context.registerReceiver(appDataMonitor, intentFilter);
+        } catch (IllegalArgumentException alreadyRegistered) {
+            Log.d(TAG, "startMonitor: receiver already registered");
+        }
     }
 
     public static void stopMonitor(Context context) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
+        if (manager != null) {
+            manager.cancel(getMonitorPendingIntent(context));
+        }
         try {
             context.unregisterReceiver(appDataMonitor);
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (IllegalArgumentException notRegistered) {
+            Log.d(TAG, "stopMonitor: receiver was not registered");
         }
+    }
+
+    private static PendingIntent getMonitorPendingIntent(Context context) {
+        Intent intent = new Intent(context, AppDataMonitor.class);
+        return PendingIntent.getBroadcast(context, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Re-arms the app-limit check after the selected interval without requiring exact alarms. */
+    public static void rescheduleMonitor(Context context) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
+        if (manager == null) return;
+        manager.cancel(getMonitorPendingIntent(context));
+        int interval = SharedPreferences.getAppDataLimitPrefs(context)
+                .getInt("app_data_monitor_interval", 300000);
+        manager.set(AlarmManager.RTC, System.currentTimeMillis() + Math.max(60000, interval),
+                getMonitorPendingIntent(context));
     }
 
     public static class AppDataMonitor extends BroadcastReceiver {
@@ -135,22 +159,23 @@ public class AppDataUsageMonitor extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (!com.drnoob.datamonitor.Common.hasUsageAccess(context)) {
-                // The per-app read below would throw for every app in the list. Skip this tick and
-                // say why; the receiver is called again on the next schedule.
-                Log.w(TAG, "onReceive: usage access is missing, skipping the app monitor check");
+            android.content.SharedPreferences appPrefs = SharedPreferences.getAppDataLimitPrefs(context);
+            Type type = TypeToken.getParameterized(List.class, AppDataUsageModel.class).getType();
+            Gson gson = new Gson();
+            String s = appPrefs.getString("monitor_apps_list", null);
+            List<AppDataUsageModel> list = gson.fromJson(s, type);
+            if (list == null || list.isEmpty()) {
+                stopMonitor(context);
+                context.stopService(new Intent(context, AppDataUsageMonitor.class));
                 return;
             }
-            Type type = TypeToken.getParameterized(List.class, AppDataUsageModel.class).getType();
+            if (!com.drnoob.datamonitor.Common.hasUsageAccess(context)) {
+                Log.w(TAG, "onReceive: usage access is missing, skipping this app-limit check");
+                rescheduleMonitor(context);
+                return;
+            }
             AppDataUsageModel model = null;
-            Gson gson = new Gson();
-            String s = SharedPreferences.getAppDataLimitPrefs(context).getString("monitor_apps_list", null);
-            List<AppDataUsageModel> list = gson.fromJson(s, type);
-            if (list != null) {
-                if (list.size() < 1) {
-                    stopMonitor(context);
-                }
-                else {
+            {
                     long periodEnd = 0L;
                     try {
                         periodEnd = getTimePeriod(context, SESSION_TODAY, 1)[1];
@@ -158,7 +183,7 @@ public class AppDataUsageMonitor extends Service {
                         e.printStackTrace();
                     }
                     for (int i = 0; i < list.size(); i++) {
-                        String jsonText = SharedPreferences.getAppDataLimitPrefs(context).getString(list.get(i).getPackageName(), null);
+                        String jsonText = appPrefs.getString(list.get(i).getPackageName(), null);
                         if (jsonText != null) {
                             String[] data = gson.fromJson(jsonText, String[].class);
                             model = list.get(i);
@@ -187,8 +212,10 @@ public class AppDataUsageMonitor extends Service {
                             }
 
                             try {
-                                String totalData = formatData(getAppMobileDataUsage(context, context.getPackageManager().getApplicationInfo(list.get(i).getPackageName(), 0).uid, SESSION_TODAY)[0],
-                                        getAppMobileDataUsage(context, context.getPackageManager().getApplicationInfo(list.get(i).getPackageName(), 0).uid, SESSION_TODAY)[1])[2];
+                                ApplicationInfo appInfo = context.getPackageManager()
+                                        .getApplicationInfo(list.get(i).getPackageName(), 0);
+                                Long[] appUsage = getAppMobileDataUsage(context, appInfo.uid, SESSION_TODAY);
+                                String totalData = formatData(appUsage[0], appUsage[1])[2];
                                 String totalDataType = totalData.split("\\s+")[1];
                                 Float totalDataUsed = Float.parseFloat(totalData.split("\\s+")[0]);
                                 // The limit is stored as the text the reader typed, and the input
@@ -215,7 +242,7 @@ public class AppDataUsageMonitor extends Service {
                                         if (showNotification(context, model.getAppName(), model.getPackageName(), usedText, limitText)) {
                                             data = new String[] {data[0], data[1], data[2], "yes", String.valueOf(periodEnd)};
                                             jsonText = gson.toJson(data, String[].class);
-                                            SharedPreferences.getAppDataLimitPrefs(context).edit().putString(model.getPackageName(), jsonText).apply();
+                                            appPrefs.edit().putString(model.getPackageName(), jsonText).apply();
                                         }
                                     }
                                     else {
@@ -261,11 +288,7 @@ public class AppDataUsageMonitor extends Service {
         }
 
         private static void setRepeating(Context context) {
-            Intent intent = new Intent(context, AppDataUsageMonitor.AppDataMonitor.class);
-            PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
-            AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
-            com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis() + 60000, pendingIntent);
-
+            rescheduleMonitor(context);
         }
 
         private void restartMonitor(Context context) {
