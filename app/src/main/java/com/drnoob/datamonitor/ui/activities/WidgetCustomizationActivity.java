@@ -68,20 +68,27 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
 
     private SharedPreferences prefs;
     private int appWidgetId = android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
+    private int widgetStyle = -1;
+    private boolean isNumbersWidget = false;
     private int selectedBgColor;
     private int selectedOpacity;
     private int selectedBarColor;
     private int selectedWifiColor;
 
     private LinearLayout bgColorRow, barColorRow, wifiColorRow, previewCard;
+    private LinearLayout previewBarContainer, previewNumbersContainer;
     private TextView previewTitle, previewPercent, previewMobile, previewLimit,
             previewMobileLegend, previewWifiLegend, opacityValueText;
+    private TextView previewNumbersTitle, previewNumbersMobileLabel, previewNumbersMobileValue,
+            previewNumbersWifiLabel, previewNumbersWifiValue;
     private ImageView previewProgressImg;
     private View previewMobileDot, previewWifiDot;
+    private View previewNumbersMobileDot, previewNumbersWifiDot, previewNumbersDivider;
     private dev.oneuiproject.oneui.widget.SeekBarPlus opacitySeekBar;
 
     /** The opacity slider runs on the One UI seek bar: 0..80 on the bar is 20..100 in percent. */
     private static final int OPACITY_MIN = 20;
+    private static final int DEFAULT_OPACITY = 80;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -106,10 +113,16 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
         appWidgetId = getIntent().getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID,
                 android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID);
+        widgetStyle = OneUiWidgetHelper.getStyleForWidgetId(this, appWidgetId);
+        isNumbersWidget = (widgetStyle == OneUiWidgetHelper.STYLE_NUMBERS_2X1
+                || widgetStyle == OneUiWidgetHelper.STYLE_NUMBERS_2X2
+                || widgetStyle == OneUiWidgetHelper.STYLE_NUMBERS_4X1
+                || widgetStyle == OneUiWidgetHelper.STYLE_NUMBERS_4X2);
+
         selectedBgColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, appWidgetId),
                 prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, 0));
         selectedOpacity = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, appWidgetId),
-                prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, 60));
+                prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, DEFAULT_OPACITY));
         selectedBarColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, appWidgetId),
                 prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR,
                         androidx.core.content.ContextCompat.getColor(this, R.color.oneui_blue)));
@@ -118,6 +131,9 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
                         androidx.core.content.ContextCompat.getColor(this, R.color.oneui_wifi_icon)));
 
         previewCard = findViewById(R.id.preview_widget_card);
+        previewBarContainer = findViewById(R.id.preview_bar_container);
+        previewNumbersContainer = findViewById(R.id.preview_numbers_container);
+
         previewTitle = findViewById(R.id.preview_title);
         previewPercent = findViewById(R.id.preview_percent);
         previewMobile = findViewById(R.id.preview_mobile);
@@ -127,6 +143,29 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         previewProgressImg = findViewById(R.id.preview_progress_img);
         previewMobileDot = findViewById(R.id.preview_mobile_dot);
         previewWifiDot = findViewById(R.id.preview_wifi_dot);
+
+        previewNumbersTitle = findViewById(R.id.preview_numbers_title);
+        previewNumbersMobileLabel = findViewById(R.id.preview_numbers_mobile_label);
+        previewNumbersMobileValue = findViewById(R.id.preview_numbers_mobile_value);
+        previewNumbersWifiLabel = findViewById(R.id.preview_numbers_wifi_label);
+        previewNumbersWifiValue = findViewById(R.id.preview_numbers_wifi_value);
+        previewNumbersMobileDot = findViewById(R.id.preview_numbers_mobile_dot);
+        previewNumbersWifiDot = findViewById(R.id.preview_numbers_wifi_dot);
+        previewNumbersDivider = findViewById(R.id.preview_numbers_divider);
+
+        previewBarContainer.setVisibility(isNumbersWidget ? View.GONE : View.VISIBLE);
+        previewNumbersContainer.setVisibility(isNumbersWidget ? View.VISIBLE : View.GONE);
+
+        TextView barColorLabel = findViewById(R.id.bar_color_label);
+        if (barColorLabel != null && isNumbersWidget) {
+            barColorLabel.setText(R.string.widget_mobile_dot_color_label);
+        }
+        if (widgetStyle == OneUiWidgetHelper.STYLE_BAR_2X1) {
+            View wifiLabel = findViewById(R.id.wifi_color_label);
+            View wifiCard = findViewById(R.id.wifi_color_card);
+            if (wifiLabel != null) wifiLabel.setVisibility(View.GONE);
+            if (wifiCard != null) wifiCard.setVisibility(View.GONE);
+        }
 
         bgColorRow = findViewById(R.id.bg_color_row);
         barColorRow = findViewById(R.id.bar_color_row);
@@ -166,11 +205,11 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
 
         resetBtn.setOnClickListener(v -> {
             selectedBgColor = 0;
-            selectedOpacity = 60;
+            selectedOpacity = DEFAULT_OPACITY;
             selectedBarColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_blue);
             selectedWifiColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_wifi_icon);
-            opacitySeekBar.setProgress(60 - OPACITY_MIN);
-            opacityValueText.setText("60%");
+            opacitySeekBar.setProgress(DEFAULT_OPACITY - OPACITY_MIN);
+            opacityValueText.setText(DEFAULT_OPACITY + "%");
             rebuildSwatchRows();
             updatePreview();
         });
@@ -322,6 +361,15 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         wDot.setShape(GradientDrawable.OVAL);
         wDot.setColor(selectedWifiColor);
         previewWifiDot.setBackground(wDot);
+
+        previewNumbersTitle.setTextColor(textSecondary);
+        previewNumbersMobileLabel.setTextColor(textSecondary);
+        previewNumbersMobileValue.setTextColor(textPrimary);
+        previewNumbersWifiLabel.setTextColor(textSecondary);
+        previewNumbersWifiValue.setTextColor(textPrimary);
+        previewNumbersDivider.setBackgroundColor(lightBg ? 0x14000000 : 0x1FFFFFFF);
+        previewNumbersMobileDot.setBackground(mDot.getConstantState().newDrawable().mutate());
+        previewNumbersWifiDot.setBackground(wDot.getConstantState().newDrawable().mutate());
     }
 
     private int dp(int value) {

@@ -238,7 +238,7 @@ public final class OneUiWidgetHelper {
         int bgColorPref = prefs.getInt(keyFor(PREF_WIDGET_BG_COLOR, appWidgetId),
                 prefs.getInt(PREF_WIDGET_BG_COLOR, 0));
         int bgOpacity = prefs.getInt(keyFor(PREF_WIDGET_BG_ALPHA, appWidgetId),
-                prefs.getInt(PREF_WIDGET_BG_ALPHA, 60));
+                prefs.getInt(PREF_WIDGET_BG_ALPHA, 80));
         String barKey = keyFor(PREF_WIDGET_BAR_COLOR, appWidgetId);
         int barColor = prefs.getInt(barKey,
                 prefs.getInt(PREF_WIDGET_BAR_COLOR, ContextCompat.getColor(context, R.color.oneui_blue)));
@@ -576,8 +576,11 @@ public final class OneUiWidgetHelper {
         return "Custom plan";
     }
 
-    /** Refreshes one widget instance, whichever of the eight providers owns it. */
-    public static void updateWidgetById(Context context, int appWidgetId) {
+    /** Returns the widget style constant for a given appWidgetId, or -1 if unknown. */
+    public static int getStyleForWidgetId(Context context, int appWidgetId) {
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            return -1;
+        }
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         Class<?>[] providers = new Class<?>[]{
                 OneUiBar2x1Widget.class,
@@ -598,10 +601,18 @@ public final class OneUiWidgetHelper {
             if (ids == null) continue;
             for (int id : ids) {
                 if (id == appWidgetId) {
-                    updateWidget(context, manager, appWidgetId, styles[i]);
-                    return;
+                    return styles[i];
                 }
             }
+        }
+        return -1;
+    }
+
+    /** Refreshes one widget instance, whichever of the eight providers owns it. */
+    public static void updateWidgetById(Context context, int appWidgetId) {
+        int style = getStyleForWidgetId(context, appWidgetId);
+        if (style != -1) {
+            updateWidget(context, AppWidgetManager.getInstance(context), appWidgetId, style);
         }
     }
 

@@ -16,6 +16,7 @@
     <string name="widget_bg_color_label">Background color</string>
     <string name="widget_bg_opacity_label">Background opacity</string>
     <string name="widget_bar_color_label">Progress bar &amp; mobile accent</string>
+    <string name="widget_mobile_dot_color_label">Mobile dot color</string>
     <string name="widget_wifi_color_label">Wi-Fi accent color</string>
     <string name="widget_customization_saved">Widget style applied</string>
     <string name="action_apply">Apply</string>
