@@ -222,11 +222,12 @@ public class AppDataUsageMonitor extends Service {
 
                     // Compare raw bytes rather than rounded, locale-formatted display text.
                     boolean limitInGb = "1".equals(appModel.getDataType());
-                    double limitBytes = Double.parseDouble(appModel.getDataLimit())
-                            * 1048576d * (limitInGb ? 1024d : 1d);
+                    double limitBytes = AppDataLimitCalculator.toBytes(appModel.getDataLimit(), limitInGb);
                     long usedBytes = appUsage[2];
 
-                    if (usedBytes >= limitBytes && "no".equals(isNotificationShown)) {
+                    if (AppDataLimitCalculator.isLimitReached(
+                            usedBytes, appModel.getDataLimit(), limitInGb)
+                            && "no".equals(isNotificationShown)) {
                         String unit = context.getString(
                                 limitInGb ? R.string.data_type_gb : R.string.data_type_mb);
                         String limitText = appModel.getDataLimit() + " " + unit;
