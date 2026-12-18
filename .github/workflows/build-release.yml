@@ -5,7 +5,7 @@ on:
     branches:
       - release/2.4.0
       - main
-      - feature/balanced-refresh-policy
+      - release/1.1.6
     tags:
       - 'v*'
   workflow_dispatch:
@@ -110,10 +110,12 @@ jobs:
           path: ${{ env.OUT_APK }}
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release/1.1.6'
         uses: softprops/action-gh-release@v2
         with:
-          name: OneDataMonitor ${{ github.ref_name }}
+          name: OneDataMonitor ${{ github.ref == 'refs/heads/release/1.1.6' && 'v1.1.6' || github.ref_name }}
+          tag_name: ${{ github.ref == 'refs/heads/release/1.1.6' && 'v1.1.6' || github.ref_name }}
+          target_commitish: main
           body: |
             ## OneDataMonitor v1.1.6
 
@@ -121,7 +123,8 @@ jobs:
             - Widget refresh now defaults to 5 minutes and uses inexact, non-wakeup Android alarms to reduce unnecessary device wakeups.
             - Data-usage notifications now default to a 5-minute refresh interval and use inexact, non-wakeup scheduling.
             - App data-limit monitoring now has a user-selectable interval: 1, 2, 5, 10 or 15 minutes (default: 5 minutes).
-            - Removed duplicate per-app network-usage queries during each monitoring cycle.
+            - Reduced redundant per-app network-usage queries and compare limits against raw byte counts, avoiding rounded-display threshold errors.
+            - Removed duplicate dynamic registrations of receivers already declared in the Android manifest.
             - Existing saved widget and notification refresh preferences are preserved.
 
             ### UI and compatibility
