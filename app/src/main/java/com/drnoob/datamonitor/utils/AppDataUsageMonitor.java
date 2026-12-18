@@ -72,6 +72,7 @@ public class AppDataUsageMonitor extends Service {
     // Kept above the per-app alert ids (190 + hash & 0x7FFF, so at most 32757) so the two
     // can never overwrite each other in the notification shade.
     private static final int MONITOR_NOTIFICATION_ID = 0x8000;
+    private static final String ACTION_CHECK_APP_LIMITS = "com.drnoob.datamonitor.action.CHECK_APP_LIMITS";
 
     @Override
     public void onCreate() {
@@ -79,7 +80,7 @@ public class AppDataUsageMonitor extends Service {
         startForegroundCompat();
         startMonitor(this);
         // Run the first check immediately; subsequent checks use the user's inexact interval.
-        sendBroadcast(new Intent(this, AppDataMonitor.class));
+        sendBroadcast(new Intent(this, AppDataMonitor.class).setAction(ACTION_CHECK_APP_LIMITS));
     }
 
     private void startForegroundCompat() {
@@ -118,6 +119,7 @@ public class AppDataUsageMonitor extends Service {
         intentFilter.setPriority(100);
         intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
+        intentFilter.addAction(ACTION_CHECK_APP_LIMITS);
         try {
             context.registerReceiver(appDataMonitor, intentFilter);
         } catch (IllegalArgumentException alreadyRegistered) {
