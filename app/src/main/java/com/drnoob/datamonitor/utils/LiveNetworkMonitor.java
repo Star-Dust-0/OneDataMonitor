@@ -568,19 +568,26 @@ public class LiveNetworkMonitor extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (intent.getAction().equals(Intent.ACTION_SCREEN_OFF)) {
-                // Screen turned off. Cancel task
+            boolean isEnabled = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean("network_signal_notification", false);
+            boolean isCombined = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean("combine_notifications", false);
+            if (!isEnabled || isCombined || intent == null) {
+                return;
+            }
+
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                // Pause sampling while the screen is off; resume on SCREEN_ON/USER_PRESENT.
                 try {
-                    mTimerTask.cancel();
+                    if (mTimerTask != null) {
+                        mTimerTask.cancel();
+                    }
                     isServiceRunning = false;
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    Log.w(TAG, "Unable to pause live network sampling", e);
                 }
-            }
-            else {
-                if (!isServiceRunning) {
-                    restartService(context, true, false);
-                }
+            } else if (!isServiceRunning) {
+                restartService(context, false, false);
             }
         }
     }
