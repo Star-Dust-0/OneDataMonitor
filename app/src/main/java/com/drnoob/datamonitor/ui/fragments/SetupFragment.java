@@ -463,7 +463,7 @@ public class SetupFragment extends Fragment {
                     TextView ok = footer.findViewById(R.id.ok);
 
                     int elapsedTIme = PreferenceManager.getDefaultSharedPreferences(getContext())
-                            .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
+                            .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
 
                     if (!isCombinedNotificationEnabled) {
                         intervalGroup.findViewById(R.id.interval_1_sec).setVisibility(View.GONE);
@@ -742,7 +742,7 @@ public class SetupFragment extends Fragment {
 
                             // Clamp combined-only sub-minute intervals when returning to the standalone notification.
                             int elapsedTime = PreferenceManager.getDefaultSharedPreferences(getContext())
-                                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
+                                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
                             String refreshGap = PreferenceManager.getDefaultSharedPreferences(getContext())
                                     .getString(NOTIFICATION_REFRESH_INTERVAL_SUMMARY, getContext().getString(R.string.option_5_min));
                             if (elapsedTime < 60000) {
