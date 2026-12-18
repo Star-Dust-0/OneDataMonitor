@@ -5,6 +5,7 @@ on:
     branches:
       - release/2.4.0
       - main
+      - feature/balanced-refresh-policy
       - release/1.1.6
     tags:
       - 'v*'
@@ -18,13 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # The project compiles with Java 21 source and target, and the workflow that builds this
       # branch every day runs on 21. Pinning 17 here failed the second dry run at
       # compileReleaseJavaWithJavac with "error: invalid source release: 21".
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -104,14 +105,14 @@ jobs:
           ls -lh "$OUT_APK"
 
       - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: OneDataMonitor-APK
           path: ${{ env.OUT_APK }}
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release/1.1.6'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: OneDataMonitor ${{ github.ref == 'refs/heads/release/1.1.6' && 'v1.1.6' || github.ref_name }}
           tag_name: ${{ github.ref == 'refs/heads/release/1.1.6' && 'v1.1.6' || github.ref_name }}
