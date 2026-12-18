@@ -5,6 +5,7 @@ on:
     branches:
       - release/2.4.0
       - main
+      - feature/balanced-refresh-policy
     tags:
       - 'v*'
   workflow_dispatch:
@@ -114,28 +115,22 @@ jobs:
         with:
           name: OneDataMonitor ${{ github.ref_name }}
           body: |
-            ## OneDataMonitor 1.0.0
+            ## OneDataMonitor v1.1.6
 
-            The first release of the One UI 9 rebuild.
+            ### Battery and refresh optimisation
+            - Widget refresh now defaults to 5 minutes and uses inexact, non-wakeup Android alarms to reduce unnecessary device wakeups.
+            - Data-usage notifications now default to a 5-minute refresh interval and use inexact, non-wakeup scheduling.
+            - App data-limit monitoring now has a user-selectable interval: 1, 2, 5, 10 or 15 minutes (default: 5 minutes).
+            - Removed duplicate per-app network-usage queries during each monitoring cycle.
+            - Existing saved widget and notification refresh preferences are preserved.
 
-            ### One UI 9 across the app
-            - One UI 9 colours, SamsungOne typography, sheets, dialogs and transitions on every screen.
+            ### UI and compatibility
+            - Reused the existing OneUI Design RadioItemViewGroup for the app-monitor interval selector.
+            - Kept live network-speed updates at one-second intervals.
+            - Kept the existing app features and the separate total-plan quota warning monitor unchanged.
 
-            ### Sheets and dialogs
-            - A shared One UI footer on every sheet, with the divider only between two buttons and a single button spanning the row.
-            - The SESL time picker and date picker, including the daily and monthly reset sheets.
-            - Alert dialogs and the crash report follow the same surface.
-
-            ### Per-app data limit
-            - Set a monthly limit for any app and get a notification naming the app, what it has used and the limit.
-            - The monitor starts as soon as a limit is saved, checks once a minute, and alerts once per app per period.
-
-            ### Elsewhere
-            - Redesigned first-launch setup.
-            - Widget style and colour customisation with live preview.
-            - In-app update check from Settings.
-
-            This build ships in English. Arabic strings are present but not complete.
+            ### Scheduling note
+            - Inexact alarms are intentionally used for non-time-critical refreshes. Android may defer them during Doze or other power-saving states; refresh timing is therefore best-effort rather than exact.
           files: ${{ env.OUT_APK }}
           draft: false
           prerelease: false
