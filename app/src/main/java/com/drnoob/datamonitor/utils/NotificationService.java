@@ -133,18 +133,8 @@ public class NotificationService extends Service {
                 e.printStackTrace();
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (mAlarmManager.canScheduleExactAlarms()) {
-                    com.drnoob.datamonitor.Common.setExactCompat(mAlarmManager, AlarmManager.RTC, System.currentTimeMillis(), mUpdaterPendingIntent);
-                }
-                else  {
-                    Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted" );
-                    Common.postAlarmPermissionDeniedNotification(this);
-                }
-            }
-            else {
-                com.drnoob.datamonitor.Common.setExactCompat(mAlarmManager, AlarmManager.RTC, System.currentTimeMillis(), mUpdaterPendingIntent);
-            }
+            // The first refresh is immediate; recurring refreshes are scheduled inexactly.
+            sendBroadcast(new Intent(this, NotificationUpdater.class));
         }
         else {
             onDestroy();
@@ -325,19 +315,9 @@ public class NotificationService extends Service {
             PendingIntent pi = PendingIntent.getBroadcast(context, 0, i, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
             AlarmManager alarmManager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
             int elapsedTime = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (alarmManager.canScheduleExactAlarms()) {
-                    com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC, System.currentTimeMillis() + elapsedTime, pi);
-                }
-                else  {
-                    Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted" );
-                    Common.postAlarmPermissionDeniedNotification(context);
-                }
-            }
-            else {
-                com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC, System.currentTimeMillis() + elapsedTime, pi);
-            }
+                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
+            // Data-usage notification refresh is not time-critical; let Android batch it.
+            alarmManager.set(AlarmManager.RTC, System.currentTimeMillis() + elapsedTime, pi);
         }
     }
 
