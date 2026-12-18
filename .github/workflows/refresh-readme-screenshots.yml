@@ -50,6 +50,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Capture real app screens on Android Emulator
+        timeout-minutes: 25
         env:
           APK_PATH: app-debug.apk
           CAPTURE_FINAL_PASS: '1'
@@ -62,7 +63,8 @@ jobs:
           EMULATOR="$ANDROID_HOME/emulator/emulator"
           ADB="$ANDROID_HOME/platform-tools/adb"
 
-          echo "y" | "$SDKMANAGER" --install "system-images;android-35;google_apis;x86_64"
+          echo "Installing Android 35 system image..."
+          timeout 10m bash -c 'yes | "$1" --install "system-images;android-35;google_apis;x86_64"' _ "$SDKMANAGER"
           echo "no" | "$AVDMANAGER" create avd \
             --name screenshot-api35 \
             --package "system-images;android-35;google_apis;x86_64" \
@@ -76,7 +78,13 @@ jobs:
             > "$RUNNER_TEMP/emulator.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/emulator.pid"
 
-          "$ADB" wait-for-device
+          echo "Waiting for emulator device (max 3 minutes)..."
+          timeout 180s "$ADB" wait-for-device || {
+            echo "::error::ADB did not detect the emulator within 3 minutes."
+            cat "$RUNNER_TEMP/emulator.log"
+            exit 1
+          }
+          echo "Waiting for Android boot completion (max 5 minutes)..."
           for attempt in $(seq 1 60); do
             booted=$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
             [ "$booted" = "1" ] && break
@@ -92,7 +100,12 @@ jobs:
           "$ADB" shell settings put global animator_duration_scale 0
           "$ADB" install -r app-debug.apk
 
-          python3 tools/screenshots/capture.py
+          echo "Starting screenshot capture harness (max 10 minutes)..."
+          timeout 10m python3 -u tools/screenshots/capture.py || {
+            echo "::error::Screenshot capture failed or exceeded 10 minutes."
+            cat "$RUNNER_TEMP/emulator.log"
+            exit 1
+          }
 
           "$ADB" emu kill || true
           wait "$(cat "$RUNNER_TEMP/emulator.pid")" || true
