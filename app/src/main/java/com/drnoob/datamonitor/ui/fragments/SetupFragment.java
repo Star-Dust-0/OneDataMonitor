@@ -365,7 +365,7 @@ public class SetupFragment extends Fragment {
 //                        TextView ok = footer.findViewById(R.id.ok);
 //
 //                        int elapsedTIme = PreferenceManager.getDefaultSharedPreferences(getContext())
-//                                .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
+//                                .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
 //                        switch (elapsedTIme) {
 //                            case 60000:
 //                                intervalGroup.check(R.id.interval_1_min);
@@ -740,11 +740,11 @@ public class SetupFragment extends Fragment {
                             getContext().startService(new Intent(getContext(), LiveNetworkMonitor.class));
                             getContext().startService(new Intent(getContext(), NotificationService.class));
 
-                            // Set notification refresh interval back to 1 min if changed
+                            // Clamp combined-only sub-minute intervals when returning to the standalone notification.
                             int elapsedTime = PreferenceManager.getDefaultSharedPreferences(getContext())
                                     .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
                             String refreshGap = PreferenceManager.getDefaultSharedPreferences(getContext())
-                                    .getString(NOTIFICATION_REFRESH_INTERVAL_SUMMARY, getContext().getString(R.string.option_1_min));
+                                    .getString(NOTIFICATION_REFRESH_INTERVAL_SUMMARY, getContext().getString(R.string.option_5_min));
                             if (elapsedTime < 60000) {
                                 // less than 1 min
                                 elapsedTime = 60000;
