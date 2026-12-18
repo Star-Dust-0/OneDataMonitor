@@ -225,8 +225,7 @@ public class AppDataUsageMonitor extends Service {
                     double limitBytes = AppDataLimitCalculator.toBytes(appModel.getDataLimit(), limitInGb);
                     long usedBytes = appUsage[2];
 
-                    if (AppDataLimitCalculator.isLimitReached(
-                            usedBytes, appModel.getDataLimit(), limitInGb)
+                    if (AppDataLimitCalculator.isLimitReached(usedBytes, limitBytes)
                             && "no".equals(isNotificationShown)) {
                         String unit = context.getString(
                                 limitInGb ? R.string.data_type_gb : R.string.data_type_mb);
