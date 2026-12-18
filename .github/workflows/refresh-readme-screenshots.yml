@@ -50,20 +50,52 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Capture real app screens on Android Emulator
-        uses: reactivecircus/android-emulator-runner@v2
         env:
           APK_PATH: app-debug.apk
           CAPTURE_FINAL_PASS: '1'
           CAPTURE_BATTERY: '0'
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          emulator-options: -no-window -no-audio -no-boot-anim -camera-back none -camera-front none
-          disable-animations: true
-          script: |
-            python3 tools/screenshots/capture.py
+          ANDROID_AVD_HOME: ${{ runner.temp }}/.android/avd
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          AVDMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          EMULATOR="$ANDROID_HOME/emulator/emulator"
+          ADB="$ANDROID_HOME/platform-tools/adb"
+
+          echo "y" | "$SDKMANAGER" --install "system-images;android-35;google_apis;x86_64"
+          echo "no" | "$AVDMANAGER" create avd \
+            --name screenshot-api35 \
+            --package "system-images;android-35;google_apis;x86_64" \
+            --device "pixel_6" \
+            --force
+
+          nohup "$EMULATOR" -avd screenshot-api35 \
+            -no-window -no-audio -no-boot-anim \
+            -camera-back none -camera-front none \
+            -gpu swiftshader_indirect -no-snapshot \
+            > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/emulator.pid"
+
+          "$ADB" wait-for-device
+          for attempt in $(seq 1 60); do
+            booted=$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+            [ "$booted" = "1" ] && break
+            sleep 5
+          done
+          [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || {
+            cat "$RUNNER_TEMP/emulator.log"
+            exit 1
+          }
+
+          "$ADB" shell settings put global window_animation_scale 0
+          "$ADB" shell settings put global transition_animation_scale 0
+          "$ADB" shell settings put global animator_duration_scale 0
+          "$ADB" install -r app-debug.apk
+
+          python3 tools/screenshots/capture.py
+
+          "$ADB" emu kill || true
+          wait "$(cat "$RUNNER_TEMP/emulator.pid")" || true
 
       - name: Validate and stage approved screenshots
         run: |
