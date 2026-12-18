@@ -80,12 +80,12 @@ jobs:
           copy_capture screen-final2-widget-config-light.png 08-widget-style.png
           python3 - <<'PY'
           from pathlib import Path
-          import re
+          import textwrap
           readme = Path("README.md")
           text = readme.read_text(encoding="utf-8")
           start = text.index("## Screenshots")
           end = text.index("\n## Features", start)
-          section = """## Screenshots
+          section = textwrap.dedent("""## Screenshots
 
           These screenshots are captured from the running Android app on a GitHub Actions Android Emulator (not mockups).
 
@@ -100,7 +100,7 @@ jobs:
           | Home in dark mode | Widget style and colors | Widgets on the home screen |
           | --- | --- | --- |
           | <img src="docs/screenshots/07-home-dark.png" width="240"/> | <img src="docs/screenshots/08-widget-style.png" width="240"/> | <img src="docs/screenshots/09-widget-home.png" width="240"/> |
-          """
+          """)
           text = text[:start] + section.rstrip() + text[end:]
           readme.write_text(text, encoding="utf-8")
           PY
