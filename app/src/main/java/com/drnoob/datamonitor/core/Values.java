@@ -114,8 +114,6 @@ public class Values {
     public static final String DATA_USAGE_WARNING_SHOWN = "data_usage_warning_shown";
     public static final String DATA_QUOTA_WARNING_SHOWN = "data_quota_warning_shown";
     public static final String DATA_USAGE_ALERT = "data_usage_alert";
-    public static final String WIDGET_REFRESH_INTERVAL_SUMMARY = "widget_refresh_interval_summary";
-    public static final String WIDGET_REFRESH_INTERVAL = "widget_refresh_interval";
     public static final String NOTIFICATION_REFRESH_INTERVAL_SUMMARY = "notification_refresh_interval_summary";
     public static final String NOTIFICATION_REFRESH_INTERVAL = "notification_refresh_interval";
     public static final String NOTIFICATION_MOBILE_DATA = "notification_mobile_data";

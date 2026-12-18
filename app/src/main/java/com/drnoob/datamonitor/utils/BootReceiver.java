@@ -34,6 +34,8 @@ public class BootReceiver extends BroadcastReceiver {
         Log.d(TAG, "onReceive: Boot complete");
         try {
             Common.refreshService(context);
+            // Alarms do not survive a reboot; re-arm the per-widget refresh schedule.
+            com.drnoob.datamonitor.Widget.OneUiWidgetHelper.scheduleWidgetRefresh(context);
         }
         catch (Exception e) {
             e.printStackTrace();

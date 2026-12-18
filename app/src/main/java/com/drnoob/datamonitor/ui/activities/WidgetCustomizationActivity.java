@@ -10,7 +10,6 @@ import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -75,16 +74,13 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
     private int selectedBarColor;
     private int selectedWifiColor;
 
-    private LinearLayout bgColorRow, barColorRow, wifiColorRow, previewCard;
-    private LinearLayout previewBarContainer, previewNumbersContainer;
-    private TextView previewTitle, previewPercent, previewMobile, previewLimit,
-            previewMobileLegend, previewWifiLegend, opacityValueText;
-    private TextView previewNumbersTitle, previewNumbersMobileLabel, previewNumbersMobileValue,
-            previewNumbersWifiLabel, previewNumbersWifiValue;
-    private ImageView previewProgressImg;
-    private View previewMobileDot, previewWifiDot;
-    private View previewNumbersMobileDot, previewNumbersWifiDot, previewNumbersDivider;
+    private LinearLayout bgColorRow, barColorRow, wifiColorRow;
+    private FrameLayout previewStage, previewContainer;
+    private TextView opacityValueText;
     private dev.oneuiproject.oneui.widget.SeekBarPlus opacitySeekBar;
+    private final android.os.Handler previewHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable previewRunnable = this::renderPreview;
 
     /** The opacity slider runs on the One UI seek bar: 0..80 on the bar is 20..100 in percent. */
     private static final int OPACITY_MIN = 20;
@@ -125,36 +121,13 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
                 prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, DEFAULT_OPACITY));
         selectedBarColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, appWidgetId),
                 prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR,
-                        androidx.core.content.ContextCompat.getColor(this, R.color.oneui_blue)));
+                        androidx.core.content.ContextCompat.getColor(this, R.color.oneui_orange)));
         selectedWifiColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, appWidgetId),
                 prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR,
                         androidx.core.content.ContextCompat.getColor(this, R.color.oneui_wifi_icon)));
 
-        previewCard = findViewById(R.id.preview_widget_card);
-        previewBarContainer = findViewById(R.id.preview_bar_container);
-        previewNumbersContainer = findViewById(R.id.preview_numbers_container);
-
-        previewTitle = findViewById(R.id.preview_title);
-        previewPercent = findViewById(R.id.preview_percent);
-        previewMobile = findViewById(R.id.preview_mobile);
-        previewLimit = findViewById(R.id.preview_limit);
-        previewMobileLegend = findViewById(R.id.preview_mobile_legend);
-        previewWifiLegend = findViewById(R.id.preview_wifi_legend);
-        previewProgressImg = findViewById(R.id.preview_progress_img);
-        previewMobileDot = findViewById(R.id.preview_mobile_dot);
-        previewWifiDot = findViewById(R.id.preview_wifi_dot);
-
-        previewNumbersTitle = findViewById(R.id.preview_numbers_title);
-        previewNumbersMobileLabel = findViewById(R.id.preview_numbers_mobile_label);
-        previewNumbersMobileValue = findViewById(R.id.preview_numbers_mobile_value);
-        previewNumbersWifiLabel = findViewById(R.id.preview_numbers_wifi_label);
-        previewNumbersWifiValue = findViewById(R.id.preview_numbers_wifi_value);
-        previewNumbersMobileDot = findViewById(R.id.preview_numbers_mobile_dot);
-        previewNumbersWifiDot = findViewById(R.id.preview_numbers_wifi_dot);
-        previewNumbersDivider = findViewById(R.id.preview_numbers_divider);
-
-        previewBarContainer.setVisibility(isNumbersWidget ? View.GONE : View.VISIBLE);
-        previewNumbersContainer.setVisibility(isNumbersWidget ? View.VISIBLE : View.GONE);
+        previewStage = findViewById(R.id.preview_stage);
+        previewContainer = findViewById(R.id.preview_container);
 
         TextView barColorLabel = findViewById(R.id.bar_color_label);
         if (barColorLabel != null && isNumbersWidget) {
@@ -206,7 +179,7 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         resetBtn.setOnClickListener(v -> {
             selectedBgColor = 0;
             selectedOpacity = DEFAULT_OPACITY;
-            selectedBarColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_blue);
+            selectedBarColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_orange);
             selectedWifiColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_wifi_icon);
             opacitySeekBar.setProgress(DEFAULT_OPACITY - OPACITY_MIN);
             opacityValueText.setText(DEFAULT_OPACITY + "%");
@@ -231,6 +204,30 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
                     OneUiWidgetHelper.updateWidgetById(this, appWidgetId);
                 } else {
                     OneUiWidgetHelper.updateAllOneUiWidgets(this);
+                }
+            });
+        }
+
+        // Refresh interval belongs to this widget instance, not to Setup: each widget keeps
+        // its own cadence and the scheduler arms one alarm for whichever comes due next.
+        dev.oneuiproject.oneui.widget.RadioItemViewGroup intervalGroup =
+                findViewById(R.id.widget_refresh_interval_group);
+        if (intervalGroup != null) {
+            int[] intervalIds = {R.id.widget_interval_1_min, R.id.widget_interval_2_min,
+                    R.id.widget_interval_5_min, R.id.widget_interval_10_min,
+                    R.id.widget_interval_15_min};
+            int currentInterval = OneUiWidgetHelper.getRefreshIntervalMs(this, appWidgetId);
+            for (int i = 0; i < OneUiWidgetHelper.REFRESH_INTERVALS_MS.length; i++) {
+                if (OneUiWidgetHelper.REFRESH_INTERVALS_MS[i] == currentInterval) {
+                    intervalGroup.check(intervalIds[i]);
+                }
+            }
+            intervalGroup.setOnCheckedChangeListener((group, checkedId) -> {
+                for (int i = 0; i < intervalIds.length; i++) {
+                    if (intervalIds[i] == checkedId) {
+                        OneUiWidgetHelper.setRefreshIntervalMs(this, appWidgetId,
+                                OneUiWidgetHelper.REFRESH_INTERVALS_MS[i]);
+                    }
                 }
             });
         }
@@ -327,49 +324,66 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         }
     }
 
+    /** Debounced so dragging the opacity slider does not re-inflate the widget every tick. */
     private void updatePreview() {
-        int resolvedBg = OneUiWidgetHelper.resolveBackgroundColor(this, selectedBgColor, selectedOpacity);
-        boolean lightBg = OneUiWidgetHelper.isLightColor(resolvedBg);
-        int textPrimary = lightBg ? 0xFF111114 : 0xFFFAFAFC;
-        int textSecondary = lightBg ? 0xFF6E6E73 : 0xFF9B9BA0;
-        int trackColor = lightBg ? 0x26000000 : 0x2EFFFFFF;
-        int strokeColor = lightBg ? 0x18000000 : 0x1FFFFFFF;
+        previewHandler.removeCallbacks(previewRunnable);
+        previewHandler.postDelayed(previewRunnable, 40);
+    }
 
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setShape(GradientDrawable.RECTANGLE);
-        cardBg.setCornerRadius(dp(26));
-        cardBg.setColor(resolvedBg);
-        cardBg.setStroke(dp(1), strokeColor);
-        previewCard.setBackground(cardBg);
+    /**
+     * The preview is this widget's real home-screen rendering: the same RemoteViews the
+     * provider pushes to the launcher, inflated here at the size the widget actually has
+     * (its resized options when known, otherwise its nominal size), bound to the real usage
+     * snapshot and the colours chosen above but not saved yet. There is no second, hand-drawn
+     * copy of the widget to drift out of sync with the eight real ones.
+     */
+    private void renderPreview() {
+        if (previewContainer == null) {
+            return;
+        }
+        int style = widgetStyle != -1 ? widgetStyle : OneUiWidgetHelper.STYLE_BAR_4X2;
+        int[] sizeDp = OneUiWidgetHelper.nominalSizeDp(style);
+        if (appWidgetId != android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID) {
+            android.os.Bundle options = android.appwidget.AppWidgetManager.getInstance(this)
+                    .getAppWidgetOptions(appWidgetId);
+            int optionWidth = options.getInt(
+                    android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+            int optionHeight = options.getInt(
+                    android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+            if (optionWidth > 0 && optionHeight > 0) {
+                sizeDp = new int[]{optionWidth, optionHeight};
+            }
+        }
+        int availableWidth = previewStage.getWidth()
+                - previewStage.getPaddingStart() - previewStage.getPaddingEnd();
+        if (availableWidth <= 0) {
+            availableWidth = getResources().getDisplayMetrics().widthPixels - dp(56);
+        }
+        int widthPx = Math.min(dp(sizeDp[0]), availableWidth);
+        int heightPx = Math.round(widthPx * (float) sizeDp[1] / (float) sizeDp[0]);
 
-        previewTitle.setTextColor(textSecondary);
-        previewPercent.setTextColor(textSecondary);
-        previewMobile.setTextColor(textPrimary);
-        previewLimit.setTextColor(textSecondary);
-        previewMobileLegend.setTextColor(textSecondary);
-        previewWifiLegend.setTextColor(textSecondary);
+        FrameLayout.LayoutParams containerParams =
+                new FrameLayout.LayoutParams(widthPx, heightPx, Gravity.CENTER);
+        previewContainer.setLayoutParams(containerParams);
+        previewContainer.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
+                        getResources().getDimension(R.dimen.widget_corner_radius));
+            }
+        });
+        previewContainer.setClipToOutline(true);
 
-        previewProgressImg.setImageBitmap(
-                OneUiWidgetHelper.renderProgressBarBitmap(72, selectedBarColor, trackColor));
-
-        GradientDrawable mDot = new GradientDrawable();
-        mDot.setShape(GradientDrawable.OVAL);
-        mDot.setColor(selectedBarColor);
-        previewMobileDot.setBackground(mDot);
-
-        GradientDrawable wDot = new GradientDrawable();
-        wDot.setShape(GradientDrawable.OVAL);
-        wDot.setColor(selectedWifiColor);
-        previewWifiDot.setBackground(wDot);
-
-        previewNumbersTitle.setTextColor(textSecondary);
-        previewNumbersMobileLabel.setTextColor(textSecondary);
-        previewNumbersMobileValue.setTextColor(textPrimary);
-        previewNumbersWifiLabel.setTextColor(textSecondary);
-        previewNumbersWifiValue.setTextColor(textPrimary);
-        previewNumbersDivider.setBackgroundColor(lightBg ? 0x14000000 : 0x1FFFFFFF);
-        previewNumbersMobileDot.setBackground(mDot.getConstantState().newDrawable().mutate());
-        previewNumbersWifiDot.setBackground(wDot.getConstantState().newDrawable().mutate());
+        android.widget.RemoteViews views = OneUiWidgetHelper.buildPreviewViews(
+                this, appWidgetId, style,
+                selectedBgColor, selectedOpacity, selectedBarColor, selectedWifiColor);
+        View widgetView = views.apply(this, previewContainer);
+        // The preview shows the widget; it is not the widget, so its tap action stays inert.
+        widgetView.setClickable(false);
+        widgetView.setOnClickListener(null);
+        previewContainer.removeAllViews();
+        previewContainer.addView(widgetView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
 
     private int dp(int value) {
