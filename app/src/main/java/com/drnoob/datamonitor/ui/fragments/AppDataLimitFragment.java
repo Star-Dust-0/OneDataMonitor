@@ -808,13 +808,6 @@ public class AppDataLimitFragment extends Fragment {
         }
         toRemoveList.clear();
 
-        // Keep the persisted monitor list in sync if the fragment pauses during a delete flow.
-        if (getContext() != null && mList != null) {
-            String monitorAppsList = new Gson().toJson(mList, type);
-            SharedPreferences.getAppDataLimitPrefs(getContext()).edit()
-                    .putString("monitor_apps_list", monitorAppsList).apply();
-            startMonitorIfNeeded();
-        }
     }
 
     public class GetInstalledApplications extends AsyncTask<Object, Integer, Object> {
