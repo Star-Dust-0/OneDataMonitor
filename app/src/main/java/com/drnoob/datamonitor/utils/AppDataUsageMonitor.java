@@ -23,7 +23,6 @@ import static com.drnoob.datamonitor.core.Values.APP_DATA_USAGE_WARNING_CHANNEL_
 import static com.drnoob.datamonitor.core.Values.DATA_USAGE_NOTIFICATION_CHANNEL_ID;
 import static com.drnoob.datamonitor.core.Values.APP_DATA_USAGE_WARNING_NOTIFICATION_ID;
 import static com.drnoob.datamonitor.core.Values.SESSION_TODAY;
-import static com.drnoob.datamonitor.utils.NetworkStatsHelper.formatData;
 import static com.drnoob.datamonitor.utils.NetworkStatsHelper.getAppMobileDataUsage;
 import static com.drnoob.datamonitor.utils.NetworkStatsHelper.getTimePeriod;
 
@@ -56,6 +55,7 @@ import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
 import java.text.ParseException;
 import java.util.List;
+import java.util.Locale;
 
 public class AppDataUsageMonitor extends Service {
     private static final String TAG = AppDataUsageMonitor.class.getSimpleName();
@@ -175,6 +175,10 @@ public class AppDataUsageMonitor extends Service {
                         String jsonText = appPrefs.getString(list.get(i).getPackageName(), null);
                         if (jsonText != null) {
                             String[] data = gson.fromJson(jsonText, String[].class);
+                            if (data == null || data.length < 3 || list.get(i) == null) {
+                                Log.w(TAG, "onReceive: invalid saved app-limit entry; skipping it");
+                                continue;
+                            }
                             model = list.get(i);
                             model.setDataLimit(data[1]);
                             model.setDataType(data[2]);
@@ -204,29 +208,25 @@ public class AppDataUsageMonitor extends Service {
                                 ApplicationInfo appInfo = context.getPackageManager()
                                         .getApplicationInfo(list.get(i).getPackageName(), 0);
                                 Long[] appUsage = getAppMobileDataUsage(context, appInfo.uid, SESSION_TODAY);
-                                String totalData = formatData(appUsage[0], appUsage[1])[2];
-                                String totalDataType = totalData.split("\\s+")[1];
-                                Float totalDataUsed = Float.parseFloat(totalData.split("\\s+")[0]);
-                                // The limit is stored as the text the reader typed, and the input
-                                // accepts decimals (layout_app_data_limit_add.xml, numberDecimal),
-                                // so this was a NumberFormatException waiting for "1.5".
-                                float dataLimit = Float.parseFloat(model.getDataLimit());
-
-                                if (totalDataType.equals(context.getString(R.string.data_type_gb))) {
-                                    totalDataUsed = totalDataUsed * 1024;
-                                }
-                                if (model.getDataType().equals("1")) {
-                                    dataLimit = dataLimit * 1024;
+                                if (appUsage == null || appUsage.length < 3
+                                        || appUsage[0] == null || appUsage[1] == null || appUsage[2] == null) {
+                                    Log.w(TAG, "onReceive: NetworkStats returned an incomplete usage snapshot");
+                                    continue;
                                 }
 
-                                if (totalDataUsed >= dataLimit) {
+                                // Compare raw bytes, not the rounded two-decimal display string. This
+                                // prevents threshold delays and avoids parsing locale-formatted numbers.
+                                boolean limitInGb = model.getDataType().equals("1");
+                                double limitBytes = Double.parseDouble(model.getDataLimit())
+                                        * 1048576d * (limitInGb ? 1024d : 1d);
+                                long usedBytes = appUsage[2];
+
+                                if (usedBytes >= limitBytes) {
                                     if (isNotificationShown.equals("no")) {
-                                        // The reader typed the limit, so the usage is rendered in the
-                                        // limit's own unit and the two numbers compare at a glance.
-                                        boolean limitInGb = model.getDataType().equals("1");
                                         String limitText = model.getDataLimit() + " " + context.getString(
                                                 limitInGb ? R.string.data_type_gb : R.string.data_type_mb);
-                                        String usedText = String.format("%.2f", limitInGb ? totalDataUsed / 1024f : totalDataUsed)
+                                        double divisor = limitInGb ? 1073741824d : 1048576d;
+                                        String usedText = String.format(Locale.getDefault(), "%.2f", usedBytes / divisor)
                                                 + " " + context.getString(limitInGb ? R.string.data_type_gb : R.string.data_type_mb);
                                         if (showNotification(context, model.getAppName(), model.getPackageName(), usedText, limitText)) {
                                             data = new String[] {data[0], data[1], data[2], "yes", String.valueOf(periodEnd)};
@@ -249,7 +249,9 @@ public class AppDataUsageMonitor extends Service {
                             } catch (ParseException e) {
                                 e.printStackTrace();
                             } catch (PackageManager.NameNotFoundException e) {
-                                e.printStackTrace();
+                                Log.w(TAG, "onReceive: monitored package is no longer installed", e);
+                            } catch (NumberFormatException e) {
+                                Log.w(TAG, "onReceive: invalid saved app data limit", e);
                             }
                         }
                     }
