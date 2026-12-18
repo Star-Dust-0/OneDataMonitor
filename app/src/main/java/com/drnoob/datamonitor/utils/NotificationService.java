@@ -39,10 +39,10 @@ import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -51,7 +51,6 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
 import androidx.preference.PreferenceManager;
 
-import com.drnoob.datamonitor.Common;
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.ui.activities.MainActivity;
 
@@ -65,10 +64,6 @@ public class NotificationService extends Service {
     }
 
     private static final String TAG = NotificationService.class.getSimpleName();
-    private AlarmManager mAlarmManager;
-    private Intent mUpdaterIntent;
-    private PendingIntent mUpdaterPendingIntent;
-    NotificationUpdater updater = new NotificationUpdater();
 
     @Nullable
     @Override
@@ -90,11 +85,6 @@ public class NotificationService extends Service {
         boolean isCombined = PreferenceManager.getDefaultSharedPreferences(this)
                 .getBoolean("combine_notifications", false);
         if (isChecked && !isCombined) {
-            mAlarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
-            mUpdaterIntent = new Intent(this, NotificationUpdater.class);
-            mUpdaterPendingIntent = PendingIntent.getBroadcast(this, 0, mUpdaterIntent,
-                    PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
-
             Intent intent = new Intent(this, MainActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
@@ -127,54 +117,21 @@ public class NotificationService extends Service {
                 else {
                     startForeground(DATA_USAGE_NOTIFICATION_ID, builder.build());
                 }
-                startUpdater(getApplicationContext());
             }
             catch (Exception e) {
                 e.printStackTrace();
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (mAlarmManager.canScheduleExactAlarms()) {
-                    com.drnoob.datamonitor.Common.setExactCompat(mAlarmManager, AlarmManager.RTC, System.currentTimeMillis(), mUpdaterPendingIntent);
-                }
-                else  {
-                    Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted" );
-                    Common.postAlarmPermissionDeniedNotification(this);
-                }
-            }
-            else {
-                com.drnoob.datamonitor.Common.setExactCompat(mAlarmManager, AlarmManager.RTC, System.currentTimeMillis(), mUpdaterPendingIntent);
-            }
-        }
-        else {
-            onDestroy();
+            // Update the notification immediately; the receiver schedules the next inexact refresh.
+            sendBroadcast(new Intent(this, NotificationUpdater.class));
+        } else {
+            // Stop the service through the framework lifecycle; never invoke onDestroy directly.
+            stopSelf();
         }
     }
 
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-        stopUpdater(getApplicationContext());
-    }
-
-    private void startUpdater(Context context) {
-        IntentFilter intentFilter = new IntentFilter();
-        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
-        intentFilter.addAction(Intent.ACTION_SCREEN_ON);
-        intentFilter.setPriority(100);
-        context.registerReceiver(updater, intentFilter);
-        Log.d(TAG, "startUpdater: started");
-    }
-
-    public void stopUpdater(Context context) {
-        try {
-            context.unregisterReceiver(updater);
-            Log.d(TAG, "stopUpdater: stopped");
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
+    // NotificationUpdater is declared once in AndroidManifest for boot and screen events.
+    // Avoid a second dynamic registration, which duplicates NetworkStats reads.
     public static class NotificationUpdater extends BroadcastReceiver {
         private static final String TAG = NotificationUpdater.class.getSimpleName();
         private String mobileDataUsage, wifiDataUsage,  totalDataUsage;
@@ -315,8 +272,8 @@ public class NotificationService extends Service {
 
                 setRepeating(context);
             } else {
-                Log.d(TAG, "onReceive: Aborted");
-                abortBroadcast();
+                Log.d(TAG, "onReceive: skipped because the data-usage notification is disabled or combined");
+                return;
             }
         }
 
@@ -325,19 +282,9 @@ public class NotificationService extends Service {
             PendingIntent pi = PendingIntent.getBroadcast(context, 0, i, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
             AlarmManager alarmManager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
             int elapsedTime = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (alarmManager.canScheduleExactAlarms()) {
-                    com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC, System.currentTimeMillis() + elapsedTime, pi);
-                }
-                else  {
-                    Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted" );
-                    Common.postAlarmPermissionDeniedNotification(context);
-                }
-            }
-            else {
-                com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC, System.currentTimeMillis() + elapsedTime, pi);
-            }
+                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
+            // Data-usage notification refresh is not time-critical; let Android batch it.
+            alarmManager.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + elapsedTime, pi);
         }
     }
 

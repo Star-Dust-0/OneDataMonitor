@@ -32,7 +32,6 @@ import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
@@ -77,13 +76,12 @@ public class LiveNetworkMonitor extends Service {
     private Intent mActivityIntent;
     private static PendingIntent mActivityPendingIntent;
     private static NotificationCompat.Builder mBuilder;
-    private static LiveNetworkReceiver liveNetworkReceiver = new LiveNetworkReceiver();
     private static boolean isNetworkConnected;
     private NetworkChangeMonitor mNetworkChangeMonitor;
     private static boolean isTimerCancelled = true;
     private static boolean isTaskPaused = false;
-    private static boolean isLiveNetworkReceiverRegistered = false;
     public static boolean isServiceRunning;
+    private static boolean isServiceCreated;
     private static LiveNetworkMonitor mLiveNetworkMonitor;
     private static final ConcurrentHashMap<Network, LinkProperties> linkPropertiesHashMap = new ConcurrentHashMap<>();
     private static boolean serviceRestart = true;
@@ -95,6 +93,11 @@ public class LiveNetworkMonitor extends Service {
         return null;
     }
 
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        return START_STICKY;
+    }
+
     public LiveNetworkMonitor() {
         // Empty constructor
     }
@@ -102,6 +105,7 @@ public class LiveNetworkMonitor extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        isServiceCreated = true;
         // Service is started here
         mLiveNetworkMonitor = this;
         connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
@@ -202,10 +206,7 @@ public class LiveNetworkMonitor extends Service {
             }
         };
         mTimer.scheduleAtFixedRate(mTimerTask, 0, 1000);
-        if (!isLiveNetworkReceiverRegistered && !isTaskPaused) {
-            Log.d(TAG, "onCreate: registering LiveNetworkReceiver" );
-            registerNetworkReceiver(mLiveNetworkMonitor);
-        }
+        isTimerCancelled = false;
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NETWORK_SIGNAL_NOTIFICATION_ID, mBuilder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -223,51 +224,29 @@ public class LiveNetworkMonitor extends Service {
 
     @Override
     public void onDestroy() {
-        // Service is stopped here
-        boolean isEnabled = PreferenceManager.getDefaultSharedPreferences(LiveNetworkMonitor.this).
-                getBoolean("network_signal_notification", false);
-        boolean isCombined = PreferenceManager.getDefaultSharedPreferences(LiveNetworkMonitor.this)
-                .getBoolean("combine_notifications", false);
-        if (!isEnabled || isCombined) {
-            mNetworkChangeMonitor.stopMonitor();
-            unregisterNetworkReceiver();
-            try {
-                stopForeground(true);
-                stopSelf();
-                mTimerTask.cancel();
-                mTimer.cancel();
-                isTimerCancelled = true;
-            } catch (Exception e) {
-                e.printStackTrace();
+        // Release callbacks and timers whenever the service is destroyed, including process reclaim.
+        isServiceCreated = false;
+        isServiceRunning = false;
+        try {
+            if (mNetworkChangeMonitor != null) {
+                mNetworkChangeMonitor.stopMonitor();
             }
-            isServiceRunning = false;
-            Log.d(TAG, "onDestroy: stopped");
+            if (mTimerTask != null) {
+                mTimerTask.cancel();
+            }
+            if (mTimer != null) {
+                mTimer.cancel();
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Error while cleaning up live network monitor", e);
+        } finally {
+            isTimerCancelled = true;
+            stopForeground(true);
         }
         super.onDestroy();
     }
 
-    private static void registerNetworkReceiver(Context context) {
-        IntentFilter intentFilter = new IntentFilter();
-        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
-        intentFilter.addAction(Intent.ACTION_SCREEN_ON);
-        intentFilter.addAction(Intent.ACTION_SCREEN_OFF);
-        intentFilter.setPriority(100);
-        if (!isLiveNetworkReceiverRegistered) {
-            context.getApplicationContext().registerReceiver(liveNetworkReceiver, intentFilter);
-            isLiveNetworkReceiverRegistered = true;
-            Log.d(TAG, "registerNetworkReceiver: registered");
-        }
-    }
-
-    private static void unregisterNetworkReceiver() {
-        try {
-            mLiveNetworkMonitor.getApplicationContext().unregisterReceiver(liveNetworkReceiver);
-            isLiveNetworkReceiverRegistered = false;
-            Log.d(TAG, "unregisterNetworkReceive: stopped");
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
+    // Screen state is handled by the manifest-declared LiveNetworkReceiver.
 
     private static void updateNotification(Context context, boolean serviceRestart) {
         // Update notification text here
@@ -279,9 +258,6 @@ public class LiveNetworkMonitor extends Service {
                 .getBoolean("lockscreen_notification", false);
 
         if (isNetworkConnected) {
-            if (!isLiveNetworkReceiverRegistered) {
-                registerNetworkReceiver(context);
-            }
             if (serviceRestart) {
                 updateInitialData();
             }
@@ -337,9 +313,6 @@ public class LiveNetworkMonitor extends Service {
                     e.printStackTrace();
                 }
                 mLiveNetworkMonitor.stopForeground(true);
-                if (isLiveNetworkReceiverRegistered) {
-                    unregisterNetworkReceiver();
-                }
                 isTaskPaused = true;
                 return;
             } else {
@@ -519,10 +492,11 @@ public class LiveNetworkMonitor extends Service {
     }
 
     public static void restartService(Context context, boolean startReceiver, boolean restart) {
-        if (startReceiver && !isLiveNetworkReceiverRegistered) {
-            registerNetworkReceiver(context);
-        }
         serviceRestart = restart;
+        // SCREEN_ON and USER_PRESENT can both be delivered; never schedule a second timer.
+        if (isServiceRunning && !isTimerCancelled && mTimerTask != null) {
+            return;
+        }
         mTimerTask = new TimerTask() {
             @Override
             public void run() {
@@ -546,6 +520,8 @@ public class LiveNetworkMonitor extends Service {
             mTimer = new Timer();
         }
         mTimer.scheduleAtFixedRate(mTimerTask, 0, 1000);
+        isTimerCancelled = false;
+        isServiceRunning = true;
     }
 
 
@@ -606,19 +582,27 @@ public class LiveNetworkMonitor extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (intent.getAction().equals(Intent.ACTION_SCREEN_OFF)) {
-                // Screen turned off. Cancel task
-                try {
-                    mTimerTask.cancel();
-                    isServiceRunning = false;
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
+            boolean enabled = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean("network_signal_notification", false);
+            boolean combined = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean("combine_notifications", false);
+            if (!enabled || combined || !isServiceCreated || intent == null) {
+                return;
             }
-            else {
-                if (!isServiceRunning) {
-                    restartService(context, true, false);
+
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                // Cancel the Timer thread as well as its task to avoid leaving an idle thread alive.
+                try {
+                    if (mTimerTask != null) mTimerTask.cancel();
+                    if (mTimer != null) mTimer.cancel();
+                } catch (Exception e) {
+                    Log.w(TAG, "Unable to pause live network sampling", e);
+                } finally {
+                    isTimerCancelled = true;
+                    isServiceRunning = false;
                 }
+            } else if (!isServiceRunning && !isTaskPaused) {
+                restartService(context, false, false);
             }
         }
     }

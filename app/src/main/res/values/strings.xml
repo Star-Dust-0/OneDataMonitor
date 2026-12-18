@@ -138,6 +138,7 @@
     <string name="refresh_widget_summary">Refresh the widget if it\'s facing any problem</string>
     <string name="setup_notification_title">Notification</string>
     <string name="setup_notification_refresh_interval">Refresh interval for notifications</string>
+    <string name="app_data_monitor_refresh_interval">App limit check interval</string>
     <string name="setup_show_mobile_usage">Show mobile-data usage</string>
     <string name="setup_show_wifi_usage">Show Wi-Fi usage</string>
     <string name="monitor_data">Monitor data usage</string>
