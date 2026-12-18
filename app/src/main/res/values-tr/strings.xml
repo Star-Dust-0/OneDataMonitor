@@ -63,7 +63,6 @@
     <string name="widget_setup_step_2">2. \"Widget\'lar \"a dokunun.</string>
     <string name="widget_setup_step_3">3. Veri İzleyici widget’ını ana ekrana sürükleyip bırakın.</string>
     <string name="app_license_header">Uygulama Lisansı</string>
-    <string name="setup_widget_title">Widget</string>
     <string name="action_add_data_plan_home">İzlemeye başlamak için veri planınızı ekleyin</string>
     <string name="heading_week_overview">Bu haftanın özeti</string>
     <string name="setup_notification">Bildirimleri ayarla</string>
@@ -83,7 +82,6 @@
     <string name="title_configure">Yapılandır</string>
     <string name="setup_notification_title">Bildirim</string>
     <string name="monitor_data">Veri kullanımını izle</string>
-    <string name="setup_show_remaining_data">Kalan veriler hakkında bilgi göster</string>
     <string name="setup_show_wifi_usage">Wi-Fi kullanımını göster</string>
     <string name="about">Hakkında</string>
     <string name="license">Lisans</string>
@@ -135,13 +133,10 @@
     <string name="upi_app_not_found">Önce bunu yapabilen bir uygulama yükleyin</string>
     <string name="upi_unknown_error">Bilinmeyen hata.
 \nLütfen tekrar veya başka bir yöntem deneyin.</string>
-    <string name="label_widget_refresh_interval_change">Widget her %1$s güncellenecektir</string>
     <string name="label_no_additional_lang">Uygulamayı çevirmeye yardımcı olmak için buraya tıklayın.</string>
     <string name="notification_disabled">Veri monitörü bildirimi devre dışı</string>
     <string name="label_notification_refresh_interval_change">Bildirim her %1$s güncellenecektir</string>
     <string name="label_data_usage_reset_date_change">Veri kullanımı her ayın %1$s tarihinde sıfırlanacaktır</string>
-    <string name="remaining_data_info_enabled">Kalan veri bilgisi etkin</string>
-    <string name="remaining_data_info_disabled">Kalan veri bilgisi devre dışı</string>
     <string name="itsdrnoob">Dr.NooB</string>
     <string name="label_monitoring_no_plan">Gözleme başlamak için bir veri planı ekleyin</string>
     <string name="label_widget_refreshed">Widget yenilendi</string>

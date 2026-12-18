@@ -60,10 +60,8 @@
     <string name="setup_widget">Widget instellen</string>
     <string name="setup_notification">Meldingen instellen</string>
     <string name="title_configure">Configureren</string>
-    <string name="setup_widget_title">Widget</string>
     <string name="setup_widget_refresh_interval">Widget Vernieuwingsinterval</string>
     <string name="refresh_interval_placeholder">1 minuut</string>
-    <string name="setup_show_remaining_data">Laat informatie zien over resterende data</string>
     <string name="setup_refresh_widget">Widget verversen</string>
     <string name="setup_notification_title">Melding</string>
     <string name="setup_notification_refresh_interval">Vernieuwingsinterval voor meldingen</string>
@@ -115,7 +113,6 @@
     <string name="upi_unknown_error">Onbekende fout. 
 \nProbeer het opnieuw of op een andere manier.</string>
     <string name="notification_disabled">Meldingen van data monitor zijn uitgeschakeld</string>
-    <string name="label_widget_refresh_interval_change">Widget wordt elke %1$s bijgewerkt</string>
     <string name="label_notification_refresh_interval_change">Melding wordt elke %1$s bijgewerkt</string>
     <string name="MarongHappy_summary">Koreaans</string>
     <string name="bonbonboi">bonbonboi</string>
@@ -163,8 +160,6 @@
     <string name="usage_access_body">Vereist om de app uit te voeren, omdat deze app-gebruiksstatistieken verzamelt. 
 \nEr worden geen persoonsgegevens verzameld.</string>
     <string name="label_data_usage_reset_date_change">Data gebruik wordt iedere maand op %1$s opnieuw ingesteld</string>
-    <string name="remaining_data_info_enabled">Resterende gegevensinformatie ingeschakeld</string>
-    <string name="remaining_data_info_disabled">Resterende gegevensinformatie ingeschakeld</string>
     <string name="label_monitoring_no_plan">Data gegevens toevoegen om de monitoring te starten</string>
     <string name="label_widget_refreshed">Widget vernieuwd</string>
     <string name="label_notification_enabled">OneDataMonitor meldingen aangezet</string>

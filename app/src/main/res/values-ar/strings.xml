@@ -70,10 +70,8 @@
     <string name="setup_widget">اعداد الأداة</string>
     <string name="setup_notification">إعداد الإشعارات</string>
     <string name="title_configure">تضبيط</string>
-    <string name="setup_widget_title">الأداة</string>
     <string name="setup_widget_refresh_interval">الفاصل الزمني لتحديث الأداة</string>
     <string name="refresh_interval_placeholder">"1 دقيقة"</string>
-    <string name="setup_show_remaining_data">"إظهار معلومات البيانات المتبقية"</string>
     <string name="setup_refresh_widget">تحديث الأداة</string>
     <string name="refresh_widget_summary">قم بتحديث الأداة إذا كانت تواجه مشكلة</string>
     <string name="setup_notification_title">إشعار</string>
@@ -135,10 +133,7 @@
 \nيرجى المحاولة مرة أخرى أو طريقة أخرى.</string>
     <string name="label_no_additional_lang">"المزيد من اللغات قريبا .. تريد المساعدة؟ انقر لمعرفة كيف."</string>
     <string name="notification_disabled">إشعار مراقب البيانات مُعطل</string>
-    <string name="label_widget_refresh_interval_change">سيتم تحديث الأداة كل %1$s</string>
     <string name="label_notification_refresh_interval_change">سيتم تحديث الإشعار كل %1$s</string>
-    <string name="remaining_data_info_enabled">معلومات البيانات المتبقية المٌفعلة</string>
-    <string name="remaining_data_info_disabled">"تم تعطيل معلومات البيانات المتبقية"</string>
     <string name="label_monitoring_no_plan">"أضف خطة بيانات لبدء المراقبة"</string>
     <string name="label_widget_refreshed">تم تحديث الأداة</string>
     <string name="label_notification_enabled">إشعار مراقب البيانات مُفعل</string>

@@ -66,10 +66,8 @@
     <string name="setup_widget">Configurare widget</string>
     <string name="setup_notification">Configurare notificare</string>
     <string name="title_configure">Configurare</string>
-    <string name="setup_widget_title">Widget</string>
     <string name="setup_widget_refresh_interval">Interval reîmprospătare widget</string>
     <string name="refresh_interval_placeholder">1 minut</string>
-    <string name="setup_show_remaining_data">Afișare informații despre datele rămase</string>
     <string name="setup_refresh_widget">Reîmprospătare widget</string>
     <string name="refresh_widget_summary">Actualizează widget-ul dacă se confruntă cu o problemă</string>
     <string name="setup_notification_title">Notificare</string>
@@ -132,11 +130,8 @@
 \nVă rugăm să încercați din nou sau o altă metodă.</string>
     <string name="label_no_additional_lang">Mai multe limbi în curând. Ajutați-ne. Faceți clic pentru a afla cum.</string>
     <string name="notification_disabled">Notificare monitorizare date dezactivată</string>
-    <string name="label_widget_refresh_interval_change">Widget-ul va fi actualizat la fiecare %1$s</string>
     <string name="label_notification_refresh_interval_change">Notificarea va fi actualizată la fiecare %1$s</string>
     <string name="label_data_usage_reset_time_change">Utilizarea datelor se va reseta fiecare %1$s la %2$s</string>
-    <string name="remaining_data_info_enabled">Informații date rămase activate</string>
-    <string name="remaining_data_info_disabled">Informații date rămase dezactivate</string>
     <string name="label_monitoring_no_plan">Adăugați un plan de date pentru a începe monitorizarea</string>
     <string name="label_widget_refreshed">Widget-ul a fost actualizat</string>
     <string name="label_notification_enabled">Notificare monitorizare date activată</string>

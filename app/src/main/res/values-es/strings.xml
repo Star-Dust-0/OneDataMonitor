@@ -69,10 +69,8 @@
 "Agregué su plan de datos para empezar a monitorizar"
 </string>
     <string name="title_configure">Configurar</string>
-    <string name="setup_widget_title">"Widget"</string>
     <string name="setup_widget_refresh_interval">"Intervalo de actualización de widget"</string>
     <string name="refresh_interval_placeholder">"1 minuto"</string>
-    <string name="setup_show_remaining_data">"Mostrar información de los datos restantes"</string>
     <string name="setup_refresh_widget">"Actualizar widget"</string>
     <string name="setup_notification_title">"Notificación"</string>
     <string name="setup_notification_refresh_interval">"Intervalo de actualización de la notificacion"</string>
@@ -118,7 +116,6 @@
     <string name="upi_unknown_error">Error desconocido.
 \nInténtalo de nuevo o de otro método.</string>
     <string name="label_data_usage_reset_date_change">El uso de datos se restablecerá el %1$s de cada mes</string>
-    <string name="remaining_data_info_enabled">Información de datos restantes habilitada</string>
     <string name="title_data_usage_notification">Uso de datos hoy: %1$s</string>
     <string name="label_data_remaining">%1$s restante</string>
     <string name="disable_battery_optimisation">Desactivar la optimización de la batería</string>
@@ -184,10 +181,8 @@
     <string name="upi_app_not_found">Instalar una aplicación que pueda hacer esto primero</string>
     <string name="label_no_additional_lang">Haga clic aquí para ayudar a traducir la aplicación.</string>
     <string name="notification_disabled">Notificación del monitor de datos deshabilitada</string>
-    <string name="label_widget_refresh_interval_change">El widget se actualizará cada %1$s</string>
     <string name="label_notification_refresh_interval_change">La notificación se actualizará cada %1$s</string>
     <string name="label_data_usage_reset_time_change">Restablezca el uso de datos cada %1$s en %2$s</string>
-    <string name="remaining_data_info_disabled">Información de datos restantes desactivada</string>
     <string name="label_monitoring_no_plan">Agrega un plan de datos para comenzar a monitorear</string>
     <string name="label_widget_refreshed">Widget actualizado</string>
     <string name="label_notification_enabled">Notificación del monitor de datos habilitada</string>

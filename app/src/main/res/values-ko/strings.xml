@@ -63,9 +63,7 @@
     <string name="setup_widget">위젯 설정</string>
     <string name="setup_notification">알림 설정</string>
     <string name="title_configure">구성</string>
-    <string name="setup_widget_title">위젯</string>
     <string name="refresh_interval_placeholder">1 분</string>
-    <string name="setup_show_remaining_data">남은 데이터에 대한 정보 표시</string>
     <string name="setup_refresh_widget">새로 고침 위젯</string>
     <string name="refresh_widget_summary">문제가 발생하면 위젯을 새로 고칩니다.</string>
     <string name="setup_notification_title">알림</string>
@@ -117,8 +115,6 @@
     <string name="notification_disabled">데이터 모니터 알림 사용 안 함</string>
     <string name="label_notification_refresh_interval_change">알림은 %1$s마다 업데이트됩니다</string>
     <string name="label_data_usage_reset_date_change">매월 %1$s에서 데이터 사용량이 재설정됩니다.</string>
-    <string name="remaining_data_info_enabled">나머지 데이터 정보 사용</string>
-    <string name="remaining_data_info_disabled">나머지 데이터 정보 사용 안 함</string>
     <string name="label_widget_refreshed">위젯 새로 고침</string>
     <string name="label_notification_enabled">데이터 모니터 알림 사용</string>
     <string name="label_notification_cannot_disable_both">두 요소를 모두 끌 수 없습니다.</string>
@@ -149,7 +145,6 @@
     <string name="oem_skin_miui">MIUI가 감지되었습니다.</string>
     <string name="data_plan_saved">저장된 데이터 요금제</string>
     <string name="label_no_additional_lang">앱 번역을 도우려면 여기를 클릭하세요.</string>
-    <string name="label_widget_refresh_interval_change">위젯은 %1$s마다 업데이트됩니다</string>
     <string name="label_monitoring_no_plan">데이터 요금제를 추가하여 모니터링 시작</string>
     <string name="label_data_usage_reset_time_change">%2$s에서 %1$s마다 데이터 사용량 재설정</string>
     <string name="body_app_data_warning_notification">%1$s가 데이터 할당량을 모두 사용했습니다.</string>

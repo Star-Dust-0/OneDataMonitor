@@ -97,10 +97,8 @@
     <string name="action_dismiss">Bỏ qua</string>
     <string name="combine_notifications_summary">Kết hợp Giám sát dữ liệu và Tốc độ mạng thành một thông báo.</string>
     <string name="combined_notification_icon_summary">Chọn biểu tượng sẽ hiển thị cho thông báo kết hợp</string>
-    <string name="label_widget_refresh_interval_change">Tiện ích sẽ được cập nhật mỗi %1$s</string>
     <string name="label_notification_refresh_interval_change">Thông báo sẽ được cập nhật mỗi %1$s</string>
     <string name="label_data_usage_reset_time_change">Đặt lại dữ liệu sữ dụng mỗi %1$s lúc %2$s</string>
-    <string name="remaining_data_info_enabled">Đã bật thông tin dữ liệu còn lại</string>
     <string name="label_add_data_plan_first">Hãy thiết lập gói dữ liệu trước</string>
     <string name="notification_disabled">Thông báo giám sát dữ liệu đã tắt</string>
     <string name="label_data_usage_reset_date_change">Dữ liệu sử dụng sẽ được đặt lại vào %1$s của mỗi tháng</string>
@@ -189,7 +187,6 @@
 \nHãy thử lại hoặc thử một cách khác.</string>
     <string name="label_no_additional_lang">Nhấn vào đây để giúp dịch ứng dụng này.</string>
     <string name="oem_skin_warning">%1$s Hãy kiểm tra các lời khuyên tối ưu hóa để đảm bảo ứng dụng hoạt động tốt nhất.</string>
-    <string name="remaining_data_info_disabled">Đã tắt thông tin dữ liệu còn lại</string>
     <string name="label_monitoring_no_plan">Thêm một gói dữ liệu để bắt đầu giám sát</string>
     <string name="label_widget_refreshed">Đã tải lại tiện ích</string>
     <string name="label_notification_enabled">Đã bật thông báo giám sát dữ liệu</string>
@@ -371,7 +368,6 @@
     <string name="error_loading_overview">Không thể tải tổng quan của tuần này.
 \nHãy thử lại sau.</string>
     <string name="setup_notification">Thiết lập thông báo</string>
-    <string name="setup_widget_title">tiện ích</string>
     <string name="title_add_data_plan">Thêm gói dữ liệu</string>
     <string name="heading_week_overview">Tổng quan tuần này</string>
     <string name="title_refresh_interval">Chọn thời gian làm mới</string>
@@ -396,7 +392,6 @@
     <string name="settings_general">Cài đặt chung</string>
     <string name="language_summary">Thay đổi ngôn ngữ ứng dụng</string>
     <string name="refresh_interval_placeholder">1 phút</string>
-    <string name="setup_show_remaining_data">Hiển thị thông tin về dữ liệu còn lại</string>
     <string name="setup_refresh_widget">Làm mới tiện ích</string>
     <string name="setup_show_mobile_usage">Hiển thị mức sử dụng dữ liệu di động</string>
     <string name="data_alert_summary">Thông báo khi đạt đến giới hạn dữ liệu</string>

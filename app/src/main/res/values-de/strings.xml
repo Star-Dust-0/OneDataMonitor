@@ -29,10 +29,8 @@
     <string name="setup_widget">Widget einrichten</string>
     <string name="setup_notification">Benachrichtigungen einrichten</string>
     <string name="title_configure">Konfigurieren</string>
-    <string name="setup_widget_title">Widget</string>
     <string name="setup_widget_refresh_interval">Aktualisierungsintervall des Widgets</string>
     <string name="refresh_interval_placeholder">1 Minute</string>
-    <string name="setup_show_remaining_data">Informationen über verbleibende Daten anzeigen</string>
     <string name="contributors">Mitwirkende</string>
     <string name="itsdrnoob_summary">Hauptentwickler und Designer</string>
     <string name="settings_appearance">Erscheinungsbild</string>
@@ -75,7 +73,6 @@
     <string name="data_plan_saved">Datentarif gespeichert</string>
     <string name="upi_app_not_found">Installieren Sie zuerst eine Anwendung, die dies kann</string>
     <string name="label_no_additional_lang">Klicken Sie hier, um bei der Übersetzung der App zu helfen.</string>
-    <string name="label_widget_refresh_interval_change">Das Widget wird jeweils nach %1$s aktualisiert</string>
     <string name="label_notification_refresh_interval_change">Die Benachrichtigung wird jeweils nach %1$s aktualisiert</string>
     <string name="label_data_usage_reset_time_change">Zurücksetzen der Datennutzung alle %1$s um %2$s</string>
     <string name="label_monitoring_no_plan">Fügen Sie einen Datentarif hinzu, um mit der Überwachung zu beginnen</string>
@@ -169,7 +166,6 @@
     <string name="title_data_usage_notification">Datennutzung heute: %1$s</string>
     <string name="min_latency">Minimale Latenzzeit</string>
     <string name="notification_disabled">Datenmonitor-Benachrichtigung deaktiviert</string>
-    <string name="remaining_data_info_enabled">Restliche Dateninfo aktiviert</string>
     <string name="body_data_warning_notification">Sie haben %1$d%% Ihres Datenlimits ausgeschöpft</string>
     <string name="extra_optimisation_tips">Zusätzliche Optimierungstipps</string>
     <string name="label_data_usage_reset_date_change">Die Datennutzung wird am %1$s eines jeden Monats zurückgesetzt</string>
@@ -188,7 +184,6 @@
     <string name="app_label_background_time">Hintergrundnutzung: %1$s</string>
     <string name="upi_unknown_error">Unbekannter Fehler.
 \nBitte versuchen Sie es erneut oder mit einer anderen Methode.</string>
-    <string name="remaining_data_info_disabled">Restliche Dateninfo deaktiviert</string>
     <string name="label_add_data_plan_first">Bitte fügen Sie zuerst einen Datentarif hinzu</string>
     <string name="disable_battery_optimisation">Batterieoptimierung ausschalten</string>
     <string name="disable_battery_optimisation_body">Verhindert das Beenden von OneDataMonitor, wenn es im Hintergrund läuft.

@@ -69,10 +69,8 @@
     <string name="setup_widget">設定小工具</string>
     <string name="setup_notification">設定通知</string>
     <string name="title_configure">設定</string>
-    <string name="setup_widget_title">小工具</string>
     <string name="setup_widget_refresh_interval">小工具更新間隔</string>
     <string name="refresh_interval_placeholder">1 分鐘</string>
-    <string name="setup_show_remaining_data">顯示剩餘流量資訊</string>
     <string name="setup_refresh_widget">更新小工具</string>
     <string name="refresh_widget_summary">若小工具出現問題，請手動更新它</string>
     <string name="setup_notification_title">通知</string>
@@ -137,12 +135,9 @@
     <string name="upi_unknown_error">發生了一個未知的錯誤。請再試一次或嘗試其他方法。</string>
     <string name="label_no_additional_lang">更多語言即將到來。想幫助我們？點選瞭解詳情。</string>
     <string name="notification_disabled">OneDataMonitor 通知已關閉</string>
-    <string name="label_widget_refresh_interval_change">小工具將每 %1$s 更新</string>
     <string name="label_notification_refresh_interval_change">通知將每 %1$s 更新</string>
     <string name="label_data_usage_reset_time_change">在每 %1$s %2$s 將會重設數據使用量</string>
     <string name="label_data_usage_reset_date_change">數據使用量會在每個月 %1s 被重設</string>
-    <string name="remaining_data_info_enabled">剩餘流量資訊已啟用</string>
-    <string name="remaining_data_info_disabled">剩餘流量資訊已停用</string>
     <string name="label_monitoring_no_plan">新增一個流量使用計劃以繼續</string>
     <string name="label_widget_refreshed">小工具已更新</string>
     <string name="label_notification_enabled">資料監測通知已啟用</string>

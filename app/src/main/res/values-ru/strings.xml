@@ -22,7 +22,6 @@
 \nПовторите попытку позже.</string>
     <string name="setup_widget">Настройка виджета</string>
     <string name="title_configure">Конфигурирование</string>
-    <string name="setup_widget_title">Виджет</string>
     <string name="setup_notification_refresh_interval">Интервал обновления уведомлений</string>
     <string name="data_alert_summary">Уведомление о достижении лимита данных</string>
     <string name="setup_add_data_plan">Настроить тарифный план</string>
@@ -51,7 +50,6 @@
     <string name="upi_unknown_error">Неизвестная ошибка.
 \nПожалуйста, попробуйте еще раз или используйте другой способ.</string>
     <string name="label_data_usage_reset_time_change">Сброс использования данных каждые %1$s при %2$s</string>
-    <string name="remaining_data_info_disabled">Информация об остатке данных отключена</string>
     <string name="label_widget_refreshed">Виджет обновлен</string>
     <string name="label_setup_notification_first">Пожалуйста, сначала настройте уведомления</string>
     <string name="month">месяц</string>
@@ -161,7 +159,6 @@
     <string name="monitor_data">Мониторинг использования данных</string>
     <string name="setup_widget_refresh_interval">Интервал обновления виджета</string>
     <string name="refresh_interval_placeholder">1 минута</string>
-    <string name="setup_show_remaining_data">Отобразить информацию об оставшихся данных</string>
     <string name="setup_refresh_widget">Обновить виджет</string>
     <string name="refresh_widget_summary">Обновите виджет, при возникновении какой-либо проблемы</string>
     <string name="setup_notification_title">Уведомления</string>
@@ -187,7 +184,6 @@
     <string name="app_data_usage">Использование данных приложениями</string>
     <string name="label_notification_refresh_interval_change">Уведомление будет обновляться каждые %1$s</string>
     <string name="label_data_usage_reset_date_change">Использование данных будет обнуляться %1$s числа каждого месяца</string>
-    <string name="remaining_data_info_enabled">Информация об остатке данных включена</string>
     <string name="label_data_plan_saved">Тарифный план сохранён</string>
     <string name="title_data_usage_notification">Использовано данных за сегодня: %1$s</string>
     <string name="body_data_usage_notification_loading">Загрузка…</string>
@@ -233,7 +229,6 @@
     <string name="upi_app_not_found">Сначала установите приложение, которое может это сделать</string>
     <string name="notification_disabled">Уведомление о мониторе данных отключено</string>
     <string name="label_notification_enabled">Уведомление о мониторе данных включено</string>
-    <string name="label_widget_refresh_interval_change">Виджет будет обновляться каждые %1$s</string>
     <string name="label_notification_cannot_disable_both">Невозможно отключить оба элемента</string>
     <string name="oem_skin_warning">%1$s Пожалуйста, проверьте дополнительные советы по оптимизации, чтобы приложение работало правильно.</string>
     <string name="label_current_data_warning_trigger_level_limit_not_set">Текущий уровень срабатывания: %1$s%%</string>

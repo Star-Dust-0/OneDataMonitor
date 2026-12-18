@@ -43,7 +43,6 @@
     <string name="widget_setup_step_3">3. データ使用量モニターのウィジェットをホーム画面にドラッグアンドドロップします。</string>
     <string name="heading_week_overview">今週の概要</string>
     <string name="action_add_data_plan_home">データプランを追加して監視します</string>
-    <string name="setup_widget_title">ウィジェット</string>
     <string name="setup_widget_refresh_interval">ウィジェットの更新間隔</string>
     <string name="settings_dark_mode">ダークモード</string>
     <string name="settings_appearance">外観</string>
@@ -108,7 +107,6 @@
     <string name="setup_widget">ウィジェットをセットアップ</string>
     <string name="setup_notification">通知をセットアップ</string>
     <string name="refresh_interval_placeholder">1分</string>
-    <string name="setup_show_remaining_data">データの残量情報を表示する</string>
     <string name="setup_refresh_widget">ウィジェットを更新</string>
     <string name="refresh_widget_summary">問題が発生した場合にウィジェットを更新する</string>
     <string name="setup_notification_title">通知</string>
@@ -133,7 +131,6 @@
 \n個人情報は収集されません。</string>
     <string name="oem_skin_miui">MIUIを検出しました。</string>
     <string name="upi_app_not_found">まずはこれを実行するためのアプリをインストールしてください</string>
-    <string name="label_widget_refresh_interval_change">ウィジェットは%1$sごとに更新されます</string>
     <string name="label_data_usage_reset_time_change">データ使用量を%1$sごとに%2$sにリセットします</string>
     <string name="notification_wifi_data_usage">Wi-Fi: %1$s</string>
     <string name="app_name">データ使用量モニター</string>
@@ -188,8 +185,6 @@
     <string name="comradekingu_summary">翻訳のサポート</string>
     <string name="label_device_info">端末情報</string>
     <string name="crash_report_body">データ使用量モニターがクラッシュしたようです。迅速な問題の分析と解決の手助けのため、開発者にクラッシュレポートを送信することができます。もしクラッシュしていない場合は、無視してください。</string>
-    <string name="remaining_data_info_enabled">データ残量情報が有効です</string>
-    <string name="remaining_data_info_disabled">データ残量情報が無効です</string>
     <string name="label_notification_enabled">データ使用量モニターの通知は有効です</string>
     <string name="label_data_usage_reset_date_change">データ使用量は毎月%1$sにリセットされます</string>
     <string name="label_monitoring_no_plan">監視を始めるにはデータプランを追加してください</string>
