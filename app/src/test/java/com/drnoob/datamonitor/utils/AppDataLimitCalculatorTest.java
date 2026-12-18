@@ -21,6 +21,17 @@ public class AppDataLimitCalculatorTest {
     }
 
     @Test
+    public void acceptsLocaleDecimalSeparators() {
+        assertEquals(1572864d, AppDataLimitCalculator.toBytes("1,5", false), 0d);
+        assertEquals(1572864d, AppDataLimitCalculator.toBytes("1٫5", false), 0d);
+    }
+
+    @Test(expected = NumberFormatException.class)
+    public void rejectsNonFiniteLimits() {
+        AppDataLimitCalculator.toBytes("NaN", false);
+    }
+
+    @Test
     public void thresholdComparisonUsesUnroundedBytes() {
         double oneAndHalfMb = AppDataLimitCalculator.toBytes("1.5", false);
 
