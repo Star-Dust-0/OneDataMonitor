@@ -41,6 +41,7 @@ public class OneUiSheet extends AlertDialog {
     private void normalizeLegacySheetContent(@NonNull View root) {
         float density = getContext().getResources().getDisplayMetrics().density;
         int topPad = Math.round(24f * density);
+        int extraSidePad = 0;
 
         View target = root;
         if (root instanceof ViewGroup) {
@@ -51,6 +52,9 @@ public class OneUiSheet extends AlertDialog {
                 ViewGroup.LayoutParams lp = inner.getLayoutParams();
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
                     ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) lp;
+                    if (margins.getMarginStart() > 0 || margins.leftMargin > 0) {
+                        extraSidePad = Math.round(12f * density);
+                    }
                     margins.setMarginStart(0);
                     margins.setMarginEnd(0);
                     margins.leftMargin = 0;
@@ -63,12 +67,11 @@ public class OneUiSheet extends AlertDialog {
             }
         }
         target.setBackgroundColor(Color.TRANSPARENT);
-        if (target.getPaddingTop() < topPad) {
-            target.setPaddingRelative(
-                    target.getPaddingStart(),
-                    topPad,
-                    target.getPaddingEnd(),
-                    target.getPaddingBottom());
-        }
+        int newTop = Math.max(target.getPaddingTop(), topPad);
+        target.setPaddingRelative(
+                target.getPaddingStart() + extraSidePad,
+                newTop,
+                target.getPaddingEnd() + extraSidePad,
+                target.getPaddingBottom());
     }
 }

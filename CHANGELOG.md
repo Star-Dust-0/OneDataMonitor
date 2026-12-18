@@ -3,6 +3,17 @@
 All notable changes to OneDataMonitor will be documented in this file.
 
 
+## v1.1.3
+
+### Widget Configuration & Screen Alignment Fixes
+- **Per-Widget Configuration & Preview**: `WidgetCustomizationActivity` now detects the exact widget being configured (`appWidgetId`) — Numbers widgets show a Numbers-only preview and "Mobile dot color" (no progress bar), and 2×1 Bar widgets hide Wi-Fi color options.
+- **80% Default Widget Opacity**: Changed default background opacity from 60% to 80% across `OneUiWidgetHelper` and `WidgetCustomizationActivity` (including Reset).
+- **Actions Radio Rows**: Removed the redundant double-nested card around `RadioItemViewGroup` in widget configuration so the One UI radio bullets and divider align cleanly.
+- **Dialog Title Padding**: Preserved `24dp` One UI horizontal padding in `OneUiSheet` so dialog titles (e.g., *Data warning trigger level*) never hug the left border.
+- **Exclude Apps Empty State**: Centered the empty state (`No apps added yet`) with One UI's `84dp` accent circle instead of pinning it to the bottom-left corner.
+- **App Picker Search Overlap**: Fixed `activity_app_picker.xml` constraints so the app list starts cleanly below the `Find an app` search box instead of overlapping the first item.
+
+
 ## v1.1.2
 
 ### Fixes & One UI Refinements

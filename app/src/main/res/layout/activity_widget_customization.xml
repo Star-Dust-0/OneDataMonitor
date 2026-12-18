@@ -61,100 +61,193 @@
                     android:padding="18dp">
 
                     <LinearLayout
+                        android:id="@+id/preview_bar_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/preview_title"
-                            android:layout_width="0dp"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/widget_preview_cycle"
-                            android:textSize="12sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/preview_percent"
-                            android:layout_width="wrap_content"
+                            <TextView
+                                android:id="@+id/preview_title"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/widget_preview_cycle"
+                                android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/preview_percent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/widget_preview_percent"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/widget_preview_percent"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
+                            android:layout_marginTop="4dp"
+                            android:gravity="bottom"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/preview_mobile"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/widget_preview_used"
+                                android:textSize="22sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/preview_limit"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:layout_marginBottom="3dp"
+                                android:text="@string/widget_preview_total"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:id="@+id/preview_progress_img"
+                            android:layout_width="match_parent"
+                            android:layout_height="9dp"
+                            android:layout_marginTop="24dp"
+                            android:scaleType="fitXY" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <View
+                                android:id="@+id/preview_mobile_dot"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_marginEnd="6dp" />
+
+                            <TextView
+                                android:id="@+id/preview_mobile_legend"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/widget_preview_mobile"
+                                android:textSize="12sp" />
+
+                            <View
+                                android:id="@+id/preview_wifi_dot"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_marginStart="14dp"
+                                android:layout_marginEnd="6dp" />
+
+                            <TextView
+                                android:id="@+id/preview_wifi_legend"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/widget_preview_wifi"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
                     </LinearLayout>
 
+                    <!-- Numbers-only preview (shown when configuring a Numbers widget) -->
                     <LinearLayout
+                        android:id="@+id/preview_numbers_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:gravity="bottom"
-                        android:orientation="horizontal">
+                        android:orientation="vertical"
+                        android:visibility="gone">
 
                         <TextView
-                            android:id="@+id/preview_mobile"
-                            android:layout_width="wrap_content"
+                            android:id="@+id/preview_numbers_title"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/widget_preview_used"
-                            android:textSize="22sp"
-                            android:textStyle="bold" />
+                            android:text="Data usage · Today"
+                            android:textSize="13sp" />
 
-                        <TextView
-                            android:id="@+id/preview_limit"
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_marginBottom="3dp"
-                            android:text="@string/widget_preview_total"
-                            android:textSize="12sp" />
-                    </LinearLayout>
+                            android:layout_marginTop="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                    <ImageView
-                        android:id="@+id/preview_progress_img"
-                        android:layout_width="match_parent"
-                        android:layout_height="9dp"
-                        android:layout_marginTop="24dp"
-                        android:scaleType="fitXY" />
+                            <View
+                                android:id="@+id/preview_numbers_mobile_dot"
+                                android:layout_width="9dp"
+                                android:layout_height="9dp"
+                                android:layout_marginEnd="8dp" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                            <TextView
+                                android:id="@+id/preview_numbers_mobile_label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Mobile"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:id="@+id/preview_numbers_mobile_value"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="end"
+                                android:text="204.77 MB"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
 
                         <View
-                            android:id="@+id/preview_mobile_dot"
-                            android:layout_width="8dp"
-                            android:layout_height="8dp"
-                            android:layout_marginEnd="6dp" />
+                            android:id="@+id/preview_numbers_divider"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="10dp"
+                            android:layout_marginBottom="10dp"
+                            android:background="@color/oneui_divider" />
 
-                        <TextView
-                            android:id="@+id/preview_mobile_legend"
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/widget_preview_mobile"
-                            android:textSize="12sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <View
-                            android:id="@+id/preview_wifi_dot"
-                            android:layout_width="8dp"
-                            android:layout_height="8dp"
-                            android:layout_marginStart="14dp"
-                            android:layout_marginEnd="6dp" />
+                            <View
+                                android:id="@+id/preview_numbers_wifi_dot"
+                                android:layout_width="9dp"
+                                android:layout_height="9dp"
+                                android:layout_marginEnd="8dp" />
 
-                        <TextView
-                            android:id="@+id/preview_wifi_legend"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/widget_preview_wifi"
-                            android:textSize="12sp" />
+                            <TextView
+                                android:id="@+id/preview_numbers_wifi_label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/label_wifi"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:id="@+id/preview_numbers_wifi_value"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="end"
+                                android:text="1.19 GB"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
                     </LinearLayout>
 
                 </LinearLayout>
 
             </FrameLayout>
 
-            <!-- Background Color -->
             <!-- Actions for this widget instance -->
             <TextView
                 android:layout_width="wrap_content"
@@ -167,15 +260,7 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/oneui_card_bg"
-                android:orientation="vertical">
-
-                <dev.oneuiproject.oneui.widget.RadioItemViewGroup
+            <dev.oneuiproject.oneui.widget.RadioItemViewGroup
                 android:id="@+id/widget_tap_action_group"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -187,6 +272,7 @@
                     android:id="@+id/widget_tap_refresh"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    app:showTopDivider="false"
                     app:summary="@string/widget_action_refresh_summary"
                     app:title="@string/widget_action_refresh_title" />
 
@@ -199,9 +285,6 @@
                     app:title="@string/widget_action_open_title" />
 
             </dev.oneuiproject.oneui.widget.RadioItemViewGroup>
-
-                
-            </LinearLayout>
 
             <TextView
                 android:layout_width="wrap_content"
@@ -277,6 +360,7 @@
 
             <!-- Progress Bar & Mobile Accent Color -->
             <TextView
+                android:id="@+id/bar_color_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
@@ -310,6 +394,7 @@
 
             <!-- Wi-Fi Accent Color -->
             <TextView
+                android:id="@+id/wifi_color_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
@@ -321,6 +406,7 @@
                 android:textStyle="bold" />
 
             <LinearLayout
+                android:id="@+id/wifi_color_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/oneui_card_bg"
