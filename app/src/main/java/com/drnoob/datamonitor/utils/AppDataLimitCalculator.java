@@ -11,7 +11,7 @@ final class AppDataLimitCalculator {
         return limit * 1048576d * (limitInGb ? 1024d : 1d);
     }
 
-    static boolean isLimitReached(long usedBytes, String configuredLimit, boolean limitInGb) {
-        return usedBytes >= toBytes(configuredLimit, limitInGb);
+    static boolean isLimitReached(long usedBytes, double limitBytes) {
+        return usedBytes >= limitBytes;
     }
 }
