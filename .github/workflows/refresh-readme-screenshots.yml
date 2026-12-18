@@ -1,0 +1,133 @@
+name: Refresh README screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/screenshots/**'
+      - 'README.md'
+      - '.github/workflows/refresh-readme-screenshots.yml'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: readme-screenshots
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Build debug APK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          ./gradlew :app:assembleDebug --no-daemon --console=plain
+          cp app/build/outputs/apk/debug/*.apk app-debug.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Capture real app screens on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APK_PATH: app-debug.apk
+          CAPTURE_FINAL_PASS: '1'
+          CAPTURE_BATTERY: '0'
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -no-audio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            python3 tools/screenshots/capture.py
+
+      - name: Validate and stage approved screenshots
+        run: |
+          set -euo pipefail
+          mkdir -p docs/screenshots
+          copy_capture() {
+            local source="$1" destination="$2"
+            test -s "evidence/$source"
+            file "evidence/$source" | grep -q 'PNG image data'
+            test "$(stat -c%s "evidence/$source")" -gt 10000
+            cp "evidence/$source" "docs/screenshots/$destination"
+          }
+          copy_capture screen-final2-home-light.png 01-home.png
+          copy_capture screen-final2-plan-light.png 03-data-plan.png
+          copy_capture screen-final2-settings-light.png 05-settings.png
+          copy_capture screen-final2-widget-config-light.png 08-widget-style.png
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          readme = Path("README.md")
+          text = readme.read_text(encoding="utf-8")
+          start = text.index("## Screenshots")
+          end = text.index("\n## Features", start)
+          section = """## Screenshots
+
+          These screenshots are captured from the running Android app on a GitHub Actions Android Emulator (not mockups).
+
+          | Home | App usage | Data plan |
+          | --- | --- | --- |
+          | <img src="docs/screenshots/01-home.png" width="240"/> | <img src="docs/screenshots/02-app-usage.png" width="240"/> | <img src="docs/screenshots/03-data-plan.png" width="240"/> |
+
+          | Network diagnostics | Settings | App detail |
+          | --- | --- | --- |
+          | <img src="docs/screenshots/04-network-diagnostics.png" width="240"/> | <img src="docs/screenshots/05-settings.png" width="240"/> | <img src="docs/screenshots/06-app-detail.png" width="240"/> |
+
+          | Home in dark mode | Widget style and colors | Widgets on the home screen |
+          | --- | --- | --- |
+          | <img src="docs/screenshots/07-home-dark.png" width="240"/> | <img src="docs/screenshots/08-widget-style.png" width="240"/> | <img src="docs/screenshots/09-widget-home.png" width="240"/> |
+          """
+          text = text[:start] + section.rstrip() + text[end:]
+          readme.write_text(text, encoding="utf-8")
+          PY
+          git status --short
+          git diff --check
+
+      - name: Open pull request with refreshed screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- README.md docs/screenshots; then
+            echo "No screenshot changes to publish."
+            exit 0
+          fi
+          branch="automation/readme-screenshots-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add README.md docs/screenshots
+          git commit -m "docs: refresh README screenshots from Android emulator"
+          git push --force-with-lease origin "$branch"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --title "docs: refresh README screenshots from Android emulator" \
+            --body "## Summary
+          - Captures real app screens on an Android Emulator using the existing screenshot harness.
+          - Validates PNG outputs before replacing the selected README screenshots.
+          - Keeps the remaining curated screenshots unchanged.
+
+          Generated by workflow run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
