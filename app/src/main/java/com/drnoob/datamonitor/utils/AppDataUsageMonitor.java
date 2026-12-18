@@ -40,6 +40,7 @@ import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -54,12 +55,10 @@ import com.google.gson.reflect.TypeToken;
 
 import java.lang.reflect.Type;
 import java.text.ParseException;
-import java.util.ArrayList;
 import java.util.List;
 
 public class AppDataUsageMonitor extends Service {
     private static final String TAG = AppDataUsageMonitor.class.getSimpleName();
-    private static final AppDataMonitor appDataMonitor = new AppDataMonitor();
 
     @Nullable
     @Override
@@ -76,11 +75,11 @@ public class AppDataUsageMonitor extends Service {
     public void onCreate() {
         super.onCreate();
         startForegroundCompat();
-        startMonitor(this);
         // Run the first check immediately; subsequent checks use the user's inexact interval.
         AlarmManager manager = (AlarmManager) getSystemService(ALARM_SERVICE);
         if (manager != null) {
-            manager.set(AlarmManager.RTC, System.currentTimeMillis(), getMonitorPendingIntent(this));
+            manager.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime(),
+                    getMonitorPendingIntent(this));
         }
     }
 
@@ -115,12 +114,6 @@ public class AppDataUsageMonitor extends Service {
         stopMonitor(this);
     }
 
-    // AppDataMonitor is already declared in AndroidManifest for boot, screen and alarm events.
-    // Do not register a second dynamic copy: it can deliver every check twice.
-    public static void startMonitor(Context context) {
-        // Manifest receiver is active while the app package is enabled.
-    }
-
     public static void stopMonitor(Context context) {
         AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
         if (manager != null) {
@@ -139,15 +132,20 @@ public class AppDataUsageMonitor extends Service {
         AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
         if (manager == null) return;
         manager.cancel(getMonitorPendingIntent(context));
+        String savedApps = SharedPreferences.getAppDataLimitPrefs(context)
+                .getString("monitor_apps_list", null);
+        if (savedApps == null || savedApps.trim().isEmpty() || "[]".equals(savedApps.trim())) {
+            manager.cancel(getMonitorPendingIntent(context));
+            return;
+        }
         int interval = SharedPreferences.getAppDataLimitPrefs(context)
                 .getInt("app_data_monitor_interval", 300000);
-        manager.set(AlarmManager.RTC, System.currentTimeMillis() + Math.max(60000, interval),
+        manager.set(AlarmManager.ELAPSED_REALTIME,
+                SystemClock.elapsedRealtime() + Math.max(60000, interval),
                 getMonitorPendingIntent(context));
     }
 
     public static class AppDataMonitor extends BroadcastReceiver {
-        List<AppDataUsageModel> mList = new ArrayList<>();
-
         @Override
         public void onReceive(Context context, Intent intent) {
             android.content.SharedPreferences appPrefs = SharedPreferences.getAppDataLimitPrefs(context);
@@ -282,14 +280,5 @@ public class AppDataUsageMonitor extends Service {
             rescheduleMonitor(context);
         }
 
-        private void restartMonitor(Context context) {
-            Intent intent = new Intent(context, AppDataUsageMonitor.AppDataMonitor.class);
-            PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
-            if (manager != null) {
-                manager.set(AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
-            }
-        }
     }
 }
