@@ -41,7 +41,6 @@ import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
@@ -89,12 +88,10 @@ public class CompoundNotification extends Service {
     private Intent mActivityIntent;
     private static PendingIntent mActivityPendingIntent;
     private static NotificationCompat.Builder mBuilder;
-    private static CompoundNotificationReceiver compoundNotificationReceiver = new CompoundNotificationReceiver();
     private NetworkChangeMonitor mNetworkChangeMonitor;
     private static boolean isNetworkConnected;
     private static boolean isTimerCancelled = true;
     private static boolean isTaskPaused = false;
-    private static boolean isNotificationReceiverRegistered = false;
     public static boolean isServiceRunning;
     private static String mobileDataUsage,
             wifiDataUsage,
@@ -245,9 +242,6 @@ public class CompoundNotification extends Service {
             }
         };
         mTimer.scheduleAtFixedRate(mTimerTask, 0, 1000);
-        if (!isNotificationReceiverRegistered && !isTaskPaused) {
-            registerNetworkReceiver(mCompoundNotification);
-        }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NETWORK_SIGNAL_NOTIFICATION_ID, mBuilder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -267,7 +261,6 @@ public class CompoundNotification extends Service {
         // Service is stopped here
         Log.d(TAG, "onDestroy: stopped");
         mNetworkChangeMonitor.stopMonitor();
-        unregisterNetworkReceiver();
         try {
             stopForeground(true);
             stopSelf();
@@ -569,28 +562,7 @@ public class CompoundNotification extends Service {
         previousTotalBytes = previousDownBytes + previousUpBytes;
     }
 
-    private static void registerNetworkReceiver(Context context) {
-        IntentFilter intentFilter = new IntentFilter();
-        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
-        intentFilter.addAction(Intent.ACTION_SCREEN_ON);
-        intentFilter.addAction(Intent.ACTION_SCREEN_OFF);
-        intentFilter.setPriority(100);
-        if (!isNotificationReceiverRegistered) {
-            context.getApplicationContext().registerReceiver(compoundNotificationReceiver, intentFilter);
-            isNotificationReceiverRegistered = true;
-            Log.d(TAG, "registerNetworkReceiver: registered" );
-        }
-    }
-
-    private static void unregisterNetworkReceiver() {
-        try {
-            mCompoundNotification.getApplicationContext().unregisterReceiver(compoundNotificationReceiver);
-            isNotificationReceiverRegistered = false;
-            Log.d(TAG, "unregisterNetworkReceive: stopped" );
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
+    // Screen state is handled by the manifest-declared CompoundNotificationReceiver.
 
     public static class CompoundNotificationReceiver extends BroadcastReceiver {
 
@@ -619,9 +591,6 @@ public class CompoundNotification extends Service {
     }
 
     public static void restartService(Context context, boolean startReceiver, boolean restart) {
-        if (startReceiver && !isNotificationReceiverRegistered) {
-            registerNetworkReceiver(context);
-        }
 //        previousDownBytes = TrafficStats.getTotalRxBytes();
 //        previousUpBytes = TrafficStats.getTotalTxBytes();
 //        previousTotalBytes = previousDownBytes + previousUpBytes;
