@@ -120,6 +120,13 @@
             app:iconSpaceReserved="false"
             app:widgetLayout="@layout/preference_right_arrow"/>
 
+        <com.drnoob.datamonitor.core.base.Preference
+            android:title="@string/app_data_monitor_refresh_interval"
+            android:key="app_data_monitor_refresh_interval"
+            android:summary="@string/option_5_min"
+            app:iconSpaceReserved="false"
+            app:widgetLayout="@layout/preference_right_arrow"/>
+
     </PreferenceCategory>
 
     <dev.oneuiproject.oneui.preference.InsetPreferenceCategory />
