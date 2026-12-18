@@ -78,10 +78,8 @@
     <string name="setup_widget">"Configure o widget"</string>
     <string name="setup_notification">"Configure a notificação"</string>
     <string name="title_configure">Configurar</string>
-    <string name="setup_widget_title">"Widget"</string>
     <string name="setup_widget_refresh_interval">"Intervalo de atualização do widget"</string>
     <string name="refresh_interval_placeholder">"1 minuto"</string>
-    <string name="setup_show_remaining_data">"Mostrar informações de dados restantes"</string>
     <string name="setup_refresh_widget">"Atualizar widget"</string>
     <string name="refresh_widget_summary">
 "Atualize o widget se estiver enfrentando algum problema"
@@ -165,10 +163,7 @@ Perguntas e respostas, ajuda e solução de problemas
 "Mais idiomas em breve.. Ajude-nos? Clique para saber como."
 </string>
     <string name="notification_disabled">"Notificação do OneDataMonitor desativada"</string>
-    <string name="label_widget_refresh_interval_change">"O widget será atualizado a cada %1$s"</string>
     <string name="label_notification_refresh_interval_change">"A notificação será atualizada a cada %1$s"</string>
-    <string name="remaining_data_info_enabled">"Informações de dados restantes ativadas"</string>
-    <string name="remaining_data_info_disabled">"Informações de dados restantes desativadas"</string>
     <string name="label_monitoring_no_plan">
 "Adicione um plano de dados para iniciar o monitoramento"
 </string>

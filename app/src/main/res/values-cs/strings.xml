@@ -63,10 +63,8 @@
     <string name="setup_widget">Nastavit widget</string>
     <string name="setup_notification">Nastavit oznámení</string>
     <string name="title_configure">Nastavení</string>
-    <string name="setup_widget_title">Widget</string>
     <string name="setup_widget_refresh_interval">Interval aktualizace widgetu</string>
     <string name="refresh_interval_placeholder">1 minuta</string>
-    <string name="setup_show_remaining_data">Zobrazit informace o zbývajících datech</string>
     <string name="setup_refresh_widget">Obnovit widget</string>
     <string name="refresh_widget_summary">Při problému obnovte widget</string>
     <string name="setup_notification_title">Oznámení</string>
@@ -127,11 +125,8 @@
 \nZkuste to prosím znovu nebo zkuste jinou metodu.</string>
     <string name="label_no_additional_lang">Klikněte sem pro pomoc s překladem aplikace.</string>
     <string name="notification_disabled">Oznámení aplikace zakázána</string>
-    <string name="label_widget_refresh_interval_change">Widget bude aktualizován každých %1$s</string>
     <string name="label_notification_refresh_interval_change">Oznámení bude aktualizováno každých %1$s</string>
     <string name="label_data_usage_reset_time_change">Obnovení využití dat každého %1$s v %2$s</string>
-    <string name="remaining_data_info_enabled">Imformace o zbývajících datech povoleny</string>
-    <string name="remaining_data_info_disabled">Imformace o zbývajících datech zakázány</string>
     <string name="label_monitoring_no_plan">Pro zahájení sledování přidejte datový plán</string>
     <string name="app_label_package_name">Název balíčku: %1$s</string>
     <string name="app_label_uid">UID: %1$d</string>

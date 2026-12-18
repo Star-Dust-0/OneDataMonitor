@@ -70,10 +70,8 @@
     <string name="setup_widget">"Réglages du widget"</string>
     <string name="setup_notification">"Réglages de la notification"</string>
     <string name="title_configure">"Configuration"</string>
-    <string name="setup_widget_title">"Widget"</string>
     <string name="setup_widget_refresh_interval">"Intervalle de rafraîchissement"</string>
     <string name="refresh_interval_placeholder">"1 minute"</string>
-    <string name="setup_show_remaining_data">"Afficher les informations restantes"</string>
     <string name="setup_refresh_widget">"Rafraîchir le widget"</string>
     <string name="refresh_widget_summary">"Rafraîchir le widget s'il y a un problème"</string>
     <string name="setup_notification_title">"Notification"</string>
@@ -135,10 +133,7 @@
 \nVeuillez réessayer ou une autre méthode.</string>
     <string name="label_no_additional_lang">"Plus de langues arrivent bientôt... Vous voulez nous aider ? Cliquez pour savoir comment."</string>
     <string name="notification_disabled">"Notification du moniteur de données désactivée"</string>
-    <string name="label_widget_refresh_interval_change">"Le widget sera mis-à-jour tous les %1$s"</string>
     <string name="label_notification_refresh_interval_change">"La notification sera mise-à-jour tous les %1$s"</string>
-    <string name="remaining_data_info_enabled">"Informations de données restantes activées"</string>
-    <string name="remaining_data_info_disabled">"Informations de données restantes désactivées"</string>
     <string name="label_monitoring_no_plan">"Ajouter un objectif de données pour démarrer le monitoring"</string>
     <string name="label_widget_refreshed">"Le widget a été rafraîchi"</string>
     <string name="label_notification_enabled">"Notification du moniteur de données activée"</string>

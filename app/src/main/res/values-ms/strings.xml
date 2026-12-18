@@ -55,8 +55,6 @@
     <string name="setup_widget">Sediakan widget</string>
     <string name="setup_notification">Sediakan pemberitahuan</string>
     <string name="title_configure">Konfigurasi</string>
-    <string name="setup_widget_title">Widget</string>
-    <string name="setup_show_remaining_data">Tunjukkan maklumat tentang baki data</string>
     <string name="setup_refresh_widget">Muat semula widget</string>
     <string name="setup_widget_refresh_interval">Jarak waktu muat semula widget</string>
     <string name="refresh_widget_summary">Muat semula widget jika menghadapi sebarang masalah</string>

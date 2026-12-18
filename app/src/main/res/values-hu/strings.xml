@@ -64,7 +64,6 @@
     <string name="title_configure">Konfigurálás</string>
     <string name="setup_widget_refresh_interval">Widget frissítési időköz</string>
     <string name="refresh_interval_placeholder">1 perc</string>
-    <string name="setup_show_remaining_data">Információ megjelenítése a fennmaradó adatokról</string>
     <string name="setup_refresh_widget">Widget frissítése</string>
     <string name="refresh_widget_summary">Frissítse a widgetet, ha bármilyen problémával szembesül</string>
     <string name="setup_notification_refresh_interval">Értesítések frissítési időköze</string>
@@ -116,8 +115,6 @@
     <string name="notification_disabled">Adatfigyelő értesítés letiltva</string>
     <string name="label_notification_refresh_interval_change">Az értesítés minden %1$s alkalommal frissül</string>
     <string name="label_data_usage_reset_time_change">Adathasználat visszaállítása minden %1$s alkalommal, %2$s időpontban</string>
-    <string name="remaining_data_info_enabled">Fennmaradó adatinformáció engedélyezve</string>
-    <string name="remaining_data_info_disabled">Fennmaradó adatinformáció letiltva</string>
     <string name="label_monitoring_no_plan">Adja hozzá adatforgalmi csomagját a felügyelet megkezdéséhez</string>
     <string name="label_widget_refreshed">Widget frissítve</string>
     <string name="label_notification_cannot_disable_both">Nem lehet mindkét elemet kikapcsolni</string>
@@ -368,7 +365,6 @@
     <string name="label_app_data_usage_session_empty">Nincs elérhető adat</string>
     <string name="option_5_min">5 perc</string>
     <string name="option_10_min">10 perc</string>
-    <string name="setup_widget_title">Widget</string>
     <string name="about">Névjegy</string>
     <string name="setup_notification_title">Értesítés</string>
     <string name="data_reset">Adatok visszaállítása</string>
@@ -383,7 +379,6 @@
 \nNem gyűjt személyes adatokat.</string>
     <string name="smart_data_allocation_summary">Okosan osztja ki adatait a napi kvóták és az adatátgörgetések segítségével.</string>
     <string name="upi_app_not_found">Először telepítsen egy olyan alkalmazást, amely képes erre</string>
-    <string name="label_widget_refresh_interval_change">A widget minden %1$s alkalommal frissül</string>
     <string name="label_data_usage_reset_date_change">Az adathasználat minden hónap %1$s napján visszaállításra kerül</string>
     <string name="disable_battery_optimisation">Akku optimalizálás kikapcsolása</string>
     <string name="label_notification_enabled">Adatfigyelő értesítés engedélyezve</string>

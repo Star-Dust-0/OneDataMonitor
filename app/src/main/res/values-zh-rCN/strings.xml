@@ -66,10 +66,8 @@
     <string name="setup_widget">配置微件</string>
     <string name="setup_notification">配置通知</string>
     <string name="title_configure">配置</string>
-    <string name="setup_widget_title">微件</string>
     <string name="setup_widget_refresh_interval">微件更新间隔</string>
     <string name="refresh_interval_placeholder">1 分钟</string>
-    <string name="setup_show_remaining_data">显示剩余流量信息</string>
     <string name="setup_refresh_widget">更新微件</string>
     <string name="refresh_widget_summary">若微件出现问题，请更新它</string>
     <string name="setup_notification_title">通知</string>
@@ -133,12 +131,9 @@
 \n请重试或其他方法。</string>
     <string name="label_no_additional_lang">更多语言即将到来。想帮助我们？点击了解详情。</string>
     <string name="notification_disabled">OneDataMonitor 通知已关闭</string>
-    <string name="label_widget_refresh_interval_change">微件将每 %1$s 更新</string>
     <string name="label_notification_refresh_interval_change">通知将每 %1$s 更新</string>
     <string name="label_data_usage_reset_time_change">数据用量将在每 %1$s %2$s 重置</string>
     <string name="label_data_usage_reset_date_change">数据用量将在每月的 %1$s 重置</string>
-    <string name="remaining_data_info_enabled">剩余流量信息已启用</string>
-    <string name="remaining_data_info_disabled">剩余流量信息已禁用</string>
     <string name="label_monitoring_no_plan">添加一个流量使用计划以继续</string>
     <string name="label_widget_refreshed">微件已被更新</string>
     <string name="label_notification_enabled">数据监测通知已启用</string>

@@ -50,7 +50,6 @@
     <string name="setup_widget">विजेट सेट करें</string>
     <string name="setup_notification">अधिसूचनाएं निर्धारित करें</string>
     <string name="setup_widget_refresh_interval">विजेट नवीकरण अंतराल</string>
-    <string name="setup_show_remaining_data">शेष डेटा के बारे में जानकारी दिखाएँ</string>
     <string name="setup_refresh_widget">विजेट रीफ्रेश करें</string>
     <string name="refresh_widget_summary">यदि किसी समस्या का सामना करना पड़ रहा है तो विजेट को रीफ्रेश करें</string>
     <string name="setup_notification_title">अधिसूचना</string>
@@ -93,11 +92,9 @@
     <string name="battery_optimisation_disabled">बैटरी अनुकूलन अक्षम</string>
     <string name="upi_app_not_found">पहले ऐसा ऐप इंस्टॉल करें जो ऐसा कर सके</string>
     <string name="notification_disabled">डेटा मॉनिटर अधिसूचना अक्षम</string>
-    <string name="label_widget_refresh_interval_change">विजेट हर %1$s अद्यतन किया जाएगा</string>
     <string name="label_notification_refresh_interval_change">अधिसूचना हर %1$s अद्यतन किया जाएगा</string>
     <string name="data_plan_saved">डेटा प्लान सहेजी गई</string>
     <string name="label_data_usage_reset_time_change">%2$s पर प्रत्येक %1$s डेटा उपयोग रीसेट करें</string>
-    <string name="remaining_data_info_disabled">शेष डेटा जानकारी अक्षम</string>
     <string name="label_monitoring_no_plan">निगरानी प्रारंभ करने के लिए डेटा योजना जोड़ें</string>
     <string name="label_widget_refreshed">विजेट ताज़ा किया गया</string>
     <string name="label_notification_enabled">डेटा मॉनिटर सूचना सक्षम</string>
@@ -255,7 +252,6 @@
     <string name="error_loading_overview">इस सप्ताह का अवलोकन लोड नहीं किया जा सका.
 \nबाद में पुन: प्रयास करें.</string>
     <string name="action_add_data_plan_home">निगरानी शुरू करने के लिए अपना डेटा प्लान जोड़ें</string>
-    <string name="setup_widget_title">विजेट</string>
     <string name="dark_mode_summary">डार्क मोड चालू/बंद करें</string>
     <string name="heading_week_overview">इस सप्ताह का अवलोकन</string>
     <string name="title_configure">कॉन्फ़िगर करें</string>
@@ -279,7 +275,6 @@
 \nकृपया पुन: प्रयास करें या कोई अन्य विधि।</string>
     <string name="label_no_additional_lang">एप्लिकेशन का अनुवाद करने में मदद करने के लिए यहां क्लिक करें।</string>
     <string name="label_data_usage_reset_date_change">डेटा उपयोग हर महीने %1$s पर रीसेट किया जाएगा</string>
-    <string name="remaining_data_info_enabled">शेष डेटा जानकारी सक्षम</string>
     <string name="testing_download">डाउनलोड गति का परीक्षण किया जा रहा है</string>
     <string name="overview_thursday">गुरु</string>
     <string name="overview_tuesday">मंगल</string>

@@ -51,7 +51,6 @@
     <string name="title_setup">Запустити OneDataMonitor</string>
     <string name="setup_widget">Налаштувати віджет</string>
     <string name="setup_notification">"Запустити сповіщення"</string>
-    <string name="setup_widget_title">Віджет</string>
     <string name="refresh_interval_placeholder">"1 хвилина"</string>
     <string name="setup_refresh_widget">Оновити віджет</string>
     <string name="setup_notification_title">"Сповіщення"</string>
@@ -123,7 +122,6 @@
     <string name="title_refresh_interval">Вибір інтервалу оновлення</string>
     <string name="action_add_data_plan_home">Додайте свій тарифний план, для початку його відстеження</string>
     <string name="heading_week_overview">Огляд за цей тиждень</string>
-    <string name="setup_show_remaining_data">Відобразити інформацію про дані, що залишилися</string>
     <string name="monitor_data">Моніторинг використання даних</string>
     <string name="setup_data_alert">Повідомлення про використання даних</string>
     <string name="data_alert_summary">Повідомлення про досягнення ліміту даних</string>
@@ -150,11 +148,8 @@
     <string name="upi_app_not_found">Спочатку встановіть застосунок, який може це зробити</string>
     <string name="upi_unknown_error">Невідома помилка.
 \nБудь ласка, спробуйте ще раз або використовуйте інший спосіб.</string>
-    <string name="label_widget_refresh_interval_change">Віджет буде оновлюватися кожні %1$s</string>
     <string name="label_data_usage_reset_date_change">Використання даних буде обнулятися %1$s числа кожного місяця</string>
     <string name="label_data_usage_reset_time_change">Скидання використання даних кожні %1$s при %2$s</string>
-    <string name="remaining_data_info_enabled">Інформація про залишок даних увімкнена</string>
-    <string name="remaining_data_info_disabled">Інформація про залишок даних відключена</string>
     <string name="label_monitoring_no_plan">Додати тарифний план, для початку відстеження</string>
     <string name="label_notification_cannot_disable_both">Неможливо відключити обидва елементи</string>
     <string name="label_setup_notification_first">Будь ласка, спершу налаштуйте сповіщення</string>

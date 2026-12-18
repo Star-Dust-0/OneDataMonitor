@@ -16,7 +16,6 @@
     <string name="label_no_additional_lang">געו כאן כדי לעזור בתרגום היישום.</string>
     <string name="title_setup">הגדרת מנטר הנתונים</string>
     <string name="option_1_min">דקה 1</string>
-    <string name="setup_widget_title">יישומון</string>
     <string name="data_limit">מיכסת הנתונים</string>
     <string name="title_configure">הגדרות</string>
     <string name="label_sent">נשלחו</string>
@@ -80,9 +79,7 @@
     <string name="contributors">תורמים</string>
     <string name="label_app_data_usage_session_empty">אין מידע זמין</string>
     <string name="about">אודות</string>
-    <string name="remaining_data_info_disabled">המידע אודות המיכסה שנותרה מושבת</string>
     <string name="notification_disabled">התראת מנטר הנתונים מושבתת</string>
-    <string name="remaining_data_info_enabled">המידע אודות המיכסה שנותרה מופעל</string>
     <string name="report">דיווח על באגים</string>
     <string name="upi_app_not_found">יש להתקין תחילה יישום שמסוגל לבצע זאת</string>
     <string name="label_this_year">השנה הנוכחית</string>
@@ -98,7 +95,6 @@
     <string name="data_plan_saved">חבילת הגלישה נשמרה</string>
     <string name="option_10_min">10 דקות</string>
     <string name="settings_appearance">מראה</string>
-    <string name="setup_show_remaining_data">הצגת מידע אודות המיכסה שנותרה</string>
     <string name="heading_week_overview">מבט-על לשבוע הנוכחי</string>
     <string name="xda_summary">שאלות נפוצות, עזרה ופתרון בעיות</string>
     <string name="label_system_apps">יישומי המערכת</string>
@@ -123,7 +119,6 @@
     <string name="action_add_data_plan_home">הוספת חבילת הגלישה שלך כדי להתחיל לנטר אותה.</string>
     <string name="action_cancel">ביטול</string>
     <string name="label_dev">ב-❤ מאת Bitroid</string>
-    <string name="label_widget_refresh_interval_change">היישומון יעודכן מדי %1$s</string>
     <string name="settings_preferences">העדפות</string>
     <string name="github_summary">הצגת קוד המקור</string>
     <string name="oss_licenses">רישיונות קוד-פתוח</string>

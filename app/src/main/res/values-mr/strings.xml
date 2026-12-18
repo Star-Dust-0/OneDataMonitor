@@ -13,7 +13,6 @@
 \nकृपया पुन्हा प्रयत्न करा किंवा आणखी एक पद्धत.</string>
     <string name="label_data_usage_reset_time_change">प्रत्येक %1$s %2$s वाजता डेटा वापर रीसेट करा</string>
     <string name="notification_disabled">डेटा मॉनिटर सूचना अक्षम</string>
-    <string name="label_widget_refresh_interval_change">विजेट प्रत्येक %1$s अद्यतनित केले जाईल</string>
     <string name="label_data_usage_reset_date_change">डेटा वापर दर महिन्याच्या %1$s रोजी रीसेट केला जाईल</string>
     <string name="label_monitoring_no_plan">देखरेख सुरू करण्यासाठी डेटा योजना जोडा</string>
     <string name="label_widget_refreshed">विजेट ताजेतवाने</string>
@@ -184,7 +183,6 @@
     <string name="setup_widget">विजेट सेट करा</string>
     <string name="setup_notification">सूचना सेट अप करा</string>
     <string name="title_configure">कॉन्फिगर करा</string>
-    <string name="setup_widget_title">विजेट</string>
     <string name="setup_widget_refresh_interval">विजेट इंटरव्हल रीफ्रेश करा</string>
     <string name="refresh_widget_summary">विजेटला काही समस्या येत असल्यास रिफ्रेश करा</string>
     <string name="setup_notification_title">सूचना</string>
@@ -205,8 +203,6 @@
     <string name="eth_address_copied">क्लिपबोर्डवर कॉपी केलेला इथेरियम वॉलेट पत्ता</string>
     <string name="usage_access_permission">वापर प्रवेश परवानगी</string>
     <string name="oem_skin_miui">MIUI आढळले.</string>
-    <string name="remaining_data_info_enabled">उर्वरित डेटा माहिती सक्षम</string>
-    <string name="remaining_data_info_disabled">उर्वरित डेटा माहिती सक्षम</string>
     <string name="label_notification_enabled">डेटा मॉनिटर सूचना अक्षम</string>
     <string name="label_notification_cannot_disable_both">दोन्ही घटक बंद करू शकत नाही</string>
     <string name="label_setup_notification_first">कृपया प्रथम सूचना सेट करा</string>
@@ -308,7 +304,6 @@
     <string name="label_app_data_usage_session_empty">माहिती उपलब्ध नाही</string>
     <string name="heading_data_reset">काउंटर रीसेट करा</string>
     <string name="option_10_min">10 मिनिटे</string>
-    <string name="setup_show_remaining_data">उर्वरित माहितीबद्दल माहिती दर्शवा</string>
     <string name="setup_usage_reset_time">डेटा वापरण्याची वेळ रीसेट करा</string>
     <string name="label_want_to_contribute">डेटा मॉनिटरमध्ये योगदान कसे द्यावे हे शोधण्यासाठी येथे क्लिक करा.</string>
     <string name="title_add_data_plan">डेटा योजना जोडा</string>

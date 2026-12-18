@@ -71,7 +71,6 @@
     <string name="setup_widget">Dodaj widget</string>
     <string name="setup_notification">Włącz powiadomienie</string>
     <string name="title_configure">Skonfiguruj</string>
-    <string name="setup_widget_title">Widget</string>
     <string name="setup_widget_refresh_interval">Interwał odświeżania widgetu</string>
     <string name="refresh_interval_placeholder">1 minuta</string>
     <string name="refresh_widget_summary">Odśwież widget, jeśli występuje jakiś problem</string>
@@ -140,7 +139,6 @@
     <string name="setup_refresh_widget">Odśwież widget</string>
     <string name="settings_preferences">Preferencje</string>
     <string name="support_and_development">Wsparcie</string>
-    <string name="setup_show_remaining_data">Pokaż, ile danych można jeszcze wykorzystać</string>
     <string name="about_summary">Kod źródłowy, pomoc i więcej</string>
     <string name="license">Licencja</string>
     <string name="donate">Wesprzyj</string>
@@ -176,14 +174,11 @@
     <string name="label_no_additional_lang">Kliknij, by pomóc przetłumaczyć tą aplikację.</string>
     <string name="upi_unknown_error">Nieznany błąd.
 \nSpróbuj ponownie lub użyj innej metody.</string>
-    <string name="label_widget_refresh_interval_change">Widget będzie aktualizowany co %1$s</string>
     <string name="notification_disabled">Powiadomienie OneDataMonitor jest wyłączone</string>
     <string name="label_notification_refresh_interval_change">Powiadomienie będzie aktualizowane co %1$s</string>
     <string name="label_data_usage_reset_time_change">Resetuj użycie danych każdego %1$s o %2$s</string>
     <string name="label_notification_cannot_disable_both">Nie można wyłączyć obu elementów</string>
     <string name="label_widget_refreshed">Odświeżono widget</string>
-    <string name="remaining_data_info_disabled">Informacja o ilości danych, które można wykorzystać jest wyłączona</string>
-    <string name="remaining_data_info_enabled">Informacja o ilości danych, które można wykorzystać jest włączona</string>
     <string name="label_monitoring_no_plan">Dodaj plan danych, aby rozpocząć monitorowanie</string>
     <string name="label_notification_enabled">Powiadomienie OneDataMonitor jest włączone</string>
     <string name="disable_battery_optimisation">Wyłącz optymalizację baterii</string>

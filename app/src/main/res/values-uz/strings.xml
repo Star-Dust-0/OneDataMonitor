@@ -69,10 +69,8 @@
     <string name="setup_widget">Vidjetni sozlash</string>
     <string name="setup_notification">Bildirishnomalarni sozlash</string>
     <string name="title_configure">Sozlash</string>
-    <string name="setup_widget_title">Vidjet</string>
     <string name="setup_widget_refresh_interval">Vidjetnig yangilanish oralig\'i </string>
     <string name="refresh_interval_placeholder">1 daqiqa</string>
-    <string name="setup_show_remaining_data">Qolgan trafik haqida ma\'lumotni ko\'rsatish</string>
     <string name="setup_refresh_widget">Vidjetni yangilash</string>
     <string name="refresh_widget_summary">Biror muommo tug\'ilsa vidjetni yangilang</string>
     <string name="setup_notification_title">Bildirishnoma</string>
@@ -137,12 +135,9 @@
     <string name="upi_unknown_error">Noma\'lum xatolik.\nIltimos boshqa usulni sinab ko\'ring yoki qaytadan urining.</string>
     <string name="label_no_additional_lang">Ilovani tarjima qilishga yordam berish uchun buyerga bosing.</string>
     <string name="notification_disabled">Trafik nazorati bildirishnomasi o\'chirildi</string>
-    <string name="label_widget_refresh_interval_change">Vidjet har %1$s da yangilanadi</string>
     <string name="label_notification_refresh_interval_change">Bildirishnoma har %1$s da yangilanadi</string>
     <string name="label_data_usage_reset_time_change">Trafikni har %1$s %2$s da yangilanadi</string>
     <string name="label_data_usage_reset_date_change">Trafik har oyning %1$s sanasida yangilanadi</string>
-    <string name="remaining_data_info_enabled">Qolgan trafik ma\'lumoti yoqildi</string>
-    <string name="remaining_data_info_disabled">Qolgan trafik ma\'lumoti o\'chirildi</string>
     <string name="label_monitoring_no_plan">Nazorat qilishni boshlash uchun trafik rejasini qo\'shing</string>
     <string name="label_widget_refreshed">Vidjet yangilandi</string>
     <string name="label_notification_enabled">Trafik nazorati bildirishnomasi yoqildi</string>

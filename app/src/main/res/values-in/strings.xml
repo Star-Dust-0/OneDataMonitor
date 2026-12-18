@@ -37,10 +37,8 @@
     <string name="setup_widget">Atur widget</string>
     <string name="setup_notification">Atur notifikasi</string>
     <string name="title_configure">Konfigurasi</string>
-    <string name="setup_widget_title">Widget</string>
     <string name="setup_widget_refresh_interval">Waktu interval widget</string>
     <string name="refresh_interval_placeholder">1 menit</string>
-    <string name="setup_show_remaining_data">Tampilkan data tersisa</string>
     <string name="setup_refresh_widget">Segarkan widget</string>
     <string name="setup_notification_refresh_interval">Waktu interval notifikasi</string>
     <string name="setup_show_mobile_usage">Tampilkan penggunaan data seluler</string>
@@ -136,13 +134,10 @@
     <string name="upi_unknown_error">Error.
 \nSilakan coba lagi atau metode lain.</string>
     <string name="notification_disabled">Pemberitahuan monitor data dinonaktifkan</string>
-    <string name="label_widget_refresh_interval_change">Widget akan diperbarui setiap %1$s</string>
     <string name="label_notification_refresh_interval_change">Pemberitahuan akan diperbarui setiap %1$s</string>
     <string name="label_data_usage_reset_time_change">Mengatur ulang penggunaan data setiap %1$s pada %2$s</string>
     <string name="label_data_usage_reset_date_change">Penggunaan data akan diatur ulang di %1$s setiap bulannya</string>
-    <string name="remaining_data_info_enabled">Info data yang tersisa diaktifkan</string>
     <string name="label_no_additional_lang">Klik di sini untuk membantu menerjemahkan aplikasi.</string>
-    <string name="remaining_data_info_disabled">Info data yang tersisa dinonaktifkan</string>
     <string name="label_monitoring_no_plan">Tambahkan paket data untuk memulai pemantauan</string>
     <string name="label_widget_refreshed">Widget disegarkan</string>
     <string name="label_notification_enabled">Pemberitahuan monitor data diaktifkan</string>

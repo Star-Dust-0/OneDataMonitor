@@ -70,10 +70,8 @@
     <string name="setup_widget">"വിജറ്റ് സജ്ജീകരിക്കുക"</string>
     <string name="setup_notification">"അറിയിപ്പ് സജ്ജീകരിക്കുക"</string>
     <string name="title_configure">"കോൺഫിഗർ ചെയ്യുക"</string>
-    <string name="setup_widget_title">"വിജറ്റ്"</string>
     <string name="setup_widget_refresh_interval">"വിജറ്റ് പുതുക്കൽ ഇടവേള"</string>
     <string name="refresh_interval_placeholder">"1 മിനിറ്റ്"</string>
-    <string name="setup_show_remaining_data">"ശേഷിക്കുന്ന ഡാറ്റ വിവരം കാണിക്കുക"</string>
     <string name="setup_refresh_widget">"വിജറ്റ് പുതുക്കുക"</string>
     <string name="refresh_widget_summary">"വിജറ്റ് പ്രശ്‌നം നേരിടുന്നുണ്ടെങ്കിൽ അത് പുതുക്കുക"</string>
     <string name="setup_notification_title">"അറിയിപ്പ്"</string>
@@ -135,10 +133,7 @@
 \nദയവായി വീണ്ടും ശ്രമിക്കുക അല്ലെങ്കിൽ മറ്റൊരു രീതി പരീക്ഷിക്കുക.</string>
     <string name="label_no_additional_lang">"കൂടുതൽ ഭാഷകൾ ഉടൻ വരുന്നു.. ഞങ്ങളെ സഹായിക്കണോ? എങ്ങനെയെന്നറിയാൻ ക്ലിക്ക് ചെയ്യുക."</string>
     <string name="notification_disabled">"ഡാറ്റ മോണിറ്റർ അറിയിപ്പ് പ്രവർത്തനരഹിതമാക്കി"</string>
-    <string name="label_widget_refresh_interval_change">"ഓരോ %1$s കൂടുമ്പോഴും വിജറ്റ് അപ്‌ഡേറ്റ് ചെയ്യും"</string>
     <string name="label_notification_refresh_interval_change">"ഓരോ %1$s കൂടുമ്പോഴും അറിയിപ്പ് അപ്‌ഡേറ്റ് ചെയ്യും"</string>
-    <string name="remaining_data_info_enabled">"ശേഷിക്കുന്ന ഡാറ്റ വിവരങ്ങൾ പ്രവർത്തനക്ഷമമാക്കി"</string>
-    <string name="remaining_data_info_disabled">"ശേഷിക്കുന്ന ഡാറ്റ വിവരങ്ങൾ പ്രവർത്തനരഹിതമാക്കി"</string>
     <string name="label_monitoring_no_plan">"നിരീക്ഷണം ആരംഭിക്കാൻ ഒരു ഡാറ്റ പ്ലാൻ ചേർക്കുക"</string>
     <string name="label_widget_refreshed">"വിജറ്റ് പുതുക്കി"</string>
     <string name="label_notification_enabled">"ഡാറ്റ മോണിറ്റർ അറിയിപ്പ് പ്രവർത്തനക്ഷമമാക്കി"</string>

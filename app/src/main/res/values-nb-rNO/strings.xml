@@ -50,10 +50,7 @@
     <string name="label_no_additional_lang">Klikk her for å bistå oversettelsen.</string>
     <string name="notification_disabled">Datamonitor-merknad avskrudd</string>
     <string name="oem_skin_warning">%1$s Sjekk de ekstra optimaliseringstipsene for å sørge for at programmet fungerer rett.</string>
-    <string name="label_widget_refresh_interval_change">Miniprogrammet vil bli oppdatert hvert %1$s</string>
     <string name="label_notification_refresh_interval_change">Merknaden vil bli oppdatert hvert %1$s</string>
-    <string name="remaining_data_info_enabled">Info om gjenværende data påskrudd</string>
-    <string name="remaining_data_info_disabled">Info om gjenværende data avskrudd</string>
     <string name="label_monitoring_no_plan">Legg til en dataplan for å holde øye med den</string>
     <string name="label_widget_refreshed">Miniprogram gjenoppfrisket</string>
     <string name="label_notification_enabled">Datamonitor-merknad påskrudd</string>
@@ -170,9 +167,7 @@
     <string name="title_setup">Sett opp Datamonitor</string>
     <string name="refresh_interval_placeholder">1 minutt</string>
     <string name="setup_notification">Sett opp merknader</string>
-    <string name="setup_widget_title">Miniprogram</string>
     <string name="setup_widget_refresh_interval">Gjenoppfriskingsintervall for miniprogram</string>
-    <string name="setup_show_remaining_data">Vis info om gjenværende data</string>
     <string name="setup_usage_reset_time">Tilbakestill brukstid for data</string>
     <string name="itsdrnoob">Dr.NooB</string>
     <string name="contributors">Bidragsytere</string>
