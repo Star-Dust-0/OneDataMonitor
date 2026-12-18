@@ -131,10 +131,13 @@ public class NotificationService extends Service {
             }
 
             // The first refresh is immediate; recurring refreshes are scheduled inexactly.
-            mAlarmManager.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime(), mUpdaterPendingIntent);
-        }
-        else {
-            onDestroy();
+            if (mAlarmManager != null) {
+                mAlarmManager.set(AlarmManager.ELAPSED_REALTIME,
+                        SystemClock.elapsedRealtime(), mUpdaterPendingIntent);
+            }
+        } else {
+            // Stop the service through the framework lifecycle; never invoke onDestroy directly.
+            stopSelf();
         }
     }
 
