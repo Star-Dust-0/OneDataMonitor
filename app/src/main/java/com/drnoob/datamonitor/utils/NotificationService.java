@@ -130,11 +130,8 @@ public class NotificationService extends Service {
                 e.printStackTrace();
             }
 
-            // The first refresh is immediate; recurring refreshes are scheduled inexactly.
-            if (mAlarmManager != null) {
-                mAlarmManager.set(AlarmManager.ELAPSED_REALTIME,
-                        SystemClock.elapsedRealtime(), mUpdaterPendingIntent);
-            }
+            // Update the notification immediately; the receiver schedules the next inexact refresh.
+            sendBroadcast(new Intent(this, NotificationUpdater.class));
         } else {
             // Stop the service through the framework lifecycle; never invoke onDestroy directly.
             stopSelf();
