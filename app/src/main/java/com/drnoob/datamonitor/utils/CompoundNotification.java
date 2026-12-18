@@ -93,6 +93,7 @@ public class CompoundNotification extends Service {
     private static boolean isTimerCancelled = true;
     private static boolean isTaskPaused = false;
     public static boolean isServiceRunning;
+    private static boolean isServiceCreated;
     private static String mobileDataUsage,
             wifiDataUsage,
             totalDataUsage;
@@ -108,6 +109,11 @@ public class CompoundNotification extends Service {
         return null;
     }
 
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        return START_STICKY;
+    }
+
     public CompoundNotification() {
         // Empty constructor
     }
@@ -115,6 +121,7 @@ public class CompoundNotification extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        isServiceCreated = true;
         mCompoundNotification = this;
         contentView = new RemoteViews(getPackageName(), R.layout.layout_data_usage_notification);
         bigContentView = new RemoteViews(getPackageName(), R.layout.layout_data_usage_notification_expanded);
@@ -242,6 +249,7 @@ public class CompoundNotification extends Service {
             }
         };
         mTimer.scheduleAtFixedRate(mTimerTask, 0, 1000);
+        isTimerCancelled = false;
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NETWORK_SIGNAL_NOTIFICATION_ID, mBuilder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -258,21 +266,25 @@ public class CompoundNotification extends Service {
 
     @Override
     public void onDestroy() {
-        // Service is stopped here
-        Log.d(TAG, "onDestroy: stopped");
-        mNetworkChangeMonitor.stopMonitor();
-        try {
-            stopForeground(true);
-            stopSelf();
-            mTimerTask.cancel();
-            mTimer.cancel();
-            isTimerCancelled = true;
-        }
-        catch (Exception e) {
-            e.printStackTrace();
-        }
-        this.stopSelf();
+        // Release callback and timer resources whenever this service is destroyed.
+        isServiceCreated = false;
         isServiceRunning = false;
+        try {
+            if (mNetworkChangeMonitor != null) {
+                mNetworkChangeMonitor.stopMonitor();
+            }
+            if (mTimerTask != null) {
+                mTimerTask.cancel();
+            }
+            if (mTimer != null) {
+                mTimer.cancel();
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Error while cleaning up combined notification", e);
+        } finally {
+            isTimerCancelled = true;
+            stopForeground(true);
+        }
         super.onDestroy();
     }
 
@@ -569,23 +581,24 @@ public class CompoundNotification extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
-            boolean isCombined = PreferenceManager.getDefaultSharedPreferences(context)
+            boolean combined = PreferenceManager.getDefaultSharedPreferences(context)
                     .getBoolean("combine_notifications", false);
-            if (!isCombined || intent == null) {
+            if (!combined || !isServiceCreated || intent == null) {
                 return;
             }
 
             if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
-                // Pause one-second sampling while the screen is off.
+                // Cancel the Timer thread as well as its task while the screen is off.
                 try {
-                    if (mTimerTask != null) {
-                        mTimerTask.cancel();
-                    }
-                    isServiceRunning = false;
+                    if (mTimerTask != null) mTimerTask.cancel();
+                    if (mTimer != null) mTimer.cancel();
                 } catch (Exception e) {
                     Log.w(TAG, "Unable to pause combined notification sampling", e);
+                } finally {
+                    isTimerCancelled = true;
+                    isServiceRunning = false;
                 }
-            } else if (!isServiceRunning) {
+            } else if (!isServiceRunning && !isTaskPaused) {
                 restartService(context, false, false);
             }
         }
@@ -596,6 +609,10 @@ public class CompoundNotification extends Service {
 //        previousUpBytes = TrafficStats.getTotalTxBytes();
 //        previousTotalBytes = previousDownBytes + previousUpBytes;
         serviceRestart = restart;
+        // SCREEN_ON and USER_PRESENT may both arrive; avoid duplicate one-second timers.
+        if (isServiceRunning && !isTimerCancelled && mTimerTask != null) {
+            return;
+        }
 
         mTimerTask = new TimerTask() {
             int interval = 0;
@@ -622,7 +639,8 @@ public class CompoundNotification extends Service {
                     catch (Exception e) {
                         e.printStackTrace();
                     }
-                    context.stopService(new Intent(context, LiveNetworkMonitor.class));
+                    isServiceRunning = false;
+                    context.stopService(new Intent(context, CompoundNotification.class));
                 }
             }
         };
@@ -630,6 +648,8 @@ public class CompoundNotification extends Service {
             mTimer = new Timer();
         }
         mTimer.scheduleAtFixedRate(mTimerTask, 0, 1000);
+        isTimerCancelled = false;
+        isServiceRunning = true;
     }
 
     private static String[] formatNetworkSpeed(Long upSpeed, Long downSpeed, Long totalSpeed) {
