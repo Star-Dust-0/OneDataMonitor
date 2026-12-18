@@ -33,7 +33,6 @@ import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.content.pm.ApplicationInfo;
@@ -72,7 +71,6 @@ public class AppDataUsageMonitor extends Service {
     // Kept above the per-app alert ids (190 + hash & 0x7FFF, so at most 32757) so the two
     // can never overwrite each other in the notification shade.
     private static final int MONITOR_NOTIFICATION_ID = 0x8000;
-    private static final String ACTION_CHECK_APP_LIMITS = "com.drnoob.datamonitor.action.CHECK_APP_LIMITS";
 
     @Override
     public void onCreate() {
@@ -80,7 +78,10 @@ public class AppDataUsageMonitor extends Service {
         startForegroundCompat();
         startMonitor(this);
         // Run the first check immediately; subsequent checks use the user's inexact interval.
-        sendBroadcast(new Intent(this, AppDataMonitor.class).setAction(ACTION_CHECK_APP_LIMITS));
+        AlarmManager manager = (AlarmManager) getSystemService(ALARM_SERVICE);
+        if (manager != null) {
+            manager.set(AlarmManager.RTC, System.currentTimeMillis(), getMonitorPendingIntent(this));
+        }
     }
 
     private void startForegroundCompat() {
