@@ -372,9 +372,6 @@ public class CompoundNotification extends Service {
         }
 
         if (isNetworkConnected) {
-            if (!isNotificationReceiverRegistered) {
-                registerNetworkReceiver(context);
-            }
             if (serviceRestart) {
                 updateInitialData();
                 serviceRestart = false;
