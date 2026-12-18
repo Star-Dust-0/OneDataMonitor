@@ -239,7 +239,7 @@ public class SetupFragment extends Fragment {
 
             int notificationRefreshInterval = PreferenceManager.getDefaultSharedPreferences(getContext())
                     .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
-            String notificationRefreshSummary = getString(R.string.option_1_min);
+            String notificationRefreshSummary = getString(R.string.option_5_min);
 
             switch (notificationRefreshInterval) {
                 case 60000:
