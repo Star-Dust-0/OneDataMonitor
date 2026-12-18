@@ -129,7 +129,7 @@ public class SetupFragment extends Fragment {
         private final int CALENDAR_YEAR = 2000;
 
         private Preference mSetupWidget, mNotificationRefreshInterval,
-                mAddDataPlan, mUsageResetTime, mWidgetRefresh, mDataWarningTrigger, mAppDataLimit,
+                mAddDataPlan, mUsageResetTime, mWidgetRefresh, mDataWarningTrigger, mAppDataLimit, mAppDataMonitorInterval,
                 mCombinedNotificationIcon, mExcludeApps;
         private SwitchPreferenceCompat mSetupNotification,
                 mShowMobileData, mShowWifi, mShowDataWarning, mNetworkSignalNotification,
@@ -217,6 +217,7 @@ public class SetupFragment extends Fragment {
             mWidgetRefresh = (Preference) findPreference("refresh_widget");
             mDataWarningTrigger = (Preference) findPreference("data_warning_trigger_level");
             mAppDataLimit = (Preference) findPreference("app_data_limit");
+            mAppDataMonitorInterval = (Preference) findPreference("app_data_monitor_refresh_interval");
             mCombinedNotificationIcon = (Preference) findPreference("combined_notification_icon");
             mExcludeApps = (Preference) findPreference("exclude_apps");
 
@@ -237,7 +238,7 @@ public class SetupFragment extends Fragment {
 
 
             int notificationRefreshInterval = PreferenceManager.getDefaultSharedPreferences(getContext())
-                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
+                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
             String notificationRefreshSummary = getString(R.string.option_1_min);
 
             switch (notificationRefreshInterval) {
@@ -263,6 +264,9 @@ public class SetupFragment extends Fragment {
             }
 
             mNotificationRefreshInterval.setSummary(notificationRefreshSummary);
+            int appMonitorInterval = com.drnoob.datamonitor.utils.SharedPreferences
+                    .getAppDataLimitPrefs(getContext()).getInt("app_data_monitor_interval", 300000);
+            mAppDataMonitorInterval.setSummary(getIntervalLabel(appMonitorInterval));
             mDataWarningTrigger.setSummary(getContext().getString(R.string.label_data_trigger_level,
                     String.valueOf(PreferenceManager.getDefaultSharedPreferences(getContext()).
                             getInt("data_warning_trigger_level", 85))));
@@ -1139,6 +1143,14 @@ public class SetupFragment extends Fragment {
                 }
             });
 
+            mAppDataMonitorInterval.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(androidx.preference.Preference preference) {
+                    showAppDataMonitorIntervalDialog();
+                    return true;
+                }
+            });
+
             mAppDataLimit.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
@@ -1370,6 +1382,57 @@ public class SetupFragment extends Fragment {
                 currentLevel.setText(getString(R.string.label_current_data_warning_trigger_level_limit_not_set,
                         level));
             }
+        }
+
+        private String getIntervalLabel(int intervalMs) {
+            switch (intervalMs) {
+                case 60000: return getString(R.string.option_1_min);
+                case 120000: return getString(R.string.option_2_min);
+                case 300000: return getString(R.string.option_5_min);
+                case 600000: return getString(R.string.option_10_min);
+                case 900000: return getString(R.string.option_15_min);
+                default: return getString(R.string.option_5_min);
+            }
+        }
+
+        /** Reuses the existing OneUI radio sheet and the library's RadioItemViewGroup. */
+        private void showAppDataMonitorIntervalDialog() {
+            OneUiSheet dialog = new OneUiSheet(getContext());
+            View dialogView = LayoutInflater.from(getContext())
+                    .inflate(R.layout.layout_notification_refresh_interval, null);
+            dev.oneuiproject.oneui.widget.RadioItemViewGroup group =
+                    dialogView.findViewById(R.id.refresh_interval_group);
+            group.findViewById(R.id.interval_1_sec).setVisibility(View.GONE);
+            group.findViewById(R.id.interval_15_sec).setVisibility(View.GONE);
+            group.findViewById(R.id.interval_30_sec).setVisibility(View.GONE);
+
+            int current = com.drnoob.datamonitor.utils.SharedPreferences
+                    .getAppDataLimitPrefs(getContext()).getInt("app_data_monitor_interval", 300000);
+            switch (current) {
+                case 60000: group.check(R.id.interval_1_min); break;
+                case 120000: group.check(R.id.interval_2_min); break;
+                case 300000: group.check(R.id.interval_5_min); break;
+                case 600000: group.check(R.id.interval_10_min); break;
+                case 900000: group.check(R.id.interval_15_min); break;
+                default: group.check(R.id.interval_5_min); break;
+            }
+
+            ConstraintLayout footer = dialogView.findViewById(R.id.footer);
+            footer.findViewById(R.id.cancel).setOnClickListener(v -> dialog.dismiss());
+            footer.findViewById(R.id.ok).setOnClickListener(v -> {
+                int selectedId = group.getCheckedRadioButtonId();
+                int selected = selectedId == R.id.interval_1_min ? 60000
+                        : selectedId == R.id.interval_2_min ? 120000
+                        : selectedId == R.id.interval_10_min ? 600000
+                        : selectedId == R.id.interval_15_min ? 900000 : 300000;
+                com.drnoob.datamonitor.utils.SharedPreferences.getAppDataLimitPrefs(getContext())
+                        .edit().putInt("app_data_monitor_interval", selected).apply();
+                mAppDataMonitorInterval.setSummary(getIntervalLabel(selected));
+                com.drnoob.datamonitor.utils.AppDataUsageMonitor.rescheduleMonitor(getContext());
+                dialog.dismiss();
+            });
+            dialog.setContentView(dialogView);
+            dialog.show();
         }
 
         private void updateDailyQuota() {
