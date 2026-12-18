@@ -39,7 +39,6 @@ import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
@@ -69,7 +68,6 @@ public class NotificationService extends Service {
     private AlarmManager mAlarmManager;
     private Intent mUpdaterIntent;
     private PendingIntent mUpdaterPendingIntent;
-    NotificationUpdater updater = new NotificationUpdater();
 
     @Nullable
     @Override
@@ -128,7 +126,6 @@ public class NotificationService extends Service {
                 else {
                     startForeground(DATA_USAGE_NOTIFICATION_ID, builder.build());
                 }
-                startUpdater(getApplicationContext());
             }
             catch (Exception e) {
                 e.printStackTrace();
@@ -142,30 +139,8 @@ public class NotificationService extends Service {
         }
     }
 
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-        stopUpdater(getApplicationContext());
-    }
-
-    private void startUpdater(Context context) {
-        IntentFilter intentFilter = new IntentFilter();
-        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
-        intentFilter.addAction(Intent.ACTION_SCREEN_ON);
-        intentFilter.setPriority(100);
-        context.registerReceiver(updater, intentFilter);
-        Log.d(TAG, "startUpdater: started");
-    }
-
-    public void stopUpdater(Context context) {
-        try {
-            context.unregisterReceiver(updater);
-            Log.d(TAG, "stopUpdater: stopped");
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
+    // NotificationUpdater is declared once in AndroidManifest for boot and screen events.
+    // Avoid a second dynamic registration, which duplicates NetworkStats reads.
     public static class NotificationUpdater extends BroadcastReceiver {
         private static final String TAG = NotificationUpdater.class.getSimpleName();
         private String mobileDataUsage, wifiDataUsage,  totalDataUsage;
@@ -306,8 +281,8 @@ public class NotificationService extends Service {
 
                 setRepeating(context);
             } else {
-                Log.d(TAG, "onReceive: Aborted");
-                abortBroadcast();
+                Log.d(TAG, "onReceive: skipped because the data-usage notification is disabled or combined");
+                return;
             }
         }
 
