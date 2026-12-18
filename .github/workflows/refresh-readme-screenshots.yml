@@ -7,7 +7,6 @@ on:
     paths-ignore:
       - 'docs/screenshots/**'
       - 'README.md'
-      - '.github/workflows/refresh-readme-screenshots.yml'
 
 permissions:
   contents: write
