@@ -3,6 +3,12 @@
 All notable changes to OneDataMonitor will be documented in this file.
 
 
+## v1.1.5
+
+### Widget Settings Crash Fix
+- **Fixed crash opening widget settings**: the real preview inflated the widget's RemoteViews with the activity context, so AppCompat swapped ImageView for AppCompatImageView and `RemoteViews.apply` threw `ActionException` on `setImageBitmap`. The preview now inflates with the application context — the same way the launcher inflates the widget — so it renders and matches the home screen.
+- **Crash report from the home screen**: `WidgetCustomizationActivity` now installs the crash reporter itself, so a crash there shows the report screen even when it is the first activity in the process.
+
 ## v1.1.4
 
 ### Real Widget Preview, Per-Widget Refresh & Legacy Cleanup
