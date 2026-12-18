@@ -88,6 +88,10 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Opened from the home screen this activity may be the first in the process, so it
+        // installs the crash reporter itself instead of relying on MainActivity having run.
+        Thread.setDefaultUncaughtExceptionHandler(
+                new com.drnoob.datamonitor.utils.CrashReporter(this));
         MainActivity.setTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_widget_customization);
@@ -377,7 +381,12 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         android.widget.RemoteViews views = OneUiWidgetHelper.buildPreviewViews(
                 this, appWidgetId, style,
                 selectedBgColor, selectedOpacity, selectedBarColor, selectedWifiColor);
-        View widgetView = views.apply(this, previewContainer);
+        // Inflate with the application context, not the activity: AppCompat's inflater swaps
+        // ImageView for AppCompatImageView, whose setImageBitmap override is not a
+        // @RemotableViewMethod, so RemoteViews.apply threw ActionException and crashed the
+        // settings page (v1.1.4). The launcher inflates widgets without AppCompat too, so
+        // this also keeps the preview identical to the home screen.
+        View widgetView = views.apply(getApplicationContext(), previewContainer);
         // The preview shows the widget; it is not the widget, so its tap action stays inert.
         widgetView.setClickable(false);
         widgetView.setOnClickListener(null);
