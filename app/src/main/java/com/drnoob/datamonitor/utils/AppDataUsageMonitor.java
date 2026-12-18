@@ -75,12 +75,8 @@ public class AppDataUsageMonitor extends Service {
     public void onCreate() {
         super.onCreate();
         startForegroundCompat();
-        // Run the first check immediately; subsequent checks use the user's inexact interval.
-        AlarmManager manager = (AlarmManager) getSystemService(ALARM_SERVICE);
-        if (manager != null) {
-            manager.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime(),
-                    getMonitorPendingIntent(this));
-        }
+        // The first check runs immediately; subsequent checks use the user's inexact interval.
+        sendBroadcast(new Intent(this, AppDataMonitor.class));
     }
 
     private void startForegroundCompat() {
