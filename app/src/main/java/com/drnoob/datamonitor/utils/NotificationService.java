@@ -134,7 +134,7 @@ public class NotificationService extends Service {
             }
 
             // The first refresh is immediate; recurring refreshes are scheduled inexactly.
-            sendBroadcast(new Intent(this, NotificationUpdater.class));
+            mAlarmManager.set(AlarmManager.RTC, System.currentTimeMillis(), mUpdaterPendingIntent);
         }
         else {
             onDestroy();
