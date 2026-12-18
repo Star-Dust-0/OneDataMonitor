@@ -114,28 +114,16 @@ public class AppDataUsageMonitor extends Service {
         stopMonitor(this);
     }
 
+    // AppDataMonitor is already declared in AndroidManifest for boot, screen and alarm events.
+    // Do not register a second dynamic copy: it can deliver every check twice.
     public static void startMonitor(Context context) {
-        IntentFilter intentFilter = new IntentFilter();
-        intentFilter.setPriority(100);
-        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
-        intentFilter.addAction(Intent.ACTION_SCREEN_ON);
-        intentFilter.addAction(ACTION_CHECK_APP_LIMITS);
-        try {
-            context.registerReceiver(appDataMonitor, intentFilter);
-        } catch (IllegalArgumentException alreadyRegistered) {
-            Log.d(TAG, "startMonitor: receiver already registered");
-        }
+        // Manifest receiver is active while the app package is enabled.
     }
 
     public static void stopMonitor(Context context) {
         AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
         if (manager != null) {
             manager.cancel(getMonitorPendingIntent(context));
-        }
-        try {
-            context.unregisterReceiver(appDataMonitor);
-        } catch (IllegalArgumentException notRegistered) {
-            Log.d(TAG, "stopMonitor: receiver was not registered");
         }
     }
 
@@ -295,9 +283,12 @@ public class AppDataUsageMonitor extends Service {
 
         private void restartMonitor(Context context) {
             Intent intent = new Intent(context, AppDataUsageMonitor.AppDataMonitor.class);
-            PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
+            PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
-            com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
+            if (manager != null) {
+                manager.set(AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
+            }
         }
     }
 }
