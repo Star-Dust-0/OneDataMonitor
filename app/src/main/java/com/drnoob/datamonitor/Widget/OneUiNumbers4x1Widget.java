@@ -1,17 +1,7 @@
 package com.drnoob.datamonitor.Widget;
 
-import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
-import android.content.Context;
-
-import com.drnoob.datamonitor.utils.LocaleHelper;
-
-public class OneUiNumbers4x1Widget extends AppWidgetProvider {
-    @Override
-    public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-        context = LocaleHelper.wrap(context);
-        for (int id : appWidgetIds) {
-            OneUiWidgetHelper.updateWidget(context, appWidgetManager, id, OneUiWidgetHelper.STYLE_NUMBERS_4X1);
-        }
+public class OneUiNumbers4x1Widget extends OneUiWidgetProvider {
+    public OneUiNumbers4x1Widget() {
+        super(OneUiWidgetHelper.STYLE_NUMBERS_4X1);
     }
 }
