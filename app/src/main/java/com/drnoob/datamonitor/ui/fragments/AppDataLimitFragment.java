@@ -287,6 +287,15 @@ public class AppDataLimitFragment extends Fragment {
                         else {
                             toRemoveList.remove(swipedModel);
                         }
+
+                        // Persist the visible list after either delete confirmation or undo.
+                        // Otherwise the monitor keeps a stale package list after the last item
+                        // is removed and continues scheduling empty checks.
+                        String monitorAppsList = new Gson().toJson(mList, type);
+                        SharedPreferences.getAppDataLimitPrefs(getContext()).edit()
+                                .putString("monitor_apps_list", monitorAppsList).apply();
+                        startMonitorIfNeeded();
+
                         new Handler().postDelayed(new Runnable() {
                             @Override
                             public void run() {
