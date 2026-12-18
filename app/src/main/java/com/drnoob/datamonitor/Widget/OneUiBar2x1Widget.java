@@ -1,17 +1,7 @@
 package com.drnoob.datamonitor.Widget;
 
-import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
-import android.content.Context;
-
-import com.drnoob.datamonitor.utils.LocaleHelper;
-
-public class OneUiBar2x1Widget extends AppWidgetProvider {
-    @Override
-    public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-        context = LocaleHelper.wrap(context);
-        for (int id : appWidgetIds) {
-            OneUiWidgetHelper.updateWidget(context, appWidgetManager, id, OneUiWidgetHelper.STYLE_BAR_2X1);
-        }
+public class OneUiBar2x1Widget extends OneUiWidgetProvider {
+    public OneUiBar2x1Widget() {
+        super(OneUiWidgetHelper.STYLE_BAR_2X1);
     }
 }

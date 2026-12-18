@@ -295,6 +295,14 @@
             tools:ignore="LockedOrientationActivity" />
 
         <receiver
+            android:name=".Widget.WidgetRefreshReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.drnoob.datamonitor.action.REFRESH_DUE_WIDGETS" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".utils.BootReceiver"
             android:enabled="true"
             android:exported="true">

@@ -51,8 +51,6 @@ import static com.drnoob.datamonitor.core.Values.NOTIFICATION_REFRESH_INTERVAL;
 import static com.drnoob.datamonitor.core.Values.NOTIFICATION_REFRESH_INTERVAL_SUMMARY;
 import static com.drnoob.datamonitor.core.Values.NOTIFICATION_WIFI;
 import static com.drnoob.datamonitor.core.Values.SESSION_TODAY;
-import static com.drnoob.datamonitor.core.Values.WIDGET_REFRESH_INTERVAL;
-import static com.drnoob.datamonitor.core.Values.WIDGET_REFRESH_INTERVAL_SUMMARY;
 import static com.drnoob.datamonitor.utils.NetworkStatsHelper.formatData;
 import static com.drnoob.datamonitor.utils.NetworkStatsHelper.getDeviceMobileDataUsage;
 
@@ -130,10 +128,10 @@ public class SetupFragment extends Fragment {
         private static final String TAG = SetupPreference.class.getSimpleName();
         private final int CALENDAR_YEAR = 2000;
 
-        private Preference mSetupWidget, mWidgetRefreshInterval, mNotificationRefreshInterval,
+        private Preference mSetupWidget, mNotificationRefreshInterval,
                 mAddDataPlan, mUsageResetTime, mWidgetRefresh, mDataWarningTrigger, mAppDataLimit,
                 mCombinedNotificationIcon, mExcludeApps;
-        private SwitchPreferenceCompat mSetupNotification, mRemainingDataInfo, mShowWifiWidget,
+        private SwitchPreferenceCompat mSetupNotification,
                 mShowMobileData, mShowWifi, mShowDataWarning, mNetworkSignalNotification,
                 mAutoHideNetworkSpeed, mCombineNotifications, mLockscreenNotifications, mAlwaysShowTotal,
                 mAutoUpdateDataPlan, mSmartDataAllocation, mDailyQuotaAlert;
@@ -213,7 +211,6 @@ public class SetupFragment extends Fragment {
             setPreferencesFromResource(R.xml.setup_preference, rootKey);
 
             mSetupWidget = (Preference) findPreference("setup_widget");
-            mWidgetRefreshInterval = (Preference) findPreference("widget_refresh_interval");
             mNotificationRefreshInterval = (Preference) findPreference("notification_refresh_interval");
             mAddDataPlan = (Preference) findPreference("add_data_plan");
             mUsageResetTime = (Preference) findPreference("data_usage_reset_time");
@@ -225,12 +222,10 @@ public class SetupFragment extends Fragment {
 
             mSetupNotification = (SwitchPreferenceCompat) findPreference("setup_notification");
             mNetworkSignalNotification = (SwitchPreferenceCompat) findPreference("network_signal_notification");
-            mRemainingDataInfo = (SwitchPreferenceCompat) findPreference("remaining_data_info");
             mShowMobileData = (SwitchPreferenceCompat) findPreference("show_mobile_data_notification");
             mShowWifi = (SwitchPreferenceCompat) findPreference("show_wifi_notification");
             mShowDataWarning = (SwitchPreferenceCompat) findPreference("data_usage_alert");
             mAutoHideNetworkSpeed = (SwitchPreferenceCompat) findPreference("auto_hide_network_speed");
-            mShowWifiWidget = (SwitchPreferenceCompat) findPreference("widget_show_wifi_usage");
             mCombineNotifications = (SwitchPreferenceCompat) findPreference("combine_notifications");
             mLockscreenNotifications = (SwitchPreferenceCompat) findPreference("lockscreen_notification");
             mAlwaysShowTotal = (SwitchPreferenceCompat) findPreference("always_show_total");
@@ -241,34 +236,9 @@ public class SetupFragment extends Fragment {
             liveNetworkMonitorIntent = new Intent(getContext(), LiveNetworkMonitor.class);
 
 
-            int widgetRefreshInterval = PreferenceManager.getDefaultSharedPreferences(getContext())
-                    .getInt(WIDGET_REFRESH_INTERVAL, 60000);
             int notificationRefreshInterval = PreferenceManager.getDefaultSharedPreferences(getContext())
                     .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
-            String widgetRefreshSummary = getString(R.string.option_1_min);
             String notificationRefreshSummary = getString(R.string.option_1_min);
-
-            switch (widgetRefreshInterval) {
-                case 60000:
-                    widgetRefreshSummary = getString(R.string.option_1_min);
-                    break;
-
-                case 120000:
-                    widgetRefreshSummary = getString(R.string.option_2_min);
-                    break;
-
-                case 300000:
-                    widgetRefreshSummary = getString(R.string.option_5_min);
-                    break;
-
-                case 600000:
-                    widgetRefreshSummary = getString(R.string.option_10_min);
-                    break;
-
-                case 900000:
-                    widgetRefreshSummary = getString(R.string.option_15_min);
-                    break;
-            }
 
             switch (notificationRefreshInterval) {
                 case 60000:
@@ -292,7 +262,6 @@ public class SetupFragment extends Fragment {
                     break;
             }
 
-            mWidgetRefreshInterval.setSummary(widgetRefreshSummary);
             mNotificationRefreshInterval.setSummary(notificationRefreshSummary);
             mDataWarningTrigger.setSummary(getContext().getString(R.string.label_data_trigger_level,
                     String.valueOf(PreferenceManager.getDefaultSharedPreferences(getContext()).
@@ -372,87 +341,6 @@ public class SetupFragment extends Fragment {
                 public boolean onPreferenceClick(androidx.preference.Preference preference) {
                     OneUiSheet dialog = new OneUiSheet(getContext());
                     View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_widget_setup, null);
-                    dialog.setContentView(dialogView);
-                    dialog.show();
-                    return false;
-                }
-            });
-
-            mWidgetRefreshInterval.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
-                @Override
-                public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    OneUiSheet dialog = new OneUiSheet(getContext());
-                    View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_refresh_interval, null);
-                    dev.oneuiproject.oneui.widget.RadioItemViewGroup intervalGroup =
-                            dialogView.findViewById(R.id.refresh_interval_group);
-                    ConstraintLayout footer = dialogView.findViewById(R.id.footer);
-                    TextView cancel = footer.findViewById(R.id.cancel);
-                    TextView ok = footer.findViewById(R.id.ok);
-
-                    int elapsedTIme = PreferenceManager.getDefaultSharedPreferences(getContext())
-                            .getInt(WIDGET_REFRESH_INTERVAL, 60000);
-                    switch (elapsedTIme) {
-                        case 60000:
-                            intervalGroup.check(R.id.interval_1_min);
-                            break;
-
-                        case 120000:
-                            intervalGroup.check(R.id.interval_2_min);
-                            break;
-
-                        case 300000:
-                            intervalGroup.check(R.id.interval_5_min);
-                            break;
-
-                        case 600000:
-                            intervalGroup.check(R.id.interval_10_min);
-                            break;
-
-                        case 900000:
-                            intervalGroup.check(R.id.interval_15_min);
-                            break;
-                    }
-
-                    cancel.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            dialog.dismiss();
-                        }
-                    });
-
-                    ok.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            int elapsedTime = 60000;
-                            String refreshGap = getString(R.string.option_1_min);
-                            if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_1_min) {
-                                elapsedTime = 60000;
-                                                                    refreshGap = getString(R.string.option_1_min);
-} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_2_min) {
-                                elapsedTime = 120000;
-                                                                    refreshGap = getString(R.string.option_2_min);
-} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_5_min) {
-                                elapsedTime = 300000;
-                                                                    refreshGap = getString(R.string.option_5_min);
-} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_10_min) {
-                                elapsedTime = 600000;
-                                                                    refreshGap = getString(R.string.option_10_min);
-} else if (intervalGroup.getCheckedRadioButtonId() == R.id.interval_15_min) {
-                                elapsedTime = 900000;
-                                                                    refreshGap = getString(R.string.option_15_min);
-                            }
-                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit().putInt(WIDGET_REFRESH_INTERVAL,
-                                    elapsedTime).apply();
-                            PreferenceManager.getDefaultSharedPreferences(getContext()).edit().putString(WIDGET_REFRESH_INTERVAL_SUMMARY,
-                                    refreshGap).apply();
-                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getContext().getString(R.string.label_widget_refresh_interval_change, refreshGap), Toast.LENGTH_SHORT);
-                            dialog.dismiss();
-                            mWidgetRefreshInterval.setSummary(refreshGap);
-                            snackbar.show();
-                            com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
-                        }
-                    });
-
                     dialog.setContentView(dialogView);
                     dialog.show();
                     return false;
@@ -681,36 +569,6 @@ public class SetupFragment extends Fragment {
 
                     dialog.setContentView(dialogView);
                     dialog.show();
-                    return false;
-                }
-            });
-
-            mRemainingDataInfo.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
-                @Override
-                public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    Boolean isChecked = PreferenceManager.getDefaultSharedPreferences(getContext())
-                            .getBoolean("remaining_data_info", true);
-                    if (PreferenceManager.getDefaultSharedPreferences(getContext()).getFloat(DATA_LIMIT, -1) > 0) {
-//                    Log.d(TAG, "onPreferenceClick: " + PreferenceManager.getDefaultSharedPreferences(getContext()).getInt("data_limit", -1) );
-                        if (isChecked) {
-                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.remaining_data_info_enabled), Toast.LENGTH_SHORT);
-                        } else {
-                            snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.remaining_data_info_disabled), Toast.LENGTH_SHORT);
-                        }
-                        com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
-                    } else {
-                        mRemainingDataInfo.setChecked(false);
-                        snackbar = SemToast.makeText(getActivity().findViewById(R.id.main_root).getContext(), getString(R.string.label_monitoring_no_plan), Toast.LENGTH_SHORT);
-                    }
-                    snackbar.show();
-                    return false;
-                }
-            });
-
-            mShowWifiWidget.setOnPreferenceClickListener(new androidx.preference.Preference.OnPreferenceClickListener() {
-                @Override
-                public boolean onPreferenceClick(androidx.preference.Preference preference) {
-                    com.drnoob.datamonitor.Widget.OneUiWidgetHelper.updateAllOneUiWidgets(getContext());
                     return false;
                 }
             });

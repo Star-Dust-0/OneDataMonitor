@@ -15,6 +15,7 @@ import static com.drnoob.datamonitor.utils.NetworkStatsHelper.getDeviceMobileDat
 import static com.drnoob.datamonitor.utils.NetworkStatsHelper.getDeviceWifiDataUsage;
 import static com.drnoob.datamonitor.utils.NetworkStatsHelper.updateOverview;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
@@ -27,6 +28,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.os.Build;
+import android.os.SystemClock;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -55,6 +58,18 @@ public final class OneUiWidgetHelper {
     public static final String PREF_WIDGET_TAP_ACTION = "oneui_widget_tap_action";
     public static final String TAP_ACTION_OPEN = "open";
     public static final String TAP_ACTION_REFRESH = "refresh";
+    /** How often this one widget instance refreshes itself, in milliseconds. */
+    public static final String PREF_WIDGET_REFRESH_INTERVAL = "oneui_widget_refresh_interval";
+    /** When this widget instance last rendered, so the scheduler knows when it is due again. */
+    public static final String PREF_WIDGET_LAST_UPDATE = "oneui_widget_last_update";
+    /**
+     * The old app-wide interval from the Setup page. Nothing ever scheduled from it (the
+     * providers only had the fixed 30-minute updatePeriodMillis), so it survives only as the
+     * value a widget inherits until it gets an interval of its own.
+     */
+    public static final String LEGACY_REFRESH_INTERVAL = "widget_refresh_interval";
+    public static final int DEFAULT_REFRESH_INTERVAL_MS = 60000;
+    public static final int[] REFRESH_INTERVALS_MS = {60000, 120000, 300000, 600000, 900000};
 
     public static final int STYLE_BAR_2X1 = 1;
     public static final int STYLE_BAR_2X2 = 2;
@@ -135,7 +150,29 @@ public final class OneUiWidgetHelper {
         return bmp;
     }
 
-    public static WidgetSnapshot loadSnapshot(Context context, boolean includeWeeklyChart) {
+    private static WidgetSnapshot cachedSnapshot;
+    private static boolean cachedSnapshotWeekly;
+    private static long cachedSnapshotAt;
+
+    /**
+     * The usage snapshot, cached briefly: the settings preview re-renders on every colour and
+     * opacity change, and re-querying NetworkStats each time would make the slider stutter.
+     * Thirty seconds is well inside the shortest refresh interval, so widgets stay current.
+     */
+    public static synchronized WidgetSnapshot loadSnapshot(Context context, boolean includeWeeklyChart) {
+        long now = System.currentTimeMillis();
+        if (cachedSnapshot != null && cachedSnapshotAt > now - 30000L
+                && (cachedSnapshotWeekly || !includeWeeklyChart)) {
+            return cachedSnapshot;
+        }
+        WidgetSnapshot snapshot = loadSnapshotUncached(context, includeWeeklyChart);
+        cachedSnapshot = snapshot;
+        cachedSnapshotWeekly = includeWeeklyChart;
+        cachedSnapshotAt = now;
+        return snapshot;
+    }
+
+    private static WidgetSnapshot loadSnapshotUncached(Context context, boolean includeWeeklyChart) {
         WidgetSnapshot s = new WidgetSnapshot();
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         String resetMode = prefs.getString(DATA_RESET, "null");
@@ -233,22 +270,52 @@ public final class OneUiWidgetHelper {
     }
 
     public static void updateWidget(Context context, AppWidgetManager manager, int appWidgetId, int style) {
+        manager.updateAppWidget(appWidgetId, buildWidgetViews(context, appWidgetId, style));
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putLong(keyFor(PREF_WIDGET_LAST_UPDATE, appWidgetId), System.currentTimeMillis())
+                .apply();
+        scheduleWidgetRefresh(context);
+    }
+
+    /**
+     * Builds the exact RemoteViews this widget shows on the home screen, from its saved
+     * settings. The settings preview renders this same object, so the two cannot drift apart.
+     */
+    public static RemoteViews buildWidgetViews(Context context, int appWidgetId, int style) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         // Per-widget values first (set from that widget's own settings), then the app-wide default.
         int bgColorPref = prefs.getInt(keyFor(PREF_WIDGET_BG_COLOR, appWidgetId),
                 prefs.getInt(PREF_WIDGET_BG_COLOR, 0));
         int bgOpacity = prefs.getInt(keyFor(PREF_WIDGET_BG_ALPHA, appWidgetId),
                 prefs.getInt(PREF_WIDGET_BG_ALPHA, 80));
-        String barKey = keyFor(PREF_WIDGET_BAR_COLOR, appWidgetId);
-        int barColor = prefs.getInt(barKey,
-                prefs.getInt(PREF_WIDGET_BAR_COLOR, ContextCompat.getColor(context, R.color.oneui_blue)));
-        // The weekly bars are their own colour in the reference (blue, with a green bar for the
-        // accent day) while the progress fill is green. A bar colour the user picked still wins.
-        int chartBarColor = prefs.contains(barKey) || prefs.contains(PREF_WIDGET_BAR_COLOR)
-                ? barColor
-                : ContextCompat.getColor(context, R.color.oneui_widget_chart_bar);
+        int barColor = prefs.getInt(keyFor(PREF_WIDGET_BAR_COLOR, appWidgetId),
+                prefs.getInt(PREF_WIDGET_BAR_COLOR, ContextCompat.getColor(context, R.color.oneui_orange)));
         int wifiColor = prefs.getInt(keyFor(PREF_WIDGET_WIFI_COLOR, appWidgetId),
                 prefs.getInt(PREF_WIDGET_WIFI_COLOR, ContextCompat.getColor(context, R.color.oneui_wifi_icon)));
+        return buildWidgetViews(context, appWidgetId, style, bgColorPref, bgOpacity, barColor, wifiColor, false);
+    }
+
+    /**
+     * The same home-screen rendering with colours that are not saved yet, for the live preview
+     * in this widget's settings: same layout, same real usage snapshot, chosen colours.
+     */
+    public static RemoteViews buildPreviewViews(Context context, int appWidgetId, int style,
+                                                int bgColorPref, int bgOpacity,
+                                                int barColor, int wifiColor) {
+        return buildWidgetViews(context, appWidgetId, style, bgColorPref, bgOpacity, barColor, wifiColor, true);
+    }
+
+    private static RemoteViews buildWidgetViews(Context context, int appWidgetId, int style,
+                                                int bgColorPref, int bgOpacity,
+                                                int barColor, int wifiColor,
+                                                boolean colorsOverridden) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        String barKey = keyFor(PREF_WIDGET_BAR_COLOR, appWidgetId);
+        // The weekly bars are their own colour in the reference (blue, with a green bar for the
+        // accent day) while the progress fill is green. A bar colour the user picked still wins.
+        int chartBarColor = colorsOverridden || prefs.contains(barKey) || prefs.contains(PREF_WIDGET_BAR_COLOR)
+                ? barColor
+                : ContextCompat.getColor(context, R.color.oneui_widget_chart_bar);
 
         int resolvedBg = resolveBackgroundColor(context, bgColorPref, bgOpacity);
         boolean lightBg = isLightColor(resolvedBg);
@@ -261,9 +328,21 @@ public final class OneUiWidgetHelper {
         int layoutRes = getLayoutForStyle(style);
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutRes);
 
-        // Apply custom tinted background if user customized color or opacity
-        if (bgColorPref != 0 || bgOpacity != 94) {
+        // Tint the rounded card drawable instead of replacing it with a flat colour, which
+        // squared the corners off wherever the launcher did not clip the widget itself.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColorStateList(R.id.widget_root, "setBackgroundTintList",
+                    android.content.res.ColorStateList.valueOf(resolvedBg));
+        } else {
             views.setInt(R.id.widget_root, "setBackgroundColor", resolvedBg);
+        }
+        // The dots carry the colours the settings page offers; they used to be fixed drawables,
+        // so picking a mobile/Wi-Fi colour changed the preview but never the widget.
+        if (style != STYLE_BAR_2X1 && style != STYLE_BAR_4X1 && style != STYLE_BAR_2X2) {
+            views.setImageViewBitmap(R.id.widget_mobile_dot, renderDotBitmap(barColor));
+        }
+        if (style != STYLE_BAR_2X1 && style != STYLE_BAR_4X1) {
+            views.setImageViewBitmap(R.id.widget_wifi_dot, renderDotBitmap(wifiColor));
         }
 
         views.setTextColor(R.id.widget_mobile_value, textPrimary);
@@ -401,12 +480,19 @@ public final class OneUiWidgetHelper {
         }
         views.setOnClickPendingIntent(R.id.widget_root, tapPi);
 
-        manager.updateAppWidget(appWidgetId, views);
+        return views;
     }
 
     /** The provider that owns this widget id, so a refresh broadcast re-renders its own style. */
     private static Class<?> providerClassFor(Context context, int appWidgetId) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        android.appwidget.AppWidgetProviderInfo info = manager.getAppWidgetInfo(appWidgetId);
+        if (info != null && info.provider != null) {
+            try {
+                return Class.forName(info.provider.getClassName());
+            } catch (ClassNotFoundException ignored) {
+            }
+        }
         Class<?>[] providers = new Class<?>[]{
                 OneUiBar2x1Widget.class, OneUiBar2x2Widget.class,
                 OneUiBar4x1Widget.class, OneUiBar4x2Widget.class,
@@ -582,20 +668,18 @@ public final class OneUiWidgetHelper {
             return -1;
         }
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        Class<?>[] providers = new Class<?>[]{
-                OneUiBar2x1Widget.class,
-                OneUiBar2x2Widget.class,
-                OneUiBar4x1Widget.class,
-                OneUiBar4x2Widget.class,
-                OneUiNumbers2x1Widget.class,
-                OneUiNumbers2x2Widget.class,
-                OneUiNumbers4x1Widget.class,
-                OneUiNumbers4x2Widget.class
-        };
-        int[] styles = new int[]{
-                STYLE_BAR_2X1, STYLE_BAR_2X2, STYLE_BAR_4X1, STYLE_BAR_4X2,
-                STYLE_NUMBERS_2X1, STYLE_NUMBERS_2X2, STYLE_NUMBERS_4X1, STYLE_NUMBERS_4X2
-        };
+        // AppWidgetInfo names the provider even while the widget is first being configured,
+        // before its id shows up in getAppWidgetIds, so the settings page knows which of the
+        // eight widgets it is previewing from the very first open.
+        android.appwidget.AppWidgetProviderInfo info = manager.getAppWidgetInfo(appWidgetId);
+        if (info != null && info.provider != null) {
+            int style = styleForProviderClass(info.provider.getClassName());
+            if (style != -1) {
+                return style;
+            }
+        }
+        Class<?>[] providers = providerClasses();
+        int[] styles = providerStyles();
         for (int i = 0; i < providers.length; i++) {
             int[] ids = manager.getAppWidgetIds(new ComponentName(context, providers[i]));
             if (ids == null) continue;
@@ -608,6 +692,174 @@ public final class OneUiWidgetHelper {
         return -1;
     }
 
+    private static Class<?>[] providerClasses() {
+        return new Class<?>[]{
+                OneUiBar2x1Widget.class, OneUiBar2x2Widget.class,
+                OneUiBar4x1Widget.class, OneUiBar4x2Widget.class,
+                OneUiNumbers2x1Widget.class, OneUiNumbers2x2Widget.class,
+                OneUiNumbers4x1Widget.class, OneUiNumbers4x2Widget.class
+        };
+    }
+
+    private static int[] providerStyles() {
+        return new int[]{
+                STYLE_BAR_2X1, STYLE_BAR_2X2, STYLE_BAR_4X1, STYLE_BAR_4X2,
+                STYLE_NUMBERS_2X1, STYLE_NUMBERS_2X2, STYLE_NUMBERS_4X1, STYLE_NUMBERS_4X2
+        };
+    }
+
+    private static int styleForProviderClass(String className) {
+        Class<?>[] providers = providerClasses();
+        int[] styles = providerStyles();
+        for (int i = 0; i < providers.length; i++) {
+            if (providers[i].getName().equals(className)) {
+                return styles[i];
+            }
+        }
+        return -1;
+    }
+
+    /** Nominal home-screen size of a style in dp, {width, height}, for the settings preview. */
+    public static int[] nominalSizeDp(int style) {
+        switch (style) {
+            case STYLE_BAR_2X1:
+            case STYLE_NUMBERS_2X1:
+                return new int[]{184, 92};
+            case STYLE_BAR_4X1:
+            case STYLE_NUMBERS_4X1:
+                return new int[]{368, 92};
+            case STYLE_BAR_4X2:
+            case STYLE_NUMBERS_4X2:
+                return new int[]{368, 184};
+            case STYLE_BAR_2X2:
+            case STYLE_NUMBERS_2X2:
+            default:
+                return new int[]{184, 184};
+        }
+    }
+
+    // ---- Per-widget refresh interval -----------------------------------------------------
+    //
+    // Each widget instance carries its own interval. One alarm is kept for whichever widget
+    // comes due next; when it fires, only the due widgets re-render and the alarm is re-armed
+    // for the next one, so a 1-minute widget and a 15-minute widget keep their own cadence.
+
+    /** This widget's refresh interval, inheriting the old Setup value until it sets its own. */
+    public static int getRefreshIntervalMs(Context context, int appWidgetId) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        int interval = prefs.getInt(keyFor(PREF_WIDGET_REFRESH_INTERVAL, appWidgetId),
+                prefs.getInt(LEGACY_REFRESH_INTERVAL, DEFAULT_REFRESH_INTERVAL_MS));
+        for (int option : REFRESH_INTERVALS_MS) {
+            if (interval == option) {
+                return interval;
+            }
+        }
+        return DEFAULT_REFRESH_INTERVAL_MS;
+    }
+
+    public static void setRefreshIntervalMs(Context context, int appWidgetId, int intervalMs) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putInt(keyFor(PREF_WIDGET_REFRESH_INTERVAL, appWidgetId), intervalMs)
+                .apply();
+        scheduleWidgetRefresh(context);
+    }
+
+    /** Every live widget id across the eight providers. */
+    public static int[] allWidgetIds(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        java.util.List<Integer> all = new java.util.ArrayList<>();
+        for (Class<?> provider : providerClasses()) {
+            int[] ids = manager.getAppWidgetIds(new ComponentName(context, provider));
+            if (ids != null) {
+                for (int id : ids) {
+                    all.add(id);
+                }
+            }
+        }
+        int[] result = new int[all.size()];
+        for (int i = 0; i < all.size(); i++) {
+            result[i] = all.get(i);
+        }
+        return result;
+    }
+
+    private static PendingIntent refreshPendingIntent(Context context) {
+        Intent intent = new Intent(context, WidgetRefreshReceiver.class)
+                .setAction(WidgetRefreshReceiver.ACTION_REFRESH_DUE_WIDGETS);
+        return PendingIntent.getBroadcast(context, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Arms the single refresh alarm for the next widget that comes due, or cancels it. */
+    public static void scheduleWidgetRefresh(Context context) {
+        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarmManager == null) {
+            return;
+        }
+        int[] ids = allWidgetIds(context);
+        if (ids.length == 0) {
+            alarmManager.cancel(refreshPendingIntent(context));
+            return;
+        }
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        long now = System.currentTimeMillis();
+        long nextDue = Long.MAX_VALUE;
+        for (int id : ids) {
+            long last = prefs.getLong(keyFor(PREF_WIDGET_LAST_UPDATE, id), 0L);
+            long due = last + getRefreshIntervalMs(context, id);
+            if (due < nextDue) {
+                nextDue = due;
+            }
+        }
+        // A widget that is already overdue (freshly added, or the phone was off) refreshes
+        // almost immediately rather than waiting out a whole interval.
+        long triggerAt = Math.max(nextDue, now + 1000L);
+        long elapsedTrigger = SystemClock.elapsedRealtime() + (triggerAt - now);
+        PendingIntent pendingIntent = refreshPendingIntent(context);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && alarmManager.canScheduleExactAlarms()) {
+                alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.ELAPSED_REALTIME_WAKEUP, elapsedTrigger, pendingIntent);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.ELAPSED_REALTIME_WAKEUP, elapsedTrigger, pendingIntent);
+            } else {
+                alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, elapsedTrigger, pendingIntent);
+            }
+        } catch (SecurityException e) {
+            // Exact-alarm permission was revoked between the check and the call.
+            alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP, elapsedTrigger, pendingIntent);
+        }
+    }
+
+    /** Re-renders the widgets whose own interval has elapsed, then re-arms the alarm. */
+    public static void updateDueWidgets(Context context) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        long now = System.currentTimeMillis();
+        for (int id : allWidgetIds(context)) {
+            long last = prefs.getLong(keyFor(PREF_WIDGET_LAST_UPDATE, id), 0L);
+            // Small tolerance so an alarm firing a hair early still counts as due.
+            if (now - last >= getRefreshIntervalMs(context, id) - 2000L) {
+                updateWidgetById(context, id);
+            }
+        }
+        scheduleWidgetRefresh(context);
+    }
+
+    /** Drops a removed widget's own settings so they do not outlive it. */
+    public static void clearWidgetSettings(Context context, int appWidgetId) {
+        SharedPreferences.Editor editor =
+                PreferenceManager.getDefaultSharedPreferences(context).edit();
+        for (String base : new String[]{PREF_WIDGET_BG_COLOR, PREF_WIDGET_BG_ALPHA,
+                PREF_WIDGET_BAR_COLOR, PREF_WIDGET_WIFI_COLOR, PREF_WIDGET_TAP_ACTION,
+                PREF_WIDGET_REFRESH_INTERVAL, PREF_WIDGET_LAST_UPDATE}) {
+            editor.remove(keyFor(base, appWidgetId));
+        }
+        editor.apply();
+    }
+
     /** Refreshes one widget instance, whichever of the eight providers owns it. */
     public static void updateWidgetById(Context context, int appWidgetId) {
         int style = getStyleForWidgetId(context, appWidgetId);
@@ -618,17 +870,7 @@ public final class OneUiWidgetHelper {
 
     public static void updateAllOneUiWidgets(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        Class<?>[] providers = new Class<?>[]{
-                OneUiBar2x1Widget.class,
-                OneUiBar2x2Widget.class,
-                OneUiBar4x1Widget.class,
-                OneUiBar4x2Widget.class,
-                OneUiNumbers2x1Widget.class,
-                OneUiNumbers2x2Widget.class,
-                OneUiNumbers4x1Widget.class,
-                OneUiNumbers4x2Widget.class
-        };
-        for (Class<?> cls : providers) {
+        for (Class<?> cls : providerClasses()) {
             int[] ids = manager.getAppWidgetIds(new ComponentName(context, cls));
             if (ids != null && ids.length > 0) {
                 Intent intent = new Intent(context, cls);

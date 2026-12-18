@@ -3,6 +3,15 @@
 All notable changes to OneDataMonitor will be documented in this file.
 
 
+## v1.1.4
+
+### Real Widget Preview, Per-Widget Refresh & Legacy Cleanup
+- **Real Live Preview**: The preview in Widget style & colors is now the widget itself — the same RemoteViews the provider pushes to the home screen, inflated at that widget's actual size with the real usage snapshot and the colours being chosen. All eight widgets (Bar/Numbers × 2×1/2×2/4×1/4×2) preview their own layout instead of one generic sample with made-up numbers.
+- **Actions Card Corners**: The selected radio row's highlight is clipped to the card's rounded corners (`clipToOutline`), matching the Data Plan radio card.
+- **Per-Widget Refresh Interval**: Refresh interval moved into each widget's own settings (1/2/5/10/15 minutes, inheriting the old Setup value until changed). One alarm is armed for whichever widget comes due next and only due widgets re-render, so widgets keep independent cadences; the schedule is re-armed on boot and when widgets are added or removed.
+- **Legacy Setup Widget Section Removed**: The Setup page's Widget section was dead — its refresh interval was never scheduled from, and the remaining-data / show-Wi-Fi switches were read by nothing outside Setup, so changing them never affected the current widgets. The section and its code are gone; "Refresh widget", which did work, moved into the top Setup card.
+- **Widget Dot Colours**: Mobile/Wi-Fi dots now take the colours chosen in settings (they were fixed drawables), the default accent is the One UI orange the widgets already showed, and the card background is tinted without squaring its corners.
+
 ## v1.1.3
 
 ### Widget Configuration & Screen Alignment Fixes
