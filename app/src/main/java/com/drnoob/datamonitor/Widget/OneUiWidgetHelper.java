@@ -68,7 +68,7 @@ public final class OneUiWidgetHelper {
      * value a widget inherits until it gets an interval of its own.
      */
     public static final String LEGACY_REFRESH_INTERVAL = "widget_refresh_interval";
-    public static final int DEFAULT_REFRESH_INTERVAL_MS = 60000;
+    public static final int DEFAULT_REFRESH_INTERVAL_MS = 300000;
     public static final int[] REFRESH_INTERVALS_MS = {60000, 120000, 300000, 600000, 900000};
 
     public static final int STYLE_BAR_2X1 = 1;
@@ -816,22 +816,9 @@ public final class OneUiWidgetHelper {
         long triggerAt = Math.max(nextDue, now + 1000L);
         long elapsedTrigger = SystemClock.elapsedRealtime() + (triggerAt - now);
         PendingIntent pendingIntent = refreshPendingIntent(context);
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    && alarmManager.canScheduleExactAlarms()) {
-                alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.ELAPSED_REALTIME_WAKEUP, elapsedTrigger, pendingIntent);
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setAndAllowWhileIdle(
-                        AlarmManager.ELAPSED_REALTIME_WAKEUP, elapsedTrigger, pendingIntent);
-            } else {
-                alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, elapsedTrigger, pendingIntent);
-            }
-        } catch (SecurityException e) {
-            // Exact-alarm permission was revoked between the check and the call.
-            alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.ELAPSED_REALTIME_WAKEUP, elapsedTrigger, pendingIntent);
-        }
+        // Widget refresh is best-effort, not time-critical. Use an inexact, non-wakeup
+        // alarm so it can be batched with other work and never wakes the device just for a widget.
+        alarmManager.set(AlarmManager.ELAPSED_REALTIME, elapsedTrigger, pendingIntent);
     }
 
     /** Re-renders the widgets whose own interval has elapsed, then re-arms the alarm. */

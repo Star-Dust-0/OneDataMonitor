@@ -5,6 +5,8 @@ on:
     branches:
       - release/2.4.0
       - main
+      - feature/balanced-refresh-policy
+      - release/1.1.6
     tags:
       - 'v*'
   workflow_dispatch:
@@ -17,13 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # The project compiles with Java 21 source and target, and the workflow that builds this
       # branch every day runs on 21. Pinning 17 here failed the second dry run at
       # compileReleaseJavaWithJavac with "error: invalid source release: 21".
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -46,7 +48,7 @@ jobs:
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
         run: |
           set +e
-          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
           STATUS=${PIPESTATUS[0]}
           if [ $STATUS -ne 0 ]; then
             grep -E "error:|e: |FAILURE:|What went wrong:|AAPT:|Execution failed" build.log | head -n 30 | while IFS= read -r line; do
@@ -103,39 +105,36 @@ jobs:
           ls -lh "$OUT_APK"
 
       - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: OneDataMonitor-APK
           path: ${{ env.OUT_APK }}
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release/1.1.6'
+        uses: softprops/action-gh-release@v3
         with:
-          name: OneDataMonitor ${{ github.ref_name }}
+          name: OneDataMonitor ${{ github.ref == 'refs/heads/release/1.1.6' && 'v1.1.6' || github.ref_name }}
+          tag_name: ${{ github.ref == 'refs/heads/release/1.1.6' && 'v1.1.6' || github.ref_name }}
+          target_commitish: main
           body: |
-            ## OneDataMonitor 1.0.0
+            ## OneDataMonitor v1.1.6
 
-            The first release of the One UI 9 rebuild.
+            ### Battery and refresh optimisation
+            - Widget refresh now defaults to 5 minutes and uses inexact, non-wakeup Android alarms to reduce unnecessary device wakeups.
+            - Data-usage notifications now default to a 5-minute refresh interval and use inexact, non-wakeup scheduling.
+            - App data-limit monitoring now has a user-selectable interval: 1, 2, 5, 10 or 15 minutes (default: 5 minutes).
+            - Reduced redundant per-app network-usage queries and compare limits against raw byte counts, avoiding rounded-display threshold errors.
+            - Removed duplicate dynamic registrations of receivers already declared in the Android manifest.
+            - Existing saved widget and notification refresh preferences are preserved.
 
-            ### One UI 9 across the app
-            - One UI 9 colours, SamsungOne typography, sheets, dialogs and transitions on every screen.
+            ### UI and compatibility
+            - Reused the existing OneUI Design RadioItemViewGroup for the app-monitor interval selector.
+            - Kept live network-speed updates at one-second intervals.
+            - Kept the existing app features and the separate total-plan quota warning monitor unchanged.
 
-            ### Sheets and dialogs
-            - A shared One UI footer on every sheet, with the divider only between two buttons and a single button spanning the row.
-            - The SESL time picker and date picker, including the daily and monthly reset sheets.
-            - Alert dialogs and the crash report follow the same surface.
-
-            ### Per-app data limit
-            - Set a monthly limit for any app and get a notification naming the app, what it has used and the limit.
-            - The monitor starts as soon as a limit is saved, checks once a minute, and alerts once per app per period.
-
-            ### Elsewhere
-            - Redesigned first-launch setup.
-            - Widget style and colour customisation with live preview.
-            - In-app update check from Settings.
-
-            This build ships in English. Arabic strings are present but not complete.
+            ### Scheduling note
+            - Inexact alarms are intentionally used for non-time-critical refreshes. Android may defer them during Doze or other power-saving states; refresh timing is therefore best-effort rather than exact.
           files: ${{ env.OUT_APK }}
           draft: false
           prerelease: false

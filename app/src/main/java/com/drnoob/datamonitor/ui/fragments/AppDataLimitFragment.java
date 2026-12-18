@@ -287,6 +287,15 @@ public class AppDataLimitFragment extends Fragment {
                         else {
                             toRemoveList.remove(swipedModel);
                         }
+
+                        // Persist the visible list after either delete confirmation or undo.
+                        // Otherwise the monitor keeps a stale package list after the last item
+                        // is removed and continues scheduling empty checks.
+                        String monitorAppsList = new Gson().toJson(mList, type);
+                        SharedPreferences.getAppDataLimitPrefs(getContext()).edit()
+                                .putString("monitor_apps_list", monitorAppsList).apply();
+                        startMonitorIfNeeded();
+
                         new Handler().postDelayed(new Runnable() {
                             @Override
                             public void run() {
@@ -798,6 +807,7 @@ public class AppDataLimitFragment extends Fragment {
             SharedPreferences.getAppDataLimitPrefs(getActivity()).edit().remove(toRemoveList.get(i).getPackageName()).apply();
         }
         toRemoveList.clear();
+
     }
 
     public class GetInstalledApplications extends AsyncTask<Object, Integer, Object> {
@@ -902,7 +912,10 @@ public class AppDataLimitFragment extends Fragment {
         List<AppDataUsageModel> savedLimits = new Gson().fromJson(saved, type);
         if (savedLimits != null && !savedLimits.isEmpty()) {
             getContext().startService(new Intent(getContext(), AppDataUsageMonitor.class));
-            Log.e(TAG, "startMonitorIfNeeded: started " );
+            Log.d(TAG, "startMonitorIfNeeded: started app-limit monitor");
+        } else {
+            AppDataUsageMonitor.stopMonitor(getContext());
+            getContext().stopService(new Intent(getContext(), AppDataUsageMonitor.class));
         }
     }
 
