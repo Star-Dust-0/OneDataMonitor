@@ -43,6 +43,7 @@ import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -134,7 +135,7 @@ public class NotificationService extends Service {
             }
 
             // The first refresh is immediate; recurring refreshes are scheduled inexactly.
-            mAlarmManager.set(AlarmManager.RTC, System.currentTimeMillis(), mUpdaterPendingIntent);
+            mAlarmManager.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime(), mUpdaterPendingIntent);
         }
         else {
             onDestroy();
@@ -317,7 +318,7 @@ public class NotificationService extends Service {
             int elapsedTime = PreferenceManager.getDefaultSharedPreferences(context)
                     .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
             // Data-usage notification refresh is not time-critical; let Android batch it.
-            alarmManager.set(AlarmManager.RTC, System.currentTimeMillis() + elapsedTime, pi);
+            alarmManager.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + elapsedTime, pi);
         }
     }
 
