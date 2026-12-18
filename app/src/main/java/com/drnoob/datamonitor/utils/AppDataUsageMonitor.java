@@ -110,8 +110,9 @@ public class AppDataUsageMonitor extends Service {
 
     @Override
     public void onDestroy() {
+        // The alarm is owned by the manifest receiver, not by this foreground service.
+        // Keep it scheduled if Android reclaims the service while limits are still saved.
         super.onDestroy();
-        stopMonitor(this);
     }
 
     public static void stopMonitor(Context context) {
