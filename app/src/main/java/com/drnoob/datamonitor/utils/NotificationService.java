@@ -64,9 +64,6 @@ public class NotificationService extends Service {
     }
 
     private static final String TAG = NotificationService.class.getSimpleName();
-    private AlarmManager mAlarmManager;
-    private Intent mUpdaterIntent;
-    private PendingIntent mUpdaterPendingIntent;
 
     @Nullable
     @Override
@@ -88,11 +85,6 @@ public class NotificationService extends Service {
         boolean isCombined = PreferenceManager.getDefaultSharedPreferences(this)
                 .getBoolean("combine_notifications", false);
         if (isChecked && !isCombined) {
-            mAlarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
-            mUpdaterIntent = new Intent(this, NotificationUpdater.class);
-            mUpdaterPendingIntent = PendingIntent.getBroadcast(this, 0, mUpdaterIntent,
-                    PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
-
             Intent intent = new Intent(this, MainActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
