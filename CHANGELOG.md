@@ -3,6 +3,16 @@
 All notable changes to OneDataMonitor will be documented in this file.
 
 
+## v1.1.2
+
+### Fixes & One UI Refinements
+- **One UI 8 Floating Pill Bar**: Replaced the inverted grey/dark rectangular toggle drawable with exact One UI 8 full-pill (`999dp`) floating bar surface, inset translucent pill selection indicator, and matching pill touch ripple.
+- **Weekly Chart Top Cap**: Subtracted column padding and added top headroom in `HomeFragment.setChartBar` and `layout_overview.xml` so `2 GB+` bars keep their full rounded pill cap and never clip flat at the top.
+- **Network Diagnostics UI & Engine**:
+  - Fixed the `diagnosticsInfo` notice overlapping the speedometer gauge during tests (cleanly hides instead of translating upward onto the gauge).
+  - Replaced the broken legacy `SpeedTestSocket` + dead `otenet.gr`/`azurespeed.com` defaults with a reliable OkHttp3 HTTPS streaming engine backed by Cloudflare global speedtest endpoints (`speed.cloudflare.com`), with live Mbit/s gauge updates and proper error recovery.
+
+
 ## v1.1.1
 
 ### One UI Polish & Fixes

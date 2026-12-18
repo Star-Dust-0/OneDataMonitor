@@ -441,156 +441,167 @@ public class NetworkDiagnosticsFragment extends Fragment {
 
         @Override
         protected Object doInBackground(Object[] objects) {
-            if (!isCancelled()) {
-                if (mIpResponse != null) {
-                    activity.runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            onProgressUpdate("download");
-                        }
-                    });
-
-                    downloadUrl = PreferenceManager.getDefaultSharedPreferences(activity)
-                            .getString(DIAGNOSTICS_DOWNLOAD_URL, activity.getString(R.string.download_server_1_url));
-                    downloadSpeedTestSocket = new SpeedTestSocket();
-                    downloadSpeedTestSocket.startFixedDownload(downloadUrl, 15000, 1000);
-
-                    // add a listener to wait for speedtest completion and progress
-                    downloadSpeedTestSocket.addSpeedTestListener(new ISpeedTestListener() {
-
-                        @Override
-                        public void onCompletion(SpeedTestReport report) {
-                            // Called when download is finished
-                            Log.v("speedtest", "[COMPLETED] rate in octet/s : " + report.getTransferRateOctet());
-                            mDownloadSpeed = ((report.getTransferRateOctet().floatValue() / 1024) / 1024) * 8;
-
-                            activity.runOnUiThread(new Runnable() {
-                                @Override
-                                public void run() {
-                                    onProgressUpdate("upload");
-                                }
-                            });
-
-                            uploadUrl = PreferenceManager.getDefaultSharedPreferences(activity)
-                                    .getString(DIAGNOSTICS_UPLOAD_URL, activity.getString(R.string.upload_server_1_url));
-                            uploadSpeedTestSocket = new SpeedTestSocket();
-                            String fileName = SpeedTestUtils.generateFileName() + ".txt";
-                            sentBefore = TrafficStats.getTotalTxBytes();
-                            uploadSpeedTestSocket.startFixedUpload(uploadUrl + fileName, 10000000, 10000, 1000);
-
-                            // add a listener to wait for speedtest completion and progress
-                            uploadSpeedTestSocket.addSpeedTestListener(new ISpeedTestListener() {
-
-                                @Override
-                                public void onCompletion(SpeedTestReport report) {
-                                    // Called when upload is finished
-                                    Log.v("speedtest", "[COMPLETED] rate in octet/s : " + report.getTransferRateOctet());
-                                    mUploadSpeed = ((report.getTransferRateOctet().floatValue() / 1024) / 1024) * 8;
-                                    activity.runOnUiThread(new Runnable() {
-                                        @Override
-                                        public void run() {
-                                            onProgressUpdate("latency");
-                                        }
-                                    });
-
-                                    if (!isCancelled()) {
-                                        try {
-                                            URL connectionUrl = new URL("https://1.1.1.1");
-                                            for (int i = 0; i < 20; i++) {
-                                                long beforeTime = SystemClock.elapsedRealtime();
-                                                HttpsURLConnection connection = (HttpsURLConnection) connectionUrl.openConnection();
-                                                connection.setRequestMethod("HEAD");
-                                                connection.setConnectTimeout(10000);
-                                                connection.connect();
-                                                long afterTime = SystemClock.elapsedRealtime();
-                                                long latency = afterTime - beforeTime;
-                                                Log.d(TAG, "latency: " + latency);
-                                                mLatencies.add(latency);
-                                            }
-                                            Long sum = 0L;
-                                            for (int j = 0; j < mLatencies.size(); j++) {
-                                                sum += mLatencies.get(j);
-                                            }
-                                            mLatency = sum / mLatencies.size();
-                                            onPostExecute("complete");
-
-                                        }
-                                        catch (IOException e) {
-                                            e.printStackTrace();
-                                            onPostExecute("error");
-                                        }
-
-                                    }
-                                }
-
-                                @Override
-                                public void onError(SpeedTestError speedTestError, String errorMessage) {
-                                    // called when a download/upload error occurs
-                                    Log.e(TAG, "onError: " + errorMessage);
-                                    onPostExecute("error");
-                                }
-
-                                @Override
-                                public void onProgress(float percent, SpeedTestReport report) {
-                                    // Called to notify upload progress
-                                    Log.v("speedtest", "[PROGRESS] progress : " + percent + "%");
-                                    Log.v("speedtest", "[PROGRESS] rate in octet/s : " + report.getTransferRateOctet());
-                                    sentAfter = TrafficStats.getTotalTxBytes();
-                                    Long progressBytes = sentAfter - sentBefore;
-                                    sentBefore = sentAfter;
-                                    Float currentSpeed = (progressBytes.floatValue() / (1024 * 1024)) * 8;
-
-                                    activity.runOnUiThread(new Runnable() {
-                                        @Override
-                                        public void run() {
-                                            onProgressUpdate("upload_speed",
-                                                    activity.getString(R.string.network_speed_mbps,
-                                                            String.format("%.2f", currentSpeed)),
-                                                    currentSpeed.toString());
-                                        }
-                                    });
-                                }
-                            });
-                        }
-
-                        @Override
-                        public void onError(SpeedTestError speedTestError, String errorMessage) {
-                            // Called when a download error occurs
-                            Log.e(TAG, "onError: " + errorMessage);
-                            onPostExecute("error");
-                        }
-
-                        @Override
-                        public void onProgress(float percent, SpeedTestReport report) {
-                            // Called to notify download progress
-                            Log.v("speedtest", "[PROGRESS] progress : " + percent + "%");
-                            Log.v("speedtest", "[PROGRESS] rate in octet/s : " + report.getTransferRateOctet());
-                            Float currentSpeed = ((report.getTransferRateOctet()
-                                    .floatValue() / 1024) / 1024) * 8;
-
-                            activity.runOnUiThread(new Runnable() {
-                                @Override
-                                public void run() {
-                                    onProgressUpdate("download_speed",
-                                            activity.getString(R.string.network_speed_mbps, String.format("%.1f", currentSpeed)),
-                                            currentSpeed.toString());
-                                }
-                            });
-                        }
-                    });
-
-                }
-                else {
-                    activity.runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            onProgressUpdate("connection_error");
-                        }
-                    });
-                }
+            if (isCancelled()) {
+                return null;
+            }
+            if (mIpResponse == null) {
+                activity.runOnUiThread(() -> onProgressUpdate("connection_error"));
+                return null;
             }
 
-            return null;
+            mDownloadSpeeds.clear();
+            mUploadSpeeds.clear();
+            mLatencies.clear();
+            mDownloadSpeed = 0f;
+            mUploadSpeed = 0f;
+            mLatency = 0L;
+
+            activity.runOnUiThread(() -> onProgressUpdate("download"));
+
+            String defaultDown = activity.getString(R.string.download_server_1_url);
+            String defaultUp = activity.getString(R.string.upload_server_1_url);
+            downloadUrl = PreferenceManager.getDefaultSharedPreferences(activity)
+                    .getString(DIAGNOSTICS_DOWNLOAD_URL, defaultDown);
+            if (downloadUrl == null || downloadUrl.isEmpty() || downloadUrl.contains("otenet.gr")) {
+                downloadUrl = defaultDown;
+            }
+            uploadUrl = PreferenceManager.getDefaultSharedPreferences(activity)
+                    .getString(DIAGNOSTICS_UPLOAD_URL, defaultUp);
+            if (uploadUrl == null || uploadUrl.isEmpty() || uploadUrl.contains("azurespeed.com")) {
+                uploadUrl = defaultUp;
+            }
+
+            okhttp3.OkHttpClient client = new okhttp3.OkHttpClient.Builder()
+                    .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+                    .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+                    .writeTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+                    .build();
+
+            try {
+                // 1. Download test (up to 10 seconds)
+                okhttp3.Request downReq = new okhttp3.Request.Builder()
+                        .url(downloadUrl)
+                        .header("Cache-Control", "no-cache")
+                        .build();
+                try (okhttp3.Response response = client.newCall(downReq).execute()) {
+                    if (!response.isSuccessful() || response.body() == null) {
+                        throw new IOException("Download server returned HTTP " + response.code());
+                    }
+                    java.io.InputStream is = response.body().byteStream();
+                    byte[] buffer = new byte[16384];
+                    long startMs = SystemClock.elapsedRealtime();
+                    long lastUiMs = startMs;
+                    long totalBytes = 0;
+                    long windowBytes = 0;
+                    int read;
+                    while (!isCancelled() && (read = is.read(buffer)) != -1) {
+                        totalBytes += read;
+                        windowBytes += read;
+                        long now = SystemClock.elapsedRealtime();
+                        long dt = now - lastUiMs;
+                        if (dt >= 250) {
+                            final float mbps = (windowBytes * 8f) / (dt * 1000f);
+                            mDownloadSpeeds.add(mbps);
+                            lastUiMs = now;
+                            windowBytes = 0;
+                            activity.runOnUiThread(() -> onProgressUpdate("download_speed",
+                                    activity.getString(R.string.network_speed_mbps,
+                                            String.format(Locale.US, "%.1f", mbps)),
+                                    String.valueOf(mbps)));
+                        }
+                        if (now - startMs >= 10000L) {
+                            break;
+                        }
+                    }
+                    long elapsedMs = Math.max(1L, SystemClock.elapsedRealtime() - startMs);
+                    mDownloadSpeed = (totalBytes * 8f) / (elapsedMs * 1000f);
+                }
+
+                if (isCancelled()) {
+                    return null;
+                }
+
+                // 2. Upload test (stream 6 MB or up to 8 seconds)
+                activity.runOnUiThread(() -> onProgressUpdate("upload"));
+                final long uploadTargetBytes = 6L * 1024L * 1024L;
+                final long uploadStartMs = SystemClock.elapsedRealtime();
+                final long[] uploadTotalBytes = new long[] { 0L };
+
+                okhttp3.RequestBody body = new okhttp3.RequestBody() {
+                    @Nullable
+                    @Override
+                    public okhttp3.MediaType contentType() {
+                        return okhttp3.MediaType.parse("application/octet-stream");
+                    }
+
+                    @Override
+                    public void writeTo(@NonNull okio.BufferedSink sink) throws IOException {
+                        byte[] chunk = new byte[16384];
+                        long lastUi = uploadStartMs;
+                        long windowBytes = 0;
+                        while (!isCancelled() && uploadTotalBytes[0] < uploadTargetBytes) {
+                            long now = SystemClock.elapsedRealtime();
+                            if (now - uploadStartMs >= 8000L) {
+                                break;
+                            }
+                            sink.write(chunk);
+                            sink.flush();
+                            uploadTotalBytes[0] += chunk.length;
+                            windowBytes += chunk.length;
+                            long dt = now - lastUi;
+                            if (dt >= 250) {
+                                final float mbps = (windowBytes * 8f) / (dt * 1000f);
+                                mUploadSpeeds.add(mbps);
+                                lastUi = now;
+                                windowBytes = 0;
+                                activity.runOnUiThread(() -> onProgressUpdate("upload_speed",
+                                        activity.getString(R.string.network_speed_mbps,
+                                                String.format(Locale.US, "%.2f", mbps)),
+                                        String.valueOf(mbps)));
+                            }
+                        }
+                    }
+                };
+
+                okhttp3.Request upReq = new okhttp3.Request.Builder()
+                        .url(uploadUrl)
+                        .post(body)
+                        .build();
+                try (okhttp3.Response response = client.newCall(upReq).execute()) {
+                    long elapsedMs = Math.max(1L, SystemClock.elapsedRealtime() - uploadStartMs);
+                    mUploadSpeed = (uploadTotalBytes[0] * 8f) / (elapsedMs * 1000f);
+                }
+
+                if (isCancelled()) {
+                    return null;
+                }
+
+                // 3. Latency test (10 pings to 1.1.1.1)
+                activity.runOnUiThread(() -> onProgressUpdate("latency"));
+                URL connectionUrl = new URL("https://1.1.1.1");
+                for (int i = 0; i < 10 && !isCancelled(); i++) {
+                    long beforeTime = SystemClock.elapsedRealtime();
+                    HttpsURLConnection connection = (HttpsURLConnection) connectionUrl.openConnection();
+                    connection.setRequestMethod("HEAD");
+                    connection.setConnectTimeout(5000);
+                    connection.setReadTimeout(5000);
+                    connection.connect();
+                    long afterTime = SystemClock.elapsedRealtime();
+                    connection.disconnect();
+                    mLatencies.add(afterTime - beforeTime);
+                }
+                if (!mLatencies.isEmpty()) {
+                    long sum = 0L;
+                    for (Long l : mLatencies) {
+                        sum += l;
+                    }
+                    mLatency = sum / mLatencies.size();
+                }
+                return "complete";
+            } catch (Exception e) {
+                Log.e(TAG, "SpeedTest failed: " + e.getMessage(), e);
+                return "error";
+            }
         }
 
         @Override
@@ -602,80 +613,36 @@ public class NetworkDiagnosticsFragment extends Fragment {
                     String state = values[0];
                     switch (state) {
                         case "download":
-                            DisplayMetrics metrics = new DisplayMetrics();
-                            activity.getWindowManager().getDefaultDisplay().getMetrics(metrics);
-
                             if (mIpResponse != null) {
                                 currentConnectionType.setText(activity.getString(R.string.connected_server,
                                         mIpResponse.getCity()));
 
-                                diagnosticsInfo.animate()
-                                        .translationYBy((getView().getPivotY() + 100) * -1)
-                                        .alpha(0f)
-                                        .setListener(new AnimatorListenerAdapter() {
-                                            @Override
-                                            public void onAnimationEnd(Animator animation) {
-                                                super.onAnimationEnd(animation);
-//                                        diagnosticsInfo.setVisibility(View.GONE);
-                                                diagnosticsInfo.setAlpha(1f);
-                                            }
-                                        })
+                                diagnosticsInfo.animate().cancel();
+                                diagnosticsInfo.setTranslationY(0f);
+                                diagnosticsInfo.setVisibility(View.GONE);
+                                history.setVisibility(View.GONE);
+
+                                diagnosticsView.animate().cancel();
+                                diagnosticsView.setTranslationY(0f);
+                                diagnosticsView.setVisibility(View.GONE);
+
+                                runDiagnostics.setText(R.string.running_diagnostics);
+                                currentTest.setText(activity.getString(R.string.testing_download));
+                                currentTest.setVisibility(View.VISIBLE);
+                                currentTest.setAlpha(1f);
+
+                                mMeterView.setAlpha(0f);
+                                mMeterView.setVisibility(View.VISIBLE);
+                                mMeterView.animate()
+                                        .alpha(1f)
+                                        .setDuration(220)
+                                        .setListener(null)
                                         .start();
-
-                                currentConnectionType.animate()
-                                        .alpha(0f)
-                                        .setListener(new AnimatorListenerAdapter() {
-                                            @Override
-                                            public void onAnimationEnd(Animator animation) {
-                                                history.setVisibility(View.GONE);
-                                                super.onAnimationEnd(animation);
-                                                currentConnectionType.animate()
-                                                        .alpha(1f)
-                                                        .start();
-                                            }
-                                        })
+                                mNeedle.animate()
+                                        .rotation(0f)
+                                        .setDuration(600)
                                         .start();
-
-                                diagnosticsView.animate()
-                                        .translationY(((getView().getPivotY()) - 300) * -1)
-                                        .alpha(0f)
-                                        .setListener(new AnimatorListenerAdapter() {
-                                            @Override
-                                            public void onAnimationEnd(Animator animation) {
-                                                super.onAnimationEnd(animation);
-                                                runDiagnostics.setText(R.string.running_diagnostics);
-                                                currentTest.setText(activity.getString(R.string.testing_download));
-                                                currentTest.setVisibility(View.VISIBLE);
-                                                currentTest.setAlpha(1f);
-//                                                currentTestAnim.setVisibility(View.VISIBLE);
-
-
-                                                diagnosticsView.setVisibility(View.GONE);
-                                                diagnosticsView.setAlpha(1f);
-                                            }
-
-                                            @Override
-                                            public void onAnimationStart(Animator animation) {
-                                                super.onAnimationStart(animation);
-                                                mMeterView.setAlpha(0f);
-                                                mMeterView.setVisibility(View.VISIBLE);
-                                                mMeterView.animate()
-                                                        .alpha(1f)
-                                                        .setListener(new AnimatorListenerAdapter() {
-                                                            @Override
-                                                            public void onAnimationEnd(Animator animation) {
-                                                                super.onAnimationEnd(animation);
-                                                            }
-                                                        })
-                                                        .start();
-                                                mNeedle.animate()
-                                                        .rotation(0f)
-                                                        .setDuration(1000)
-                                                        .start();
-                                                mCurrentSpeed.setText(activity.getString(R.string.network_speed_mbps, "0"));
-                                            }
-                                        })
-                                        .start();
+                                mCurrentSpeed.setText(activity.getString(R.string.network_speed_mbps, "0"));
                             }
                             break;
                         case "upload":

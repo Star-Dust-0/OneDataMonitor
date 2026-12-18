@@ -362,6 +362,7 @@
             android:layout_weight="1"
             android:background="@color/oneui_chart_band_a"
             android:gravity="bottom|center_horizontal"
+            android:paddingTop="4dp"
             android:paddingBottom="2dp">
 
             <View
@@ -388,6 +389,7 @@
             android:layout_weight="1"
             android:background="@color/oneui_chart_band_b"
             android:gravity="bottom|center_horizontal"
+            android:paddingTop="4dp"
             android:paddingBottom="2dp">
 
             <View
@@ -414,6 +416,7 @@
             android:layout_weight="1"
             android:background="@color/oneui_chart_band_a"
             android:gravity="bottom|center_horizontal"
+            android:paddingTop="4dp"
             android:paddingBottom="2dp">
 
             <View
@@ -440,6 +443,7 @@
             android:layout_weight="1"
             android:background="@color/oneui_chart_band_b"
             android:gravity="bottom|center_horizontal"
+            android:paddingTop="4dp"
             android:paddingBottom="2dp">
 
             <View
@@ -466,6 +470,7 @@
             android:layout_weight="1"
             android:background="@color/oneui_chart_band_a"
             android:gravity="bottom|center_horizontal"
+            android:paddingTop="4dp"
             android:paddingBottom="2dp">
 
             <View
@@ -492,6 +497,7 @@
             android:layout_weight="1"
             android:background="@color/oneui_chart_band_b"
             android:gravity="bottom|center_horizontal"
+            android:paddingTop="4dp"
             android:paddingBottom="2dp">
 
             <View
@@ -518,6 +524,7 @@
             android:layout_weight="1"
             android:background="@color/oneui_chart_band_a"
             android:gravity="bottom|center_horizontal"
+            android:paddingTop="4dp"
             android:paddingBottom="2dp">
 
             <View
