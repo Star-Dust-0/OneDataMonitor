@@ -32,7 +32,6 @@ import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
@@ -77,12 +76,10 @@ public class LiveNetworkMonitor extends Service {
     private Intent mActivityIntent;
     private static PendingIntent mActivityPendingIntent;
     private static NotificationCompat.Builder mBuilder;
-    private static LiveNetworkReceiver liveNetworkReceiver = new LiveNetworkReceiver();
     private static boolean isNetworkConnected;
     private NetworkChangeMonitor mNetworkChangeMonitor;
     private static boolean isTimerCancelled = true;
     private static boolean isTaskPaused = false;
-    private static boolean isLiveNetworkReceiverRegistered = false;
     public static boolean isServiceRunning;
     private static LiveNetworkMonitor mLiveNetworkMonitor;
     private static final ConcurrentHashMap<Network, LinkProperties> linkPropertiesHashMap = new ConcurrentHashMap<>();
@@ -202,10 +199,6 @@ public class LiveNetworkMonitor extends Service {
             }
         };
         mTimer.scheduleAtFixedRate(mTimerTask, 0, 1000);
-        if (!isLiveNetworkReceiverRegistered && !isTaskPaused) {
-            Log.d(TAG, "onCreate: registering LiveNetworkReceiver" );
-            registerNetworkReceiver(mLiveNetworkMonitor);
-        }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NETWORK_SIGNAL_NOTIFICATION_ID, mBuilder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -230,7 +223,6 @@ public class LiveNetworkMonitor extends Service {
                 .getBoolean("combine_notifications", false);
         if (!isEnabled || isCombined) {
             mNetworkChangeMonitor.stopMonitor();
-            unregisterNetworkReceiver();
             try {
                 stopForeground(true);
                 stopSelf();
@@ -246,28 +238,7 @@ public class LiveNetworkMonitor extends Service {
         super.onDestroy();
     }
 
-    private static void registerNetworkReceiver(Context context) {
-        IntentFilter intentFilter = new IntentFilter();
-        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
-        intentFilter.addAction(Intent.ACTION_SCREEN_ON);
-        intentFilter.addAction(Intent.ACTION_SCREEN_OFF);
-        intentFilter.setPriority(100);
-        if (!isLiveNetworkReceiverRegistered) {
-            context.getApplicationContext().registerReceiver(liveNetworkReceiver, intentFilter);
-            isLiveNetworkReceiverRegistered = true;
-            Log.d(TAG, "registerNetworkReceiver: registered");
-        }
-    }
-
-    private static void unregisterNetworkReceiver() {
-        try {
-            mLiveNetworkMonitor.getApplicationContext().unregisterReceiver(liveNetworkReceiver);
-            isLiveNetworkReceiverRegistered = false;
-            Log.d(TAG, "unregisterNetworkReceive: stopped");
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
+    // Screen state is handled by the manifest-declared LiveNetworkReceiver.
 
     private static void updateNotification(Context context, boolean serviceRestart) {
         // Update notification text here
@@ -519,9 +490,6 @@ public class LiveNetworkMonitor extends Service {
     }
 
     public static void restartService(Context context, boolean startReceiver, boolean restart) {
-        if (startReceiver && !isLiveNetworkReceiverRegistered) {
-            registerNetworkReceiver(context);
-        }
         serviceRestart = restart;
         mTimerTask = new TimerTask() {
             @Override
