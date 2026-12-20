@@ -29,6 +29,23 @@ All notable changes to OneDataMonitor will be documented in this file.
 - **Dependency Cleanup**: Removed unused `CircularProgressIndicator` dependency.
 
 
+## v1.1.5
+
+### Widget Settings Crash Fix
+- **Fixed crash opening widget settings**: the real preview inflated the widget's RemoteViews with the activity context, so AppCompat swapped ImageView for AppCompatImageView and `RemoteViews.apply` threw `ActionException` on `setImageBitmap`. The preview now inflates with the application context — the same way the launcher inflates the widget — so it renders and matches the home screen.
+- **Crash report from the home screen**: `WidgetCustomizationActivity` now installs the crash reporter itself, so a crash there shows the report screen even when it is the first activity in the process.
+
+
+## v1.1.4
+
+### Real Widget Preview, Per-Widget Refresh & Legacy Cleanup
+- **Real Live Preview**: The preview in Widget style & colors is now the widget itself — the same RemoteViews the provider pushes to the home screen, inflated at that widget's actual size with the real usage snapshot and the colours being chosen.
+- **Actions Card Corners**: The selected radio row's highlight is clipped to the card's rounded corners (`clipToOutline`), matching the Data Plan radio card.
+- **Per-Widget Refresh Interval**: Refresh interval moved into each widget's own settings (1/2/5/10/15 minutes, inheriting the old Setup value until changed).
+- **Legacy Setup Widget Section Removed**: Removed dead legacy Setup widget controls and moved "Refresh widget" into the top Setup card.
+- **Widget Dot Colours**: Mobile/Wi-Fi dots now take the colours chosen in settings.
+
+
 ## v1.1.3
 
 ### Widget Configuration & Screen Alignment Fixes

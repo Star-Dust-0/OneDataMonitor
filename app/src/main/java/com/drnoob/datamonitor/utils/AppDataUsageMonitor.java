@@ -142,6 +142,17 @@ public class AppDataUsageMonitor extends Service {
         }
     }
 
+    /** Re-arms the app-limit check after the user changes the monitor interval in Settings. */
+    public static void rescheduleMonitor(Context context) {
+        if (context == null) {
+            return;
+        }
+        cancelRepeating(context);
+        if (Common.isScreenInteractive(context)) {
+            AppDataMonitor.setRepeating(context);
+        }
+    }
+
     public static class AppDataMonitor extends BroadcastReceiver {
         private static final Type LIST_TYPE = TypeToken.getParameterized(List.class, AppDataUsageModel.class).getType();
         private static final Gson GSON = new Gson();
@@ -219,17 +230,12 @@ public class AppDataUsageMonitor extends Service {
                 try {
                     int uid = pm.getApplicationInfo(model.getPackageName(), 0).uid;
                     long totalBytes = usageByUid.get(uid, 0L);
+
+                    boolean limitInGb = "1".equals(model.getDataType());
+                    double limitBytes = AppDataLimitCalculator.toBytes(model.getDataLimit(), limitInGb);
                     double totalDataUsedMB = totalBytes / (1024.0 * 1024.0);
 
-                    // Parse user limit safely regardless of locale decimal separator.
-                    String limitRaw = model.getDataLimit().replace(",", ".").replace("٫", ".");
-                    double dataLimitMB = Double.parseDouble(limitRaw);
-                    boolean limitInGb = "1".equals(model.getDataType());
-                    if (limitInGb) {
-                        dataLimitMB *= 1024.0;
-                    }
-
-                    if (totalDataUsedMB >= dataLimitMB && "no".equals(isNotificationShown)) {
+                    if (AppDataLimitCalculator.isLimitReached(totalBytes, limitBytes) && "no".equals(isNotificationShown)) {
                         String limitText = model.getDataLimit() + " " + context.getString(
                                 limitInGb ? R.string.data_type_gb : R.string.data_type_mb);
                         String usedText = String.format(Locale.getDefault(), "%.2f",
@@ -272,7 +278,9 @@ public class AppDataUsageMonitor extends Service {
             PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
-            long delayMs = Common.isMobileDataConnected(context) ? 60_000L : 300_000L;
+            int userInterval = SharedPreferences.getAppDataLimitPrefs(context)
+                    .getInt("app_data_monitor_interval", 300000);
+            long delayMs = Math.max(60_000L, userInterval);
             Common.setInexactCompat(manager, AlarmManager.RTC,
                     System.currentTimeMillis() + delayMs, 15_000L, pendingIntent);
         }

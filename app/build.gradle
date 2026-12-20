@@ -12,7 +12,7 @@ android {
         applicationId "com.onedatamonitor.app"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 40
+        versionCode 46
         versionName '1.2.0'
         resConfigs "en", "ar", "cs", "de", "es", "fr", "hi", "in", "it", "iw", "ja", "ko", "ml", "mr", "ms",
                 "nb-rNO", "nl", "pl", "pt-rBR", "ro", "ru", "tr", "uk", "uz", "vi", "zh-rCN", "zh-rTW"

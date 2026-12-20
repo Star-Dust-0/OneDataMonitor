@@ -308,7 +308,7 @@ public class NotificationService extends Service {
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             AlarmManager alarmManager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
             int elapsedTime = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
+                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
             Common.setInexactCompat(alarmManager, AlarmManager.RTC,
                     System.currentTimeMillis() + elapsedTime, 15_000L, pi);
         }
