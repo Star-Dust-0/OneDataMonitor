@@ -328,7 +328,7 @@ public class CompoundNotification extends Service {
                 .getString("combined_notification_icon", ICON_NETWORK_SPEED);
 
         int elapsedTime = PreferenceManager.getDefaultSharedPreferences(context)
-                .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
+                .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
         elapsedTime /= 1000;
 
         int percent = 0;
@@ -336,7 +336,6 @@ public class CompoundNotification extends Service {
         if (interval == 0 || interval == elapsedTime) {
             Float dataLimit = PreferenceManager.getDefaultSharedPreferences(context).getFloat(DATA_LIMIT, -1);
             showPercent = dataLimit > 0;
-            Float mobileMB;
 
             try {
                 mobile = getDeviceMobileDataUsage(context, SESSION_TODAY, 1);
