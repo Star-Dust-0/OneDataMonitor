@@ -92,28 +92,30 @@ import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 
 import java.text.ParseException;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 public class AppDataUsageFragment extends Fragment {
     private static final String TAG = AppDataUsageFragment.class.getSimpleName();
-    public static RecyclerView mAppsView;
-    public static AppDataUsageAdapter mAdapter;
+    private static WeakReference<AppDataUsageFragment> sActiveInstance = new WeakReference<>(null);
+    private RecyclerView mAppsView;
+    private AppDataUsageAdapter mAdapter;
     public static List<AppDataUsageModel> mList = new ArrayList<>();
     public static List<AppDataUsageModel> mSystemList = new ArrayList<>();
-    private static LinearLayout mLoading;
-    private static Context mContext;
-    private static Activity mActivity;
-    private static SwipeRefreshLayout mDataRefresh;
+    private LinearLayout mLoading;
+    private Context mContext;
+    private Activity mActivity;
+    private SwipeRefreshLayout mDataRefresh;
     /** The empty state is the shared One UI empty-state layout, so its root is not a TextView. */
-    private static View mEmptyList;
+    private View mEmptyList;
     private FragmentViewModel viewModel;
     private ImageButton mFilter;
-    private static TextView mTotalUsage;
-    private static boolean fromHome;
-    private static boolean isWeekDayView;
-    private static String totalDataUsage;
+    private TextView mTotalUsage;
+    private boolean fromHome;
+    private boolean isWeekDayView;
+    private String totalDataUsage;
     private static int selectedSession, selectedType;
     private ActivityResultLauncher<Intent> customSessionLauncher;
 
@@ -150,6 +152,28 @@ public class AppDataUsageFragment extends Fragment {
         super.onAttach(context);
         mContext = context;
         mActivity = getActivity();
+        sActiveInstance = new WeakReference<>(this);
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        mAppsView = null;
+        mAdapter = null;
+        mLoading = null;
+        mDataRefresh = null;
+        mEmptyList = null;
+        mTotalUsage = null;
+    }
+
+    @Override
+    public void onDetach() {
+        super.onDetach();
+        if (sActiveInstance.get() == this) {
+            sActiveInstance.clear();
+        }
+        mContext = null;
+        mActivity = null;
     }
 
     @Nullable
@@ -428,10 +452,14 @@ public class AppDataUsageFragment extends Fragment {
     }
 
     public static Context getAppContext() {
-        return mContext;
+        AppDataUsageFragment f = sActiveInstance.get();
+        return f != null ? f.mContext : null;
     }
 
-    private static void refreshData() {
+    private void refreshData() {
+        if (mLoading == null || mAppsView == null || mContext == null) {
+            return;
+        }
         mLoading.animate().alpha(1.0f);
         mAppsView.animate().alpha(0.0f);
         mEmptyList.setVisibility(View.GONE);
@@ -442,25 +470,30 @@ public class AppDataUsageFragment extends Fragment {
         totalDataUsage = "";
         mTotalUsage.setText("...");
 
-
         MainActivity.LoadData loadData = new MainActivity.LoadData(mContext, getSession(),
                 getType());
         if (!isDataLoading()) {
             loadData.execute();
         }
-
     }
 
     /** True when the page has a view, so the loaded numbers have somewhere to go. */
     public static boolean hasView() {
-        return mTotalUsage != null && mAppsView != null && mLoading != null;
+        AppDataUsageFragment f = sActiveInstance.get();
+        return f != null && f.mTotalUsage != null && f.mAppsView != null && f.mLoading != null;
     }
 
     public static void onDataLoaded(Context context) {
-        // The load can finish before the page has a view, or while it has none at all, and every
-        // view below is only set in onCreateView.
-        if (!hasView()) {
+        AppDataUsageFragment f = sActiveInstance.get();
+        if (f == null || f.mTotalUsage == null || f.mAppsView == null || f.mLoading == null) {
             Log.d(TAG, "onDataLoaded: no view yet, leaving the numbers for onCreateView");
+            return;
+        }
+        f.applyLoadedData(context);
+    }
+
+    private void applyLoadedData(Context context) {
+        if (context == null || mTotalUsage == null || mAppsView == null || mLoading == null) {
             return;
         }
         if (com.drnoob.datamonitor.Common.hasUsageAccess(context)) {
@@ -481,16 +514,15 @@ public class AppDataUsageFragment extends Fragment {
         }
         Log.d(TAG, "onDataLoaded: " + mSystemList.size() + " system");
         Log.d(TAG, "onDataLoaded: " + mList.size() + " user");
-        mAdapter = new AppDataUsageAdapter(mList, mContext);
+        Context ctx = mContext != null ? mContext : context;
+        mAdapter = new AppDataUsageAdapter(mList, ctx);
         mAdapter.setActivity(mActivity);
         mAdapter.setFromHome(fromHome);
         mAppsView.setAdapter(mAdapter);
-        mAppsView.setLayoutManager(new LinearLayoutManager(mContext));
+        mAppsView.setLayoutManager(new LinearLayoutManager(ctx));
         mLoading.animate().alpha(0.0f);
         mAppsView.animate().alpha(1.0f);
         mDataRefresh.setRefreshing(false);
-        // The empty state is the shared One UI layout, hidden by default, so it is shown and
-        // hidden by visibility: the alpha the old TextView carried does not survive an <include>.
         if (mList.size() <= 0) {
             mEmptyList.setVisibility(View.VISIBLE);
         }
@@ -509,16 +541,12 @@ public class AppDataUsageFragment extends Fragment {
         String totalUsage;
         int type = getType();
         if (type == TYPE_MOBILE_DATA) {
-            totalUsage = NetworkStatsHelper.formatData(
-                    NetworkStatsHelper.getTotalAppMobileDataUsage(context, getSession(), date)[0],
-                    NetworkStatsHelper.getTotalAppMobileDataUsage(context, getSession(), date)[1]
-            )[2];
+            Long[] mobile = NetworkStatsHelper.getTotalAppMobileDataUsage(context, getSession(), date);
+            totalUsage = NetworkStatsHelper.formatData(mobile[0], mobile[1])[2];
         }
         else if (type == TYPE_WIFI) {
-            totalUsage = NetworkStatsHelper.formatData(
-                    NetworkStatsHelper.getTotalAppWifiDataUsage(context, getSession())[0],
-                    NetworkStatsHelper.getTotalAppWifiDataUsage(context, getSession())[1]
-            )[2];
+            Long[] wifi = NetworkStatsHelper.getTotalAppWifiDataUsage(context, getSession());
+            totalUsage = NetworkStatsHelper.formatData(wifi[0], wifi[1])[2];
         }
         else {
             totalUsage = context.getString(R.string.label_unknown);

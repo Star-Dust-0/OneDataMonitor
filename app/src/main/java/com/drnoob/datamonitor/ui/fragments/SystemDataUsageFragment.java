@@ -60,17 +60,17 @@ import java.util.List;
 public class SystemDataUsageFragment extends Fragment {
     private static final String TAG = SystemDataUsageFragment.class.getSimpleName();
 
-    public static RecyclerView mAppsView;
-    private static LinearLayout mLoading;
-    private static Context mContext;
-    private static Activity mActivity;
-    private static SwipeRefreshLayout mDataRefresh;
-    private static TextView mSession, mType;
+    private RecyclerView mAppsView;
+    private LinearLayout mLoading;
+    private Context mContext;
+    private Activity mActivity;
+    private SwipeRefreshLayout mDataRefresh;
+    private TextView mSession, mType;
     /** The empty state is the shared One UI empty-state layout, so its root is not a TextView. */
-    private static View mEmptyList;
-    public static LinearLayout mTopBar;
-    private static List<AppDataUsageModel> mList;
-    private static AppDataUsageAdapter mAdapter;
+    private View mEmptyList;
+    private LinearLayout mTopBar;
+    private List<AppDataUsageModel> mList = new ArrayList<>();
+    private AppDataUsageAdapter mAdapter;
 
     public SystemDataUsageFragment() {
         // Required empty public constructor
@@ -79,7 +79,6 @@ public class SystemDataUsageFragment extends Fragment {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
     }
 
     @Override
@@ -90,23 +89,37 @@ public class SystemDataUsageFragment extends Fragment {
     }
 
     @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        mAppsView = null;
+        mLoading = null;
+        mDataRefresh = null;
+        mEmptyList = null;
+        mTopBar = null;
+        mAdapter = null;
+    }
+
+    @Override
+    public void onDetach() {
+        super.onDetach();
+        mContext = null;
+        mActivity = null;
+    }
+
+    @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
         View view = inflater.inflate(R.layout.fragment_system_data_usage, container, false);
 
         mAppsView = view.findViewById(R.id.app_data_usage_recycler);
         mLoading = view.findViewById(R.id.layout_list_loading);
         mDataRefresh = view.findViewById(R.id.refresh_data_usage);
-//        mSession = view.findViewById(R.id.data_usage_session);
-//        mType = view.findViewById(R.id.data_usage_type);
         mTopBar = view.findViewById(R.id.top_bar);
         mEmptyList = view.findViewById(R.id.empty_list);
         mList = AppDataUsageFragment.mSystemList;
         mAdapter = new AppDataUsageAdapter(mList, mContext);
         mAdapter.setActivity(getActivity());
         mAppsView = view.findViewById(R.id.app_data_usage_recycler);
-
 
         int session = getActivity().getIntent().getIntExtra(DATA_USAGE_SESSION, SESSION_TODAY);
         int type = getActivity().getIntent().getIntExtra(DATA_USAGE_TYPE, TYPE_MOBILE_DATA);
@@ -119,30 +132,22 @@ public class SystemDataUsageFragment extends Fragment {
             }
         }
 
-//        setSession(session);
-//        setType(type);
-
-
         if (mList.size() > 0) {
             mLoading.setAlpha(0.0f);
             onDataLoaded();
         } else {
-            LoadData loadData = new LoadData(mContext, session, type);
-            loadData.execute();
+            loadSystemAppsData(session, type);
         }
 
-        mDataRefresh.setOnRefreshListener(new SwipeRefreshLayout.OnRefreshListener() {
-            @Override
-            public void onRefresh() {
-                LoadData loadData = new LoadData(mContext, session, type);
-                loadData.execute();
-            }
-        });
+        mDataRefresh.setOnRefreshListener(() -> loadSystemAppsData(session, type));
 
         return view;
     }
 
-    private static void onDataLoaded() {
+    private void onDataLoaded() {
+        if (!isAdded() || mAppsView == null || mContext == null) {
+            return;
+        }
         Log.e(TAG, "onDataLoaded: " + mList.size() + " system");
         mAdapter = new AppDataUsageAdapter(mList, mContext);
         mAdapter.setActivity(mActivity);
@@ -151,160 +156,84 @@ public class SystemDataUsageFragment extends Fragment {
         mLoading.animate().alpha(0.0f);
         mAppsView.animate().alpha(1.0f);
         mDataRefresh.setRefreshing(false);
-        // Shown and hidden by visibility: the empty state is the shared One UI layout, whose
-        // alpha/visibility cannot be set from the <include> tag.
         if (mList.size() <= 0) {
             mEmptyList.setVisibility(View.VISIBLE);
-        }
-        else {
+        } else {
             mEmptyList.setVisibility(View.GONE);
         }
-//        else {
-//            setSession(mList.get(0).getSession());
-//            setType(mList.get(0).getType());
-//        }
     }
 
-    public static class LoadData extends AsyncTask {
-        private final Context mContext;
-        private final int session;
-        private final int type;
-
-        public LoadData(Context mContext, int session, int type) {
-            this.mContext = mContext;
-            this.session = session;
-            this.type = type;
+    private void loadSystemAppsData(int session, int type) {
+        if (mContext == null || mAppsView == null) {
+            return;
         }
+        final Context appContext = mContext.getApplicationContext();
+        mLoading.animate().alpha(1.0f);
+        mAppsView.animate().alpha(0.0f);
+        mEmptyList.setVisibility(View.GONE);
+        mDataRefresh.setRefreshing(true);
 
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
-            mLoading.animate().alpha(1.0f);
-            mAppsView.animate().alpha(0.0f);
-            mEmptyList.setVisibility(View.GONE);
-            mDataRefresh.setRefreshing(true);
-            mList.clear();
-        }
+        com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
+            List<AppDataUsageModel> loaded = new ArrayList<>();
+            if (!com.drnoob.datamonitor.Common.hasUsageAccess(appContext)) {
+                Log.e(TAG, "loadSystemAppsData: usage access missing, leaving the list empty");
+            } else {
+                DatabaseHandler handler = new DatabaseHandler(appContext);
+                List<AppDataUsageModel> list = handler.getUsageList();
+                long deviceTotal = 0L;
+                try {
+                    deviceTotal = (type == TYPE_MOBILE_DATA)
+                            ? getDeviceMobileDataUsage(appContext, session, 1)[2]
+                            : getDeviceWifiDataUsage(appContext, session)[2];
+                } catch (ParseException | RemoteException e) {
+                    e.printStackTrace();
+                }
 
-        @Override
-        protected Object doInBackground(Object[] objects) {
-            if (!com.drnoob.datamonitor.Common.hasUsageAccess(mContext)) {
-                // Same shape as the app usage list: the list stays empty and onDataLoaded shows the
-                // empty state, rather than the read throwing in this thread.
-                Log.e(TAG, "doInBackground: usage access missing, leaving the list empty");
-                return null;
-            }
-            Long sent = 0L,
-                    received = 0L,
-                    totalSystemSent = 0L,
-                    totalSystemReceived = 0L;
+                for (int i = 0; i < list.size(); i++) {
+                    AppDataUsageModel currentData = list.get(i);
+                    if (!currentData.isSystemApp()) {
+                        continue;
+                    }
+                    try {
+                        Long[] usage = (type == TYPE_MOBILE_DATA)
+                                ? getAppMobileDataUsage(appContext, currentData.getUid(), session)
+                                : getAppWifiDataUsage(appContext, currentData.getUid(), session);
+                        long sent = usage[0];
+                        long received = usage[1];
+                        if (sent > 0 || received > 0) {
+                            AppDataUsageModel model = new AppDataUsageModel();
+                            model.setAppName(currentData.getAppName());
+                            model.setPackageName(currentData.getPackageName());
+                            model.setUid(currentData.getUid());
+                            model.setSentMobile(sent);
+                            model.setReceivedMobile(received);
+                            model.setSession(session);
+                            model.setType(type);
 
-            DatabaseHandler handler = new DatabaseHandler(mContext);
-            List<AppDataUsageModel> list = handler.getUsageList();
-            Log.e(TAG, "doInBackground: " + list.size());
-            AppDataUsageModel model = null;
-
-            for (int i = 0; i < list.size(); i++) {
-                AppDataUsageModel currentData = list.get(i);
-                if (currentData.isSystemApp()) {
-                    if (type == TYPE_MOBILE_DATA) {
-                        try {
-
-                            sent = getAppMobileDataUsage(mContext, currentData.getUid(), session)[0];
-                            received = getAppMobileDataUsage(mContext, currentData.getUid(), session)[1];
-                            totalSystemSent = totalSystemSent + sent;
-                            totalSystemReceived = totalSystemReceived + received;
-
-                            if (sent > 0 || received > 0) {
-                                model = new AppDataUsageModel();
-                                model.setAppName(currentData.getAppName());
-                                model.setPackageName(currentData.getPackageName());
-                                model.setUid(currentData.getUid());
-                                model.setSentMobile(sent);
-                                model.setReceivedMobile(received);
-                                model.setSession(session);
-                                model.setType(type);
-
-                                Long total = sent + received;
-                                Long deviceTotal = getDeviceMobileDataUsage(mContext, session, 1)[2];
-
-                                Double p = ((total.doubleValue() / deviceTotal.doubleValue()) * 100) * 5;
-                                int progress;
-                                if (p != null) {
-                                    progress = p.intValue();
-                                }
-                                else {
-                                    progress = 0;
-                                }
-
-                                model.setProgress(progress);
-
-                                mList.add(model);
-                            }
-
-                        } catch (ParseException e) {
-                            e.printStackTrace();
-                        } catch (RemoteException e) {
-                            e.printStackTrace();
+                            long total = sent + received;
+                            int progress = deviceTotal > 0
+                                    ? (int) (((total / (double) deviceTotal) * 100.0) * 5.0)
+                                    : 0;
+                            model.setProgress(progress);
+                            loaded.add(model);
                         }
-                    } else {
-                        try {
-                            sent = getAppWifiDataUsage(mContext, currentData.getUid(), session)[0];
-                            received = getAppWifiDataUsage(mContext, currentData.getUid(), session)[1];
-
-                            if (sent > 0 || received > 0) {
-                                model = new AppDataUsageModel();
-                                model.setAppName(currentData.getAppName());
-                                model.setPackageName(currentData.getPackageName());
-                                model.setUid(currentData.getUid());
-                                model.setSentMobile(sent);
-                                model.setReceivedMobile(received);
-                                model.setSession(session);
-                                model.setType(type);
-
-                                Long total = sent + received;
-                                Long deviceTotal = getDeviceWifiDataUsage(mContext, session)[2];
-
-                                Double p = ((total.doubleValue() / deviceTotal.doubleValue()) * 100) * 5;
-                                int progress;
-                                if (p != null) {
-                                    progress = p.intValue();
-                                }
-                                else {
-                                    progress = 0;
-                                }
-
-                                model.setProgress(progress);
-
-                                mList.add(model);
-                            }
-                        } catch (ParseException e) {
-                            e.printStackTrace();
-                        } catch (RemoteException e) {
-                            e.printStackTrace();
-                        }
+                    } catch (ParseException | RemoteException e) {
+                        e.printStackTrace();
                     }
                 }
-            }
 
-            Collections.sort(mList, new Comparator<AppDataUsageModel>() {
-                @Override
-                public int compare(AppDataUsageModel o1, AppDataUsageModel o2) {
+                Collections.sort(loaded, (o1, o2) -> {
                     o1.setMobileTotal((o1.getSentMobile() + o1.getReceivedMobile()) / 1024f);
                     o2.setMobileTotal((o2.getSentMobile() + o2.getReceivedMobile()) / 1024f);
-                    return o1.getMobileTotal().compareTo(o2.getMobileTotal());
-                }
+                    return o2.getMobileTotal().compareTo(o1.getMobileTotal());
+                });
+            }
+
+            com.drnoob.datamonitor.utils.AppExecutors.postMain(() -> {
+                mList.clear();
+                mList.addAll(loaded);
+                onDataLoaded();
             });
-
-            Collections.reverse(mList);
-
-            return null;
-        }
-
-        @Override
-        protected void onPostExecute(Object o) {
-            super.onPostExecute(o);
-            onDataLoaded();
-        }
+        });
     }
 }

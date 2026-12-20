@@ -60,74 +60,66 @@ public class DatabaseHandler extends SQLiteOpenHelper {
     }
 
     public void addData(AppDataUsageModel model) {
-        SQLiteDatabase database = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("uid", model.getUid());
         values.put("app_name", model.getAppName());
         values.put("package_name", model.getPackageName());
         values.put("system_app", model.isSystemApp());
 
-        try {
+        try (SQLiteDatabase database = this.getWritableDatabase()) {
             database.insert("app_data_usage", null, values);
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
-        finally {
-            database.close();
-        }
-
     }
 
     public List<AppDataUsageModel> getUsageList() {
         List<AppDataUsageModel> mList = new ArrayList<>();
         String selectQuery = "SELECT * FROM app_data_usage";
 
-        SQLiteDatabase database = this.getWritableDatabase();
-        Cursor cursor = database.rawQuery(selectQuery, null);
-        if (cursor.moveToFirst()) {
-            do {
+        try (SQLiteDatabase database = this.getReadableDatabase();
+             Cursor cursor = database.rawQuery(selectQuery, null)) {
+            int uidIdx = cursor.getColumnIndex("uid");
+            int appNameIdx = cursor.getColumnIndex("app_name");
+            int pkgIdx = cursor.getColumnIndex("package_name");
+            int sysIdx = cursor.getColumnIndex("system_app");
+            while (cursor.moveToNext()) {
                 AppDataUsageModel model = new AppDataUsageModel();
-                model.setUid(cursor.getInt(cursor.getColumnIndex("uid")));
-                model.setAppName(cursor.getString(cursor.getColumnIndex("app_name")));
-                model.setPackageName(cursor.getString(cursor.getColumnIndex("package_name")));
-                model.setIsSystemApp(cursor.getInt(cursor.getColumnIndex("system_app")) != 0);
-
+                if (uidIdx >= 0) model.setUid(cursor.getInt(uidIdx));
+                if (appNameIdx >= 0) model.setAppName(cursor.getString(appNameIdx));
+                if (pkgIdx >= 0) model.setPackageName(cursor.getString(pkgIdx));
+                if (sysIdx >= 0) model.setIsSystemApp(cursor.getInt(sysIdx) != 0);
                 mList.add(model);
             }
-            while (cursor.moveToNext());
-            cursor.close();
-            database.close();
-
+        } catch (Exception e) {
+            e.printStackTrace();
         }
 
         return mList;
     }
 
-
     public int updateData(AppDataUsageModel model) {
-        SQLiteDatabase database = this.getWritableDatabase();
         ContentValues values = new ContentValues();
-        return database.update("app_data_usage", values, "uid =?",
-                new String[]{String.valueOf(model.getUid())});
+        try (SQLiteDatabase database = this.getWritableDatabase()) {
+            return database.update("app_data_usage", values, "uid =?",
+                    new String[]{String.valueOf(model.getUid())});
+        } catch (Exception e) {
+            e.printStackTrace();
+            return 0;
+        }
     }
 
     public void createAppDataMonitorList(AppDataUsageModel model) {
-        SQLiteDatabase database = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("uid", model.getUid());
         values.put("app_name", model.getAppName());
         values.put("package_name", model.getPackageName());
         values.put("system_app", model.isSystemApp());
 
-        try {
+        try (SQLiteDatabase database = this.getWritableDatabase()) {
             database.insert("app_data_monitor_list", null, values);
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
-        }
-        finally {
-            database.close();
         }
     }
 
@@ -135,22 +127,22 @@ public class DatabaseHandler extends SQLiteOpenHelper {
         List<AppDataUsageModel> mList = new ArrayList<>();
         String selectQuery = "SELECT * FROM app_data_monitor_list";
 
-        SQLiteDatabase database = this.getWritableDatabase();
-        Cursor cursor = database.rawQuery(selectQuery, null);
-        if (cursor.moveToFirst()) {
-            do {
+        try (SQLiteDatabase database = this.getReadableDatabase();
+             Cursor cursor = database.rawQuery(selectQuery, null)) {
+            int uidIdx = cursor.getColumnIndex("uid");
+            int appNameIdx = cursor.getColumnIndex("app_name");
+            int pkgIdx = cursor.getColumnIndex("package_name");
+            int sysIdx = cursor.getColumnIndex("system_app");
+            while (cursor.moveToNext()) {
                 AppDataUsageModel model = new AppDataUsageModel();
-                model.setUid(cursor.getInt(cursor.getColumnIndex("uid")));
-                model.setAppName(cursor.getString(cursor.getColumnIndex("app_name")));
-                model.setPackageName(cursor.getString(cursor.getColumnIndex("package_name")));
-                model.setIsSystemApp(cursor.getInt(cursor.getColumnIndex("system_app")) != 0);
-
+                if (uidIdx >= 0) model.setUid(cursor.getInt(uidIdx));
+                if (appNameIdx >= 0) model.setAppName(cursor.getString(appNameIdx));
+                if (pkgIdx >= 0) model.setPackageName(cursor.getString(pkgIdx));
+                if (sysIdx >= 0) model.setIsSystemApp(cursor.getInt(sysIdx) != 0);
                 mList.add(model);
             }
-            while (cursor.moveToNext());
-            cursor.close();
-            database.close();
-
+        } catch (Exception e) {
+            e.printStackTrace();
         }
 
         return mList;

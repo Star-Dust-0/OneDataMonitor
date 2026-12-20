@@ -116,7 +116,7 @@ public class NetworkDiagnosticsFragment extends Fragment {
     private TextView runDiagnostics,
             currentTest;
     private LinearLayout diagnosticsInfo, history;
-    public static TextView currentConnectionType;
+    private TextView currentConnectionType;
     private LottieAnimationView rippleView,
             currentTestAnim;
     private ConstraintLayout diagnosticsView;

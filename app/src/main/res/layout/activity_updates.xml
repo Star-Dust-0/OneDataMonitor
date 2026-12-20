@@ -95,9 +95,9 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
 
-                <ProgressBar
+                <androidx.appcompat.widget.SeslProgressBar
                     android:id="@+id/update_download_progress"
-                    style="?android:attr/progressBarStyleHorizontal"
+                    style="@style/Widget.AppCompat.ProgressBar.Horizontal"
                     android:layout_width="match_parent"
                     android:layout_height="12dp"
                     android:layout_marginTop="16dp"
@@ -166,45 +166,14 @@
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp">
 
-                <LinearLayout
+                <dev.oneuiproject.oneui.widget.SwitchItemView
+                    android:id="@+id/update_auto_switch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="14dp"
-                    android:paddingTop="14dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="14dp">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/updates_auto_check_title"
-                            android:textColor="@color/text_primary"
-                            android:textSize="16sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="@string/updates_auto_check_summary"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="13sp" />
-                    </LinearLayout>
-
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/update_auto_switch"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
-
-                </LinearLayout>
+                    app:showTopDivider="false"
+                    app:summaryOff="@string/updates_auto_check_summary"
+                    app:summaryOn="@string/updates_auto_check_summary"
+                    app:title="@string/updates_auto_check_title" />
 
                 <View
                     android:layout_width="match_parent"

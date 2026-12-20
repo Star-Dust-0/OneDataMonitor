@@ -68,7 +68,7 @@ public class NotificationService extends Service {
 
     private static final String TAG = NotificationService.class.getSimpleName();
     private static final ExecutorService sExecutor = Executors.newSingleThreadExecutor();
-    private static final ConcurrentHashMap<Integer, Integer> sPercentIconCache = new ConcurrentHashMap<>();
+    public static volatile boolean isServiceRunning = false;
     private AlarmManager mAlarmManager;
     private Intent mUpdaterIntent;
     private PendingIntent mUpdaterPendingIntent;
@@ -93,6 +93,7 @@ public class NotificationService extends Service {
         boolean isChecked = prefs.getBoolean("setup_notification", false);
         boolean isCombined = prefs.getBoolean("combine_notifications", false);
         if (isChecked && !isCombined) {
+            isServiceRunning = true;
             mAlarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
             mUpdaterIntent = new Intent(this, NotificationUpdater.class);
             mUpdaterPendingIntent = PendingIntent.getBroadcast(this, 0, mUpdaterIntent,
@@ -141,6 +142,7 @@ public class NotificationService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        isServiceRunning = false;
         stopUpdater(getApplicationContext());
         if (mAlarmManager != null && mUpdaterPendingIntent != null) {
             mAlarmManager.cancel(mUpdaterPendingIntent);
@@ -254,8 +256,7 @@ public class NotificationService extends Service {
             NotificationCompat.Builder builder = new NotificationCompat.Builder(context,
                     DATA_USAGE_NOTIFICATION_CHANNEL_ID);
             if (showPercent) {
-                int iconResID = resolvePercentIcon(context, percent);
-                builder.setSmallIcon(IconCompat.createWithResource(context, iconResID));
+                builder.setSmallIcon(StatusBarIconRenderer.createPercentIcon(context, percent));
             } else {
                 builder.setSmallIcon(R.drawable.ic_mobile_data);
             }
@@ -285,21 +286,6 @@ public class NotificationService extends Service {
             if (Common.isScreenInteractive(context)) {
                 setRepeating(context);
             }
-        }
-
-        private static int resolvePercentIcon(Context context, int percent) {
-            int clamped = Math.max(0, Math.min(100, percent));
-            Integer cached = sPercentIconCache.get(clamped);
-            if (cached != null) {
-                return cached;
-            }
-            int resId = context.getResources().getIdentifier(
-                    "ic_data_usage_percent_" + clamped, "drawable", context.getPackageName());
-            if (resId == 0) {
-                resId = R.drawable.ic_mobile_data;
-            }
-            sPercentIconCache.put(clamped, resId);
-            return resId;
         }
 
         private static void setRepeating(Context context) {

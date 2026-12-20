@@ -259,63 +259,45 @@ public class AppDataUsageAdapter extends RecyclerView.Adapter<AppDataUsageAdapte
         return boldSpan;
     }
 
-    private class LoadScreenTime extends AsyncTask {
-        private AppDataUsageModel model;
-        private Activity activity;
-
-        TextView appScreenTime;
-        TextView appBackgroundTime;
+    private class LoadScreenTime {
+        private final AppDataUsageModel model;
+        private final TextView appScreenTime;
+        private final TextView appBackgroundTime;
 
         public LoadScreenTime(AppDataUsageModel model, Activity activity, TextView appScreenTime, TextView appBackgroundTime) {
             this.model = model;
-            this.activity = activity;
             this.appScreenTime = appScreenTime;
             this.appBackgroundTime = appBackgroundTime;
         }
 
-        @Override
-        protected Object doInBackground(Object[] objects) {
-            assert getActivity() != null;
-            if (model.getPackageName() != mContext.getString(R.string.package_tethering)) {
-                int[] usageTime = getUsageTime(mContext, model.getPackageName(), model.getSession());
-                if (usageTime[1] == -1) {
-                    // If value is -1, build version is below Q
-                    activity.runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            String screenTime = mContext.getString(R.string.app_label_screen_time,
+        public void execute() {
+            final Context appContext = mContext.getApplicationContext();
+            com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
+                if (!appContext.getString(R.string.package_tethering).equals(model.getPackageName())) {
+                    int[] usageTime = getUsageTime(appContext, model.getPackageName(), model.getSession());
+                    com.drnoob.datamonitor.utils.AppExecutors.postMain(() -> {
+                        if (usageTime[1] == -1) {
+                            String screenTime = appContext.getString(R.string.app_label_screen_time,
                                     formatTime(usageTime[0] / 60f));
                             appScreenTime.setText(setBoldSpan(screenTime, formatTime(usageTime[0] / 60f)));
                             appBackgroundTime.setVisibility(View.GONE);
-                        }
-                    });
-                }
-                else {
-                    activity.runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            String screenTime = mContext.getString(R.string.app_label_screen_time,
+                        } else {
+                            String screenTime = appContext.getString(R.string.app_label_screen_time,
                                     formatTime(usageTime[0] / 60f));
-                            String backgroundTime = mContext.getString(R.string.app_label_background_time,
+                            String backgroundTime = appContext.getString(R.string.app_label_background_time,
                                     formatTime(usageTime[1] / 60f));
                             appScreenTime.setText(setBoldSpan(screenTime, formatTime(usageTime[0] / 60f)));
                             appBackgroundTime.setText(setBoldSpan(backgroundTime, formatTime(usageTime[1] / 60f)));
                         }
                     });
-                }
-            }
-            else {
-                activity.runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
+                } else {
+                    com.drnoob.datamonitor.utils.AppExecutors.postMain(() -> {
                         appScreenTime.setVisibility(View.GONE);
                         appBackgroundTime.setVisibility(View.GONE);
-                    }
-                });
-            }
-            return null;
+                    });
+                }
+            });
         }
-
     }
 
     private String formatTime(Float minutes) {
@@ -457,7 +439,7 @@ public class AppDataUsageAdapter extends RecyclerView.Adapter<AppDataUsageAdapte
         private final ImageView mAppIcon;
         private final TextView mAppName;
         private final TextView mDataUsage;
-        private final android.widget.ProgressBar mProgress;
+        private final androidx.appcompat.widget.SeslProgressBar mProgress;
 
         public AppDataUsageViewHolder(@NonNull View itemView) {
             super(itemView);

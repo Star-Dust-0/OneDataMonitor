@@ -292,44 +292,25 @@ public class AppPickerActivity extends AppCompatActivity {
         mAdapter.notifyDataSetChanged();
     }
 
-    private class GetAppsList extends AsyncTask<Object, Integer, Object> {
-
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
-        }
-
-        @Override
-        protected Object doInBackground(Object[] objects) {
-            PackageManager manager = getPackageManager();
-            List<ApplicationInfo> apps = manager.getInstalledApplications(PackageManager.GET_META_DATA);
-            AppModel app = new AppModel();
-            for (ApplicationInfo info : apps) {
-                app.setAppName(manager.getApplicationLabel(info).toString());
-                app.setPackageName(info.packageName);
-
-                if ((info.flags & ApplicationInfo.FLAG_SYSTEM) == 1) {
-                    // System Apps
-                    app.setIsSystemApp(true);
+    private class GetAppsList {
+        public void execute() {
+            com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
+                PackageManager manager = getPackageManager();
+                List<ApplicationInfo> apps = manager.getInstalledApplications(PackageManager.GET_META_DATA);
+                List<AppModel> loaded = new ArrayList<>(apps.size());
+                for (ApplicationInfo info : apps) {
+                    AppModel app = new AppModel();
+                    app.setAppName(manager.getApplicationLabel(info).toString());
+                    app.setPackageName(info.packageName);
+                    app.setIsSystemApp((info.flags & ApplicationInfo.FLAG_SYSTEM) != 0);
+                    loaded.add(app);
                 }
-                else {
-                    // User Apps
-                    app.setIsSystemApp(false);
-                }
-                mAppsList.add(app);
-            }
-            Collections.sort(mAppsList, new Comparator<AppModel>() {
-                @Override
-                public int compare(AppModel o1, AppModel o2) {
-                    return o1.getAppName().compareTo(o2.getAppName());
-                }
+                Collections.sort(loaded, (o1, o2) -> o1.getAppName().compareTo(o2.getAppName()));
+                com.drnoob.datamonitor.utils.AppExecutors.postMain(() -> {
+                    mAppsList.clear();
+                    mAppsList.addAll(loaded);
+                });
             });
-            return null;
-        }
-
-        @Override
-        protected void onPostExecute(Object o) {
-            super.onPostExecute(o);
         }
     }
 
@@ -356,7 +337,7 @@ public class AppPickerActivity extends AppCompatActivity {
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
-            onBackPressed();
+            getOnBackPressedDispatcher().onBackPressed();
         }
         if (item.getItemId() == R.id.menu_show_system) {
             if (showSystem) {

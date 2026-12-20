@@ -93,12 +93,12 @@ import java.util.List;
 
 public class AppDataLimitFragment extends Fragment {
     private static final String TAG = AppDataLimitFragment.class.getSimpleName();
-    private static List<AppDataUsageModel> mList = new ArrayList<>();
-    private static List<AppDataUsageModel> mAppsList = new ArrayList<>();
-    private static List<AppDataUsageModel> mSystemAppsList = new ArrayList<>();
-    private static List<AppDataUsageModel> list = new ArrayList<>();
-    private static List<AppDataUsageModel> toRemoveList = new ArrayList<>();
-    private static RecyclerView mAppsView;
+    private List<AppDataUsageModel> mList = new ArrayList<>();
+    private List<AppDataUsageModel> mAppsList = new ArrayList<>();
+    private List<AppDataUsageModel> mSystemAppsList = new ArrayList<>();
+    private List<AppDataUsageModel> list = new ArrayList<>();
+    private List<AppDataUsageModel> toRemoveList = new ArrayList<>();
+    private RecyclerView mAppsView;
     private EditText mDataLimit;
     private TabLayout mDataType;
     private TabItem mDataTypeMB, mDataTypeGB;
@@ -798,103 +798,102 @@ public class AppDataLimitFragment extends Fragment {
     @Override
     public void onPause() {
         super.onPause();
-        if (loadAppsData.getStatus() == AsyncTask.Status.RUNNING
-                || loadAppsData.getStatus() == AsyncTask.Status.PENDING) {
-            loadAppsData.cancel(true);
+        if (loadAppsData != null) {
+            loadAppsData.cancel();
         }
         for (int i = 0; i < toRemoveList.size(); i++) {
-            Log.e(TAG, "onPause: " + toRemoveList.get(i).getAppName() );
+            Log.e(TAG, "onPause: " + toRemoveList.get(i).getAppName());
             SharedPreferences.getAppDataLimitPrefs(getActivity()).edit().remove(toRemoveList.get(i).getPackageName()).apply();
         }
         toRemoveList.clear();
-
     }
 
-    public class GetInstalledApplications extends AsyncTask<Object, Integer, Object> {
-
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
+    public class GetInstalledApplications {
+        public void execute() {
+            Context ctx = getContext();
+            if (ctx == null) {
+                return;
+            }
+            final Context appContext = ctx.getApplicationContext();
+            com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
+                PackageManager manager = appContext.getPackageManager();
+                List<ApplicationInfo> apps = manager.getInstalledApplications(PackageManager.GET_META_DATA);
+                List<AppDataUsageModel> userApps = new ArrayList<>();
+                List<AppDataUsageModel> systemApps = new ArrayList<>();
+                for (ApplicationInfo info : apps) {
+                    if ((info.flags & ApplicationInfo.FLAG_SYSTEM) != 0) {
+                        systemApps.add(new AppDataUsageModel(manager.getApplicationLabel(info).toString(),
+                                info.packageName, info.uid, true, true));
+                    } else {
+                        userApps.add(new AppDataUsageModel(manager.getApplicationLabel(info).toString(),
+                                info.packageName, info.uid, true, true));
+                    }
+                }
+                Collections.sort(userApps, (o1, o2) -> o1.getAppName().compareTo(o2.getAppName()));
+                Collections.sort(systemApps, (o1, o2) -> o1.getAppName().compareTo(o2.getAppName()));
+                com.drnoob.datamonitor.utils.AppExecutors.postMain(() -> {
+                    mAppsList.clear();
+                    mAppsList.addAll(userApps);
+                    mSystemAppsList.clear();
+                    mSystemAppsList.addAll(systemApps);
+                });
+            });
         }
+    }
 
-        @Override
-        protected Object doInBackground(Object[] objects) {
-            PackageManager manager = getContext().getPackageManager();
-            List<ApplicationInfo> apps = manager.getInstalledApplications(PackageManager.GET_META_DATA);
-            AppDataUsageModel model = null;
-            List<AppDataUsageModel> list = new ArrayList<>();
-            for (ApplicationInfo info : apps) {
-                if ((info.flags & ApplicationInfo.FLAG_SYSTEM) == 1) {
-                    // System Apps
-                    mSystemAppsList.add(new AppDataUsageModel(manager.getApplicationLabel(info).toString(),
-                            info.packageName,
-                            info.uid,
-                            true,
-                            true));
-                }
-                else {
-                    // User Apps
-                    mAppsList.add(new AppDataUsageModel(manager.getApplicationLabel(info).toString(),
-                            info.packageName,
-                            info.uid,
-                            true,
-                            true));
-                }
+    private class LoadAppsData {
+        private java.util.concurrent.Future<?> future;
 
-                Collections.sort(mAppsList, new Comparator<AppDataUsageModel>() {
-                    @Override
-                    public int compare(AppDataUsageModel o1, AppDataUsageModel o2) {
-                        return o1.getAppName().compareTo(o2.getAppName());
+        public void execute() {
+            Context ctx = getContext();
+            if (ctx == null) {
+                return;
+            }
+            final Context appContext = ctx.getApplicationContext();
+            final List<AppDataUsageModel> snapshot = new ArrayList<>(list);
+            future = com.drnoob.datamonitor.utils.AppExecutors.io().submit(() -> {
+                List<AppDataUsageModel> loaded = new ArrayList<>();
+                Gson gson = new Gson();
+                android.content.SharedPreferences prefs = SharedPreferences.getAppDataLimitPrefs(appContext);
+                for (int i = 0; i < snapshot.size(); i++) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        return;
+                    }
+                    AppDataUsageModel model = snapshot.get(i);
+                    String jsonText = prefs.getString(model.getPackageName(), null);
+                    if (jsonText != null) {
+                        String[] data = gson.fromJson(jsonText, String[].class);
+                        if (data != null && data.length >= 3) {
+                            model.setDataLimit(data[1]);
+                            model.setDataType(data[2]);
+                            model.setIsAppsList(false);
+                            loaded.add(model);
+                        }
+                    }
+                }
+                Collections.sort(loaded, (o1, o2) -> o1.getAppName().compareTo(o2.getAppName()));
+                com.drnoob.datamonitor.utils.AppExecutors.postMain(() -> {
+                    if (!isAdded()) {
+                        return;
+                    }
+                    mList.clear();
+                    mList.addAll(loaded);
+                    if (mAdapter != null) {
+                        mAdapter.notifyDataSetChanged();
+                    }
+                    if (mProgress != null) {
+                        mProgress.setVisibility(View.GONE);
+                    }
+                    if (mEmptyList != null) {
+                        mEmptyList.setVisibility(mList.isEmpty() ? View.VISIBLE : View.GONE);
                     }
                 });
-            }
-            return null;
-        }
-
-        @Override
-        protected void onPostExecute(Object o) {
-            super.onPostExecute(o);
-        }
-    }
-
-    private class LoadAppsData extends AsyncTask {
-
-        @Override
-        protected Object doInBackground(Object[] objects) {
-            AppDataUsageModel model;
-            mList.clear();
-            for (int i = 0; i < list.size(); i++) {
-                String jsonText = SharedPreferences.getAppDataLimitPrefs(getContext()).getString(list.get(i).getPackageName(), null);
-                if (jsonText != null) {
-                    Gson gson = new Gson();
-                    String[] data = gson.fromJson(jsonText, String[].class);
-                    model = list.get(i);
-                    model.setDataLimit(data[1]);
-                    model.setDataType(data[2]);
-                    model.setIsAppsList(false);
-                    mList.add(model);
-                }
-            }
-
-            Collections.sort(mList, new Comparator<AppDataUsageModel>() {
-                @Override
-                public int compare(AppDataUsageModel o1, AppDataUsageModel o2) {
-                    return o1.getAppName().compareTo(o2.getAppName());
-                }
             });
-            return null;
         }
 
-        @Override
-        protected void onPostExecute(Object o) {
-            super.onPostExecute(o);
-            mAdapter.notifyDataSetChanged();
-            mProgress.setVisibility(View.GONE);
-            if (mList.size() < 1) {
-                mEmptyList.setVisibility(View.VISIBLE);
-            }
-            else {
-                mEmptyList.setVisibility(View.GONE);
+        public void cancel() {
+            if (future != null) {
+                future.cancel(true);
             }
         }
     }

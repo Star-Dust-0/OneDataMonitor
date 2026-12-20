@@ -3,6 +3,23 @@
 All notable changes to OneDataMonitor will be documented in this file.
 
 
+## v1.2.1
+
+### Memory Leaks, Database & Dynamic Status-Bar Icons
+- **Eliminated Static View/Context/Activity Leaks**: Converted static UI references in `AppDataUsageFragment`, `HomeFragment`, `SystemDataUsageFragment`, `AppDataLimitFragment`, `NetworkDiagnosticsFragment`, `DonateFragment`, and `SetupFragment` to lifecycle-cleared instance fields (`WeakReference` for active fragment callbacks).
+- **Database Cursor & SQLite Leak Fixes**: Wrapped all `SQLiteDatabase` and `Cursor` operations in `DatabaseHandler` with `try-with-resources`.
+- **Dynamic Canvas Status-Bar Icons**: Added `StatusBarIconRenderer` (`Canvas` + `Bitmap` + `IconCompat.createWithBitmap` + `LruCache`) and removed **1,383** static `ic_signal_*` and `ic_data_usage_percent_*` drawable XMLs (zero `Resources.getIdentifier()` lookups, smaller APK).
+
+### Native Android APIs
+- **Shared `AppExecutors`**: Replaced deprecated `java.util.Timer` / `TimerTask` in `LiveNetworkMonitor` and `CompoundNotification` with `ScheduledExecutorService` (`ScheduledFuture`), and replaced `AsyncTask` in `MainActivity`, `HomeFragment`, `SystemDataUsageFragment`, `AppDataUsageAdapter`, `AppPickerActivity`, and `AppDataLimitFragment` (also fixing an $O(N^2 \log N)$ sort-in-loop bug and cutting redundant `NetworkStats` IPCs in `MainActivity.LoadData` by 66%).
+- **Removed `ActivityManager.getRunningServices`**: Replaced all 4 deprecated service-enumeration loops in `Common` with `volatile boolean isServiceRunning` flags.
+- **Predictive Back (`OnBackPressedDispatcher`)**: Replaced deprecated `onBackPressed()` calls and overrides in `AppPickerActivity`, `CrashReportActivity`, and `SetupActivity`.
+
+### One UI 8 Components & Manifest Security
+- **Remaining `SeslProgressBar` & `SwitchItemView`**: Upgraded the 4 remaining horizontal `ProgressBar` views (`activity_setup`, `activity_updates`, `app_data_usage_item`, `fragment_home`) to `androidx.appcompat.widget.SeslProgressBar`, and replaced the `SwitchCompat` row in `activity_updates` with `dev.oneuiproject.oneui.widget.SwitchItemView`.
+- **Hardened `AndroidManifest.xml`**: Set `android:allowBackup="false"`, `android:usesCleartextTraffic="false"`, `android:exported="false"` on all internal services, receivers, and `CrashReportActivity`, and removed dead manifest `SCREEN_ON`/`SCREEN_OFF`/`USER_PRESENT` intent filters.
+
+
 ## v1.2.0
 
 ### Native Android APIs, Performance & Battery Optimization

@@ -774,49 +774,30 @@ public class MainActivity extends AppCompatActivity {
         // Handled natively by OneUiFloatingNavBar selection state.
     }
 
-    private static class FetchApps extends AsyncTask {
+    private static class FetchApps {
         private final Context mContext;
 
         public FetchApps(Context mContext) {
-            this.mContext = mContext;
+            this.mContext = mContext.getApplicationContext();
         }
 
-        @Override
-        protected Object doInBackground(Object[] objects) {
-            Log.d(TAG, "doInBackground: checking applications");
-            PackageManager packageManager = mContext.getPackageManager();
-            List<ApplicationInfo> allApps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA);
-            List<AppDataUsageModel> modelList = new ArrayList<>();
-            AppDataUsageModel model = null;
-            DatabaseHandler databaseHandler = new DatabaseHandler(mContext);
+        public void execute() {
+            com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
+                Log.d(TAG, "FetchApps: checking applications");
+                PackageManager packageManager = mContext.getPackageManager();
+                List<ApplicationInfo> allApps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA);
+                DatabaseHandler databaseHandler = new DatabaseHandler(mContext);
 
-            for (ApplicationInfo applicationInfo : allApps) {
-                if ((applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) == 1) {
-                    // System app
-                    modelList.add(new AppDataUsageModel(packageManager.getApplicationLabel(applicationInfo).toString(),
-                            applicationInfo.packageName,
-                            applicationInfo.uid,
-                            true));
-                } else {
-                    // User app
-                    modelList.add(new AppDataUsageModel(packageManager.getApplicationLabel(applicationInfo).toString(),
-                            applicationInfo.packageName,
-                            applicationInfo.uid,
-                            false));
+                for (ApplicationInfo applicationInfo : allApps) {
+                    boolean isSystem = (applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+                    AppDataUsageModel model = new AppDataUsageModel();
+                    model.setAppName(packageManager.getApplicationLabel(applicationInfo).toString());
+                    model.setPackageName(applicationInfo.packageName);
+                    model.setUid(applicationInfo.uid);
+                    model.setIsSystemApp(isSystem);
+                    databaseHandler.addData(model);
                 }
-            }
-
-            for (int i = 0; i < modelList.size(); i++) {
-                model = new AppDataUsageModel();
-                model.setAppName(modelList.get(i).getAppName());
-                model.setPackageName(modelList.get(i).getPackageName());
-                model.setUid(modelList.get(i).getUid());
-                model.setIsSystemApp(modelList.get(i).isSystemApp());
-
-                databaseHandler.addData(model);
-            }
-
-            return null;
+            });
         }
     }
 
@@ -832,105 +813,64 @@ public class MainActivity extends AppCompatActivity {
         MainActivity.isDataLoading = isDataLoading;
     }
 
-    public static class LoadData extends AsyncTask {
+    public static class LoadData {
         private final Context mContext;
         private final int session;
         private final int type;
-        private int date;
 
         public LoadData(Context mContext, int session, int type) {
-            this.mContext = mContext;
+            this.mContext = mContext.getApplicationContext();
             this.session = session;
             this.type = type;
         }
 
-
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
+        public void execute() {
             isDataLoading = true;
             mUserAppsList.clear();
             mSystemAppsList.clear();
-            Log.d(TAG, "onPreExecute: load data");
-        }
+            Log.d(TAG, "LoadData: starting");
 
-        @Override
-        protected Object doInBackground(Object[] objects) {
-            if (!com.drnoob.datamonitor.Common.hasUsageAccess(mContext)) {
-                // Nothing can be read, and onPreExecute already cleared the lists, so the page keeps
-                // the empty state it already has for "no data yet" instead of dying in this thread.
-                Log.d(TAG, "doInBackground: usage access missing, leaving the list empty");
-                return null;
-            }
-            Long sent = 0L,
-                    systemSent = 0L,
-                    received = 0L,
-                    systemReceived = 0L,
-                    totalSystemSent = 0L,
-                    totalSystemReceived = 0L,
-                    totalTetheringSent = 0L,
-                    totalTetheringReceived = 0L,
-                    totalDeletedAppsSent = 0L,
-                    totalDeletedAppsReceived = 0L,
-                    tetheringTotal = 0L,
-                    deletedAppsTotal = 0L;
+            com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
+                List<AppDataUsageModel> loadedUsers = new ArrayList<>();
+                List<AppDataUsageModel> loadedSystem = new ArrayList<>();
 
-            date = PreferenceManager.getDefaultSharedPreferences(mContext).getInt(DATA_RESET_DATE, 1);
+                if (!com.drnoob.datamonitor.Common.hasUsageAccess(mContext)) {
+                    Log.d(TAG, "LoadData: usage access missing, leaving the list empty");
+                } else {
+                    long totalSystemSent = 0L;
+                    long totalSystemReceived = 0L;
+                    int date = PreferenceManager.getDefaultSharedPreferences(mContext).getInt(DATA_RESET_DATE, 1);
 
-            DatabaseHandler handler = new DatabaseHandler(mContext);
-            List<AppDataUsageModel> list = handler.getUsageList();
-            AppDataUsageModel model = null;
+                    DatabaseHandler handler = new DatabaseHandler(mContext);
+                    List<AppDataUsageModel> list = handler.getUsageList();
 
-            for (int i = 0; i < list.size(); i++) {
-                AppDataUsageModel currentData = list.get(i);
-                if (currentData.isSystemApp()) {
-                    if (type == TYPE_MOBILE_DATA) {
-                        try {
-                            sent = getAppMobileDataUsage(mContext, currentData.getUid(), session)[0];
-                            received = getAppMobileDataUsage(mContext, currentData.getUid(), session)[1];
-                            totalSystemSent = totalSystemSent + sent;
-                            totalSystemReceived = totalSystemReceived + received;
+                    long deviceTotal = 0L;
+                    try {
+                        deviceTotal = (type == TYPE_MOBILE_DATA)
+                                ? getDeviceMobileDataUsage(mContext, session, date)[2]
+                                : getDeviceWifiDataUsage(mContext, session)[2];
+                    } catch (ParseException | RemoteException e) {
+                        e.printStackTrace();
+                    }
 
-                            if (sent > 0 || received > 0) {
-                                model = new AppDataUsageModel();
-                                model.setAppName(currentData.getAppName());
-                                model.setPackageName(currentData.getPackageName());
-                                model.setUid(currentData.getUid());
-                                model.setSentMobile(sent);
-                                model.setReceivedMobile(received);
-                                model.setSession(session);
-                                model.setType(type);
-
-                                Long total = sent + received;
-                                Long deviceTotal = getDeviceMobileDataUsage(mContext, session, date)[2];
-
-                                // multiplied by 2 just to increase progress a bit.
-                                Double progress = ((total.doubleValue() / deviceTotal.doubleValue()) * 100) * 2;
-                                int progressInt;
-                                if (progress != null) {
-                                    progressInt = progress.intValue();
-                                } else {
-                                    progressInt = 0;
-                                }
-                                model.setProgress(progressInt);
-
-                                mSystemAppsList.add(model);
-                            }
-
-                        } catch (ParseException e) {
-                            e.printStackTrace();
-                        } catch (RemoteException e) {
-                            e.printStackTrace();
+                    for (int i = 0; i < list.size(); i++) {
+                        AppDataUsageModel currentData = list.get(i);
+                        boolean isSystem = currentData.isSystemApp();
+                        if (!isSystem && !isAppInstalled(mContext, currentData.getPackageName())) {
+                            continue;
                         }
-                    } else {
                         try {
-                            sent = getAppWifiDataUsage(mContext, currentData.getUid(), session)[0];
-                            received = getAppWifiDataUsage(mContext, currentData.getUid(), session)[1];
-                            totalSystemSent = totalSystemSent + sent;
-                            totalSystemReceived = totalSystemReceived + received;
-
+                            Long[] usage = (type == TYPE_MOBILE_DATA)
+                                    ? getAppMobileDataUsage(mContext, currentData.getUid(), session)
+                                    : getAppWifiDataUsage(mContext, currentData.getUid(), session);
+                            long sent = usage[0];
+                            long received = usage[1];
+                            if (isSystem) {
+                                totalSystemSent += sent;
+                                totalSystemReceived += received;
+                            }
                             if (sent > 0 || received > 0) {
-                                model = new AppDataUsageModel();
+                                AppDataUsageModel model = new AppDataUsageModel();
                                 model.setAppName(currentData.getAppName());
                                 model.setPackageName(currentData.getPackageName());
                                 model.setUid(currentData.getUid());
@@ -939,255 +879,99 @@ public class MainActivity extends AppCompatActivity {
                                 model.setSession(session);
                                 model.setType(type);
 
-                                Long total = sent + received;
-                                Long deviceTotal = getDeviceWifiDataUsage(mContext, session)[2];
-
-                                Double progress = ((total.doubleValue() / deviceTotal.doubleValue()) * 100) * 2;
-                                int progressInt;
-                                if (progress != null) {
-                                    progressInt = progress.intValue();
-                                } else {
-                                    progressInt = 0;
-                                }
+                                long total = sent + received;
+                                int progressInt = deviceTotal > 0
+                                        ? (int) (((total / (double) deviceTotal) * 100.0) * 2.0)
+                                        : 0;
                                 model.setProgress(progressInt);
 
-                                mSystemAppsList.add(model);
+                                if (isSystem) {
+                                    loadedSystem.add(model);
+                                } else {
+                                    loadedUsers.add(model);
+                                }
                             }
-                        } catch (ParseException e) {
-                            e.printStackTrace();
-                        } catch (RemoteException e) {
+                        } catch (ParseException | RemoteException e) {
                             e.printStackTrace();
                         }
                     }
-                } else {
-                    if (isAppInstalled(mContext, currentData.getPackageName())) {
+
+                    long systemTotal = totalSystemSent + totalSystemReceived;
+                    AppDataUsageModel sysModel = new AppDataUsageModel();
+                    sysModel.setAppName(mContext.getString(R.string.label_system_apps));
+                    sysModel.setPackageName(mContext.getString(R.string.package_system));
+                    sysModel.setSentMobile(totalSystemSent);
+                    sysModel.setReceivedMobile(totalSystemReceived);
+                    sysModel.setSession(session);
+                    sysModel.setType(type);
+                    sysModel.setProgress(deviceTotal > 0 ? (int) (((systemTotal / (double) deviceTotal) * 100.0) * 2.0) : 0);
+                    if (deviceTotal > 0) {
+                        loadedUsers.add(sysModel);
+                    }
+
+                    try {
+                        long totalDeletedSent, totalDeletedReceived;
                         if (type == TYPE_MOBILE_DATA) {
-                            try {
-                                sent = getAppMobileDataUsage(mContext, currentData.getUid(), session)[0];
-                                received = getAppMobileDataUsage(mContext, currentData.getUid(), session)[1];
-
-                                if (sent > 0 || received > 0) {
-                                    model = new AppDataUsageModel();
-                                    model.setAppName(currentData.getAppName());
-                                    model.setPackageName(currentData.getPackageName());
-                                    model.setUid(currentData.getUid());
-                                    model.setSentMobile(sent);
-                                    model.setReceivedMobile(received);
-                                    model.setSession(session);
-                                    model.setType(type);
-
-                                    Long total = sent + received;
-                                    Long deviceTotal = getDeviceMobileDataUsage(mContext, session, date)[2];
-
-                                    Double progress = ((total.doubleValue() / deviceTotal.doubleValue()) * 100) * 2;
-                                    int progressInt;
-                                    if (progress != null) {
-                                        progressInt = progress.intValue();
-                                    } else {
-                                        progressInt = 0;
-                                    }
-                                    model.setProgress(progressInt);
-
-                                    mUserAppsList.add(model);
-                                }
-
-
-                            } catch (ParseException e) {
-                                e.printStackTrace();
-                            } catch (RemoteException e) {
-                                e.printStackTrace();
+                            Long[] tethering = getTetheringDataUsage(mContext, session);
+                            long tetheringTotal = tethering[0] + tethering[1];
+                            if (tetheringTotal > 0) {
+                                AppDataUsageModel tModel = new AppDataUsageModel();
+                                tModel.setAppName(mContext.getString(R.string.label_tethering));
+                                tModel.setPackageName(mContext.getString(R.string.package_tethering));
+                                tModel.setSentMobile(tethering[0]);
+                                tModel.setReceivedMobile(tethering[1]);
+                                tModel.setSession(session);
+                                tModel.setType(type);
+                                tModel.setProgress(deviceTotal > 0 ? (int) (((tetheringTotal / (double) deviceTotal) * 100.0) * 2.0) : 0);
+                                loadedUsers.add(tModel);
                             }
+                            Long[] deleted = getDeletedAppsMobileDataUsage(mContext, session);
+                            totalDeletedSent = deleted[0];
+                            totalDeletedReceived = deleted[1];
                         } else {
-                            try {
-                                sent = getAppWifiDataUsage(mContext, currentData.getUid(), session)[0];
-                                received = getAppWifiDataUsage(mContext, currentData.getUid(), session)[1];
-
-                                if (sent > 0 || received > 0) {
-                                    model = new AppDataUsageModel();
-                                    model.setAppName(currentData.getAppName());
-                                    model.setPackageName(currentData.getPackageName());
-                                    model.setUid(currentData.getUid());
-                                    model.setSentMobile(sent);
-                                    model.setReceivedMobile(received);
-                                    model.setSession(session);
-                                    model.setType(type);
-
-                                    Long total = sent + received;
-                                    Long deviceTotal = getDeviceWifiDataUsage(mContext, session)[2];
-
-                                    Double progress = ((total.doubleValue() / deviceTotal.doubleValue()) * 100) * 2;
-                                    int progressInt;
-                                    if (progress != null) {
-                                        progressInt = progress.intValue();
-                                    } else {
-                                        progressInt = 0;
-                                    }
-                                    model.setProgress(progressInt);
-
-                                    mUserAppsList.add(model);
-                                }
-
-                            } catch (ParseException e) {
-                                e.printStackTrace();
-                            } catch (RemoteException e) {
-                                e.printStackTrace();
-                            }
+                            Long[] deleted = getDeletedAppsWifiDataUsage(mContext, session);
+                            totalDeletedSent = deleted[0];
+                            totalDeletedReceived = deleted[1];
                         }
+
+                        long deletedTotal = totalDeletedSent + totalDeletedReceived;
+                        if (deletedTotal > 0) {
+                            AppDataUsageModel dModel = new AppDataUsageModel();
+                            dModel.setAppName(mContext.getString(R.string.label_removed));
+                            dModel.setPackageName(mContext.getString(R.string.package_removed));
+                            dModel.setSentMobile(totalDeletedSent);
+                            dModel.setReceivedMobile(totalDeletedReceived);
+                            dModel.setSession(session);
+                            dModel.setType(type);
+                            dModel.setProgress(deviceTotal > 0 ? (int) (((deletedTotal / (double) deviceTotal) * 100.0) * 2.0) : 0);
+                            loadedUsers.add(dModel);
+                        }
+
+                        Comparator<AppDataUsageModel> descComparator = (o1, o2) -> {
+                            o1.setMobileTotal((o1.getSentMobile() + o1.getReceivedMobile()) / 1024f);
+                            o2.setMobileTotal((o2.getSentMobile() + o2.getReceivedMobile()) / 1024f);
+                            return o2.getMobileTotal().compareTo(o1.getMobileTotal());
+                        };
+                        Collections.sort(loadedUsers, descComparator);
+                        Collections.sort(loadedSystem, descComparator);
+                    } catch (ParseException | RemoteException e) {
+                        e.printStackTrace();
                     }
                 }
-            }
 
-            model = new AppDataUsageModel();
-            model.setAppName(mContext.getString(R.string.label_system_apps));
-            model.setPackageName(mContext.getString(R.string.package_system));
-            model.setSentMobile(totalSystemSent);
-            model.setReceivedMobile(totalSystemReceived);
-            model.setSession(session);
-            model.setType(type);
-
-            Long total = totalSystemSent + totalSystemReceived;
-
-            Long deviceTotal = null;
-            if (type == TYPE_MOBILE_DATA) {
-                try {
-                    deviceTotal = getDeviceMobileDataUsage(mContext, session, date)[2];
-                    Double progress = ((total.doubleValue() / deviceTotal.doubleValue()) * 100) * 2;
-                    int progressInt;
-                    if (progress != null) {
-                        progressInt = progress.intValue();
-                    } else {
-                        progressInt = 0;
+                com.drnoob.datamonitor.utils.AppExecutors.postMain(() -> {
+                    mUserAppsList.clear();
+                    mUserAppsList.addAll(loadedUsers);
+                    mSystemAppsList.clear();
+                    mSystemAppsList.addAll(loadedSystem);
+                    isDataLoading = false;
+                    if (getAppContext() != null) {
+                        onDataLoaded(getAppContext());
                     }
-                    model.setProgress(progressInt);
-
-                } catch (ParseException e) {
-                    e.printStackTrace();
-                } catch (RemoteException e) {
-                    e.printStackTrace();
-                }
-            } else {
-                try {
-                    deviceTotal = getDeviceWifiDataUsage(mContext, session)[2];
-                    Double progress = ((total.doubleValue() / deviceTotal.doubleValue()) * 100) * 2;
-                    int progressInt;
-                    if (progress != null) {
-                        progressInt = progress.intValue();
-                    } else {
-                        progressInt = 0;
-                    }
-                    model.setProgress(progressInt);
-
-                } catch (ParseException e) {
-                    e.printStackTrace();
-                } catch (RemoteException e) {
-                    e.printStackTrace();
-                }
-            }
-
-            if (deviceTotal > 0) {
-                mUserAppsList.add(model);
-            }
-
-            try {
-                if (type == TYPE_MOBILE_DATA) {
-                    totalTetheringSent = getTetheringDataUsage(mContext, session)[0];
-                    totalTetheringReceived = getTetheringDataUsage(mContext, session)[1];
-                    tetheringTotal = totalTetheringSent + totalTetheringReceived;
-
-                    Double tetheringProgress = ((tetheringTotal.doubleValue() / deviceTotal.doubleValue()) * 100) * 2;
-                    int tetheringProgressInt;
-                    if (tetheringProgress != null) {
-                        tetheringProgressInt = tetheringProgress.intValue();
-                    } else {
-                        tetheringProgressInt = 0;
-                    }
-
-                    model = new AppDataUsageModel();
-                    model.setAppName(mContext.getString(R.string.label_tethering));
-                    model.setPackageName(mContext.getString(R.string.package_tethering));
-                    model.setSentMobile(totalTetheringSent);
-                    model.setReceivedMobile(totalTetheringReceived);
-                    model.setSession(session);
-                    model.setType(type);
-                    model.setProgress(tetheringProgressInt);
-
-                    if (tetheringTotal > 0) {
-                        mUserAppsList.add(model);
-                    }
-
-
-                    totalDeletedAppsSent = getDeletedAppsMobileDataUsage(mContext, session)[0];
-                    totalDeletedAppsReceived = getDeletedAppsMobileDataUsage(mContext, session)[1];
-                } else {
-                    totalDeletedAppsSent = getDeletedAppsWifiDataUsage(mContext, session)[0];
-                    totalDeletedAppsReceived = getDeletedAppsWifiDataUsage(mContext, session)[1];
-                }
-                deletedAppsTotal = totalDeletedAppsSent + totalDeletedAppsReceived;
-
-                Double deletedProgress = ((deletedAppsTotal.doubleValue() / deviceTotal.doubleValue()) * 100) * 2;
-                int deletedProgressInt;
-                if (deletedProgress != null) {
-                    deletedProgressInt = deletedProgress.intValue();
-                } else {
-                    deletedProgressInt = 0;
-                }
-
-                model = new AppDataUsageModel();
-                model.setAppName(mContext.getString(R.string.label_removed));
-                model.setPackageName(mContext.getString(R.string.package_removed));
-                model.setSentMobile(totalDeletedAppsSent);
-                model.setReceivedMobile(totalDeletedAppsReceived);
-                model.setSession(session);
-                model.setType(type);
-                model.setProgress(deletedProgressInt);
-
-                if (deletedAppsTotal > 0) {
-                    mUserAppsList.add(model);
-                }
-
-                Collections.sort(mUserAppsList, new Comparator<AppDataUsageModel>() {
-                    @Override
-                    public int compare(AppDataUsageModel o1, AppDataUsageModel o2) {
-                        o1.setMobileTotal((o1.getSentMobile() + o1.getReceivedMobile()) / 1024f);
-                        o2.setMobileTotal((o2.getSentMobile() + o2.getReceivedMobile()) / 1024f);
-                        return o1.getMobileTotal().compareTo(o2.getMobileTotal());
-                    }
+                    new MainActivity.FetchApps(mContext).execute();
                 });
-
-                Collections.reverse(mUserAppsList);
-
-                Collections.sort(mSystemAppsList, new Comparator<AppDataUsageModel>() {
-                    @Override
-                    public int compare(AppDataUsageModel o1, AppDataUsageModel o2) {
-                        o1.setMobileTotal((o1.getSentMobile() + o1.getReceivedMobile()) / 1024f);
-                        o2.setMobileTotal((o2.getSentMobile() + o2.getReceivedMobile()) / 1024f);
-                        return o1.getMobileTotal().compareTo(o2.getMobileTotal());
-                    }
-                });
-
-                Collections.reverse(mSystemAppsList);
-
-
-            } catch (ParseException e) {
-                e.printStackTrace();
-            } catch (RemoteException e) {
-                e.printStackTrace();
-            }
-
-            return null;
+            });
         }
-
-        @Override
-        protected void onPostExecute(Object o) {
-            super.onPostExecute(o);
-            isDataLoading = false;
-            if (getAppContext() != null) {
-                onDataLoaded(getAppContext());
-            }
-            MainActivity.FetchApps fetchApps = new MainActivity.FetchApps(mContext);
-            fetchApps.execute();
-        }
-
     }
 
     private void verifyAppVersion() {

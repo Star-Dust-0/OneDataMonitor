@@ -53,7 +53,7 @@ import android.widget.Toast;
 
 public class DonateFragment extends Fragment {
     private static final String TAG = DonateFragment.class.getSimpleName();
-    private static ActivityResultLauncher<Intent> bhimResultLauncher;
+    private ActivityResultLauncher<Intent> bhimResultLauncher;
 
     public DonateFragment() {
 

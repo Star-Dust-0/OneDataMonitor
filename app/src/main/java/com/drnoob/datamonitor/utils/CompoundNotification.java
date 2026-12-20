@@ -69,11 +69,10 @@ import androidx.preference.PreferenceManager;
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.ui.activities.MainActivity;
 
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Timer;
-import java.util.TimerTask;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class CompoundNotification extends Service {
 
@@ -83,8 +82,7 @@ public class CompoundNotification extends Service {
     }
     private static final String TAG = CompoundNotification.class.getSimpleName();
 
-    private static Timer mTimer;
-    private static TimerTask mTimerTask;
+    private static ScheduledFuture<?> mScheduledTask;
     public static Long previousTotalBytes, previousUpBytes, previousDownBytes;
     private Intent mActivityIntent;
     private static PendingIntent mActivityPendingIntent;
@@ -92,10 +90,9 @@ public class CompoundNotification extends Service {
     private static CompoundNotificationReceiver compoundNotificationReceiver = new CompoundNotificationReceiver();
     private NetworkChangeMonitor mNetworkChangeMonitor;
     private static boolean isNetworkConnected;
-    private static boolean isTimerCancelled = true;
     private static boolean isTaskPaused = false;
     private static boolean isNotificationReceiverRegistered = false;
-    public static boolean isServiceRunning;
+    public static volatile boolean isServiceRunning;
     private static String mobileDataUsage,
             wifiDataUsage,
             totalDataUsage;
@@ -104,6 +101,13 @@ public class CompoundNotification extends Service {
     private static boolean serviceRestart = true;
     private static CompoundNotification mCompoundNotification;
     private static RemoteViews contentView, bigContentView;
+
+    private static synchronized void cancelScheduledTask() {
+        if (mScheduledTask != null) {
+            mScheduledTask.cancel(false);
+            mScheduledTask = null;
+        }
+    }
 
     @Nullable
     @Override
@@ -121,8 +125,6 @@ public class CompoundNotification extends Service {
         mCompoundNotification = this;
         contentView = new RemoteViews(getPackageName(), R.layout.layout_data_usage_notification);
         bigContentView = new RemoteViews(getPackageName(), R.layout.layout_data_usage_notification_expanded);
-//        previousDownBytes = TrafficStats.getTotalRxBytes();
-//        previousUpBytes = TrafficStats.getTotalTxBytes();
 
         previousDownBytes = 0l;
         previousUpBytes = 0l;
@@ -161,7 +163,6 @@ public class CompoundNotification extends Service {
         wifiDataUsage = getString(R.string.notification_wifi_data_usage,
                 getString(R.string.body_data_usage_notification_loading));
 
-        // Set placeholder values to the views.
         contentView.setTextViewText(R.id.data_usage_title,
                 getString(R.string.title_data_usage_notification, getString(R.string.body_data_usage_notification_loading)));
         contentView.setTextViewText(R.id.network_speed_title, getString(R.string.network_speed_title, "0 KB/s"));
@@ -177,11 +178,10 @@ public class CompoundNotification extends Service {
         bigContentView.setTextViewText(R.id.network_speed_upload, getString(R.string.network_speed_upload, "0 KB/s"));
         bigContentView.setTextViewText(R.id.network_speed_download, getString(R.string.network_speed_download, "0 KB/s"));
 
-
         boolean showOnLockscreen = PreferenceManager.getDefaultSharedPreferences(CompoundNotification.this)
                 .getBoolean("lockscreen_notification", false);
 
-        mBuilder.setSmallIcon(R.drawable.ic_signal_kb_0); // change this
+        mBuilder.setSmallIcon(StatusBarIconRenderer.createSpeedIcon(this, "0 KB/s"));
         mBuilder.setContentTitle(getString(R.string.app_name));
         mBuilder.setOngoing(true);
         mBuilder.setPriority(NotificationCompat.PRIORITY_DEFAULT);
@@ -207,45 +207,33 @@ public class CompoundNotification extends Service {
             return;
         }
 
-        if (isTimerCancelled) {
-            mTimer = new Timer();
-        }
-        mTimerTask = new TimerTask() {
-            int interval = 0;
-            @Override
-            public void run() {
-                if (PreferenceManager.getDefaultSharedPreferences(CompoundNotification.this).
-                        getBoolean("combine_notifications", false)) {
-                    updateNotification(CompoundNotification.this, interval);
-                    interval++;
-                    int elapsedTime = PreferenceManager.getDefaultSharedPreferences(CompoundNotification.this)
-                            .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
-                    elapsedTime /= 1000;
-                    if (interval > elapsedTime) {
-                        interval = 1;
-                    }
+        cancelScheduledTask();
+        final AtomicInteger interval = new AtomicInteger(0);
+        mScheduledTask = AppExecutors.scheduled().scheduleAtFixedRate(() -> {
+            if (PreferenceManager.getDefaultSharedPreferences(CompoundNotification.this)
+                    .getBoolean("combine_notifications", false)) {
+                int current = interval.getAndIncrement();
+                updateNotification(CompoundNotification.this, current);
+                int elapsedTime = PreferenceManager.getDefaultSharedPreferences(CompoundNotification.this)
+                        .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000) / 1000;
+                if (interval.get() > elapsedTime) {
+                    interval.set(1);
                 }
-                else {
-                    Log.d(TAG, "run: aborted");
-                    try {
-                        mTimerTask.cancel();
-                        mTimer.cancel();
-                        isTimerCancelled = true;
-                    }
-                    catch (Exception e) {
-                        e.printStackTrace();
-                    }
+            } else {
+                Log.d(TAG, "run: aborted");
+                cancelScheduledTask();
+                if (mCompoundNotification != null) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                         mCompoundNotification.stopForeground(Service.STOP_FOREGROUND_REMOVE);
                     } else {
                         mCompoundNotification.stopForeground(true);
                     }
                     mCompoundNotification.stopSelf();
-                    stopService(new Intent(CompoundNotification.this, CompoundNotification.class));
                 }
+                stopService(new Intent(CompoundNotification.this, CompoundNotification.class));
             }
-        };
-        mTimer.scheduleAtFixedRate(mTimerTask, 0, 1000);
+        }, 0, 1, TimeUnit.SECONDS);
+
         if (!isNotificationReceiverRegistered && !isTaskPaused) {
             registerNetworkReceiver(mCompoundNotification);
         }
@@ -263,41 +251,14 @@ public class CompoundNotification extends Service {
         }
     }
 
-    private static final ConcurrentHashMap<String, Integer> sIconResCache = new ConcurrentHashMap<>();
-
-    private static int resolveDrawableId(Context context, String name, int fallbackResId) {
-        Integer cached = sIconResCache.get(name);
-        if (cached != null) {
-            return cached;
-        }
-        int resId = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
-        if (resId == 0) {
-            resId = fallbackResId;
-        }
-        sIconResCache.put(name, resId);
-        return resId;
-    }
-
     @Override
     public void onDestroy() {
-        // Service is stopped here
         Log.d(TAG, "onDestroy: stopped");
         if (mNetworkChangeMonitor != null) {
             mNetworkChangeMonitor.stopMonitor();
         }
         unregisterNetworkReceiver();
-        try {
-            if (mTimerTask != null) {
-                mTimerTask.cancel();
-            }
-            if (mTimer != null) {
-                mTimer.cancel();
-            }
-            isTimerCancelled = true;
-        }
-        catch (Exception e) {
-            e.printStackTrace();
-        }
+        cancelScheduledTask();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(Service.STOP_FOREGROUND_REMOVE);
         } else {
@@ -373,8 +334,7 @@ public class CompoundNotification extends Service {
             }
 
             if (showPercent) {
-                int iconResID = resolveDrawableId(context, "ic_data_usage_percent_" + percent, R.drawable.ic_mobile_data);
-                dataUsageIcon = IconCompat.createWithResource(context, iconResID);
+                dataUsageIcon = StatusBarIconRenderer.createPercentIcon(context, percent);
             }
             else {
                 dataUsageIcon = IconCompat.createWithResource(context, R.drawable.ic_mobile_data);
@@ -436,33 +396,7 @@ public class CompoundNotification extends Service {
             serviceRestart = true;
         }
 
-        String iconPrefix = "ic_signal_";
-        String networkType;
-        String totalSuffix = speeds[2].split(" ")[1];
-        if (totalSuffix.equals("MB/s")) {
-            networkType = "mb_";
-        }
-        else {
-            networkType = "kb_";
-        }
-        String iconSuffix = speeds[2].split(" ")[0];
-        if (iconSuffix.contains(".")) {
-            iconSuffix = iconSuffix.replace(".", "_");
-        }
-        if (iconSuffix.contains(",")) {
-            iconSuffix = iconSuffix.replace(",", "_");
-        }
-        if (iconSuffix.contains("٫")) {
-            iconSuffix = iconSuffix.replace("٫", "_");
-        }
-        if (!iconSuffix.contains("_")) {
-            if (networkType.equals("mb_") && Integer.parseInt(iconSuffix) > 200) {
-                iconSuffix = "200_plus";
-            }
-        }
-        String iconName = iconPrefix + networkType + iconSuffix;
-        int speedResId = resolveDrawableId(context, iconName, R.drawable.ic_signal_kb_0);
-        networkSpeedIcon = IconCompat.createWithResource(context, speedResId);
+        networkSpeedIcon = StatusBarIconRenderer.createSpeedIcon(context, speeds[2]);
         if (mBuilder == null) {
             mBuilder = new NotificationCompat.Builder(context,
                     NETWORK_SIGNAL_CHANNEL_ID);
@@ -575,7 +509,9 @@ public class CompoundNotification extends Service {
 
     private static void unregisterNetworkReceiver() {
         try {
-            mCompoundNotification.getApplicationContext().unregisterReceiver(compoundNotificationReceiver);
+            if (mCompoundNotification != null) {
+                mCompoundNotification.getApplicationContext().unregisterReceiver(compoundNotificationReceiver);
+            }
             isNotificationReceiverRegistered = false;
             Log.d(TAG, "unregisterNetworkReceive: stopped" );
         } catch (Exception e) {
@@ -591,15 +527,9 @@ public class CompoundNotification extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (intent.getAction().equals(Intent.ACTION_SCREEN_OFF)) {
-                // Screen turned off. Cancel task
-                try {
-                    mTimerTask.cancel();
-                    isServiceRunning = false;
-                }
-                catch (Exception e) {
-                    e.printStackTrace();
-                }
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                cancelScheduledTask();
+                isServiceRunning = false;
             }
             else {
                 if (!isServiceRunning) {
@@ -613,48 +543,30 @@ public class CompoundNotification extends Service {
         if (startReceiver && !isNotificationReceiverRegistered) {
             registerNetworkReceiver(context);
         }
-//        previousDownBytes = TrafficStats.getTotalRxBytes();
-//        previousUpBytes = TrafficStats.getTotalTxBytes();
-//        previousTotalBytes = previousDownBytes + previousUpBytes;
         serviceRestart = restart;
-
-        mTimerTask = new TimerTask() {
-            int interval = 0;
-            @Override
-            public void run() {
-                if (PreferenceManager.getDefaultSharedPreferences(context).
-                        getBoolean("combine_notifications", false)) {
-                    updateNotification(context, interval);
-                    interval++;
-                    serviceRestart = false;
-                    int elapsedTime = PreferenceManager.getDefaultSharedPreferences(context)
-                            .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
-                    elapsedTime /= 1000;
-                    if (interval > elapsedTime) {
-                        interval = 1;
-                    }
+        cancelScheduledTask();
+        final Context appContext = context.getApplicationContext();
+        final AtomicInteger interval = new AtomicInteger(0);
+        mScheduledTask = AppExecutors.scheduled().scheduleAtFixedRate(() -> {
+            if (PreferenceManager.getDefaultSharedPreferences(appContext)
+                    .getBoolean("combine_notifications", false)) {
+                int current = interval.getAndIncrement();
+                updateNotification(appContext, current);
+                serviceRestart = false;
+                int elapsedTime = PreferenceManager.getDefaultSharedPreferences(appContext)
+                        .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000) / 1000;
+                if (interval.get() > elapsedTime) {
+                    interval.set(1);
                 }
-                else {
-                    try {
-                        mTimerTask.cancel();
-                        mTimer.cancel();
-                        isTimerCancelled = true;
-                    }
-                    catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                    context.stopService(new Intent(context, LiveNetworkMonitor.class));
-                }
+            } else {
+                cancelScheduledTask();
+                appContext.stopService(new Intent(appContext, CompoundNotification.class));
             }
-        };
-        if (isTimerCancelled) {
-            mTimer = new Timer();
-        }
-        mTimer.scheduleAtFixedRate(mTimerTask, 0, 1000);
+        }, 0, 1, TimeUnit.SECONDS);
+        isServiceRunning = true;
     }
 
     private static String[] formatNetworkSpeed(Long upSpeed, Long downSpeed, Long totalSpeed) {
-        String up, down, total;
         int upSpeedKB = (int) (upSpeed / 1024);
         int downSpeedKB = (int) (downSpeed / 1024);
         int totalSpeedKB = (int) (totalSpeed / 1024);
@@ -728,6 +640,9 @@ public class CompoundNotification extends Service {
         }
 
         public void startMonitor() {
+            if (connectivityManager == null) {
+                connectivityManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            }
             if (connectivityManager != null) {
                 try {
                     connectivityManager.registerNetworkCallback(networkRequest, this);
@@ -736,13 +651,12 @@ public class CompoundNotification extends Service {
                     e.printStackTrace();
                 }
             }
-            else {
-                connectivityManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-                startMonitor();
-            }
         }
 
         public void stopMonitor() {
+            if (connectivityManager == null) {
+                connectivityManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            }
             if (connectivityManager != null) {
                 try {
                     connectivityManager.unregisterNetworkCallback(this);
@@ -751,17 +665,13 @@ public class CompoundNotification extends Service {
                     e.printStackTrace();
                 }
             }
-            else {
-                connectivityManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-                stopMonitor();
-            }
         }
 
         @Override
         public void onAvailable(@NonNull Network network) {
             super.onAvailable(network);
             isNetworkConnected = true;
-            if (isTaskPaused) {
+            if (isTaskPaused && mCompoundNotification != null) {
                 try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         mCompoundNotification.startForeground(
@@ -776,8 +686,9 @@ public class CompoundNotification extends Service {
                 }
                 catch (Exception e) {
                     e.printStackTrace();
-                    SemToast.makeText(context, context.getString(R.string.error_network_monitor_start),
-                            Toast.LENGTH_LONG).show();
+                    AppExecutors.postMain(() ->
+                            SemToast.makeText(context, context.getString(R.string.error_network_monitor_start),
+                                    Toast.LENGTH_LONG).show());
                 }
                 restartService(context, false, true);
                 isTaskPaused = false;

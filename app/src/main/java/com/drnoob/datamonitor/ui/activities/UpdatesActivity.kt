@@ -7,15 +7,15 @@ import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import android.widget.ImageView
-import android.widget.ProgressBar
 import android.widget.TextView
 import android.content.Context
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.SwitchCompat
+import androidx.appcompat.widget.SeslProgressBar
 import com.drnoob.datamonitor.R
 import com.drnoob.datamonitor.utils.AppUpdater
 import com.drnoob.datamonitor.utils.LocaleHelper
 import com.google.android.material.button.MaterialButton
+import dev.oneuiproject.oneui.widget.SwitchItemView
 import java.util.Locale
 
 class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
@@ -28,11 +28,11 @@ class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
     private lateinit var checkingSpinner: View
     private lateinit var statusTitle: TextView
     private lateinit var statusSubtitle: TextView
-    private lateinit var downloadProgress: ProgressBar
+    private lateinit var downloadProgress: SeslProgressBar
     private lateinit var releaseNotes: TextView
     private lateinit var primaryBtn: MaterialButton
     private lateinit var cancelBtn: TextView
-    private lateinit var autoSwitch: SwitchCompat
+    private lateinit var autoSwitch: SwitchItemView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         MainActivity.setTheme(this)
@@ -60,7 +60,7 @@ class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
         AppUpdater.init(this)
 
         autoSwitch.isChecked = AppUpdater.isAutoCheckEnabled(this)
-        autoSwitch.setOnCheckedChangeListener { _, isChecked ->
+        autoSwitch.onCheckedChangedListener = { _, isChecked ->
             AppUpdater.setAutoCheckEnabled(this, isChecked)
         }
 

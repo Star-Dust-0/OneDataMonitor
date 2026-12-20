@@ -33,13 +33,13 @@
     <application
         android:enableOnBackInvokedCallback="true"
         android:name=".core.base.DataMonitor"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.DataMonitor"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="false">
         <meta-data
             android:name="theming-meta"
             android:value="meta_998_sesl_app" />
@@ -190,7 +190,7 @@
         <service
             android:name=".utils.NotificationService"
             android:enabled="true"
-            android:exported="true"
+            android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Service used to measure and show the data usage"/>
@@ -207,66 +207,33 @@
 
         <receiver
             android:name=".utils.AppDataUsageMonitor$AppDataMonitor"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.SCREEN_ON" />
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-            </intent-filter>
-        </receiver>
+            android:exported="false" />
 
         <service
             android:name=".utils.DataUsageMonitor"
             android:enabled="true"
-            android:exported="true" />
+            android:exported="false" />
 
         <receiver
             android:name=".utils.DataUsageMonitor$DataMonitor"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.SCREEN_ON" />
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-            </intent-filter>
-        </receiver>
+            android:exported="false" />
         <receiver
             android:name=".utils.NotificationService$NotificationRemover"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-            </intent-filter>
-        </receiver>
+            android:exported="false" />
         <receiver
             android:name=".utils.NotificationService$NotificationUpdater"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.SCREEN_OFF" />
-                <action android:name="android.intent.action.SCREEN_ON" />
-                <action android:name="android.intent.action.USER_PRESENT" />
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-            </intent-filter>
-        </receiver>
+            android:exported="false" />
         <receiver
             android:name=".utils.LiveNetworkMonitor$LiveNetworkReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.SCREEN_ON" />
-                <action android:name="android.intent.action.SCREEN_OFF" />
-                <action android:name="android.intent.action.USER_PRESENT" />
-            </intent-filter>
-        </receiver>
+            android:exported="false" />
         <receiver
             android:name=".utils.CompoundNotification$CompoundNotificationReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.SCREEN_ON" />
-                <action android:name="android.intent.action.SCREEN_OFF" />
-                <action android:name="android.intent.action.USER_PRESENT" />
-            </intent-filter>
-        </receiver>
+            android:exported="false" />
 
         <service
             android:name=".utils.LiveNetworkMonitor"
             android:enabled="true"
-            android:exported="true"
+            android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Service used to measure and show the network connection speed"/>
@@ -289,7 +256,7 @@
             tools:ignore="LockedOrientationActivity" />
         <activity
             android:name=".ui.activities.CrashReportActivity"
-            android:exported="true"
+            android:exported="false"
             android:fitsSystemWindows="true"
             android:screenOrientation="portrait"
             tools:ignore="LockedOrientationActivity" />
@@ -313,13 +280,13 @@
         <receiver
             android:name=".utils.DataPlanRefreshReceiver"
             android:enabled="true"
-            android:exported="true" />
+            android:exported="false" />
 
         <receiver android:name=".utils.DailyQuotaAlertReceiver"
-            android:exported="true"/>
+            android:exported="false"/>
 
         <receiver android:name=".utils.DailyQuotaAlertReceiver$ResetDataQuotaAlert"
-            android:exported="true"/>
+            android:exported="false"/>
 
         <provider
             android:name="androidx.core.content.FileProvider"

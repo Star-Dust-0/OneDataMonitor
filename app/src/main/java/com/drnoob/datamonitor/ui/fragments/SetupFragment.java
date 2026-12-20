@@ -118,7 +118,7 @@ import android.widget.Toast;
 
 public class SetupFragment extends Fragment {
     private static final String TAG = SetupFragment.class.getSimpleName();
-    private static Context mContext;
+    private Context mContext;
 
     public SetupFragment() {
         // Required empty public constructor
@@ -690,7 +690,7 @@ public class SetupFragment extends Fragment {
                                         getContext(), 0, activityIntent, PendingIntent.FLAG_IMMUTABLE);
                                 NotificationCompat.Builder builder = new NotificationCompat.Builder(getContext(),
                                         NETWORK_SIGNAL_CHANNEL_ID);
-                                builder.setSmallIcon(R.drawable.ic_signal_kb_0);
+                                builder.setSmallIcon(com.drnoob.datamonitor.utils.StatusBarIconRenderer.createSpeedIcon(requireContext(), "0 KB/s"));
                                 builder.setOngoing(true);
                                 builder.setPriority(NotificationCompat.PRIORITY_DEFAULT);
                                 builder.setContentTitle(getString(R.string.network_speed_title, "0 KB/s"));

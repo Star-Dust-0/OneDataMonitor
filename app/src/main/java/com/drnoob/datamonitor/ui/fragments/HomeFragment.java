@@ -126,16 +126,16 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     private Long[] mobile, wifi;
     private SemToast snackbar;
     private LinearLayout mMobileDataUsageToday, mWifiUsageToday;
-    private static android.view.View mMobileMon, mMobileTue, mMobileWed, mMobileThurs, mMobileFri, mMobileSat, mMobileSun,
+    private android.view.View mMobileMon, mMobileTue, mMobileWed, mMobileThurs, mMobileFri, mMobileSat, mMobileSun,
             mWifiMon, mWifiTue, mWifiWed, mWifiThurs, mWifiFri, mWifiSat, mWifiSun;
     private LinearLayout mMonView, mTueView, mWedView, mThursView, mFriView, mSatView, mSunView;
-    private static ConstraintLayout mOverview;
-    private static ConstraintLayout mOverviewLoading;
-    private static ImageView mRefreshOverview;
+    private ConstraintLayout mOverview;
+    private ConstraintLayout mOverviewLoading;
+    private ImageView mRefreshOverview;
     /** Shown in place of the chart when the overview load fails. */
-    private static View mOverviewLoadError;
-    private static Context mContext;
-    private static List<OverviewModel> mList = new ArrayList<>();
+    private View mOverviewLoadError;
+    private Context mContext;
+    private List<OverviewModel> mList = new ArrayList<>();
     private boolean openQuickView = false;
     private TextView mDataRemaining;
     private Long planStartDateMillis, planEndDateMillis;
@@ -143,7 +143,7 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     private ConstraintLayout mPlanDetailsView;
     private TextView mPlanDetailsTitle, mPlanUsage, mPlanValidity, mDailyQuota;
     private TextView mHeroTotalUsage, mHeroCycleLabel, mHeroProgressMid, mHeroProgressEnd, mPlanShortcutSubtitle;
-    private android.widget.ProgressBar mHeroPlanProgress;
+    private androidx.appcompat.widget.SeslProgressBar mHeroPlanProgress;
     private View mHeroProgressLabels, mPlanShortcut;
 
     private SharedPreferences preferences;
@@ -335,9 +335,7 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                                 mRefreshOverview.setRotation(0);
                             }
                         });
-//                refreshOverview();
-                UpdateOverview updateOverview = new UpdateOverview(MODE_REFRESH_OVERVIEW);
-                updateOverview.execute();
+                runUpdateOverview(MODE_REFRESH_OVERVIEW);
             }
         });
 
@@ -958,8 +956,11 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         }
     }
 
-    private static void refreshOverview() {
+    private void refreshOverview() {
         if (isOverviewAvailable()) {
+            if (mOverviewLoading == null || mOverview == null) {
+                return;
+            }
             mOverviewLoading.setAlpha(0.0f);
             mOverview.setAlpha(1.0f);
 
@@ -1011,13 +1012,12 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
                 }
             }
         } else {
-            UpdateOverview updateOverview = new UpdateOverview(MODE_LOAD_OVERVIEW);
-            updateOverview.execute();
+            runUpdateOverview(MODE_LOAD_OVERVIEW);
         }
     }
 
-    private static boolean isOverviewAvailable() {
-        return mList.size() > 0;
+    private boolean isOverviewAvailable() {
+        return mList != null && mList.size() > 0;
     }
 
     @Override
@@ -1153,110 +1153,83 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         return translation;
     }
 
-    private static class UpdateOverview extends AsyncTask<Object, Object, List<OverviewModel>> {
-        private int mode;
-
-        public UpdateOverview(int mode) {
-            this.mode = mode;
+    private void runUpdateOverview(int mode) {
+        if (!isAdded() || mOverview == null || mOverviewLoading == null || mContext == null) {
+            return;
         }
-
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
-            Log.d(TAG, "onPreExecute: update overview");
-            if (mode == MODE_LOAD_OVERVIEW) {
-                mOverview.animate().alpha(0.0f);
-                mOverviewLoading.setAlpha(1.0f);
-            } else if (mode == MODE_REFRESH_OVERVIEW) {
-                mOverviewLoading.setAlpha(0.0f);
-                mOverview.setAlpha(1.0f);
-            }
+        Log.d(TAG, "runUpdateOverview: mode=" + mode);
+        if (mode == MODE_LOAD_OVERVIEW) {
+            mOverview.animate().alpha(0.0f);
+            mOverviewLoading.setAlpha(1.0f);
+        } else if (mode == MODE_REFRESH_OVERVIEW) {
+            mOverviewLoading.setAlpha(0.0f);
+            mOverview.setAlpha(1.0f);
         }
-
-        @Override
-        protected List<OverviewModel> doInBackground(Object[] objects) {
+        final Context appContext = mContext.getApplicationContext();
+        com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
             Calendar calendar = Calendar.getInstance();
             int day = calendar.get(Calendar.DAY_OF_WEEK);
             int[] days;
-            List<OverviewModel> list = null;
             switch (day) {
                 case Calendar.MONDAY:
                     days = new int[]{Calendar.MONDAY};
                     break;
-
                 case Calendar.TUESDAY:
                     days = new int[]{Calendar.MONDAY, Calendar.TUESDAY};
                     break;
-
                 case Calendar.WEDNESDAY:
                     days = new int[]{Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY};
                     break;
-
                 case Calendar.THURSDAY:
                     days = new int[]{Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY};
                     break;
-
                 case Calendar.FRIDAY:
                     days = new int[]{Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY,
                             Calendar.THURSDAY, Calendar.FRIDAY};
                     break;
-
                 case Calendar.SATURDAY:
                     days = new int[]{Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY,
                             Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY};
                     break;
-
                 case Calendar.SUNDAY:
                     days = new int[]{Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY,
                             Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY};
                     break;
-
                 default:
                     days = new int[]{0};
                     break;
             }
 
+            List<OverviewModel> loadedList = null;
             try {
-                list = updateOverview(mContext, days);
-                mList = list;
-
-                Log.d(TAG, "doInBackground: " + mList.size());
-
-            } catch (ParseException e) {
-                e.printStackTrace();
-            } catch (RemoteException e) {
-                e.printStackTrace();
-            } catch (SecurityException e) {
-                // Usage access revoked: the same read as the totals above, on a background thread.
-                // list stays null, which is the error state onPostExecute already draws, so the
-                // chart shows its own notice instead of the app dying in a worker thread.
+                loadedList = updateOverview(appContext, days);
+            } catch (ParseException | RemoteException | SecurityException e) {
                 e.printStackTrace();
             }
 
-            return list;
-        }
-
-        @Override
-        protected void onPostExecute(List<OverviewModel> list) {
-            super.onPostExecute(list);
-            if (list == null) {
-                // doInBackground leaves the list null when the load throws (ParseException or
-                // RemoteException). Show the error state instead of an empty 260dp chart box.
-                mOverviewLoading.animate().alpha(0.0f);
-                mOverview.setVisibility(View.GONE);
-                if (mOverviewLoadError != null) {
-                    mOverviewLoadError.setVisibility(View.VISIBLE);
+            final List<OverviewModel> finalResult = loadedList;
+            com.drnoob.datamonitor.utils.AppExecutors.postMain(() -> {
+                if (!isAdded() || mOverview == null || mOverviewLoading == null) {
+                    return;
                 }
-                return;
-            }
-            mOverview.setVisibility(View.VISIBLE);
-            if (mOverviewLoadError != null) {
-                mOverviewLoadError.setVisibility(View.GONE);
-            }
-            mOverview.animate().alpha(1.0f);
-            mOverviewLoading.animate().alpha(0.0f);
-            refreshOverview();
-        }
+                if (finalResult == null) {
+                    mOverviewLoading.animate().alpha(0.0f);
+                    mOverview.setVisibility(View.GONE);
+                    if (mOverviewLoadError != null) {
+                        mOverviewLoadError.setVisibility(View.VISIBLE);
+                    }
+                    return;
+                }
+                mList = finalResult;
+                mOverview.setVisibility(View.VISIBLE);
+                if (mOverviewLoadError != null) {
+                    mOverviewLoadError.setVisibility(View.GONE);
+                }
+                mOverview.animate().alpha(1.0f);
+                mOverviewLoading.animate().alpha(0.0f);
+                refreshOverview();
+            });
+        });
     }
 
     private void checkDataQuota() {

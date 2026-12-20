@@ -493,49 +493,19 @@ public class Common {
     }
 
     private static boolean isLiveNetworkServiceRunning(Context context) {
-        // Check if the service is already running
-        ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (LiveNetworkMonitor.class.getName().equals(service.service.getClassName()) ||
-                    LiveNetworkMonitor.isServiceRunning) {
-                return true;
-            }
-        }
-        return false;
+        return LiveNetworkMonitor.isServiceRunning;
     }
 
     private static boolean isCombinedNotificationServiceRunning(Context context) {
-        // Check if the service is already running
-        ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (CompoundNotification.class.getName().equals(service.service.getClassName()) ||
-                    CompoundNotification.isServiceRunning) {
-                return true;
-            }
-        }
-        return false;
+        return CompoundNotification.isServiceRunning;
     }
 
     private static boolean isNotificationServiceRunning(Context context) {
-        // Check if the service is already running
-        ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (NotificationService.class.getName().equals(service.service.getClassName())) {
-                return true;
-            }
-        }
-        return false;
+        return NotificationService.isServiceRunning;
     }
 
     private static boolean isDataUsageAlertServiceRunning(Context context) {
-        // Check if the service is already running
-        ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (DataUsageMonitor.class.getName().equals(service.service.getClassName())) {
-                return true;
-            }
-        }
-        return false;
+        return DataUsageMonitor.isServiceRunning;
     }
 
     public static void postNotification(Context context, NotificationManagerCompat notificationManager,

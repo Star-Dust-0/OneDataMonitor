@@ -75,6 +75,7 @@ public class DataUsageMonitor extends Service {
     }
     private static final String TAG = DataUsageMonitor.class.getSimpleName();
     private static final ExecutorService sExecutor = Executors.newSingleThreadExecutor();
+    public static volatile boolean isServiceRunning = false;
     private static final DataMonitor dataMonitor = new DataMonitor();
     private static DataUsageMonitor mDataUsageMonitor;
 
@@ -90,6 +91,7 @@ public class DataUsageMonitor extends Service {
         mDataUsageMonitor = this;
         boolean isChecked = PreferenceManager.getDefaultSharedPreferences(this).getBoolean("data_usage_alert", false);
         if (isChecked) {
+            isServiceRunning = true;
             startMonitor(this);
             sExecutor.execute(() -> DataMonitor.checkUsageNow(getApplicationContext()));
         }
@@ -114,6 +116,7 @@ public class DataUsageMonitor extends Service {
     public void onDestroy() {
         super.onDestroy();
         Log.d(TAG, "onDestroy: ");
+        isServiceRunning = false;
         stopMonitor(this);
         cancelRepeating(this);
         mDataUsageMonitor = null;

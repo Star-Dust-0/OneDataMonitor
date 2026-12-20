@@ -20,9 +20,9 @@
     android:background="@color/background"
     tools:context=".ui.activities.SetupActivity">
 
-    <ProgressBar
+    <androidx.appcompat.widget.SeslProgressBar
         android:id="@+id/setup_progress"
-        style="?android:attr/progressBarStyleHorizontal"
+        style="@style/Widget.AppCompat.ProgressBar.Horizontal"
         android:layout_width="0dp"
         android:layout_height="4dp"
         android:layout_marginStart="24dp"
