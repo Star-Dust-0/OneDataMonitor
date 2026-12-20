@@ -3,20 +3,31 @@
 All notable changes to OneDataMonitor will be documented in this file.
 
 
-## v1.1.5
+## v1.2.0
 
-### Widget Settings Crash Fix
-- **Fixed crash opening widget settings**: the real preview inflated the widget's RemoteViews with the activity context, so AppCompat swapped ImageView for AppCompatImageView and `RemoteViews.apply` threw `ActionException` on `setImageBitmap`. The preview now inflates with the application context — the same way the launcher inflates the widget — so it renders and matches the home screen.
-- **Crash report from the home screen**: `WidgetCustomizationActivity` now installs the crash reporter itself, so a crash there shows the report screen even when it is the first activity in the process.
+### Native Android APIs, Performance & Battery Optimization
+- **Leak-Free Batched `NetworkStatsManager` Queries**:
+  - Closed every `NetworkStats` cursor in `try/finally` blocks across `NetworkStatsHelper` to eliminate native Binder/FD leaks.
+  - Replaced `do/while` empty-iterator bugs and per-bucket allocations with safe `while (hasNextBucket())` loops reusing a single `NetworkStats.Bucket`.
+  - Eliminated N+1 full-device IPC storms for excluded apps and monitored app limits by batching UID lookups into single-pass `querySummary` calls (`sumUsageForUids` & `getAppsMobileDataUsageMap`).
+  - Fixed month-boundary calculation in weekly `updateOverview` using native `Calendar` arithmetic.
+- **Battery-Friendly Background Monitoring**:
+  - Moved `NotificationService`, `DataUsageMonitor`, `AppDataUsageMonitor`, and `DailyQuotaAlertReceiver` checks off the main thread onto dedicated background `ExecutorService`s via `goAsync()`.
+  - Replaced aggressive 30s–60s `AlarmManager.setExactAndAllowWhileIdle` / `RTC_WAKEUP` polling with screen-aware (`PowerManager.isInteractive()`), network-aware (`ConnectivityManager.NetworkCapabilities`), non-wakeup `AlarmManager.setWindow` scheduling — zero background CPU wakeups while the screen is off, resuming immediately on `ACTION_SCREEN_ON`.
+  - Replaced deprecated `NetworkInfo` / `getActiveNetworkInfo()` in `NetworkDiagnosticsFragment` with native `ConnectivityManager.getActiveNetwork()` + `NetworkCapabilities`.
+  - Fixed `Common.refreshService()` to start foreground services via `ContextCompat.startForegroundService()` on Android 8+.
+- **Bug & Leak Fixes**:
+  - Fixed Android 12+ speed-spike bug in `LiveNetworkMonitor` and `CompoundNotification` where `updateInitialData()` added onto previous `TrafficStats` counters instead of resetting to 0.
+  - Fixed `LiveNetworkMonitor` & `CompoundNotification` service leaks in `onDestroy()`, infinite recursion when `ConnectivityManager` is null, background-thread `SemToast` crash, and `autoHide` visibility restore.
+  - Cached speed & percentage drawable resource IDs in `ConcurrentHashMap` instead of running `Resources.getIdentifier()` reflection lookups every second.
+  - Replaced locale-fragile string parsing of formatted data usage with direct raw-byte comparisons in `NotificationService`, `CompoundNotification`, `DataUsageMonitor`, and `AppDataUsageMonitor`.
 
-## v1.1.4
+### One UI 8 Design & Animation Fidelity (`tribalfs/oneui-design`)
+- **Native One UI 8 Elastic Overscroll Physics**: Removed global `android:overScrollMode="never"` from light and dark themes so Samsung One UI 8's native stretch/bounce overscroll animations work across all lists and scroll views.
+- **Native One UI 8 Spinners (`SeslProgressBar`)**: Replaced all remaining stock Android circular `ProgressBar` spinners (`fragment_app_data_limit`, `activity_updates`, `layout_apps`, `fragment_network_diagnostics`, `process_dialog`) with Samsung's `androidx.appcompat.widget.SeslProgressBar`.
+- **Flat One UI 8 Pill Buttons & Cards**: Removed Material3 press elevation (`stateListAnimator="@null"`, `elevation="0dp"`), added bold `sec` typography and One UI touch ripple on `OneUiButton` / `MaterialButton` / `OneUiTextButton`, migrated `Theme.License` to `Theme.DataMonitor`, and removed residual card elevations.
+- **Dependency Cleanup**: Removed unused `CircularProgressIndicator` dependency.
 
-### Real Widget Preview, Per-Widget Refresh & Legacy Cleanup
-- **Real Live Preview**: The preview in Widget style & colors is now the widget itself — the same RemoteViews the provider pushes to the home screen, inflated at that widget's actual size with the real usage snapshot and the colours being chosen. All eight widgets (Bar/Numbers × 2×1/2×2/4×1/4×2) preview their own layout instead of one generic sample with made-up numbers.
-- **Actions Card Corners**: The selected radio row's highlight is clipped to the card's rounded corners (`clipToOutline`), matching the Data Plan radio card.
-- **Per-Widget Refresh Interval**: Refresh interval moved into each widget's own settings (1/2/5/10/15 minutes, inheriting the old Setup value until changed). One alarm is armed for whichever widget comes due next and only due widgets re-render, so widgets keep independent cadences; the schedule is re-armed on boot and when widgets are added or removed.
-- **Legacy Setup Widget Section Removed**: The Setup page's Widget section was dead — its refresh interval was never scheduled from, and the remaining-data / show-Wi-Fi switches were read by nothing outside Setup, so changing them never affected the current widgets. The section and its code are gone; "Refresh widget", which did work, moved into the top Setup card.
-- **Widget Dot Colours**: Mobile/Wi-Fi dots now take the colours chosen in settings (they were fixed drawables), the default accent is the One UI orange the widgets already showed, and the card background is tinted without squaring its corners.
 
 ## v1.1.3
 

@@ -25,7 +25,7 @@ class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
     }
 
     private lateinit var statusIcon: ImageView
-    private lateinit var checkingSpinner: ProgressBar
+    private lateinit var checkingSpinner: View
     private lateinit var statusTitle: TextView
     private lateinit var statusSubtitle: TextView
     private lateinit var downloadProgress: ProgressBar

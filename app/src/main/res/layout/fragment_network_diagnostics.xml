@@ -67,7 +67,6 @@
                     android:layout_height="52dp"
                     android:background="@drawable/button_run_diagnostics_background"
                     android:clickable="true"
-                    android:elevation="2dp"
                     android:focusable="true"
                     android:gravity="center"
                     android:paddingStart="14dp"
@@ -82,11 +81,11 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
-                <ProgressBar
+                <androidx.appcompat.widget.SeslProgressBar
                     android:id="@+id/diagnostics_running"
-                    android:layout_width="144dp"
-                    android:layout_height="144dp"
-                    android:indeterminateTint="@color/primary"
+                    style="@style/Widget.AppCompat.ProgressBar.Large"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:visibility="gone"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"

@@ -230,29 +230,33 @@ public class Common {
     }
 
     public static void refreshService(Context context) {
-        if (PreferenceManager.getDefaultSharedPreferences(context).getBoolean("combine_notifications", false)) {
+        android.content.SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        if (prefs.getBoolean("combine_notifications", false)) {
             if (!isCombinedNotificationServiceRunning(context)) {
-                context.startService(new Intent(context, CompoundNotification.class));
+                ContextCompat.startForegroundService(context, new Intent(context, CompoundNotification.class));
             }
         }
         else {
-            if (PreferenceManager.getDefaultSharedPreferences(context).getBoolean("network_signal_notification", false)) {
+            if (prefs.getBoolean("network_signal_notification", false)) {
                 if (!isLiveNetworkServiceRunning(context)) {
-                    context.startService(new Intent(context, LiveNetworkMonitor.class));
+                    ContextCompat.startForegroundService(context, new Intent(context, LiveNetworkMonitor.class));
                 }
             }
-            if (PreferenceManager.getDefaultSharedPreferences(context).getBoolean("setup_notification", false)) {
+            if (prefs.getBoolean("setup_notification", false)) {
                 if (!isNotificationServiceRunning(context)) {
-                    context.startService(new Intent(context, NotificationService.class));
+                    ContextCompat.startForegroundService(context, new Intent(context, NotificationService.class));
                 }
             }
         }
-        if (PreferenceManager.getDefaultSharedPreferences(context).getBoolean("data_usage_alert", false)) {
+        if (prefs.getBoolean("data_usage_alert", false)) {
             if (!isDataUsageAlertServiceRunning(context)) {
-                context.startService(new Intent(context, DataUsageMonitor.class));
+                try {
+                    context.startService(new Intent(context, DataUsageMonitor.class));
+                } catch (IllegalStateException e) {
+                    Log.w(TAG, "refreshService: deferred DataUsageMonitor start while in background", e);
+                }
             }
         }
-
     }
 
     public static void setRefreshAlarm(Context context) {
@@ -591,6 +595,53 @@ public class Common {
         } catch (SecurityException e) {
             manager.setAndAllowWhileIdle(type, triggerAt, operation);
         }
+    }
+
+    /**
+     * Native PowerManager check: returns true when the screen is awake/interactive.
+     * Background polling uses this to avoid waking the CPU while the display is off.
+     */
+    public static boolean isScreenInteractive(Context context) {
+        if (context == null) {
+            return true;
+        }
+        android.os.PowerManager pm = (android.os.PowerManager)
+                context.getApplicationContext().getSystemService(Context.POWER_SERVICE);
+        return pm == null || pm.isInteractive();
+    }
+
+    /**
+     * Native ConnectivityManager.NetworkCapabilities check (API 24+): returns true when the
+     * active network uses cellular transport. Replaces deprecated NetworkInfo checks.
+     */
+    public static boolean isMobileDataConnected(Context context) {
+        if (context == null) {
+            return false;
+        }
+        android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                context.getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) {
+            return false;
+        }
+        android.net.Network active = cm.getActiveNetwork();
+        if (active == null) {
+            return false;
+        }
+        android.net.NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+        return caps != null && caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR);
+    }
+
+    /**
+     * Battery-friendly inexact alarm scheduling using AlarmManager.setWindow so the OS can batch
+     * wakeups and preserve Doze efficiency without requiring SCHEDULE_EXACT_ALARM.
+     */
+    public static void setInexactCompat(android.app.AlarmManager manager, int type,
+                                        long windowStartMillis, long windowLengthMillis,
+                                        android.app.PendingIntent operation) {
+        if (manager == null || operation == null) {
+            return;
+        }
+        manager.setWindow(type, windowStartMillis, Math.max(15_000L, windowLengthMillis), operation);
     }
 
 

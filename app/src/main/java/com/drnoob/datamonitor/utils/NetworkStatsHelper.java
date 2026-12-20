@@ -51,6 +51,7 @@ import android.os.Build;
 import android.os.RemoteException;
 import android.telephony.TelephonyManager;
 import android.util.Log;
+import android.util.SparseLongArray;
 
 import androidx.annotation.Nullable;
 import androidx.core.util.Pair;
@@ -71,7 +72,9 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /* Created by Dr.NooB on 23/09/2021 */
 
@@ -96,315 +99,302 @@ public class NetworkStatsHelper {
         }
     }
 
-    public static Long[] getDeviceWifiDataUsage(Context context, int session) throws ParseException, RemoteException {
-        Long[] data;
-        Long resetTimeMillis = getTimePeriod(context, session, 1)[0];
-        Long endTimeMillis = getTimePeriod(context, session, 1)[1];
-        Long sent, received, total;
-
-        Long excludedSent = 0L,
-                excludedReceived = 0L,
-                excludedTotal = 0L;
-
+    private static Set<Integer> getExcludedUids(Context context) {
         String jsonData = SharedPreferences.getExcludeAppsPrefs(context)
                 .getString(EXCLUDE_APPS_LIST, null);
-        List<AppModel> excludedAppsList = new ArrayList<>();
-        if (jsonData != null) {
-            excludedAppsList.addAll(gson.fromJson(jsonData, type));
+        if (jsonData == null || jsonData.isEmpty()) {
+            return Collections.emptySet();
         }
+        List<AppModel> excludedAppsList = gson.fromJson(jsonData, type);
+        if (excludedAppsList == null || excludedAppsList.isEmpty()) {
+            return Collections.emptySet();
+        }
+        PackageManager pm = context.getPackageManager();
+        Set<Integer> uids = new HashSet<>(excludedAppsList.size());
         for (AppModel app : excludedAppsList) {
-            int uid = 0;
-            try {
-                uid = context.getPackageManager().getApplicationInfo(app.getPackageName(), 0).uid;
-            } catch (PackageManager.NameNotFoundException e) {
-                e.printStackTrace();
+            if (app == null || app.getPackageName() == null) {
+                continue;
             }
-            Long[] wifi = getAppWifiDataUsage(context, uid, session);
+            try {
+                uids.add(pm.getApplicationInfo(app.getPackageName(), 0).uid);
+            } catch (PackageManager.NameNotFoundException ignored) {
+                // App was uninstalled; skip without polluting logs.
+            }
+        }
+        return uids;
+    }
 
-            excludedSent += wifi[0];
-            excludedReceived += wifi[1];
-            excludedTotal += wifi[2];
+    /**
+     * Single-pass native NetworkStatsManager query summing tx/rx bytes for a specific set of UIDs.
+     * Avoids the N+1 IPC storm of querying the entire device once per excluded app.
+     */
+    private static long[] sumUsageForUids(NetworkStatsManager networkStatsManager,
+                                          int networkType,
+                                          @Nullable String subscriberId,
+                                          long startTime,
+                                          long endTime,
+                                          Set<Integer> targetUids) throws RemoteException {
+        long sent = 0L;
+        long received = 0L;
+        if (targetUids == null || targetUids.isEmpty() || networkStatsManager == null) {
+            return new long[]{0L, 0L};
+        }
+        NetworkStats networkStats = null;
+        try {
+            networkStats = networkStatsManager.querySummary(networkType, subscriberId, startTime, endTime);
+            if (networkStats != null) {
+                NetworkStats.Bucket bucket = new NetworkStats.Bucket();
+                while (networkStats.hasNextBucket()) {
+                    networkStats.getNextBucket(bucket);
+                    if (targetUids.contains(bucket.getUid())) {
+                        sent += bucket.getTxBytes();
+                        received += bucket.getRxBytes();
+                    }
+                }
+            }
+        } finally {
+            if (networkStats != null) {
+                networkStats.close();
+            }
+        }
+        return new long[]{sent, received};
+    }
+
+    public static Long[] getDeviceWifiDataUsage(Context context, int session) throws ParseException, RemoteException {
+        Long[] period = getTimePeriod(context, session, 1);
+        long resetTimeMillis = period[0];
+        long endTimeMillis = period[1];
+        String subscriberId = getSubscriberId(context);
+
+        NetworkStatsManager networkStatsManager = (NetworkStatsManager)
+                context.getApplicationContext().getSystemService(Context.NETWORK_STATS_SERVICE);
+        if (networkStatsManager == null) {
+            return new Long[]{0L, 0L, 0L};
         }
 
-        NetworkStatsManager networkStatsManager = (NetworkStatsManager) context.getSystemService(Context.NETWORK_STATS_SERVICE);
-        NetworkStats.Bucket bucket = new NetworkStats.Bucket();
+        Set<Integer> excludedUids = getExcludedUids(context);
+        long[] excluded = sumUsageForUids(networkStatsManager, ConnectivityManager.TYPE_WIFI,
+                subscriberId, resetTimeMillis, endTimeMillis, excludedUids);
 
-        bucket = networkStatsManager.querySummaryForDevice(ConnectivityManager.TYPE_WIFI,
-                getSubscriberId(context),
-                resetTimeMillis,
-                endTimeMillis);
+        NetworkStats.Bucket bucket = networkStatsManager.querySummaryForDevice(
+                ConnectivityManager.TYPE_WIFI, subscriberId, resetTimeMillis, endTimeMillis);
 
-        received = bucket.getRxBytes();
-        sent = bucket.getTxBytes();
-        total = sent + received;
+        long received = bucket != null ? bucket.getRxBytes() : 0L;
+        long sent = bucket != null ? bucket.getTxBytes() : 0L;
 
-        sent = sent - excludedSent;
-        received = received - excludedReceived;
-        total = total - excludedTotal;
+        sent = Math.max(0L, sent - excluded[0]);
+        received = Math.max(0L, received - excluded[1]);
+        long total = sent + received;
 
-        data = new Long[]{sent, received, total};
-        return data;
+        return new Long[]{sent, received, total};
     }
 
     public static Long[] getDeviceMobileDataUsage(Context context, int session, @Nullable int startDate) throws ParseException, RemoteException {
-        NetworkStatsManager networkStatsManager = (NetworkStatsManager) context.getSystemService(Context.NETWORK_STATS_SERVICE);
-        NetworkStats.Bucket bucket = new NetworkStats.Bucket();
-
-        Long resetTimeMillis = getTimePeriod(context, session, startDate)[0];
-        Long endTimeMillis = getTimePeriod(context, session, startDate)[1];
-
-        Long sent = 0L,
-                received = 0L,
-                total = 0L;
-        Long excludedSent = 0L,
-                excludedReceived = 0L,
-                excludedTotal = 0L;
-
-        String jsonData = SharedPreferences.getExcludeAppsPrefs(context)
-                .getString(EXCLUDE_APPS_LIST, null);
-        List<AppModel> excludedAppsList = new ArrayList<>();
-        if (jsonData != null) {
-            excludedAppsList.addAll(gson.fromJson(jsonData, type));
-        }
-        for (AppModel app : excludedAppsList) {
-            int uid = 0;
-            try {
-                uid = context.getPackageManager().getApplicationInfo(app.getPackageName(), 0).uid;
-            } catch (PackageManager.NameNotFoundException e) {
-                e.printStackTrace();
-            }
-            Long[] mobile = getAppMobileDataUsage(context, uid, session);
-
-            excludedSent += mobile[0];
-            excludedReceived += mobile[1];
-            excludedTotal += mobile[2];
+        NetworkStatsManager networkStatsManager = (NetworkStatsManager)
+                context.getApplicationContext().getSystemService(Context.NETWORK_STATS_SERVICE);
+        if (networkStatsManager == null) {
+            return new Long[]{0L, 0L, 0L};
         }
 
-        bucket = networkStatsManager.querySummaryForDevice(ConnectivityManager.TYPE_MOBILE,
-                getSubscriberId(context),
-                resetTimeMillis,
-                endTimeMillis);
+        Long[] period = getTimePeriod(context, session, startDate);
+        long resetTimeMillis = period[0];
+        long endTimeMillis = period[1];
+        String subscriberId = getSubscriberId(context);
 
-//        NetworkStats networkStats = networkStatsManager.querySummary(ConnectivityManager.TYPE_MOBILE,
-//                getSubscriberId(context),
-//                resetTimeMillis,
-//                endTimeMillis);
+        Set<Integer> excludedUids = getExcludedUids(context);
+        long[] excluded = sumUsageForUids(networkStatsManager, ConnectivityManager.TYPE_MOBILE,
+                subscriberId, resetTimeMillis, endTimeMillis, excludedUids);
 
-//        Long rxBytes = 0L;
-//        Long txBytes = 0L;
-//
-//        do {
-//            networkStats.getNextBucket(bucket);
-//            rxBytes += bucket.getRxBytes();
-//            txBytes += bucket.getTxBytes();
-//        }
-//        while (networkStats.hasNextBucket());
+        NetworkStats.Bucket bucket = networkStatsManager.querySummaryForDevice(
+                ConnectivityManager.TYPE_MOBILE, subscriberId, resetTimeMillis, endTimeMillis);
 
-        Long rxBytes = bucket.getRxBytes();
-        Long txBytes = bucket.getTxBytes();
+        long received = bucket != null ? bucket.getRxBytes() : 0L;
+        long sent = bucket != null ? bucket.getTxBytes() : 0L;
 
-        sent = txBytes;
-        received = rxBytes;
-        total = sent + received;
+        sent = Math.max(0L, sent - excluded[0]);
+        received = Math.max(0L, received - excluded[1]);
+        long total = sent + received;
 
-        sent = sent - excludedSent;
-        received = received - excludedReceived;
-        total = total - excludedTotal;
-
-        Long[] data = new Long[]{sent, received, total};
-        return data;
+        return new Long[]{sent, received, total};
     }
 
     public static Long[] getTotalAppWifiDataUsage(Context context, int session) throws ParseException, RemoteException {
-        Long[] data;
-        Long resetTimeMillis = getTimePeriod(context, session, 1)[0];
-        Long endTimeMillis = getTimePeriod(context, session, 1)[1];
-        Long sent, received, total;
+        Long[] period = getTimePeriod(context, session, 1);
+        long resetTimeMillis = period[0];
+        long endTimeMillis = period[1];
 
-        Long excludedSent = 0L,
-                excludedReceived = 0L,
-                excludedTotal = 0L;
-
-        String jsonData = SharedPreferences.getExcludeAppsPrefs(context)
-                .getString(EXCLUDE_APPS_LIST, null);
-        List<AppModel> excludedAppsList = new ArrayList<>();
-        if (jsonData != null) {
-            excludedAppsList.addAll(gson.fromJson(jsonData, type));
+        NetworkStatsManager networkStatsManager = (NetworkStatsManager)
+                context.getApplicationContext().getSystemService(Context.NETWORK_STATS_SERVICE);
+        if (networkStatsManager == null) {
+            return new Long[]{0L, 0L, 0L};
         }
-        for (AppModel app : excludedAppsList) {
-            int uid = 0;
-            try {
-                uid = context.getPackageManager().getApplicationInfo(app.getPackageName(), 0).uid;
-            } catch (PackageManager.NameNotFoundException e) {
-                e.printStackTrace();
+
+        Set<Integer> excludedUids = getExcludedUids(context);
+        long received = 0L;
+        long sent = 0L;
+        NetworkStats networkStats = null;
+        try {
+            networkStats = networkStatsManager.querySummary(ConnectivityManager.TYPE_WIFI,
+                    getSubscriberId(context), resetTimeMillis, endTimeMillis);
+            if (networkStats != null) {
+                NetworkStats.Bucket bucket = new NetworkStats.Bucket();
+                while (networkStats.hasNextBucket()) {
+                    networkStats.getNextBucket(bucket);
+                    if (!excludedUids.contains(bucket.getUid())) {
+                        received += bucket.getRxBytes();
+                        sent += bucket.getTxBytes();
+                    }
+                }
             }
-            Long[] wifi = getAppWifiDataUsage(context, uid, session);
-
-            excludedSent += wifi[0];
-            excludedReceived += wifi[1];
-            excludedTotal += wifi[2];
+        } finally {
+            if (networkStats != null) {
+                networkStats.close();
+            }
         }
 
-        NetworkStatsManager networkStatsManager = (NetworkStatsManager) context.getSystemService(Context.NETWORK_STATS_SERVICE);
-        NetworkStats.Bucket bucket = new NetworkStats.Bucket();
-
-        NetworkStats networkStats = networkStatsManager.querySummary(ConnectivityManager.TYPE_WIFI,
-                getSubscriberId(context),
-                resetTimeMillis,
-                endTimeMillis);
-
-        received = 0l;
-        sent = 0l;
-
-        do {
-            networkStats.getNextBucket(bucket);
-            received += bucket.getRxBytes();
-            sent += bucket.getTxBytes();
-        }
-        while (networkStats.hasNextBucket());
-
-        total = sent + received;
-
-        sent = sent - excludedSent;
-        received = received - excludedReceived;
-        total = total - excludedTotal;
-
-        data = new Long[]{sent, received, total};
-        return data;
+        long total = sent + received;
+        return new Long[]{sent, received, total};
     }
 
     public static Long[] getTotalAppMobileDataUsage(Context context, int session, @Nullable int startDate) throws ParseException, RemoteException {
-        NetworkStatsManager networkStatsManager = (NetworkStatsManager) context.getSystemService(Context.NETWORK_STATS_SERVICE);
-        NetworkStats.Bucket bucket = new NetworkStats.Bucket();
-
-        Long resetTimeMillis = getTimePeriod(context, session, startDate)[0];
-        Long endTimeMillis = getTimePeriod(context, session, startDate)[1];
-
-        Long sent = 0L,
-                received = 0L,
-                total = 0L;
-        Long excludedSent = 0L,
-                excludedReceived = 0L,
-                excludedTotal = 0L;
-
-        String jsonData = SharedPreferences.getExcludeAppsPrefs(context)
-                .getString(EXCLUDE_APPS_LIST, null);
-        List<AppModel> excludedAppsList = new ArrayList<>();
-        if (jsonData != null) {
-            excludedAppsList.addAll(gson.fromJson(jsonData, type));
+        NetworkStatsManager networkStatsManager = (NetworkStatsManager)
+                context.getApplicationContext().getSystemService(Context.NETWORK_STATS_SERVICE);
+        if (networkStatsManager == null) {
+            return new Long[]{0L, 0L, 0L};
         }
-        for (AppModel app : excludedAppsList) {
-            int uid = 0;
-            try {
-                uid = context.getPackageManager().getApplicationInfo(app.getPackageName(), 0).uid;
-            } catch (PackageManager.NameNotFoundException e) {
-                e.printStackTrace();
+
+        Long[] period = getTimePeriod(context, session, startDate);
+        long resetTimeMillis = period[0];
+        long endTimeMillis = period[1];
+
+        Set<Integer> excludedUids = getExcludedUids(context);
+        long received = 0L;
+        long sent = 0L;
+        NetworkStats networkStats = null;
+        try {
+            networkStats = networkStatsManager.querySummary(ConnectivityManager.TYPE_MOBILE,
+                    getSubscriberId(context), resetTimeMillis, endTimeMillis);
+            if (networkStats != null) {
+                NetworkStats.Bucket bucket = new NetworkStats.Bucket();
+                while (networkStats.hasNextBucket()) {
+                    networkStats.getNextBucket(bucket);
+                    if (!excludedUids.contains(bucket.getUid())) {
+                        received += bucket.getRxBytes();
+                        sent += bucket.getTxBytes();
+                    }
+                }
             }
-            Long[] mobile = getAppMobileDataUsage(context, uid, session);
-
-            excludedSent += mobile[0];
-            excludedReceived += mobile[1];
-            excludedTotal += mobile[2];
+        } finally {
+            if (networkStats != null) {
+                networkStats.close();
+            }
         }
 
-        NetworkStats networkStats = networkStatsManager.querySummary(ConnectivityManager.TYPE_MOBILE,
-                getSubscriberId(context),
-                resetTimeMillis,
-                endTimeMillis);
+        long total = sent + received;
+        return new Long[]{sent, received, total};
+    }
 
-        Long rxBytes = 0L;
-        Long txBytes = 0L;
-
-        do {
-            networkStats.getNextBucket(bucket);
-            rxBytes += bucket.getRxBytes();
-            txBytes += bucket.getTxBytes();
+    /**
+     * Single-pass batched query returning mobile bytes (rx + tx) keyed by UID for the given session.
+     * Used by background app-limit monitoring to check all tracked apps in one Binder IPC.
+     */
+    public static SparseLongArray getAppsMobileDataUsageMap(Context context, int session)
+            throws ParseException, RemoteException {
+        SparseLongArray usageByUid = new SparseLongArray();
+        NetworkStatsManager networkStatsManager = (NetworkStatsManager)
+                context.getApplicationContext().getSystemService(Context.NETWORK_STATS_SERVICE);
+        if (networkStatsManager == null) {
+            return usageByUid;
         }
-        while (networkStats.hasNextBucket());
-
-        sent = txBytes;
-        received = rxBytes;
-        total = sent + received;
-
-        sent = sent - excludedSent;
-        received = received - excludedReceived;
-        total = total - excludedTotal;
-
-        Long[] data = new Long[]{sent, received, total};
-        return data;
+        Long[] period = getTimePeriod(context, session, 1);
+        NetworkStats networkStats = null;
+        try {
+            networkStats = networkStatsManager.querySummary(ConnectivityManager.TYPE_MOBILE,
+                    getSubscriberId(context), period[0], period[1]);
+            if (networkStats != null) {
+                NetworkStats.Bucket bucket = new NetworkStats.Bucket();
+                while (networkStats.hasNextBucket()) {
+                    networkStats.getNextBucket(bucket);
+                    int uid = bucket.getUid();
+                    long bytes = bucket.getRxBytes() + bucket.getTxBytes();
+                    usageByUid.put(uid, usageByUid.get(uid, 0L) + bytes);
+                }
+            }
+        } finally {
+            if (networkStats != null) {
+                networkStats.close();
+            }
+        }
+        return usageByUid;
     }
 
     public static Long[] getAppWifiDataUsage(Context context, int uid, int session)
             throws ParseException, RemoteException {
-        NetworkStatsManager networkStatsManager = (NetworkStatsManager) context.getApplicationContext().
-                getSystemService(Context.NETWORK_STATS_SERVICE);
+        NetworkStatsManager networkStatsManager = (NetworkStatsManager) context.getApplicationContext()
+                .getSystemService(Context.NETWORK_STATS_SERVICE);
+        if (networkStatsManager == null) {
+            return new Long[]{0L, 0L, 0L};
+        }
+
+        long sent = 0L;
+        long received = 0L;
+        Long[] period = getTimePeriod(context, session, 1);
+
         NetworkStats networkStats = null;
-
-        Long sent = 0L;
-        Long received = 0L;
-        Long total = 0L;
-
-        Long resetTimeMillis = getTimePeriod(context, session, 1)[0];
-        Long endTimeMillis = getTimePeriod(context, session, 1)[1];
-
-        networkStats = networkStatsManager
-                .querySummary(ConnectivityManager.TYPE_WIFI,
-                        getSubscriberId(context),
-                        resetTimeMillis,
-                        endTimeMillis);
-
-        do {
-            NetworkStats.Bucket bucket = new NetworkStats.Bucket();
-            networkStats.getNextBucket(bucket);
-            if (bucket.getUid() == uid) {
-                sent = sent + (bucket.getTxBytes());
-                received = received + (bucket.getRxBytes());
+        try {
+            networkStats = networkStatsManager.querySummary(ConnectivityManager.TYPE_WIFI,
+                    getSubscriberId(context), period[0], period[1]);
+            if (networkStats != null) {
+                NetworkStats.Bucket bucket = new NetworkStats.Bucket();
+                while (networkStats.hasNextBucket()) {
+                    networkStats.getNextBucket(bucket);
+                    if (bucket.getUid() == uid) {
+                        sent += bucket.getTxBytes();
+                        received += bucket.getRxBytes();
+                    }
+                }
+            }
+        } finally {
+            if (networkStats != null) {
+                networkStats.close();
             }
         }
-        while (networkStats.hasNextBucket());
 
-        total = sent + received;
-        networkStats.close();
-
-        Long[] data = new Long[]{sent, received, total};
-        return data;
+        return new Long[]{sent, received, sent + received};
     }
 
     public static Long[] getAppMobileDataUsage(Context context, int uid, int session) throws RemoteException, ParseException {
-        NetworkStatsManager networkStatsManager = (NetworkStatsManager) context.getApplicationContext().
-                getSystemService(Context.NETWORK_STATS_SERVICE);
+        NetworkStatsManager networkStatsManager = (NetworkStatsManager) context.getApplicationContext()
+                .getSystemService(Context.NETWORK_STATS_SERVICE);
+        if (networkStatsManager == null) {
+            return new Long[]{0L, 0L, 0L};
+        }
+
+        long sent = 0L;
+        long received = 0L;
+        Long[] period = getTimePeriod(context, session, 1);
+
         NetworkStats networkStats = null;
-
-        Long total = 0L;
-
-        Long sent = 0L;
-        Long received = 0L;
-
-        Long resetTimeMillis = getTimePeriod(context, session, 1)[0];
-        Long endTimeMillis = getTimePeriod(context, session, 1)[1];
-
-        networkStats = networkStatsManager.querySummary(ConnectivityManager.TYPE_MOBILE,
-                getSubscriberId(context),
-                resetTimeMillis,
-                endTimeMillis);
-
-        do {
-            NetworkStats.Bucket bucket = new NetworkStats.Bucket();
-            networkStats.getNextBucket(bucket);
-            if (bucket.getUid() == uid) {
-                sent = sent + (bucket.getTxBytes());
-                received = received + (bucket.getRxBytes());
-
+        try {
+            networkStats = networkStatsManager.querySummary(ConnectivityManager.TYPE_MOBILE,
+                    getSubscriberId(context), period[0], period[1]);
+            if (networkStats != null) {
+                NetworkStats.Bucket bucket = new NetworkStats.Bucket();
+                while (networkStats.hasNextBucket()) {
+                    networkStats.getNextBucket(bucket);
+                    if (bucket.getUid() == uid) {
+                        sent += bucket.getTxBytes();
+                        received += bucket.getRxBytes();
+                    }
+                }
+            }
+        } finally {
+            if (networkStats != null) {
+                networkStats.close();
             }
         }
-        while (networkStats.hasNextBucket());
 
-        total = sent + received;
-        networkStats.close();
-
-        Long[] data = new Long[]{sent, received, total};
-
-        return data;
+        return new Long[]{sent, received, sent + received};
     }
 
     public static String[] formatData(Long sent, Long received) {
@@ -446,68 +436,44 @@ public class NetworkStatsHelper {
 
     public static List<OverviewModel> updateOverview(Context context, int[] days) throws ParseException, RemoteException {
         NetworkStatsManager networkStatsManager = (NetworkStatsManager)
-                context.getSystemService(Context.NETWORK_STATS_SERVICE);
-        NetworkStats networkStats = null;
-        NetworkStats.Bucket mobileBucket = new NetworkStats.Bucket();
-        NetworkStats.Bucket wifiBucket = new NetworkStats.Bucket();
+                context.getApplicationContext().getSystemService(Context.NETWORK_STATS_SERVICE);
+        List<OverviewModel> list = new ArrayList<>(days.length);
+        if (networkStatsManager == null) {
+            for (int i = 0; i < days.length; i++) {
+                list.add(new OverviewModel(0L, 0L));
+            }
+            return list;
+        }
 
-        int year, month, day;
-        long resetTimeMillis = 0l,
-                endTimeMillis = 0l;
-        Long sentMobile = 0L,
-                receivedMobile = 0L,
-                totalMobile = 0L,
-                sentWifi = 0L,
-                receivedWifi = 0L,
-                totalWifi = 0L;
-
-        Date date = new Date();
-        SimpleDateFormat yearFormat = new SimpleDateFormat("yyyy");
-        SimpleDateFormat monthFormat = new SimpleDateFormat("MM");
-        SimpleDateFormat dayFormat = new SimpleDateFormat("dd");
-        SimpleDateFormat resetFormat = new SimpleDateFormat("yyyy/MM/dd HH:mm:ss");
-
-        String resetTime, endTime;
-        Date resetDate, endDate;
-
-        year = Integer.parseInt(yearFormat.format(date));
-        month = Integer.parseInt(monthFormat.format(date));
-        day = Integer.parseInt(dayFormat.format(date));
-        List<OverviewModel> list = new ArrayList<>();
+        String subscriberId = getSubscriberId(context);
+        Calendar dayStart = Calendar.getInstance();
+        dayStart.set(Calendar.HOUR_OF_DAY, 0);
+        dayStart.set(Calendar.MINUTE, 0);
+        dayStart.set(Calendar.SECOND, 0);
+        dayStart.set(Calendar.MILLISECOND, 0);
 
         for (int i = 0; i < days.length; i++) {
-            day = Integer.parseInt(dayFormat.format(date)) - i;
-            resetTime = context.getResources().getString(R.string.reset_time, year, month, day, 00, 00);
-            resetDate = resetFormat.parse(resetTime);
-            resetTimeMillis = resetDate.getTime();
+            Calendar startCal = (Calendar) dayStart.clone();
+            startCal.add(Calendar.DAY_OF_YEAR, -i);
+            long resetTimeMillis = startCal.getTimeInMillis();
 
-            day = day + 1;
-            endTime = context.getResources().getString(R.string.reset_time, year, month, day, 00, 00);
-            endDate = resetFormat.parse(endTime);
-            endTimeMillis = endDate.getTime();
+            Calendar endCal = (Calendar) startCal.clone();
+            endCal.add(Calendar.DAY_OF_YEAR, 1);
+            long endTimeMillis = endCal.getTimeInMillis();
 
+            NetworkStats.Bucket mobileBucket = networkStatsManager.querySummaryForDevice(
+                    ConnectivityManager.TYPE_MOBILE, subscriberId, resetTimeMillis, endTimeMillis);
+            long totalMobile = mobileBucket != null
+                    ? ((mobileBucket.getTxBytes() + mobileBucket.getRxBytes()) / 1024L) / 1024L
+                    : 0L;
 
-            mobileBucket = networkStatsManager.querySummaryForDevice(ConnectivityManager.TYPE_MOBILE,
-                    getSubscriberId(context),
-                    resetTimeMillis,
-                    endTimeMillis);
+            NetworkStats.Bucket wifiBucket = networkStatsManager.querySummaryForDevice(
+                    ConnectivityManager.TYPE_WIFI, subscriberId, resetTimeMillis, endTimeMillis);
+            long totalWifi = wifiBucket != null
+                    ? ((wifiBucket.getTxBytes() + wifiBucket.getRxBytes()) / 1024L) / 1024L
+                    : 0L;
 
-            Long rxBytes = mobileBucket.getRxBytes();
-            Long txBytes = mobileBucket.getTxBytes();
-            sentMobile = txBytes;
-            receivedMobile = rxBytes;
-            totalMobile = ((sentMobile + receivedMobile) / 1024) / 1024;
-
-            wifiBucket = networkStatsManager.querySummaryForDevice(ConnectivityManager.TYPE_WIFI,
-                    getSubscriberId(context),
-                    resetTimeMillis,
-                    endTimeMillis);
-
-            receivedWifi = wifiBucket.getRxBytes();
-            sentWifi = wifiBucket.getTxBytes();
-            totalWifi = ((sentWifi + receivedWifi) / 1024) / 1024;
-
-            list.add(i, new OverviewModel(totalMobile, totalWifi));
+            list.add(new OverviewModel(totalMobile, totalWifi));
         }
         Log.d(TAG, "updateOverview: " + list.size());
         Collections.reverse(list);
@@ -516,111 +482,50 @@ public class NetworkStatsHelper {
     }
 
     public static Long[] getTetheringDataUsage(Context context, int session) throws ParseException, RemoteException {
-        NetworkStatsManager networkStatsManager = (NetworkStatsManager) context.getApplicationContext().
-                getSystemService(Context.NETWORK_STATS_SERVICE);
-        NetworkStats networkStats = null;
-
-        Long total = 0L;
-
-        Long sent = 0L;
-        Long received = 0L;
-
-        Long resetTimeMillis = getTimePeriod(context, session, 1)[0];
-        Long endTimeMillis = getTimePeriod(context, session, 1)[1];
-
-        networkStats = networkStatsManager.querySummary(ConnectivityManager.TYPE_MOBILE,
-                getSubscriberId(context),
-                resetTimeMillis,
-                endTimeMillis);
-
-        do {
-            NetworkStats.Bucket bucket = new NetworkStats.Bucket();
-            networkStats.getNextBucket(bucket);
-            if (bucket.getUid() == UID_TETHERING) {
-                sent = sent + (bucket.getTxBytes());
-                received = received + (bucket.getRxBytes());
-            }
-        }
-        while (networkStats.hasNextBucket());
-
-        total = sent + received;
-        networkStats.close();
-
-        Long[] data = new Long[]{sent, received, total};
-
-        return data;
+        return getSpecialUidUsage(context, ConnectivityManager.TYPE_MOBILE, UID_TETHERING, session);
     }
 
     public static Long[] getDeletedAppsMobileDataUsage(Context context, int session) throws RemoteException, ParseException {
-        NetworkStatsManager networkStatsManager = (NetworkStatsManager) context.getApplicationContext().
-                getSystemService(Context.NETWORK_STATS_SERVICE);
-        NetworkStats networkStats = null;
-
-        Long total = 0L;
-
-        Long sent = 0L;
-        Long received = 0L;
-
-        Long resetTimeMillis = getTimePeriod(context, session, 1)[0];
-        Long endTimeMillis = getTimePeriod(context, session, 1)[1];
-
-        networkStats = networkStatsManager.querySummary(ConnectivityManager.TYPE_MOBILE,
-                getSubscriberId(context),
-                resetTimeMillis,
-                endTimeMillis);
-
-        do {
-            NetworkStats.Bucket bucket = new NetworkStats.Bucket();
-            networkStats.getNextBucket(bucket);
-            if (bucket.getUid() == UID_REMOVED) {
-                sent = sent + (bucket.getTxBytes());
-                received = received + (bucket.getRxBytes());
-            }
-        }
-        while (networkStats.hasNextBucket());
-
-        total = sent + received;
-        networkStats.close();
-
-        Long[] data = new Long[]{sent, received, total};
-
-        return data;
+        return getSpecialUidUsage(context, ConnectivityManager.TYPE_MOBILE, UID_REMOVED, session);
     }
 
     public static Long[] getDeletedAppsWifiDataUsage(Context context, int session) throws RemoteException, ParseException {
-        NetworkStatsManager networkStatsManager = (NetworkStatsManager) context.getApplicationContext().
-                getSystemService(Context.NETWORK_STATS_SERVICE);
+        return getSpecialUidUsage(context, ConnectivityManager.TYPE_WIFI, UID_REMOVED, session);
+    }
+
+    private static Long[] getSpecialUidUsage(Context context, int networkType, int targetUid, int session)
+            throws RemoteException, ParseException {
+        NetworkStatsManager networkStatsManager = (NetworkStatsManager) context.getApplicationContext()
+                .getSystemService(Context.NETWORK_STATS_SERVICE);
+        if (networkStatsManager == null) {
+            return new Long[]{0L, 0L, 0L};
+        }
+
+        long sent = 0L;
+        long received = 0L;
+        Long[] period = getTimePeriod(context, session, 1);
+
         NetworkStats networkStats = null;
-
-        Long total = 0L;
-
-        Long sent = 0L;
-        Long received = 0L;
-
-        Long resetTimeMillis = getTimePeriod(context, session, 1)[0];
-        Long endTimeMillis = getTimePeriod(context, session, 1)[1];
-
-        networkStats = networkStatsManager.querySummary(ConnectivityManager.TYPE_WIFI,
-                getSubscriberId(context),
-                resetTimeMillis,
-                endTimeMillis);
-
-        do {
-            NetworkStats.Bucket bucket = new NetworkStats.Bucket();
-            networkStats.getNextBucket(bucket);
-            if (bucket.getUid() == UID_REMOVED) {
-                sent = sent + (bucket.getTxBytes());
-                received = received + (bucket.getRxBytes());
+        try {
+            networkStats = networkStatsManager.querySummary(networkType,
+                    getSubscriberId(context), period[0], period[1]);
+            if (networkStats != null) {
+                NetworkStats.Bucket bucket = new NetworkStats.Bucket();
+                while (networkStats.hasNextBucket()) {
+                    networkStats.getNextBucket(bucket);
+                    if (bucket.getUid() == targetUid) {
+                        sent += bucket.getTxBytes();
+                        received += bucket.getRxBytes();
+                    }
+                }
+            }
+        } finally {
+            if (networkStats != null) {
+                networkStats.close();
             }
         }
-        while (networkStats.hasNextBucket());
 
-        total = sent + received;
-        networkStats.close();
-
-        Long[] data = new Long[]{sent, received, total};
-
-        return data;
+        return new Long[]{sent, received, sent + received};
     }
 
     @SuppressLint("SimpleDateFormat")

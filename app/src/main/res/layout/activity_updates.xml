@@ -65,12 +65,12 @@
                         android:src="@drawable/ic_refresh"
                         app:tint="@color/primary" />
 
-                    <ProgressBar
+                    <androidx.appcompat.widget.SeslProgressBar
                         android:id="@+id/update_checking_spinner"
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
+                        style="@style/Widget.AppCompat.ProgressBar"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:indeterminateTint="@color/primary"
                         android:visibility="gone" />
                 </FrameLayout>
 

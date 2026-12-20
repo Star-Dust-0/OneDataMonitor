@@ -39,10 +39,10 @@ import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
-import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -51,10 +51,13 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
 import androidx.preference.PreferenceManager;
 
+import com.drnoob.datamonitor.Common;
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.ui.activities.MainActivity;
 
-import java.util.Arrays;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class NotificationService extends Service {
 
@@ -64,6 +67,12 @@ public class NotificationService extends Service {
     }
 
     private static final String TAG = NotificationService.class.getSimpleName();
+    private static final ExecutorService sExecutor = Executors.newSingleThreadExecutor();
+    private static final ConcurrentHashMap<Integer, Integer> sPercentIconCache = new ConcurrentHashMap<>();
+    private AlarmManager mAlarmManager;
+    private Intent mUpdaterIntent;
+    private PendingIntent mUpdaterPendingIntent;
+    NotificationUpdater updater = new NotificationUpdater();
 
     @Nullable
     @Override
@@ -73,24 +82,27 @@ public class NotificationService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        return super.onStartCommand(intent, flags, startId);
+        return START_STICKY;
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
 
-        boolean isChecked = PreferenceManager.getDefaultSharedPreferences(this)
-                .getBoolean("setup_notification", false);
-        boolean isCombined = PreferenceManager.getDefaultSharedPreferences(this)
-                .getBoolean("combine_notifications", false);
+        android.content.SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        boolean isChecked = prefs.getBoolean("setup_notification", false);
+        boolean isCombined = prefs.getBoolean("combine_notifications", false);
         if (isChecked && !isCombined) {
+            mAlarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
+            mUpdaterIntent = new Intent(this, NotificationUpdater.class);
+            mUpdaterPendingIntent = PendingIntent.getBroadcast(this, 0, mUpdaterIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
             Intent intent = new Intent(this, MainActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
 
-            boolean showOnLockscreen = PreferenceManager.getDefaultSharedPreferences(NotificationService.this)
-                    .getBoolean("lockscreen_notification", false);
+            boolean showOnLockscreen = prefs.getBoolean("lockscreen_notification", false);
 
             NotificationCompat.Builder builder = new NotificationCompat.Builder(this,
                     DATA_USAGE_NOTIFICATION_CHANNEL_ID);
@@ -100,12 +112,7 @@ public class NotificationService extends Service {
             builder.setContentTitle(getString(R.string.title_data_usage_notification, getString(R.string.body_data_usage_notification_loading)));
             builder.setContentText(getString(R.string.body_data_usage_notification_loading));
             builder.setShowWhen(false);
-            if (showOnLockscreen) {
-                builder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
-            }
-            else {
-                builder.setVisibility(NotificationCompat.VISIBILITY_SECRET);
-            }
+            builder.setVisibility(showOnLockscreen ? NotificationCompat.VISIBILITY_PUBLIC : NotificationCompat.VISIBILITY_SECRET);
             builder.setContentIntent(pendingIntent);
             builder.setAutoCancel(false);
             builder.setGroup(DATA_USAGE_NOTIFICATION_NOTIFICATION_GROUP);
@@ -117,174 +124,193 @@ public class NotificationService extends Service {
                 else {
                     startForeground(DATA_USAGE_NOTIFICATION_ID, builder.build());
                 }
+                startUpdater(getApplicationContext());
             }
             catch (Exception e) {
                 e.printStackTrace();
             }
 
-            // Update the notification immediately; the receiver schedules the next inexact refresh.
-            sendBroadcast(new Intent(this, NotificationUpdater.class));
-        } else {
-            // Stop the service through the framework lifecycle; never invoke onDestroy directly.
+            // Trigger an immediate refresh on the background executor without waking AlarmManager.
+            sExecutor.execute(() -> NotificationUpdater.refreshNow(getApplicationContext()));
+        }
+        else {
             stopSelf();
         }
     }
 
-    // NotificationUpdater is declared once in AndroidManifest for boot and screen events.
-    // Avoid a second dynamic registration, which duplicates NetworkStats reads.
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        stopUpdater(getApplicationContext());
+        if (mAlarmManager != null && mUpdaterPendingIntent != null) {
+            mAlarmManager.cancel(mUpdaterPendingIntent);
+        }
+    }
+
+    private void startUpdater(Context context) {
+        IntentFilter intentFilter = new IntentFilter();
+        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
+        intentFilter.addAction(Intent.ACTION_SCREEN_ON);
+        intentFilter.setPriority(100);
+        context.registerReceiver(updater, intentFilter);
+        Log.d(TAG, "startUpdater: started");
+    }
+
+    public void stopUpdater(Context context) {
+        try {
+            context.unregisterReceiver(updater);
+            Log.d(TAG, "stopUpdater: stopped");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     public static class NotificationUpdater extends BroadcastReceiver {
         private static final String TAG = NotificationUpdater.class.getSimpleName();
-        private String mobileDataUsage, wifiDataUsage,  totalDataUsage;
-        private Long[] mobile, wifi;
-        private Boolean showPercent;
 
         @Override
-        public void onReceive(Context context, Intent intent) {
-            context = LocaleHelper.wrap(context);
-            Log.d(TAG, "onReceive: NotificationUpdater");
-
-            boolean isChecked = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getBoolean("setup_notification", false);
-            boolean isCombined = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getBoolean("combine_notifications", false);
-
-            if (isChecked && !isCombined) {
-                Float dataLimit = PreferenceManager.getDefaultSharedPreferences(context).getFloat(DATA_LIMIT, -1);
-                showPercent = dataLimit > 0;
-                Float mobileMB;
-                int percent = 0;
-
-                boolean showMobileData = PreferenceManager.getDefaultSharedPreferences(context)
-                        .getBoolean(NOTIFICATION_MOBILE_DATA, true);
-                boolean showWifi = PreferenceManager.getDefaultSharedPreferences(context)
-                        .getBoolean(NOTIFICATION_WIFI, true);
-                boolean alwaysShowTotal = PreferenceManager.getDefaultSharedPreferences(context)
-                        .getBoolean("always_show_total", false);
-
+        public void onReceive(Context rawContext, Intent intent) {
+            final Context appContext = rawContext.getApplicationContext();
+            final PendingResult pendingResult = goAsync();
+            sExecutor.execute(() -> {
                 try {
-                    mobile = getDeviceMobileDataUsage(context, SESSION_TODAY, 1);
-                    String[] mobileData = formatData(mobile[0], mobile[1]);
-
-                    wifi = getDeviceWifiDataUsage(context, SESSION_TODAY);
-                    String[] wifiData = formatData(wifi[0], wifi[1]);
-
-                    long totalSent = mobile[0] + wifi[0];
-                    long totalReceived = mobile[1] + wifi[1];
-
-                    if (!alwaysShowTotal) {
-                        if (!showMobileData) {
-                            totalSent = totalSent - mobile[0];
-                            totalReceived = totalReceived - mobile[1];
-                        }
-                        if (!showWifi) {
-                            totalSent = totalSent - wifi[0];
-                            totalReceived = totalReceived - wifi[1];
-                        }
-                    }
-
-                    String[] total = formatData(totalSent, totalReceived);
-                    totalDataUsage = context.getResources().getString(R.string.title_data_usage_notification, total[2]);
-                    mobileDataUsage = context.getResources().getString(R.string.notification_mobile_data_usage,
-                            mobileData[2]);
-                    wifiDataUsage = context.getResources().getString(R.string.notification_wifi_data_usage,
-                            wifiData[2]);
-
-                    if (showPercent) {
-                        Log.d(TAG, "onReceive: total: " + Arrays.toString(total) + " mobile: " +
-                                Arrays.toString(mobileData));
-                        String mobileDataTotal = mobileData[2];
-                        if (mobileDataTotal.contains(",")) {
-                            mobileDataTotal = mobileDataTotal.replace(",", ".");
-                        }
-                        if (mobileDataTotal.contains("٫")) {
-                            mobileDataTotal = mobileDataTotal.replace("٫", ".");
-                        }
-                        if (mobileDataTotal.split(" ")[1].equalsIgnoreCase("GB")) {
-                            mobileMB = Float.parseFloat(mobileDataTotal.split(" ")[0]) * 1024;
-                        }
-                        else {
-                            mobileMB = Float.parseFloat(mobileDataTotal.split(" ")[0]);
-                        }
-                        if (mobileMB > dataLimit) {
-                            percent = 100;
-                        }
-                        else {
-                            percent = (int) (mobileMB / dataLimit * 100);
-                        }
-                    }
+                    refreshNow(appContext);
+                } finally {
+                    pendingResult.finish();
                 }
-                catch (Exception e) {
-                    e.printStackTrace();
-                }
+            });
+        }
 
-                Log.d(TAG, "onReceive: notification update");
-                StringBuilder totalDataUsageText = new StringBuilder();
-                totalDataUsageText.append(mobileDataUsage + "\n")
-                        .append(wifiDataUsage + "\n");
+        static void refreshNow(Context rawContext) {
+            Context context = LocaleHelper.wrap(rawContext);
+            android.content.SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            boolean isChecked = prefs.getBoolean("setup_notification", false);
+            boolean isCombined = prefs.getBoolean("combine_notifications", false);
 
-                Intent activityIntent = new Intent(context, MainActivity.class);
-                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, activityIntent, PendingIntent.FLAG_IMMUTABLE);
-
-                boolean showOnLockscreen = PreferenceManager.getDefaultSharedPreferences(context)
-                        .getBoolean("lockscreen_notification", false);
-
-                NotificationCompat.Builder builder = new NotificationCompat.Builder(context,
-                        DATA_USAGE_NOTIFICATION_CHANNEL_ID);
-                if (showPercent) {
-                    String iconPrefix = "ic_data_usage_percent_";
-                    String iconSuffix = String.valueOf(percent);
-                    String iconName = iconPrefix + iconSuffix;
-                    int iconResID = context.getResources().getIdentifier(iconName , "drawable", context.getPackageName());
-                    IconCompat icon = IconCompat.createWithResource(context, iconResID);
-                    builder.setSmallIcon(icon);
-                }
-                else {
-                    builder.setSmallIcon(R.drawable.ic_mobile_data);
-                }
-                builder.setOngoing(true);
-                builder.setPriority(NotificationCompat.PRIORITY_LOW);
-//                builder.setContentTitle(context.getString(R.string.title_data_usage_notification));
-                builder.setContentTitle(totalDataUsage);
-                if (showMobileData && showWifi) {
-                    builder.setStyle(new NotificationCompat.InboxStyle()
-                            .addLine(mobileDataUsage)
-                            .addLine(wifiDataUsage));
-                }
-                if (!showMobileData && showWifi) {
-                    builder.setContentText(wifiDataUsage);
-                }
-                if (showMobileData && !showWifi) {
-                    builder.setContentText(mobileDataUsage);
-                }
-                builder.setContentIntent(pendingIntent);
-                builder.setAutoCancel(false);
-                builder.setShowWhen(false);
-                if (showOnLockscreen) {
-                    builder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
-                }
-                else {
-                    builder.setVisibility(NotificationCompat.VISIBILITY_SECRET);
-                }
-                builder.setGroup(DATA_USAGE_NOTIFICATION_NOTIFICATION_GROUP);
-                NotificationManagerCompat managerCompat = NotificationManagerCompat.from(context);
-                postNotification(context, managerCompat, builder, DATA_USAGE_NOTIFICATION_ID);
-
-                setRepeating(context);
-            } else {
-                Log.d(TAG, "onReceive: skipped because the data-usage notification is disabled or combined");
+            if (!isChecked || isCombined) {
+                Log.d(TAG, "refreshNow: disabled, skipping");
                 return;
             }
+            if (!Common.hasUsageAccess(context)) {
+                Log.w(TAG, "refreshNow: usage access missing");
+                return;
+            }
+
+            float dataLimit = prefs.getFloat(DATA_LIMIT, -1f);
+            boolean showPercent = dataLimit > 0f;
+            int percent = 0;
+
+            boolean showMobileData = prefs.getBoolean(NOTIFICATION_MOBILE_DATA, true);
+            boolean showWifi = prefs.getBoolean(NOTIFICATION_WIFI, true);
+            boolean alwaysShowTotal = prefs.getBoolean("always_show_total", false);
+
+            String mobileDataUsage = "";
+            String wifiDataUsage = "";
+            String totalDataUsage = context.getString(R.string.title_data_usage_notification,
+                    context.getString(R.string.body_data_usage_notification_loading));
+
+            try {
+                Long[] mobile = getDeviceMobileDataUsage(context, SESSION_TODAY, 1);
+                String[] mobileData = formatData(mobile[0], mobile[1]);
+
+                Long[] wifi = getDeviceWifiDataUsage(context, SESSION_TODAY);
+                String[] wifiData = formatData(wifi[0], wifi[1]);
+
+                long totalSent = mobile[0] + wifi[0];
+                long totalReceived = mobile[1] + wifi[1];
+
+                if (!alwaysShowTotal) {
+                    if (!showMobileData) {
+                        totalSent -= mobile[0];
+                        totalReceived -= mobile[1];
+                    }
+                    if (!showWifi) {
+                        totalSent -= wifi[0];
+                        totalReceived -= wifi[1];
+                    }
+                }
+
+                String[] total = formatData(Math.max(0L, totalSent), Math.max(0L, totalReceived));
+                totalDataUsage = context.getResources().getString(R.string.title_data_usage_notification, total[2]);
+                mobileDataUsage = context.getResources().getString(R.string.notification_mobile_data_usage,
+                        mobileData[2]);
+                wifiDataUsage = context.getResources().getString(R.string.notification_wifi_data_usage,
+                        wifiData[2]);
+
+                if (showPercent) {
+                    double mobileMB = mobile[2] / (1024.0 * 1024.0);
+                    percent = mobileMB >= dataLimit ? 100 : (int) Math.min(100, Math.max(0, (mobileMB / dataLimit) * 100.0));
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+
+            Intent activityIntent = new Intent(context, MainActivity.class);
+            activityIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, activityIntent, PendingIntent.FLAG_IMMUTABLE);
+
+            boolean showOnLockscreen = prefs.getBoolean("lockscreen_notification", false);
+
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(context,
+                    DATA_USAGE_NOTIFICATION_CHANNEL_ID);
+            if (showPercent) {
+                int iconResID = resolvePercentIcon(context, percent);
+                builder.setSmallIcon(IconCompat.createWithResource(context, iconResID));
+            } else {
+                builder.setSmallIcon(R.drawable.ic_mobile_data);
+            }
+            builder.setOngoing(true);
+            builder.setPriority(NotificationCompat.PRIORITY_LOW);
+            builder.setContentTitle(totalDataUsage);
+            if (showMobileData && showWifi) {
+                builder.setStyle(new NotificationCompat.InboxStyle()
+                        .addLine(mobileDataUsage)
+                        .addLine(wifiDataUsage));
+            } else if (showWifi) {
+                builder.setContentText(wifiDataUsage);
+            } else if (showMobileData) {
+                builder.setContentText(mobileDataUsage);
+            }
+            builder.setContentIntent(pendingIntent);
+            builder.setAutoCancel(false);
+            builder.setShowWhen(false);
+            builder.setVisibility(showOnLockscreen ? NotificationCompat.VISIBILITY_PUBLIC : NotificationCompat.VISIBILITY_SECRET);
+            builder.setGroup(DATA_USAGE_NOTIFICATION_NOTIFICATION_GROUP);
+
+            NotificationManagerCompat managerCompat = NotificationManagerCompat.from(context);
+            postNotification(context, managerCompat, builder, DATA_USAGE_NOTIFICATION_ID);
+
+            // Only schedule the next periodic refresh while the screen is awake.
+            // When the screen is off, ACTION_SCREEN_ON will immediately refresh and resume.
+            if (Common.isScreenInteractive(context)) {
+                setRepeating(context);
+            }
+        }
+
+        private static int resolvePercentIcon(Context context, int percent) {
+            int clamped = Math.max(0, Math.min(100, percent));
+            Integer cached = sPercentIconCache.get(clamped);
+            if (cached != null) {
+                return cached;
+            }
+            int resId = context.getResources().getIdentifier(
+                    "ic_data_usage_percent_" + clamped, "drawable", context.getPackageName());
+            if (resId == 0) {
+                resId = R.drawable.ic_mobile_data;
+            }
+            sPercentIconCache.put(clamped, resId);
+            return resId;
         }
 
         private static void setRepeating(Context context) {
             Intent i = new Intent(context, NotificationUpdater.class);
-            PendingIntent pi = PendingIntent.getBroadcast(context, 0, i, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
+            PendingIntent pi = PendingIntent.getBroadcast(context, 0, i,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             AlarmManager alarmManager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
             int elapsedTime = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
-            // Data-usage notification refresh is not time-critical; let Android batch it.
-            alarmManager.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + elapsedTime, pi);
+                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 60000);
+            Common.setInexactCompat(alarmManager, AlarmManager.RTC,
+                    System.currentTimeMillis() + elapsedTime, 15_000L, pi);
         }
     }
 

@@ -120,7 +120,7 @@ public class NetworkDiagnosticsFragment extends Fragment {
     private LottieAnimationView rippleView,
             currentTestAnim;
     private ConstraintLayout diagnosticsView;
-    private ProgressBar diagnosticsRunning;
+    private View diagnosticsRunning;
 
     private Float mDownloadSpeed,
             mUploadSpeed;
@@ -1077,12 +1077,30 @@ public class NetworkDiagnosticsFragment extends Fragment {
 
     private int getConnectivityStatus(Context context) {
         ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-        NetworkInfo info = cm.getActiveNetworkInfo();
-        if (info != null) {
-            isNetworkConnected = true;
-            return info.getType();
+        if (cm == null) {
+            isNetworkConnected = false;
+            return -1;
         }
-        isNetworkConnected = false;
+        Network activeNetwork = cm.getActiveNetwork();
+        if (activeNetwork == null) {
+            isNetworkConnected = false;
+            return -1;
+        }
+        NetworkCapabilities caps = cm.getNetworkCapabilities(activeNetwork);
+        if (caps == null) {
+            isNetworkConnected = false;
+            return -1;
+        }
+        isNetworkConnected = true;
+        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+            return ConnectivityManager.TYPE_WIFI;
+        } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
+            return ConnectivityManager.TYPE_MOBILE;
+        } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
+            return ConnectivityManager.TYPE_ETHERNET;
+        } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) {
+            return ConnectivityManager.TYPE_BLUETOOTH;
+        }
         return -1;
     }
 

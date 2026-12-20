@@ -25,7 +25,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
-        android:elevation="1dp"
         android:hapticFeedbackEnabled="true"
         android:paddingTop="@dimen/margin_small"
         android:paddingBottom="24dp"

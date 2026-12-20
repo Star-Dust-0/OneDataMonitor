@@ -64,6 +64,8 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class DataUsageMonitor extends Service {
 
@@ -72,6 +74,7 @@ public class DataUsageMonitor extends Service {
         super.attachBaseContext(LocaleHelper.wrap(newBase));
     }
     private static final String TAG = DataUsageMonitor.class.getSimpleName();
+    private static final ExecutorService sExecutor = Executors.newSingleThreadExecutor();
     private static final DataMonitor dataMonitor = new DataMonitor();
     private static DataUsageMonitor mDataUsageMonitor;
 
@@ -87,46 +90,24 @@ public class DataUsageMonitor extends Service {
         mDataUsageMonitor = this;
         boolean isChecked = PreferenceManager.getDefaultSharedPreferences(this).getBoolean("data_usage_alert", false);
         if (isChecked) {
-//            startForeground(0, null);
             startMonitor(this);
-            AlarmManager manager = (AlarmManager) getSystemService(ALARM_SERVICE);
-            Intent intent = new Intent(this, DataMonitor.class);
-            PendingIntent pendingIntent = PendingIntent.getBroadcast(this, 0, intent, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (manager.canScheduleExactAlarms()) {
-                    com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
-                }
-                else  {
-                    Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted" );
-                    Common.postAlarmPermissionDeniedNotification(this);
-                }
-            }
-            else {
-                com.drnoob.datamonitor.Common.setExactCompat(manager, AlarmManager.RTC, System.currentTimeMillis(), pendingIntent);
-            }
+            sExecutor.execute(() -> DataMonitor.checkUsageNow(getApplicationContext()));
         }
         else {
-            onDestroy();
+            stopSelf();
         }
-
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        boolean isRestart;
-        if (intent != null) {
-            isRestart = intent.getBooleanExtra(EXTRA_DATA_ALARM_RESET, false);
-        }
-        else {
-            isRestart = false;
-        }
+        boolean isRestart = intent != null && intent.getBooleanExtra(EXTRA_DATA_ALARM_RESET, false);
         if (isRestart) {
             Log.d(TAG, "onStartCommand: Restarting alarm");
             PreferenceManager.getDefaultSharedPreferences(this).edit()
                     .putBoolean("data_usage_warning_shown", false)
                     .apply();
         }
-        return super.onStartCommand(intent, flags, startId);
+        return START_STICKY;
     }
 
     @Override
@@ -134,6 +115,8 @@ public class DataUsageMonitor extends Service {
         super.onDestroy();
         Log.d(TAG, "onDestroy: ");
         stopMonitor(this);
+        cancelRepeating(this);
+        mDataUsageMonitor = null;
     }
 
     @Override
@@ -147,14 +130,24 @@ public class DataUsageMonitor extends Service {
         intentFilter.setPriority(100);
         intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
-        context.registerReceiver(dataMonitor, intentFilter);
+        context.getApplicationContext().registerReceiver(dataMonitor, intentFilter);
     }
 
     public static void stopMonitor(Context context) {
         try {
-            context.unregisterReceiver(dataMonitor);
+            context.getApplicationContext().unregisterReceiver(dataMonitor);
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    private static void cancelRepeating(Context context) {
+        AlarmManager alarmManager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
+        if (alarmManager != null) {
+            Intent intent = new Intent(context, DataUsageMonitor.DataMonitor.class);
+            PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            alarmManager.cancel(pendingIntent);
         }
     }
 
@@ -162,7 +155,7 @@ public class DataUsageMonitor extends Service {
         Log.d(TAG, "stopService: ");
         if (mDataUsageMonitor != null) {
             mDataUsageMonitor.stopSelf();
-            context.stopService(new Intent(context, mDataUsageMonitor.getClass()));
+            context.stopService(new Intent(context, DataUsageMonitor.class));
         }
         else {
             Log.d(TAG, "stopService: mDataUsageMonitor returned null. Attempting to stop");
@@ -173,71 +166,66 @@ public class DataUsageMonitor extends Service {
     public static class DataMonitor extends BroadcastReceiver {
 
         @Override
-        public void onReceive(Context context, Intent intent) {
-            context = LocaleHelper.wrap(context);
-            boolean isWaningEnabled = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("data_usage_alert", false);
-            if (isWaningEnabled) {
-                int trigger = PreferenceManager.getDefaultSharedPreferences(context).getInt(DATA_WARNING_TRIGGER_LEVEL, 85);
-                Float dataLimit = PreferenceManager.getDefaultSharedPreferences(context).getFloat(DATA_LIMIT, -1);
-
-                Double triggerLevel = 0d;
-                if (dataLimit > 0) {
-                    triggerLevel = dataLimit.doubleValue() * trigger / 100;
-                }
+        public void onReceive(Context rawContext, Intent intent) {
+            final Context appContext = rawContext.getApplicationContext();
+            final PendingResult pendingResult = goAsync();
+            sExecutor.execute(() -> {
                 try {
-                    String totalRaw = formatData(getDeviceMobileDataUsage(context, SESSION_TODAY, 1)[0],
-                            getDeviceMobileDataUsage(context, SESSION_TODAY, 1)[1])[2];
-                    Double totalData = 0d;
-                    if (totalRaw.contains(",")) {
-                        totalRaw = totalRaw.replace(",", ".");
-                    }
-                    if (totalRaw.contains("٫")) {
-                        totalRaw = totalRaw.replace("٫", ".");
-                    }
-                    try {
-                        if (totalRaw.contains(" MB")) {
-                            totalRaw = totalRaw.replace(" MB", "");
-                            totalData = Double.parseDouble(totalRaw);
-                        } else {
-                            totalRaw = totalRaw.replace(" GB", "");
-                            totalData = Double.parseDouble(totalRaw) * 1024;
-                        }
-                    }
-                    catch (Exception e) {
-                        e.printStackTrace();
-                    }
+                    checkUsageNow(appContext);
+                } finally {
+                    pendingResult.finish();
+                }
+            });
+        }
 
-                    Log.d(TAG, "onReceive: " + totalData + " " + triggerLevel.intValue());
-                    if (totalData.intValue() > triggerLevel.intValue() || totalData.intValue() == triggerLevel.intValue()) {
-                        Log.d(TAG, "onReceive: Notification shown: " + PreferenceManager.getDefaultSharedPreferences(context).getBoolean("data_usage_warning_shown", false));
-                        if (!PreferenceManager.getDefaultSharedPreferences(context).getBoolean("data_usage_warning_shown", false)) {
-                            try {
-                                showNotification(context);
-                            }
-                            catch (Exception e) {
-                                e.printStackTrace();
-                            }
-                        }
-                        else {
-                            stopService(context);
-                        }
-                    }
-                    if (totalData.intValue() >= dataLimit.intValue()) {
+        static void checkUsageNow(Context rawContext) {
+            Context context = LocaleHelper.wrap(rawContext);
+            android.content.SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            boolean isWarningEnabled = prefs.getBoolean("data_usage_alert", false);
+            if (!isWarningEnabled) {
+                return;
+            }
+            if (!Common.hasUsageAccess(context)) {
+                Log.w(TAG, "checkUsageNow: usage access missing");
+                return;
+            }
 
+            int trigger = prefs.getInt(DATA_WARNING_TRIGGER_LEVEL, 85);
+            float dataLimit = prefs.getFloat(DATA_LIMIT, -1f);
+            double triggerLevelMB = dataLimit > 0 ? (dataLimit * (double) trigger / 100.0) : 0.0;
+
+            try {
+                Long[] mobile = getDeviceMobileDataUsage(context, SESSION_TODAY, 1);
+                double totalDataMB = mobile[2] / (1024.0 * 1024.0);
+
+                Log.d(TAG, "checkUsageNow: " + totalDataMB + " MB / trigger " + triggerLevelMB + " MB");
+                if (dataLimit > 0 && totalDataMB >= triggerLevelMB) {
+                    if (!prefs.getBoolean("data_usage_warning_shown", false)) {
+                        try {
+                            showNotification(context);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    } else {
+                        stopService(context);
+                        return;
                     }
                 }
-                catch (Exception e) {
-                    e.printStackTrace();
-                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+
+            // Battery-friendly scheduling: only poll while screen is interactive (ACTION_SCREEN_ON resumes).
+            if (Common.isScreenInteractive(context)) {
                 setRepeating(context);
             }
         }
 
-        private void showNotification(Context context) throws ParseException {
+        private static void showNotification(Context context) throws ParseException {
             NotificationCompat.Builder builder = new NotificationCompat.Builder(context,
                     DATA_USAGE_WARNING_CHANNEL_ID);
             int triggerLevel = PreferenceManager.getDefaultSharedPreferences(context).getInt(DATA_WARNING_TRIGGER_LEVEL, 85);
-            Uri uri= RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
             builder.setContentTitle(context.getString(R.string.title_data_warning_notification))
                     .setContentText(context.getString(R.string.body_data_warning_notification, triggerLevel))
                     .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -259,22 +247,13 @@ public class DataUsageMonitor extends Service {
         private static void setRepeating(Context context) {
             if (!PreferenceManager.getDefaultSharedPreferences(context).getBoolean("data_usage_warning_shown", false)) {
                 Intent intent = new Intent(context, DataUsageMonitor.DataMonitor.class);
-                PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_ONE_SHOT|PendingIntent.FLAG_IMMUTABLE);
+                PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 AlarmManager alarmManager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
-//            int elapsedTime = PreferenceManager.getDefaultSharedPreferences(context)
-//                    .getInt(NOTIFICATION_REFRESH_INTERVAL, 6000);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    if (alarmManager.canScheduleExactAlarms()) {
-                        com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC, System.currentTimeMillis() + 30000, pendingIntent);
-                    }
-                    else  {
-                        Log.e(TAG, "setRefreshAlarm: permission SCHEDULE_EXACT_ALARM not granted" );
-                        Common.postAlarmPermissionDeniedNotification(context);
-                    }
-                }
-                else {
-                    com.drnoob.datamonitor.Common.setExactCompat(alarmManager, AlarmManager.RTC, System.currentTimeMillis() + 30000, pendingIntent);
-                }
+                // Check every 60s on mobile data, or every 5 min on Wi-Fi, with non-wakeup inexact window.
+                long delayMs = Common.isMobileDataConnected(context) ? 60_000L : 300_000L;
+                Common.setInexactCompat(alarmManager, AlarmManager.RTC,
+                        System.currentTimeMillis() + delayMs, 15_000L, pendingIntent);
             }
             else {
                 Log.d(TAG, "setRepeating: Stopping monitor");

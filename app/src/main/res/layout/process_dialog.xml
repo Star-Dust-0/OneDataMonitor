@@ -12,12 +12,12 @@
         android:background="@drawable/alert_dialog_background"
         android:layout_centerInParent="true">
 
-        <ProgressBar
+        <androidx.appcompat.widget.SeslProgressBar
             android:id="@+id/progress"
+            style="@style/Widget.AppCompat.ProgressBar.Large"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerHorizontal="true"
-            android:indeterminateTint="@color/primary"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"

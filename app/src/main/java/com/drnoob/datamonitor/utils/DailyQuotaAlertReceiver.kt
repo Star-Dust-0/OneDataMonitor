@@ -29,7 +29,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.preference.PreferenceManager
-import com.drnoob.datamonitor.Common.postAlarmPermissionDeniedNotification
+import com.drnoob.datamonitor.Common
 import com.drnoob.datamonitor.Common.postNotification
 import com.drnoob.datamonitor.R
 import com.drnoob.datamonitor.core.Values
@@ -40,56 +40,81 @@ import com.drnoob.datamonitor.core.Values.DATA_USAGE_WARNING_NOTIFICATION_ID
 import com.drnoob.datamonitor.core.Values.SESSION_TODAY
 import com.drnoob.datamonitor.utils.NetworkStatsHelper.getDeviceMobileDataUsage
 import java.util.Calendar
+import java.util.concurrent.Executors
 import kotlin.math.round
 
-class DailyQuotaAlertReceiver: BroadcastReceiver() {
+class DailyQuotaAlertReceiver : BroadcastReceiver() {
     companion object {
         private val TAG = DailyQuotaAlertReceiver::class.simpleName
+        private val executor = Executors.newSingleThreadExecutor()
     }
 
-    override fun onReceive(context: Context?, intent: Intent?) {
-        // The locale wrapper shadows the parameter: every string below is built from it.
-        val context = context?.let { LocaleHelper.wrap(it) } ?: return
-        // A revoked permission makes the read below throw, and a receiver that throws on every run
-        // fails where nobody sees it. Skip this run, say why, and leave the alarm alone: retrying in
-        // a loop would only fill the log.
-        if (!com.drnoob.datamonitor.Common.hasUsageAccess(context!!)) {
+    override fun onReceive(rawContext: Context?, intent: Intent?) {
+        val appContext = rawContext?.applicationContext ?: return
+        val pendingResult = goAsync()
+        executor.execute {
+            try {
+                handleQuotaCheck(appContext)
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+
+    private fun handleQuotaCheck(rawContext: Context) {
+        val context = LocaleHelper.wrap(rawContext)
+        if (!Common.hasUsageAccess(context)) {
             Log.w(TAG, "onReceive: usage access is missing, skipping the quota check")
             return
         }
-        val dataQuota = PreferenceManager.getDefaultSharedPreferences(context!!)
-            .getFloat(DATA_QUOTA, -1f)
         val preference = PreferenceManager.getDefaultSharedPreferences(context)
-        val selfIntent = Intent(context, this::class.java)
-        val pendingIntent =
-            PendingIntent.getBroadcast(context, 1000, selfIntent, PendingIntent.FLAG_IMMUTABLE)
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        if (preference.getBoolean(DATA_QUOTA_WARNING_SHOWN, false)) {
-            this.abortBroadcast
+        val dataQuota = preference.getFloat(DATA_QUOTA, -1f)
+        val selfIntent = Intent(context, DailyQuotaAlertReceiver::class.java)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context, 1000, selfIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        if (preference.getBoolean(DATA_QUOTA_WARNING_SHOWN, false)
+            || !preference.getBoolean("daily_quota_alert", false)
+        ) {
             alarmManager.cancel(pendingIntent)
+            return
         }
-        else {
-            if (dataQuota > 0) {
-                val dataUsage = round((getDeviceMobileDataUsage(context,
-                    SESSION_TODAY, -1)[2] / 1024f / 1024f) * 100) / 100
+
+        if (dataQuota > 0f) {
+            try {
+                val dataUsage = round(
+                    (getDeviceMobileDataUsage(context, SESSION_TODAY, -1)[2] / 1024f / 1024f) * 100
+                ) / 100
                 Log.d(TAG, "onReceive: usage: $dataUsage, quota: $dataQuota")
                 if (dataUsage >= dataQuota) {
                     showDataQuotaReachedAlert(context)
                     preference.edit().putBoolean(DATA_QUOTA_WARNING_SHOWN, true).apply()
                     val triggerMillis = getTriggerMillis(context)
-
                     val resetIntent = Intent(context, ResetDataQuotaAlert::class.java)
-                    val resetPendingIntent = PendingIntent.getBroadcast(context, 69, resetIntent, PendingIntent.FLAG_IMMUTABLE)
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, resetPendingIntent)
+                    val resetPendingIntent = PendingIntent.getBroadcast(
+                        context, 69, resetIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    Common.setExactAndAllowWhileIdleCompat(
+                        alarmManager, AlarmManager.RTC_WAKEUP, triggerMillis, resetPendingIntent
+                    )
                     Log.d(TAG, "onReceive: reset alarm set for: $triggerMillis")
-                }
-                else {
-                    alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        System.currentTimeMillis() + 60000,
-                        pendingIntent
+                } else {
+                    // Battery-friendly non-wakeup inexact window: 2 min on mobile data, 10 min on Wi-Fi/idle.
+                    val delayMs = if (Common.isScreenInteractive(context) && Common.isMobileDataConnected(context)) {
+                        120_000L
+                    } else {
+                        600_000L
+                    }
+                    Common.setInexactCompat(
+                        alarmManager, AlarmManager.RTC,
+                        System.currentTimeMillis() + delayMs, 30_000L, pendingIntent
                     )
                 }
+            } catch (e: Exception) {
+                Log.w(TAG, "onReceive: quota check failed", e)
             }
         }
     }
@@ -109,18 +134,13 @@ class DailyQuotaAlertReceiver: BroadcastReceiver() {
 
     private fun getTriggerMillis(context: Context): Long {
         val calendar = Calendar.getInstance()
-        val planType = PreferenceManager.getDefaultSharedPreferences(context)
-            .getString(Values.DATA_RESET, "null")
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val planType = prefs.getString(Values.DATA_RESET, "null")
         if (planType == Values.DATA_RESET_DAILY) {
-            val resetHour = PreferenceManager.getDefaultSharedPreferences(context)
-                .getInt(Values.DATA_RESET_HOUR, 0)
-            val resetMin = PreferenceManager.getDefaultSharedPreferences(context)
-                .getInt(Values.DATA_RESET_MIN, 0)
-            calendar[Calendar.HOUR_OF_DAY] = resetHour
-            calendar[Calendar.MINUTE] = resetMin
+            calendar[Calendar.HOUR_OF_DAY] = prefs.getInt(Values.DATA_RESET_HOUR, 0)
+            calendar[Calendar.MINUTE] = prefs.getInt(Values.DATA_RESET_MIN, 0)
             calendar[Calendar.SECOND] = 0
-        }
-        else {
+        } else {
             calendar[Calendar.HOUR_OF_DAY] = 0
             calendar[Calendar.MINUTE] = 0
             calendar[Calendar.SECOND] = 0
@@ -131,32 +151,25 @@ class DailyQuotaAlertReceiver: BroadcastReceiver() {
         return calendar.timeInMillis
     }
 
-    open class ResetDataQuotaAlert: BroadcastReceiver() {
+    open class ResetDataQuotaAlert : BroadcastReceiver() {
 
-        override fun onReceive(context: Context?, intent: Intent?) {
-            val context = context?.let { LocaleHelper.wrap(it) } ?: return
+        override fun onReceive(rawContext: Context?, intent: Intent?) {
+            val context = rawContext?.let { LocaleHelper.wrap(it) } ?: return
             Log.d(TAG, "onReceive: Restarting quota alert")
-            PreferenceManager.getDefaultSharedPreferences(context!!).edit()
-                .putBoolean(DATA_QUOTA_WARNING_SHOWN, false).apply()
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            prefs.edit().putBoolean(DATA_QUOTA_WARNING_SHOWN, false).apply()
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
             val alertIntent = Intent(context, DailyQuotaAlertReceiver::class.java)
-            val pendingIntent =PendingIntent.getBroadcast(context, 99, alertIntent, PendingIntent.FLAG_IMMUTABLE)
-            if (PreferenceManager.getDefaultSharedPreferences(context).getBoolean("daily_quota_alert", false)) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    if (alarmManager.canScheduleExactAlarms()) {
-                        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
-                            System.currentTimeMillis() + 60000, pendingIntent)
-                    }
-                    else {
-                        postAlarmPermissionDeniedNotification(context)
-                    }
-                }
-                else {
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
-                        System.currentTimeMillis() + 60000, pendingIntent)
-                }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context, 1000, alertIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            if (prefs.getBoolean("daily_quota_alert", false)) {
+                Common.setInexactCompat(
+                    alarmManager, AlarmManager.RTC,
+                    System.currentTimeMillis() + 60_000L, 30_000L, pendingIntent
+                )
             }
         }
-
     }
 }

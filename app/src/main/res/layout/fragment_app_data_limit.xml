@@ -16,8 +16,9 @@
     <!--        app:layout_constraintStart_toStartOf="parent"-->
     <!--        app:layout_constraintTop_toTopOf="parent" />-->
 
-    <ProgressBar
+    <androidx.appcompat.widget.SeslProgressBar
         android:id="@+id/load_apps_progress"
+        style="@style/Widget.AppCompat.ProgressBar.Large"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -35,7 +36,6 @@
         android:layout_marginEnd="@dimen/page_inset"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
-        android:elevation="1dp"
         android:hapticFeedbackEnabled="true"
         android:paddingTop="@dimen/margin_small"
         android:paddingBottom="24dp"
