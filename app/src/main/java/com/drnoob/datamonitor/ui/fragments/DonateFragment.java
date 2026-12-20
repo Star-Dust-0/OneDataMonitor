@@ -53,27 +53,9 @@ import android.widget.Toast;
 
 public class DonateFragment extends Fragment {
     private static final String TAG = DonateFragment.class.getSimpleName();
-    private ActivityResultLauncher<Intent> bhimResultLauncher;
 
     public DonateFragment() {
 
-    }
-
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        bhimResultLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                new ActivityResultCallback<ActivityResult>() {
-                    @Override
-                    public void onActivityResult(ActivityResult result) {
-                        if (result.getResultCode() == Activity.RESULT_OK) {
-                            Intent data = result.getData();
-                            Log.d(TAG, "onActivityResult: " + data.getStringExtra("response"));
-                        }
-                    }
-                }
-        );
     }
 
     @Nullable
@@ -88,6 +70,26 @@ public class DonateFragment extends Fragment {
     public static class Donate extends OneUiPreferenceFragment {
         Preference mBitcoin, mEthereum, mLitecoin, mMonero, mBhim;
         SemToast snackbar;
+        private ActivityResultLauncher<Intent> bhimResultLauncher;
+
+        @Override
+        public void onCreate(@Nullable Bundle savedInstanceState) {
+            super.onCreate(savedInstanceState);
+            bhimResultLauncher = registerForActivityResult(
+                    new ActivityResultContracts.StartActivityForResult(),
+                    new ActivityResultCallback<ActivityResult>() {
+                        @Override
+                        public void onActivityResult(ActivityResult result) {
+                            if (result.getResultCode() == Activity.RESULT_OK) {
+                                Intent data = result.getData();
+                                if (data != null) {
+                                    Log.d(TAG, "onActivityResult: " + data.getStringExtra("response"));
+                                }
+                            }
+                        }
+                    }
+            );
+        }
 
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
