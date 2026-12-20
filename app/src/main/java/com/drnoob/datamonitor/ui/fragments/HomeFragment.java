@@ -903,7 +903,7 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
         });
     }
 
-    private static void resetOverview() {
+    private void resetOverview() {
         mOverviewLoading.setAlpha(0.0f);
         mOverview.setAlpha(1.0f);
 

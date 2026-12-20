@@ -118,7 +118,7 @@ import android.widget.Toast;
 
 public class SetupFragment extends Fragment {
     private static final String TAG = SetupFragment.class.getSimpleName();
-    private Context mContext;
+    private static Context sAppContext;
 
     public SetupFragment() {
         // Required empty public constructor
@@ -143,7 +143,7 @@ public class SetupFragment extends Fragment {
         @Override
         public void onAttach(@NonNull Context context) {
             super.onAttach(context);
-            mContext = context;
+            sAppContext = context.getApplicationContext();
         }
 
         @Override
@@ -1273,8 +1273,11 @@ public class SetupFragment extends Fragment {
         }
 
         public static void pauseMonitor() {
+            if (sAppContext == null) {
+                return;
+            }
             try {
-                mContext.stopService(new Intent(mContext, DataUsageMonitor.class));
+                sAppContext.stopService(new Intent(sAppContext, DataUsageMonitor.class));
             }
             catch (Exception e) {
                 e.printStackTrace();
@@ -1282,7 +1285,10 @@ public class SetupFragment extends Fragment {
         }
 
         public static void resumeMonitor() {
-            mContext.startService(new Intent(mContext, DataUsageMonitor.class));
+            if (sAppContext == null) {
+                return;
+            }
+            sAppContext.startService(new Intent(sAppContext, DataUsageMonitor.class));
         }
 
         private void updateResetData() {
