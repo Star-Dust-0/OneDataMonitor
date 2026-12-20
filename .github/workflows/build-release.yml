@@ -110,31 +110,19 @@ jobs:
           name: OneDataMonitor-APK
           path: ${{ env.OUT_APK }}
 
+      # gh instead of softprops/action-gh-release: this repository's Actions policy allows only
+      # GitHub-owned and verified actions, and referencing a blocked action rejects the whole
+      # workflow before any job is created (startup_failure with zero jobs).
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release/1.1.6'
-        uses: softprops/action-gh-release@v3
-        with:
-          name: OneDataMonitor ${{ github.ref == 'refs/heads/release/1.1.6' && 'v1.1.6' || github.ref_name }}
-          tag_name: ${{ github.ref == 'refs/heads/release/1.1.6' && 'v1.1.6' || github.ref_name }}
-          target_commitish: main
-          body: |
-            ## OneDataMonitor v1.1.6
-
-            ### Battery and refresh optimisation
-            - Widget refresh now defaults to 5 minutes and uses inexact, non-wakeup Android alarms to reduce unnecessary device wakeups.
-            - Data-usage notifications now default to a 5-minute refresh interval and use inexact, non-wakeup scheduling.
-            - App data-limit monitoring now has a user-selectable interval: 1, 2, 5, 10 or 15 minutes (default: 5 minutes).
-            - Reduced redundant per-app network-usage queries and compare limits against raw byte counts, avoiding rounded-display threshold errors.
-            - Removed duplicate dynamic registrations of receivers already declared in the Android manifest.
-            - Existing saved widget and notification refresh preferences are preserved.
-
-            ### UI and compatibility
-            - Reused the existing OneUI Design RadioItemViewGroup for the app-monitor interval selector.
-            - Kept live network-speed updates at one-second intervals.
-            - Kept the existing app features and the separate total-plan quota warning monitor unchanged.
-
-            ### Scheduling note
-            - Inexact alarms are intentionally used for non-time-critical refreshes. Android may defer them during Doze or other power-saving states; refresh timing is therefore best-effort rather than exact.
-          files: ${{ env.OUT_APK }}
-          draft: false
-          prerelease: false
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          sha256sum "$OUT_APK" | awk '{print $1"  '"$OUT_APK"'"}' > "$OUT_APK.sha256"
+          gh release create "$RELEASE_TAG" "$OUT_APK" "$OUT_APK.sha256" \
+            --title "OneDataMonitor $RELEASE_TAG" \
+            --target main \
+            --notes "OneDataMonitor $RELEASE_TAG" \
+            --latest
