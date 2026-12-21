@@ -3,6 +3,25 @@
 All notable changes to OneDataMonitor will be documented in this file.
 
 
+## v1.3.0
+
+### Battery, RAM & SystemUI Stability (P0)
+- **Fixed `RemoteViews` Action Accumulation Leak**: Removed static `contentView` / `bigContentView` in `CompoundNotification` and instantiated fresh `RemoteViews` only when an update is actually posted, preventing unbounded `RemoteViews.mActions` growth over long uptime.
+- **Idle Suppression for 1-Second Notification Loops**: Added full state change-detection in `LiveNetworkMonitor` and `CompoundNotification` so identical ticks (e.g., idle `0 KB/s`) skip `postNotification(...)` and `setWhen(...)` completely, slashing SystemUI IPCs and battery wakeups.
+- **Eliminated Static Service/Builder Leaks & Hardened Loops**: Removed static `Service`/`Builder`/`ConnectivityManager` references (using `WeakReference` for receiver callbacks), ensured full cleanup in `onDestroy()`, and wrapped periodic ticks in `try/catch (Throwable)`.
+
+### CPU, GC & Threading Efficiency (P1)
+- **Background Thread Priority & Core Timeout**: Configured `AppExecutors` with `Process.THREAD_PRIORITY_BACKGROUND` and `allowCoreThreadTimeOut(true)` so background work stays on efficiency cores and idle threads wind down automatically.
+- **Zero Per-Second `SharedPreferences` Lookups & Primitive Byte Math**: Replaced `Long`/`Float` autoboxing with primitive `long`/`float` and cached hot-path preferences in `volatile` fields updated via `OnSharedPreferenceChangeListener`.
+- **Optimized `StatusBarIconRenderer`**: Hoisted `BOLD_SANS` `Typeface`, reused `Paint` via `ThreadLocal`, replaced regex `split("\\s+")` with `indexOf(' ')` parsing, and bounded `LruCache` to 32 entries.
+- **Removed Unnecessary `PackageManager.GET_META_DATA` Flags**: Switched `getInstalledApplications(PackageManager.GET_META_DATA)` to `getInstalledApplications(0)` in `MainActivity`, `AppPickerActivity`, and `AppDataLimitFragment`.
+
+### SQLite Singleton, Final `AsyncTask` Removal & Dependency Cleanup (P2)
+- **Singleton `DatabaseHandler`**: Added `DatabaseHandler.getInstance(Context)` backed by `ApplicationContext` and migrated all call sites to share a single `SQLiteOpenHelper` instance.
+- **100% `AsyncTask`-Free Codebase**: Migrated the last remaining `AsyncTask` subclasses (`ValidateURL` in `DiagnosticsSettingsFragment` and `SpeedTest` in `NetworkDiagnosticsFragment`) to `AppExecutors` with lifecycle/cancellation safety, and removed all remaining `AsyncTask` imports.
+- **Pruned Obsolete Dependencies**: Removed unused `androidx.legacy:legacy-support-v4` and `androidx.lifecycle:lifecycle-extensions` from `app/build.gradle`.
+
+
 ## v1.2.1
 
 ### Memory Leaks, Database & Dynamic Status-Bar Icons
