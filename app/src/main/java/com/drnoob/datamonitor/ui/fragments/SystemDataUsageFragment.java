@@ -31,7 +31,6 @@ import static com.drnoob.datamonitor.utils.NetworkStatsHelper.getDeviceWifiDataU
 
 import android.app.Activity;
 import android.content.Context;
-import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.util.Log;
@@ -179,7 +178,7 @@ public class SystemDataUsageFragment extends Fragment {
             if (!com.drnoob.datamonitor.Common.hasUsageAccess(appContext)) {
                 Log.e(TAG, "loadSystemAppsData: usage access missing, leaving the list empty");
             } else {
-                DatabaseHandler handler = new DatabaseHandler(appContext);
+                DatabaseHandler handler = DatabaseHandler.getInstance(appContext);
                 List<AppDataUsageModel> list = handler.getUsageList();
                 long deviceTotal = 0L;
                 try {

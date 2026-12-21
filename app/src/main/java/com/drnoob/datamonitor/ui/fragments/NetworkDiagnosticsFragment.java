@@ -46,7 +46,11 @@ import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
 import android.net.NetworkRequest;
 import android.net.TrafficStats;
-import android.os.AsyncTask;
+import com.drnoob.datamonitor.utils.AppExecutors;
+
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Base64;
@@ -263,7 +267,7 @@ public class NetworkDiagnosticsFragment extends Fragment {
                                                 );
 
                                                 if (getActivity() != null) {
-                                                    if (speedTest.getStatus() == AsyncTask.Status.FINISHED) {
+                                                    if (speedTest == null || speedTest.isFinished()) {
                                                         speedTest = new SpeedTest(requireActivity());
                                                     }
                                                     speedTest.execute();
@@ -422,8 +426,11 @@ public class NetworkDiagnosticsFragment extends Fragment {
     }
 
     @Keep
-    private class SpeedTest extends AsyncTask<Object, String, Object> {
-        private Activity activity;
+    private class SpeedTest {
+        private final Activity activity;
+        private final AtomicBoolean cancelled = new AtomicBoolean(false);
+        private final AtomicBoolean finished = new AtomicBoolean(false);
+        private volatile Future<?> taskFuture;
 
         long sentBefore;
         long sentAfter;
@@ -433,19 +440,41 @@ public class NetworkDiagnosticsFragment extends Fragment {
             this.activity = activity;
         }
 
-        @Override
-        protected void onPreExecute() {
-            Log.d(TAG, "onPreExecute: ");
-            super.onPreExecute();
+        public boolean isCancelled() {
+            return cancelled.get();
         }
 
-        @Override
-        protected Object doInBackground(Object[] objects) {
+        public boolean isFinished() {
+            return finished.get();
+        }
+
+        public void cancel(boolean mayInterruptIfRunning) {
+            cancelled.set(true);
+            Future<?> future = taskFuture;
+            if (future != null) {
+                future.cancel(mayInterruptIfRunning);
+            }
+        }
+
+        public void execute() {
+            Log.d(TAG, "execute: starting SpeedTest");
+            cancelled.set(false);
+            finished.set(false);
+            taskFuture = AppExecutors.io().submit(() -> {
+                Object result = runSpeedTest();
+                finished.set(true);
+                if (!isCancelled()) {
+                    AppExecutors.postMain(() -> onPostExecute(result));
+                }
+            });
+        }
+
+        private Object runSpeedTest() {
             if (isCancelled()) {
                 return null;
             }
             if (mIpResponse == null) {
-                activity.runOnUiThread(() -> onProgressUpdate("connection_error"));
+                AppExecutors.postMain(() -> onProgressUpdate("connection_error"));
                 return null;
             }
 
@@ -456,7 +485,7 @@ public class NetworkDiagnosticsFragment extends Fragment {
             mUploadSpeed = 0f;
             mLatency = 0L;
 
-            activity.runOnUiThread(() -> onProgressUpdate("download"));
+            AppExecutors.postMain(() -> onProgressUpdate("download"));
 
             String defaultDown = activity.getString(R.string.download_server_1_url);
             String defaultUp = activity.getString(R.string.upload_server_1_url);
@@ -604,8 +633,10 @@ public class NetworkDiagnosticsFragment extends Fragment {
             }
         }
 
-        @Override
         protected void onProgressUpdate(String... values) {
+            if (!isAdded() || getContext() == null) {
+                return;
+            }
             float speed, rotation;
             int meterDrawable;
             if (getContext() != null) {
@@ -786,12 +817,12 @@ public class NetworkDiagnosticsFragment extends Fragment {
                 }
             }
 
-            super.onProgressUpdate(values);
         }
 
-        @Override
         protected void onPostExecute(Object o) {
-            super.onPostExecute(o);
+            if (!isAdded() || getContext() == null) {
+                return;
+            }
             if (getContext() != null) {
                 if (o != null) {
                     if (o.toString().equals("complete")) {

@@ -82,7 +82,6 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.net.Uri;
-import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
@@ -288,7 +287,7 @@ public class MainActivity extends AppCompatActivity {
                     return true;
                 });
 
-                DatabaseHandler databaseHandler = new DatabaseHandler(MainActivity.this);
+                DatabaseHandler databaseHandler = DatabaseHandler.getInstance(MainActivity.this);
                 if (databaseHandler.getUsageList() != null && databaseHandler.getUsageList().size() > 0) {
 
                 } else {
@@ -786,7 +785,7 @@ public class MainActivity extends AppCompatActivity {
                 Log.d(TAG, "FetchApps: checking applications");
                 PackageManager packageManager = mContext.getPackageManager();
                 List<ApplicationInfo> allApps = packageManager.getInstalledApplications(0);
-                DatabaseHandler databaseHandler = new DatabaseHandler(mContext);
+                DatabaseHandler databaseHandler = DatabaseHandler.getInstance(mContext);
 
                 for (ApplicationInfo applicationInfo : allApps) {
                     boolean isSystem = (applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
@@ -841,7 +840,7 @@ public class MainActivity extends AppCompatActivity {
                     long totalSystemReceived = 0L;
                     int date = PreferenceManager.getDefaultSharedPreferences(mContext).getInt(DATA_RESET_DATE, 1);
 
-                    DatabaseHandler handler = new DatabaseHandler(mContext);
+                    DatabaseHandler handler = DatabaseHandler.getInstance(mContext);
                     List<AppDataUsageModel> list = handler.getUsageList();
 
                     long deviceTotal = 0L;

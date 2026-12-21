@@ -32,7 +32,6 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -150,7 +149,7 @@ public class AppDataLimitFragment extends Fragment {
 
         itemTouchHelper = null;
 
-        DatabaseHandler handler = new DatabaseHandler(getContext());
+        DatabaseHandler handler = DatabaseHandler.getInstance(requireContext());
         try {
             if (handler.getUsageList() != null && handler.getUsageList().size() > 0) {
                 list = handler.getUsageList();
@@ -778,7 +777,6 @@ public class AppDataLimitFragment extends Fragment {
                                     startMonitorIfNeeded();
                                 }
 
-//                                DatabaseHandler handler = new DatabaseHandler(getContext());
 //                                handler.createAppDataMonitorList(mAdapter.getSelectedAppModel());
 
                             }

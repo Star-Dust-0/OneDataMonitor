@@ -28,7 +28,6 @@ import android.animation.AnimatorListenerAdapter;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
@@ -199,7 +198,7 @@ public class AppPickerActivity extends AppCompatActivity {
     }
 
     private void refreshAppsList() {
-        DatabaseHandler handler = new DatabaseHandler(AppPickerActivity.this);
+        DatabaseHandler handler = DatabaseHandler.getInstance(AppPickerActivity.this);
         try {
             if (handler.getUsageList() != null && !handler.getUsageList().isEmpty()) {
                 for (AppDataUsageModel model : handler.getUsageList()) {

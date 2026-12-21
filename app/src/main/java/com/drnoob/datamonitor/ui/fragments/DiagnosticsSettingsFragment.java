@@ -27,7 +27,11 @@ import static com.drnoob.datamonitor.core.Values.DIAGNOSTICS_UPLOAD_URL_SUMMARY;
 
 import android.content.Context;
 import android.content.DialogInterface;
-import android.os.AsyncTask;
+import com.drnoob.datamonitor.utils.AppExecutors;
+
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.LayoutInflater;
@@ -317,15 +321,28 @@ public class DiagnosticsSettingsFragment extends OneUiPreferenceFragment {
         uploadServer.setSummary(uploadSummary);
     }
 
-    private class ValidateURL extends AsyncTask<Object, String, String> {
-        private Context context;
-        private int type;
-        private String url;
-        private View dialogView;
+    private ValidateURL activeValidation;
+
+    @Override
+    public void onDestroyView() {
+        if (activeValidation != null) {
+            activeValidation.cancel(true);
+            activeValidation = null;
+        }
+        super.onDestroyView();
+    }
+
+    private class ValidateURL {
+        private final Context context;
+        private final int type;
+        private final String url;
+        private final View dialogView;
+        private final OneUiSheet dialog;
         private ProcessDialog processDialog;
-        private OneUiSheet dialog;
-        private EditText customURLInput;
-        private long startTime, endTime;
+        private final AtomicBoolean cancelled = new AtomicBoolean(false);
+        private final AtomicBoolean delivered = new AtomicBoolean(false);
+        private volatile Future<?> taskFuture;
+        private volatile SpeedTestSocket speedTestSocket;
 
         public View getDialogView() {
             return dialogView;
@@ -339,99 +356,120 @@ public class DiagnosticsSettingsFragment extends OneUiPreferenceFragment {
             this.dialog = dialog;
         }
 
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
-            if (processDialog == null) {
-                processDialog = new ProcessDialog(context, true, new DialogInterface.OnCancelListener() {
-                    @Override
-                    public void onCancel(DialogInterface dialogInterface) {
-                        ValidateURL.this.cancel(true);
-                    }
-                });
+        public void cancel(boolean mayInterruptIfRunning) {
+            cancelled.set(true);
+            SpeedTestSocket socket = speedTestSocket;
+            if (socket != null) {
+                try {
+                    socket.forceStopTask();
+                } catch (Exception ignored) {
+                }
             }
-            processDialog.show();
-            startTime = System.currentTimeMillis();
+            Future<?> future = taskFuture;
+            if (future != null) {
+                future.cancel(mayInterruptIfRunning);
+            }
+            AppExecutors.postMain(() -> {
+                if (processDialog != null && processDialog.isShowing()) {
+                    try {
+                        processDialog.dismiss();
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
         }
 
-        @Override
-        protected String doInBackground(Object[] objects) {
-            SpeedTestSocket speedTestSocket = new SpeedTestSocket();
-            if (URLUtil.isValidUrl(url)) {
-                if (type == TYPE_DOWNLOAD_URL) {
-                    speedTestSocket.startFixedDownload(url, 1500);
+        public void execute() {
+            if (activeValidation != null && activeValidation != this) {
+                activeValidation.cancel(true);
+            }
+            activeValidation = this;
+
+            if (processDialog == null) {
+                processDialog = new ProcessDialog(context, true, dialogInterface -> cancel(true));
+            }
+            processDialog.show();
+
+            taskFuture = AppExecutors.io().submit(() -> {
+                if (cancelled.get()) {
+                    return;
                 }
-                else if (type == TYPE_UPLOAD_URL) {
-                    String fileName = SpeedTestUtils.generateFileName() + ".txt";
-                    speedTestSocket.startFixedUpload(url + fileName, 10000000, 1500, 200);
+                if (!URLUtil.isValidUrl(url)) {
+                    deliverResult("invalid");
+                    return;
                 }
-                speedTestSocket.addSpeedTestListener(new ISpeedTestListener() {
+                SpeedTestSocket socket = new SpeedTestSocket();
+                speedTestSocket = socket;
+                socket.addSpeedTestListener(new ISpeedTestListener() {
                     @Override
                     public void onCompletion(SpeedTestReport report) {
-                        onPostExecute("valid");
-                        return;
+                        deliverResult("valid");
                     }
 
                     @Override
                     public void onProgress(float percent, SpeedTestReport report) {
-
                     }
 
                     @Override
                     public void onError(SpeedTestError speedTestError, String errorMessage) {
-                        onPostExecute("invalid");
-                        return;
+                        deliverResult("invalid");
                     }
                 });
-            }
-            else {
-                return "invalid";
-            }
-            return null;
+                if (type == TYPE_DOWNLOAD_URL) {
+                    socket.startFixedDownload(url, 1500);
+                } else if (type == TYPE_UPLOAD_URL) {
+                    String fileName = SpeedTestUtils.generateFileName() + ".txt";
+                    socket.startFixedUpload(url + fileName, 10000000, 1500, 200);
+                }
+            });
         }
 
-        @Override
-        protected void onPostExecute(String s) {
-            super.onPostExecute(s);
-            if (s != null) {
-                SemToast snackbar;
-                if (s.equalsIgnoreCase("valid")) {
-                    if (type == TYPE_DOWNLOAD_URL) {
-                        PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                                .putString(Values.DIAGNOSTICS_DOWNLOAD_URL, url)
-                                .putString(DIAGNOSTICS_DOWNLOAD_URL_SUMMARY, url)
-                                .putInt(DIAGNOSTICS_DOWNLOAD_URL_INDEX, -1)
-                                .apply();
-                    }
-                    else if (type == TYPE_UPLOAD_URL) {
-                        PreferenceManager.getDefaultSharedPreferences(getContext()).edit()
-                                .putString(Values.DIAGNOSTICS_UPLOAD_URL, url)
-                                .putString(DIAGNOSTICS_UPLOAD_URL_SUMMARY, url)
-                                .putInt(DIAGNOSTICS_UPLOAD_URL_INDEX, -1)
-                                .apply();
-                    }
-                    getActivity().runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            refreshSummary();
-                        }
-                    });
-                    dialog.dismiss();
-                    snackbar = SemToast.makeText(getView().getContext(), context.getString(R.string.label_custom_server_save_success), Toast.LENGTH_SHORT);
-                }
-                else if (s.equalsIgnoreCase("invalid")) {
-                    snackbar = SemToast.makeText(getDialogView().getRootView().getContext(), context.getString(R.string.error_invaliid_url), Toast.LENGTH_SHORT);
-                }
-                else {
-                    snackbar = SemToast.makeText(getDialogView().getRootView().getContext(), context.getString(R.string.error_url_verification_failed), Toast.LENGTH_SHORT);
-                }
-                processDialog.dismiss();
-                processDialog.cancel();
-                snackbar.show();
+        private void deliverResult(String result) {
+            if (cancelled.get() || !delivered.compareAndSet(false, true)) {
+                return;
             }
-            else {
+            AppExecutors.postMain(() -> onResult(result));
+        }
 
+        private void onResult(String s) {
+            if (processDialog != null) {
+                try {
+                    processDialog.dismiss();
+                    processDialog.cancel();
+                } catch (Exception ignored) {
+                }
             }
+            if (cancelled.get() || !isAdded() || getContext() == null || s == null) {
+                return;
+            }
+            SemToast snackbar;
+            if (s.equalsIgnoreCase("valid")) {
+                if (type == TYPE_DOWNLOAD_URL) {
+                    PreferenceManager.getDefaultSharedPreferences(requireContext()).edit()
+                            .putString(Values.DIAGNOSTICS_DOWNLOAD_URL, url)
+                            .putString(DIAGNOSTICS_DOWNLOAD_URL_SUMMARY, url)
+                            .putInt(DIAGNOSTICS_DOWNLOAD_URL_INDEX, -1)
+                            .apply();
+                } else if (type == TYPE_UPLOAD_URL) {
+                    PreferenceManager.getDefaultSharedPreferences(requireContext()).edit()
+                            .putString(Values.DIAGNOSTICS_UPLOAD_URL, url)
+                            .putString(DIAGNOSTICS_UPLOAD_URL_SUMMARY, url)
+                            .putInt(DIAGNOSTICS_UPLOAD_URL_INDEX, -1)
+                            .apply();
+                }
+                refreshSummary();
+                if (dialog != null && dialog.isShowing()) {
+                    dialog.dismiss();
+                }
+                View rootView = getView();
+                Context toastCtx = rootView != null ? rootView.getContext() : requireContext();
+                snackbar = SemToast.makeText(toastCtx, context.getString(R.string.label_custom_server_save_success), Toast.LENGTH_SHORT);
+            } else if (s.equalsIgnoreCase("invalid")) {
+                snackbar = SemToast.makeText(getDialogView().getRootView().getContext(), context.getString(R.string.error_invaliid_url), Toast.LENGTH_SHORT);
+            } else {
+                snackbar = SemToast.makeText(getDialogView().getRootView().getContext(), context.getString(R.string.error_url_verification_failed), Toast.LENGTH_SHORT);
+            }
+            snackbar.show();
         }
     }
 }
