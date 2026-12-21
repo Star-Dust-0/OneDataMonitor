@@ -24,8 +24,6 @@ import static com.drnoob.datamonitor.core.Values.NETWORK_SIGNAL_CHANNEL_ID;
 import static com.drnoob.datamonitor.core.Values.NETWORK_SIGNAL_NOTIFICATION_GROUP;
 import static com.drnoob.datamonitor.core.Values.NETWORK_SIGNAL_NOTIFICATION_ID;
 
-import android.app.ForegroundServiceStartNotAllowedException;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.BroadcastReceiver;
@@ -57,6 +55,8 @@ import androidx.preference.PreferenceManager;
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.ui.activities.MainActivity;
 
+import java.lang.ref.WeakReference;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -67,29 +67,46 @@ public class LiveNetworkMonitor extends Service {
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(LocaleHelper.wrap(newBase));
     }
+
     private static final String TAG = LiveNetworkMonitor.class.getSimpleName();
 
-    private static ScheduledFuture<?> mScheduledTask;
-    public static Long previousTotalBytes, previousUpBytes, previousDownBytes;
-    private Intent mActivityIntent;
-    private static PendingIntent mActivityPendingIntent;
-    private static NotificationCompat.Builder mBuilder;
-    private static LiveNetworkReceiver liveNetworkReceiver = new LiveNetworkReceiver();
-    private static boolean isNetworkConnected;
-    private NetworkChangeMonitor mNetworkChangeMonitor;
-    private static boolean isTaskPaused = false;
-    private static boolean isLiveNetworkReceiverRegistered = false;
     public static volatile boolean isServiceRunning;
-    private static LiveNetworkMonitor mLiveNetworkMonitor;
-    private static final ConcurrentHashMap<Network, LinkProperties> linkPropertiesHashMap = new ConcurrentHashMap<>();
-    private static boolean serviceRestart = true;
-    private static ConnectivityManager connectivityManager;
+    private static volatile WeakReference<LiveNetworkMonitor> sInstanceRef = new WeakReference<>(null);
 
-    private static synchronized void cancelScheduledTask() {
+    private ScheduledFuture<?> mScheduledTask;
+    public Long previousTotalBytes, previousUpBytes, previousDownBytes;
+    private Intent mActivityIntent;
+    private PendingIntent mActivityPendingIntent;
+    private NotificationCompat.Builder mBuilder;
+    private final LiveNetworkReceiver liveNetworkReceiver = new LiveNetworkReceiver();
+    private volatile boolean isNetworkConnected;
+    private NetworkChangeMonitor mNetworkChangeMonitor;
+    private volatile boolean isTaskPaused = false;
+    private volatile boolean isLiveNetworkReceiverRegistered = false;
+    private final ConcurrentHashMap<Network, LinkProperties> linkPropertiesHashMap = new ConcurrentHashMap<>();
+    private volatile boolean serviceRestart = true;
+    private ConnectivityManager connectivityManager;
+
+    // Last posted notification state for idle/change-detection suppression
+    private String lastSpeedText;
+    private String lastDownText;
+    private String lastUpText;
+    private String lastIconKey;
+    private Boolean lastLockscreenVisibility;
+
+    private synchronized void cancelScheduledTask() {
         if (mScheduledTask != null) {
             mScheduledTask.cancel(false);
             mScheduledTask = null;
         }
+    }
+
+    private synchronized void resetLastPostedState() {
+        lastSpeedText = null;
+        lastDownText = null;
+        lastUpText = null;
+        lastIconKey = null;
+        lastLockscreenVisibility = null;
     }
 
     @Nullable
@@ -105,18 +122,17 @@ public class LiveNetworkMonitor extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        // Service is started here
-        mLiveNetworkMonitor = this;
+        sInstanceRef = new WeakReference<>(this);
+        resetLastPostedState();
         connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
 
-        previousDownBytes = 0l;
-        previousUpBytes = 0l;
+        previousDownBytes = 0L;
+        previousUpBytes = 0L;
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || isVPNConnected(this)) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || isVPNConnected()) {
             previousUpBytes = TrafficStats.getTotalTxBytes();
             previousDownBytes = TrafficStats.getTotalRxBytes();
-        }
-        else {
+        } else {
             synchronized (linkPropertiesHashMap) {
                 for (LinkProperties linkProperties : linkPropertiesHashMap.values()) {
                     final String iface = linkProperties.getInterfaceName();
@@ -136,8 +152,7 @@ public class LiveNetworkMonitor extends Service {
         mActivityIntent.setComponent(new ComponentName(getPackageName(), MainActivity.class.getName()));
         mActivityPendingIntent = PendingIntent.getActivity(this, 0, mActivityIntent,
                 PendingIntent.FLAG_IMMUTABLE);
-        mBuilder = new NotificationCompat.Builder(this,
-                NETWORK_SIGNAL_CHANNEL_ID);
+        mBuilder = new NotificationCompat.Builder(this, NETWORK_SIGNAL_CHANNEL_ID);
         mNetworkChangeMonitor = new NetworkChangeMonitor(this);
         mNetworkChangeMonitor.startMonitor();
 
@@ -170,114 +185,124 @@ public class LiveNetworkMonitor extends Service {
             return;
         }
 
-        cancelScheduledTask();
-        mScheduledTask = AppExecutors.scheduled().scheduleAtFixedRate(() -> {
-            boolean isEnabled = PreferenceManager.getDefaultSharedPreferences(LiveNetworkMonitor.this)
-                    .getBoolean("network_signal_notification", false);
-            boolean isCombined = PreferenceManager.getDefaultSharedPreferences(LiveNetworkMonitor.this)
-                    .getBoolean("combine_notifications", false);
-            if (isEnabled && !isCombined) {
-                updateNotification(LiveNetworkMonitor.this, false);
-            } else {
-                Log.d(TAG, "run: aborted");
-                cancelScheduledTask();
-                if (mLiveNetworkMonitor != null) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                        mLiveNetworkMonitor.stopForeground(Service.STOP_FOREGROUND_REMOVE);
-                    } else {
-                        mLiveNetworkMonitor.stopForeground(true);
-                    }
-                    mLiveNetworkMonitor.stopSelf();
-                }
-                stopService(new Intent(LiveNetworkMonitor.this, LiveNetworkMonitor.class));
-            }
-        }, 0, 1, TimeUnit.SECONDS);
+        startScheduledLoop(false);
 
         if (!isLiveNetworkReceiverRegistered && !isTaskPaused) {
             Log.d(TAG, "onCreate: registering LiveNetworkReceiver");
-            registerNetworkReceiver(mLiveNetworkMonitor);
+            registerNetworkReceiver();
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NETWORK_SIGNAL_NOTIFICATION_ID, mBuilder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-            }
-            else {
+            } else {
                 startForeground(NETWORK_SIGNAL_NOTIFICATION_ID, mBuilder.build());
             }
             isServiceRunning = true;
+        } catch (Exception e) {
+            Log.e(TAG, "onCreate: startForeground failed", e);
         }
-        catch (Exception e) {
-            e.printStackTrace();
-        }
+    }
+
+    private void startScheduledLoop(boolean restart) {
+        serviceRestart = restart;
+        resetLastPostedState();
+        cancelScheduledTask();
+        mScheduledTask = AppExecutors.scheduled().scheduleAtFixedRate(() -> {
+            try {
+                boolean isEnabled = PreferenceManager.getDefaultSharedPreferences(LiveNetworkMonitor.this)
+                        .getBoolean("network_signal_notification", false);
+                boolean isCombined = PreferenceManager.getDefaultSharedPreferences(LiveNetworkMonitor.this)
+                        .getBoolean("combine_notifications", false);
+                if (isEnabled && !isCombined) {
+                    updateNotification(serviceRestart);
+                    serviceRestart = false;
+                } else {
+                    Log.d(TAG, "run: aborted");
+                    cancelScheduledTask();
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        stopForeground(Service.STOP_FOREGROUND_REMOVE);
+                    } else {
+                        stopForeground(true);
+                    }
+                    stopSelf();
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "tick failed", t);
+            }
+        }, 0, 1, TimeUnit.SECONDS);
     }
 
     @Override
     public void onDestroy() {
-        // Always release callbacks, receivers, and scheduled tasks to avoid leaks.
+        cancelScheduledTask();
         if (mNetworkChangeMonitor != null) {
             mNetworkChangeMonitor.stopMonitor();
+            mNetworkChangeMonitor = null;
         }
         unregisterNetworkReceiver();
-        cancelScheduledTask();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(Service.STOP_FOREGROUND_REMOVE);
         } else {
             stopForeground(true);
         }
         isServiceRunning = false;
-        mLiveNetworkMonitor = null;
+        mBuilder = null;
+        connectivityManager = null;
+        sInstanceRef.clear();
         Log.d(TAG, "onDestroy: stopped");
         super.onDestroy();
     }
 
-    private static void registerNetworkReceiver(Context context) {
+    private void registerNetworkReceiver() {
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
         intentFilter.addAction(Intent.ACTION_SCREEN_OFF);
         intentFilter.setPriority(100);
         if (!isLiveNetworkReceiverRegistered) {
-            context.getApplicationContext().registerReceiver(liveNetworkReceiver, intentFilter);
+            getApplicationContext().registerReceiver(liveNetworkReceiver, intentFilter);
             isLiveNetworkReceiverRegistered = true;
             Log.d(TAG, "registerNetworkReceiver: registered");
         }
     }
 
-    private static void unregisterNetworkReceiver() {
+    private void unregisterNetworkReceiver() {
+        if (!isLiveNetworkReceiverRegistered) {
+            return;
+        }
         try {
-            mLiveNetworkMonitor.getApplicationContext().unregisterReceiver(liveNetworkReceiver);
+            getApplicationContext().unregisterReceiver(liveNetworkReceiver);
             isLiveNetworkReceiverRegistered = false;
             Log.d(TAG, "unregisterNetworkReceive: stopped");
         } catch (Exception e) {
+            isLiveNetworkReceiverRegistered = false;
             e.printStackTrace();
         }
     }
 
-    private static void updateNotification(Context context, boolean serviceRestart) {
-        // Update notification text here
+    private void updateNotification(boolean isRestart) {
+        Context context = this;
         String[] speeds;
         NotificationManagerCompat managerCompat = NotificationManagerCompat.from(context);
-        NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 
         boolean showOnLockscreen = PreferenceManager.getDefaultSharedPreferences(context)
                 .getBoolean("lockscreen_notification", false);
 
         if (isNetworkConnected) {
             if (!isLiveNetworkReceiverRegistered) {
-                registerNetworkReceiver(context);
+                registerNetworkReceiver();
             }
-            if (serviceRestart) {
+            if (isRestart) {
                 updateInitialData();
             }
 
-            Long currentUpBytes = 0l;
-            Long currentDownBytes = 0l;
+            Long currentUpBytes = 0L;
+            Long currentDownBytes = 0L;
 
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || isVPNConnected(context)) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || isVPNConnected()) {
                 currentUpBytes = TrafficStats.getTotalTxBytes();
                 currentDownBytes = TrafficStats.getTotalRxBytes();
-            }
-            else {
+            } else {
                 synchronized (linkPropertiesHashMap) {
                     for (LinkProperties linkProperties : linkPropertiesHashMap.values()) {
                         final String iface = linkProperties.getInterfaceName();
@@ -296,10 +321,10 @@ public class LiveNetworkMonitor extends Service {
             Long downSpeed = currentDownBytes - previousDownBytes;
 
             if (upSpeed < 0) {
-                upSpeed = 0l;
+                upSpeed = 0L;
             }
             if (downSpeed < 0) {
-                downSpeed = 0l;
+                downSpeed = 0L;
             }
 
             Long totalSpeed = upSpeed + downSpeed;
@@ -314,12 +339,11 @@ public class LiveNetworkMonitor extends Service {
                     .getBoolean("auto_hide_network_speed", false);
             if (autoHide) {
                 cancelScheduledTask();
-                if (mLiveNetworkMonitor != null) {
-                    mLiveNetworkMonitor.stopForeground(true);
-                }
+                stopForeground(true);
                 if (isLiveNetworkReceiverRegistered) {
                     unregisterNetworkReceiver();
                 }
+                resetLastPostedState();
                 isTaskPaused = true;
                 return;
             } else {
@@ -327,10 +351,20 @@ public class LiveNetworkMonitor extends Service {
             }
         }
 
+        String iconKey = "speed:" + speeds[2];
+
+        // Idle suppression: skip NotificationManager IPC when state is unchanged
+        if (Objects.equals(lastSpeedText, speeds[2])
+                && Objects.equals(lastDownText, speeds[1])
+                && Objects.equals(lastUpText, speeds[0])
+                && Objects.equals(lastIconKey, iconKey)
+                && Objects.equals(lastLockscreenVisibility, showOnLockscreen)) {
+            return;
+        }
+
         IconCompat icon = StatusBarIconRenderer.createSpeedIcon(context, speeds[2]);
         if (mBuilder == null) {
-            mBuilder = new NotificationCompat.Builder(context,
-                    NETWORK_SIGNAL_CHANNEL_ID);
+            mBuilder = new NotificationCompat.Builder(context, NETWORK_SIGNAL_CHANNEL_ID);
         }
         mBuilder.setSmallIcon(icon);
         mBuilder.setContentTitle(context.getString(R.string.network_speed_title, speeds[2]));
@@ -346,12 +380,16 @@ public class LiveNetworkMonitor extends Service {
         }
 
         postNotification(context, managerCompat, mBuilder, NETWORK_SIGNAL_NOTIFICATION_ID);
-
+        lastSpeedText = speeds[2];
+        lastDownText = speeds[1];
+        lastUpText = speeds[0];
+        lastIconKey = iconKey;
+        lastLockscreenVisibility = showOnLockscreen;
     }
 
-    private static boolean isVPNConnected(Context context) {
+    private boolean isVPNConnected() {
         if (connectivityManager == null) {
-            connectivityManager = (ConnectivityManager) context.getSystemService(CONNECTIVITY_SERVICE);
+            connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
         }
         if (connectivityManager == null) {
             return false;
@@ -362,7 +400,7 @@ public class LiveNetworkMonitor extends Service {
                 networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
     }
 
-    private static void updateInitialData() {
+    private void updateInitialData() {
         long up = 0L;
         long down = 0L;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -385,15 +423,30 @@ public class LiveNetworkMonitor extends Service {
         previousTotalBytes = previousDownBytes + previousUpBytes;
     }
 
+    private void pauseOnScreenOff() {
+        cancelScheduledTask();
+        isServiceRunning = false;
+    }
+
+    private void resumeOnScreenOn() {
+        if (!isServiceRunning) {
+            if (!isLiveNetworkReceiverRegistered) {
+                registerNetworkReceiver();
+            }
+            startScheduledLoop(false);
+            isServiceRunning = true;
+        }
+    }
+
     private class NetworkChangeMonitor extends ConnectivityManager.NetworkCallback {
         final NetworkRequest networkRequest;
 
-        private ConnectivityManager connectivityManager;
-        private Context context;
+        private ConnectivityManager cm;
+        private final Context context;
 
         public NetworkChangeMonitor(Context context) {
-            this.context = context;
-            connectivityManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            this.context = context.getApplicationContext();
+            cm = (ConnectivityManager) this.context.getSystemService(Context.CONNECTIVITY_SERVICE);
             networkRequest = new NetworkRequest.Builder()
                     .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
                     .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
@@ -402,12 +455,12 @@ public class LiveNetworkMonitor extends Service {
         }
 
         public void startMonitor() {
-            if (connectivityManager == null) {
-                connectivityManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
             }
-            if (connectivityManager != null) {
+            if (cm != null) {
                 try {
-                    connectivityManager.registerNetworkCallback(networkRequest, this);
+                    cm.registerNetworkCallback(networkRequest, this);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
@@ -415,12 +468,12 @@ public class LiveNetworkMonitor extends Service {
         }
 
         public void stopMonitor() {
-            if (connectivityManager == null) {
-                connectivityManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
             }
-            if (connectivityManager != null) {
+            if (cm != null) {
                 try {
-                    connectivityManager.unregisterNetworkCallback(this);
+                    cm.unregisterNetworkCallback(this);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
@@ -432,18 +485,17 @@ public class LiveNetworkMonitor extends Service {
             super.onAvailable(network);
             isNetworkConnected = true;
 
-            if (isTaskPaused && mLiveNetworkMonitor != null) {
+            if (isTaskPaused && mBuilder != null) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     try {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                            mLiveNetworkMonitor.startForeground(
+                            startForeground(
                                     NETWORK_SIGNAL_NOTIFICATION_ID,
                                     mBuilder.build(),
                                     ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
                             );
-                        }
-                        else {
-                            mLiveNetworkMonitor.startForeground(NETWORK_SIGNAL_NOTIFICATION_ID, mBuilder.build());
+                        } else {
+                            startForeground(NETWORK_SIGNAL_NOTIFICATION_ID, mBuilder.build());
                         }
                     } catch (Exception e) {
                         e.printStackTrace();
@@ -451,11 +503,11 @@ public class LiveNetworkMonitor extends Service {
                                 SemToast.makeText(context, context.getString(R.string.error_network_monitor_start),
                                         Toast.LENGTH_LONG).show());
                     }
+                } else {
+                    startForeground(NETWORK_SIGNAL_NOTIFICATION_ID, mBuilder.build());
                 }
-                else {
-                    mLiveNetworkMonitor.startForeground(NETWORK_SIGNAL_NOTIFICATION_ID, mBuilder.build());
-                }
-                restartService(context, false, true);
+                startScheduledLoop(true);
+                isServiceRunning = true;
                 isTaskPaused = false;
             }
         }
@@ -472,26 +524,6 @@ public class LiveNetworkMonitor extends Service {
             super.onLinkPropertiesChanged(network, linkProperties);
             linkPropertiesHashMap.put(network, linkProperties);
         }
-    }
-
-    public static void restartService(Context context, boolean startReceiver, boolean restart) {
-        if (startReceiver && !isLiveNetworkReceiverRegistered) {
-            registerNetworkReceiver(context);
-        }
-        serviceRestart = restart;
-        cancelScheduledTask();
-        final Context appContext = context.getApplicationContext();
-        mScheduledTask = AppExecutors.scheduled().scheduleAtFixedRate(() -> {
-            if (PreferenceManager.getDefaultSharedPreferences(appContext)
-                    .getBoolean("network_signal_notification", false)) {
-                updateNotification(appContext, serviceRestart);
-                serviceRestart = false;
-            } else {
-                cancelScheduledTask();
-                appContext.stopService(new Intent(appContext, LiveNetworkMonitor.class));
-            }
-        }, 0, 1, TimeUnit.SECONDS);
-        isServiceRunning = true;
     }
 
     private static String[] formatNetworkSpeed(Long upSpeed, Long downSpeed, Long totalSpeed) {
@@ -550,15 +582,15 @@ public class LiveNetworkMonitor extends Service {
 
         @Override
         public void onReceive(Context context, Intent intent) {
+            LiveNetworkMonitor service = sInstanceRef.get();
+            if (service == null || intent == null) {
+                return;
+            }
             if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
                 // Screen turned off. Pause scheduled task.
-                cancelScheduledTask();
-                isServiceRunning = false;
-            }
-            else {
-                if (!isServiceRunning) {
-                    restartService(context, true, false);
-                }
+                service.pauseOnScreenOff();
+            } else {
+                service.resumeOnScreenOn();
             }
         }
     }
