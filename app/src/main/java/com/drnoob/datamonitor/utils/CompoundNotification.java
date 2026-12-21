@@ -41,6 +41,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
@@ -88,7 +89,7 @@ public class CompoundNotification extends Service {
     private static volatile WeakReference<CompoundNotification> sInstanceRef = new WeakReference<>(null);
 
     private ScheduledFuture<?> mScheduledTask;
-    public Long previousTotalBytes, previousUpBytes, previousDownBytes;
+    public long previousTotalBytes, previousUpBytes, previousDownBytes;
     private Intent mActivityIntent;
     private PendingIntent mActivityPendingIntent;
     private NotificationCompat.Builder mBuilder;
@@ -103,6 +104,62 @@ public class CompoundNotification extends Service {
     private final ConcurrentHashMap<Network, LinkProperties> linkPropertiesHashMap = new ConcurrentHashMap<>();
     private volatile boolean serviceRestart = true;
 
+    // Cached hot-path SharedPreferences values updated via listener (zero per-second lookups)
+    private SharedPreferences sharedPreferences;
+    private volatile boolean prefCombineNotifications;
+    private volatile boolean prefLockscreenNotification;
+    private volatile boolean prefAutoHideNetworkSpeed;
+    private volatile boolean prefShowMobileData = true;
+    private volatile boolean prefShowWifi = true;
+    private volatile String prefCombinedNotificationIcon = ICON_NETWORK_SPEED;
+    private volatile int prefRefreshIntervalSec = 300;
+    private volatile float prefDataLimit = -1f;
+
+    private final SharedPreferences.OnSharedPreferenceChangeListener prefChangeListener = (prefs, key) -> {
+        if (key == null) {
+            refreshCachedPrefs(prefs);
+            resetLastPostedState();
+            return;
+        }
+        switch (key) {
+            case "combine_notifications":
+                prefCombineNotifications = prefs.getBoolean("combine_notifications", false);
+                break;
+            case "lockscreen_notification":
+                prefLockscreenNotification = prefs.getBoolean("lockscreen_notification", false);
+                resetLastPostedState();
+                break;
+            case "auto_hide_network_speed":
+                prefAutoHideNetworkSpeed = prefs.getBoolean("auto_hide_network_speed", false);
+                resetLastPostedState();
+                break;
+            case NOTIFICATION_MOBILE_DATA:
+                prefShowMobileData = prefs.getBoolean(NOTIFICATION_MOBILE_DATA, true);
+                resetLastPostedState();
+                break;
+            case NOTIFICATION_WIFI:
+                prefShowWifi = prefs.getBoolean(NOTIFICATION_WIFI, true);
+                resetLastPostedState();
+                break;
+            case "combined_notification_icon":
+                prefCombinedNotificationIcon = prefs.getString("combined_notification_icon", ICON_NETWORK_SPEED);
+                if (prefCombinedNotificationIcon == null) {
+                    prefCombinedNotificationIcon = ICON_NETWORK_SPEED;
+                }
+                resetLastPostedState();
+                break;
+            case NOTIFICATION_REFRESH_INTERVAL:
+                prefRefreshIntervalSec = Math.max(1, prefs.getInt(NOTIFICATION_REFRESH_INTERVAL, 300000) / 1000);
+                break;
+            case DATA_LIMIT:
+                prefDataLimit = prefs.getFloat(DATA_LIMIT, -1f);
+                resetLastPostedState();
+                break;
+            default:
+                break;
+        }
+    };
+
     // Last posted notification state for idle/change-detection suppression
     private String lastSpeedText;
     private String lastDownText;
@@ -115,6 +172,18 @@ public class CompoundNotification extends Service {
     private Integer lastSpeedVisibility;
     private Boolean lastShowMobileData;
     private Boolean lastShowWifi;
+
+    private void refreshCachedPrefs(SharedPreferences prefs) {
+        prefCombineNotifications = prefs.getBoolean("combine_notifications", false);
+        prefLockscreenNotification = prefs.getBoolean("lockscreen_notification", false);
+        prefAutoHideNetworkSpeed = prefs.getBoolean("auto_hide_network_speed", false);
+        prefShowMobileData = prefs.getBoolean(NOTIFICATION_MOBILE_DATA, true);
+        prefShowWifi = prefs.getBoolean(NOTIFICATION_WIFI, true);
+        String iconPref = prefs.getString("combined_notification_icon", ICON_NETWORK_SPEED);
+        prefCombinedNotificationIcon = iconPref != null ? iconPref : ICON_NETWORK_SPEED;
+        prefRefreshIntervalSec = Math.max(1, prefs.getInt(NOTIFICATION_REFRESH_INTERVAL, 300000) / 1000);
+        prefDataLimit = prefs.getFloat(DATA_LIMIT, -1f);
+    }
 
     private synchronized void cancelScheduledTask() {
         if (mScheduledTask != null) {
@@ -152,6 +221,10 @@ public class CompoundNotification extends Service {
         super.onCreate();
         sInstanceRef = new WeakReference<>(this);
         resetLastPostedState();
+
+        sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
+        refreshCachedPrefs(sharedPreferences);
+        sharedPreferences.registerOnSharedPreferenceChangeListener(prefChangeListener);
 
         previousDownBytes = 0L;
         previousUpBytes = 0L;
@@ -201,16 +274,13 @@ public class CompoundNotification extends Service {
         initialBigContentView.setTextViewText(R.id.network_speed_upload, getString(R.string.network_speed_upload, "0 KB/s"));
         initialBigContentView.setTextViewText(R.id.network_speed_download, getString(R.string.network_speed_download, "0 KB/s"));
 
-        boolean showOnLockscreen = PreferenceManager.getDefaultSharedPreferences(CompoundNotification.this)
-                .getBoolean("lockscreen_notification", false);
-
         mBuilder.setSmallIcon(StatusBarIconRenderer.createSpeedIcon(this, "0 KB/s"));
         mBuilder.setContentTitle(getString(R.string.app_name));
         mBuilder.setOngoing(true);
         mBuilder.setPriority(NotificationCompat.PRIORITY_DEFAULT);
         mBuilder.setStyle(new NotificationCompat.DecoratedCustomViewStyle());
         mBuilder.setShowWhen(false);
-        if (showOnLockscreen) {
+        if (prefLockscreenNotification) {
             mBuilder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
         } else {
             mBuilder.setVisibility(NotificationCompat.VISIBILITY_SECRET);
@@ -253,13 +323,11 @@ public class CompoundNotification extends Service {
         final AtomicInteger interval = new AtomicInteger(0);
         mScheduledTask = AppExecutors.scheduled().scheduleAtFixedRate(() -> {
             try {
-                if (PreferenceManager.getDefaultSharedPreferences(CompoundNotification.this)
-                        .getBoolean("combine_notifications", false)) {
+                if (prefCombineNotifications) {
                     int current = interval.getAndIncrement();
                     updateNotification(current);
                     serviceRestart = false;
-                    int elapsedTime = PreferenceManager.getDefaultSharedPreferences(CompoundNotification.this)
-                            .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000) / 1000;
+                    int elapsedTime = prefRefreshIntervalSec;
                     if (interval.get() > elapsedTime) {
                         interval.set(1);
                     }
@@ -283,6 +351,10 @@ public class CompoundNotification extends Service {
     public void onDestroy() {
         Log.d(TAG, "onDestroy: stopped");
         cancelScheduledTask();
+        if (sharedPreferences != null) {
+            sharedPreferences.unregisterOnSharedPreferenceChangeListener(prefChangeListener);
+            sharedPreferences = null;
+        }
         if (mNetworkChangeMonitor != null) {
             mNetworkChangeMonitor.stopMonitor();
             mNetworkChangeMonitor = null;
@@ -304,34 +376,22 @@ public class CompoundNotification extends Service {
         String[] speeds;
         NotificationManagerCompat managerCompat = NotificationManagerCompat.from(context);
 
-        Long[] mobile, wifi;
-        boolean showPercent;
-
-        boolean showMobileData = PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(NOTIFICATION_MOBILE_DATA, true);
-        boolean showWifi = PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(NOTIFICATION_WIFI, true);
-        boolean autoHide = PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean("auto_hide_network_speed", false);
-
-        String notificationIcon = PreferenceManager.getDefaultSharedPreferences(context)
-                .getString("combined_notification_icon", ICON_NETWORK_SPEED);
-
-        int elapsedTime = PreferenceManager.getDefaultSharedPreferences(context)
-                .getInt(NOTIFICATION_REFRESH_INTERVAL, 300000);
-        elapsedTime /= 1000;
-
+        boolean showMobileData = prefShowMobileData;
+        boolean showWifi = prefShowWifi;
+        boolean autoHide = prefAutoHideNetworkSpeed;
+        String notificationIcon = prefCombinedNotificationIcon;
+        int elapsedTime = prefRefreshIntervalSec;
         int percent = 0;
 
         if (interval == 0 || interval == elapsedTime) {
-            float dataLimit = PreferenceManager.getDefaultSharedPreferences(context).getFloat(DATA_LIMIT, -1);
-            showPercent = dataLimit > 0;
+            float dataLimit = prefDataLimit;
+            boolean showPercent = dataLimit > 0;
 
             try {
-                mobile = getDeviceMobileDataUsage(context, SESSION_TODAY, 1);
+                Long[] mobile = getDeviceMobileDataUsage(context, SESSION_TODAY, 1);
                 String[] mobileData = formatData(mobile[0], mobile[1]);
 
-                wifi = getDeviceWifiDataUsage(context, SESSION_TODAY);
+                Long[] wifi = getDeviceWifiDataUsage(context, SESSION_TODAY);
                 String[] wifiData = formatData(wifi[0], wifi[1]);
 
                 long totalSent = mobile[0] + wifi[0];
@@ -379,8 +439,8 @@ public class CompoundNotification extends Service {
                 serviceRestart = false;
             }
 
-            Long currentUpBytes = 0L;
-            Long currentDownBytes = 0L;
+            long currentUpBytes = 0L;
+            long currentDownBytes = 0L;
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 synchronized (linkPropertiesHashMap) {
@@ -398,19 +458,18 @@ public class CompoundNotification extends Service {
                 currentDownBytes = TrafficStats.getTotalRxBytes();
             }
 
-            Long currentTotalBytes = currentDownBytes + currentUpBytes;
+            long currentTotalBytes = currentDownBytes + currentUpBytes;
+            long upSpeed = currentUpBytes - previousUpBytes;
+            long downSpeed = currentDownBytes - previousDownBytes;
 
-            Long upSpeed = currentUpBytes - previousUpBytes;
-            Long downSpeed = currentDownBytes - previousDownBytes;
-
-            if (upSpeed < 0) {
+            if (upSpeed < 0L) {
                 upSpeed = 0L;
             }
-            if (downSpeed < 0) {
+            if (downSpeed < 0L) {
                 downSpeed = 0L;
             }
 
-            Long totalSpeed = upSpeed + downSpeed;
+            long totalSpeed = upSpeed + downSpeed;
 
             speeds = formatNetworkSpeed(upSpeed, downSpeed, totalSpeed);
 
@@ -423,8 +482,7 @@ public class CompoundNotification extends Service {
         }
 
         int speedVisibility = (!isNetworkConnected && autoHide) ? View.GONE : View.VISIBLE;
-        boolean showOnLockscreen = PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean("lockscreen_notification", false);
+        boolean showOnLockscreen = prefLockscreenNotification;
 
         boolean useDataUsageIcon = ICON_DATA_USAGE.equals(notificationIcon) || (!isNetworkConnected && autoHide);
         String iconKey = useDataUsageIcon ? dataUsageIconKey : ("speed:" + speeds[2]);
@@ -604,21 +662,21 @@ public class CompoundNotification extends Service {
         }
     }
 
-    private static String[] formatNetworkSpeed(Long upSpeed, Long downSpeed, Long totalSpeed) {
-        int upSpeedKB = (int) (upSpeed / 1024);
-        int downSpeedKB = (int) (downSpeed / 1024);
-        int totalSpeedKB = (int) (totalSpeed / 1024);
+    private static String[] formatNetworkSpeed(long upSpeed, long downSpeed, long totalSpeed) {
+        int upSpeedKB = (int) (upSpeed / 1024L);
+        int downSpeedKB = (int) (downSpeed / 1024L);
+        int totalSpeedKB = (int) (totalSpeed / 1024L);
         String upData, downData, totalData;
-        Float upSpeedMB, downSpeedMB, totalSpeedMB;
+        float upSpeedMB, downSpeedMB, totalSpeedMB;
 
         if (upSpeedKB >= 1000 && upSpeedKB < 1024) {
             upData = "1.0 MB/s";
         } else if (upSpeedKB >= 1024) {
             upSpeedMB = upSpeedKB / 1024f;
-            if (upSpeedMB < 10) {
+            if (upSpeedMB < 10f) {
                 upData = String.format("%.1f", upSpeedMB) + " MB/s";
             } else {
-                upData = (int) (upSpeedKB / 1024) + " MB/s";
+                upData = (upSpeedKB / 1024) + " MB/s";
             }
         } else {
             upData = upSpeedKB + " KB/s";
@@ -628,10 +686,10 @@ public class CompoundNotification extends Service {
             downData = "1.0 MB/s";
         } else if (downSpeedKB >= 1024) {
             downSpeedMB = downSpeedKB / 1024f;
-            if (downSpeedMB < 10) {
+            if (downSpeedMB < 10f) {
                 downData = String.format("%.1f", downSpeedMB) + " MB/s";
             } else {
-                downData = (int) (downSpeedKB / 1024) + " MB/s";
+                downData = (downSpeedKB / 1024) + " MB/s";
             }
         } else {
             downData = downSpeedKB + " KB/s";
@@ -641,10 +699,10 @@ public class CompoundNotification extends Service {
             totalData = "1.0 MB/s";
         } else if (totalSpeedKB >= 1024) {
             totalSpeedMB = totalSpeedKB / 1024f;
-            if (totalSpeedMB < 10) {
+            if (totalSpeedMB < 10f) {
                 totalData = String.format("%.1f", totalSpeedMB) + " MB/s";
             } else {
-                totalData = (int) (totalSpeedKB / 1024) + " MB/s";
+                totalData = (totalSpeedKB / 1024) + " MB/s";
             }
         } else {
             totalData = totalSpeedKB + " KB/s";

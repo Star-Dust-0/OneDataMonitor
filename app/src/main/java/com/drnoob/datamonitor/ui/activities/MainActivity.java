@@ -785,7 +785,7 @@ public class MainActivity extends AppCompatActivity {
             com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
                 Log.d(TAG, "FetchApps: checking applications");
                 PackageManager packageManager = mContext.getPackageManager();
-                List<ApplicationInfo> allApps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA);
+                List<ApplicationInfo> allApps = packageManager.getInstalledApplications(0);
                 DatabaseHandler databaseHandler = new DatabaseHandler(mContext);
 
                 for (ApplicationInfo applicationInfo : allApps) {

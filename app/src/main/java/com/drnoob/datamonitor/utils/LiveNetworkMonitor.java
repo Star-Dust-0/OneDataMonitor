@@ -31,6 +31,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
@@ -74,7 +75,7 @@ public class LiveNetworkMonitor extends Service {
     private static volatile WeakReference<LiveNetworkMonitor> sInstanceRef = new WeakReference<>(null);
 
     private ScheduledFuture<?> mScheduledTask;
-    public Long previousTotalBytes, previousUpBytes, previousDownBytes;
+    public long previousTotalBytes, previousUpBytes, previousDownBytes;
     private Intent mActivityIntent;
     private PendingIntent mActivityPendingIntent;
     private NotificationCompat.Builder mBuilder;
@@ -87,12 +88,52 @@ public class LiveNetworkMonitor extends Service {
     private volatile boolean serviceRestart = true;
     private ConnectivityManager connectivityManager;
 
+    // Cached hot-path SharedPreferences values updated via listener (zero per-second lookups)
+    private SharedPreferences sharedPreferences;
+    private volatile boolean prefNetworkSignalNotification;
+    private volatile boolean prefCombineNotifications;
+    private volatile boolean prefLockscreenNotification;
+    private volatile boolean prefAutoHideNetworkSpeed;
+
+    private final SharedPreferences.OnSharedPreferenceChangeListener prefChangeListener = (prefs, key) -> {
+        if (key == null) {
+            refreshCachedPrefs(prefs);
+            resetLastPostedState();
+            return;
+        }
+        switch (key) {
+            case "network_signal_notification":
+                prefNetworkSignalNotification = prefs.getBoolean("network_signal_notification", false);
+                break;
+            case "combine_notifications":
+                prefCombineNotifications = prefs.getBoolean("combine_notifications", false);
+                break;
+            case "lockscreen_notification":
+                prefLockscreenNotification = prefs.getBoolean("lockscreen_notification", false);
+                resetLastPostedState();
+                break;
+            case "auto_hide_network_speed":
+                prefAutoHideNetworkSpeed = prefs.getBoolean("auto_hide_network_speed", false);
+                resetLastPostedState();
+                break;
+            default:
+                break;
+        }
+    };
+
     // Last posted notification state for idle/change-detection suppression
     private String lastSpeedText;
     private String lastDownText;
     private String lastUpText;
     private String lastIconKey;
     private Boolean lastLockscreenVisibility;
+
+    private void refreshCachedPrefs(SharedPreferences prefs) {
+        prefNetworkSignalNotification = prefs.getBoolean("network_signal_notification", false);
+        prefCombineNotifications = prefs.getBoolean("combine_notifications", false);
+        prefLockscreenNotification = prefs.getBoolean("lockscreen_notification", false);
+        prefAutoHideNetworkSpeed = prefs.getBoolean("auto_hide_network_speed", false);
+    }
 
     private synchronized void cancelScheduledTask() {
         if (mScheduledTask != null) {
@@ -126,6 +167,10 @@ public class LiveNetworkMonitor extends Service {
         resetLastPostedState();
         connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
 
+        sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
+        refreshCachedPrefs(sharedPreferences);
+        sharedPreferences.registerOnSharedPreferenceChangeListener(prefChangeListener);
+
         previousDownBytes = 0L;
         previousUpBytes = 0L;
 
@@ -156,9 +201,6 @@ public class LiveNetworkMonitor extends Service {
         mNetworkChangeMonitor = new NetworkChangeMonitor(this);
         mNetworkChangeMonitor.startMonitor();
 
-        boolean showOnLockscreen = PreferenceManager.getDefaultSharedPreferences(LiveNetworkMonitor.this)
-                .getBoolean("lockscreen_notification", false);
-
         mBuilder.setSmallIcon(StatusBarIconRenderer.createSpeedIcon(this, "0 KB/s"));
         mBuilder.setOngoing(true);
         mBuilder.setPriority(NotificationCompat.PRIORITY_DEFAULT);
@@ -167,7 +209,7 @@ public class LiveNetworkMonitor extends Service {
                 .addLine(getString(R.string.network_speed_download, "0 KB/s"))
                 .addLine(getString(R.string.network_speed_upload, "0 KB/s")));
         mBuilder.setShowWhen(false);
-        if (showOnLockscreen) {
+        if (prefLockscreenNotification) {
             mBuilder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
         } else {
             mBuilder.setVisibility(NotificationCompat.VISIBILITY_SECRET);
@@ -209,11 +251,7 @@ public class LiveNetworkMonitor extends Service {
         cancelScheduledTask();
         mScheduledTask = AppExecutors.scheduled().scheduleAtFixedRate(() -> {
             try {
-                boolean isEnabled = PreferenceManager.getDefaultSharedPreferences(LiveNetworkMonitor.this)
-                        .getBoolean("network_signal_notification", false);
-                boolean isCombined = PreferenceManager.getDefaultSharedPreferences(LiveNetworkMonitor.this)
-                        .getBoolean("combine_notifications", false);
-                if (isEnabled && !isCombined) {
+                if (prefNetworkSignalNotification && !prefCombineNotifications) {
                     updateNotification(serviceRestart);
                     serviceRestart = false;
                 } else {
@@ -235,6 +273,10 @@ public class LiveNetworkMonitor extends Service {
     @Override
     public void onDestroy() {
         cancelScheduledTask();
+        if (sharedPreferences != null) {
+            sharedPreferences.unregisterOnSharedPreferenceChangeListener(prefChangeListener);
+            sharedPreferences = null;
+        }
         if (mNetworkChangeMonitor != null) {
             mNetworkChangeMonitor.stopMonitor();
             mNetworkChangeMonitor = null;
@@ -285,8 +327,7 @@ public class LiveNetworkMonitor extends Service {
         String[] speeds;
         NotificationManagerCompat managerCompat = NotificationManagerCompat.from(context);
 
-        boolean showOnLockscreen = PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean("lockscreen_notification", false);
+        boolean showOnLockscreen = prefLockscreenNotification;
 
         if (isNetworkConnected) {
             if (!isLiveNetworkReceiverRegistered) {
@@ -296,8 +337,8 @@ public class LiveNetworkMonitor extends Service {
                 updateInitialData();
             }
 
-            Long currentUpBytes = 0L;
-            Long currentDownBytes = 0L;
+            long currentUpBytes = 0L;
+            long currentDownBytes = 0L;
 
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || isVPNConnected()) {
                 currentUpBytes = TrafficStats.getTotalTxBytes();
@@ -315,19 +356,18 @@ public class LiveNetworkMonitor extends Service {
                 }
             }
 
-            Long currentTotalBytes = currentDownBytes + currentUpBytes;
+            long currentTotalBytes = currentDownBytes + currentUpBytes;
+            long upSpeed = currentUpBytes - previousUpBytes;
+            long downSpeed = currentDownBytes - previousDownBytes;
 
-            Long upSpeed = currentUpBytes - previousUpBytes;
-            Long downSpeed = currentDownBytes - previousDownBytes;
-
-            if (upSpeed < 0) {
+            if (upSpeed < 0L) {
                 upSpeed = 0L;
             }
-            if (downSpeed < 0) {
+            if (downSpeed < 0L) {
                 downSpeed = 0L;
             }
 
-            Long totalSpeed = upSpeed + downSpeed;
+            long totalSpeed = upSpeed + downSpeed;
 
             speeds = formatNetworkSpeed(upSpeed, downSpeed, totalSpeed);
 
@@ -335,9 +375,7 @@ public class LiveNetworkMonitor extends Service {
             previousDownBytes = currentDownBytes;
             previousTotalBytes = currentTotalBytes;
         } else {
-            boolean autoHide = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getBoolean("auto_hide_network_speed", false);
-            if (autoHide) {
+            if (prefAutoHideNetworkSpeed) {
                 cancelScheduledTask();
                 stopForeground(true);
                 if (isLiveNetworkReceiverRegistered) {
@@ -526,21 +564,21 @@ public class LiveNetworkMonitor extends Service {
         }
     }
 
-    private static String[] formatNetworkSpeed(Long upSpeed, Long downSpeed, Long totalSpeed) {
-        int upSpeedKB = (int) (upSpeed / 1024);
-        int downSpeedKB = (int) (downSpeed / 1024);
-        int totalSpeedKB = (int) (totalSpeed / 1024);
+    private static String[] formatNetworkSpeed(long upSpeed, long downSpeed, long totalSpeed) {
+        int upSpeedKB = (int) (upSpeed / 1024L);
+        int downSpeedKB = (int) (downSpeed / 1024L);
+        int totalSpeedKB = (int) (totalSpeed / 1024L);
         String upData, downData, totalData;
-        Float upSpeedMB, downSpeedMB, totalSpeedMB;
+        float upSpeedMB, downSpeedMB, totalSpeedMB;
 
         if (upSpeedKB >= 1000 && upSpeedKB < 1024) {
             upData = "1.0 MB/s";
         } else if (upSpeedKB >= 1024) {
             upSpeedMB = upSpeedKB / 1024f;
-            if (upSpeedMB < 10) {
+            if (upSpeedMB < 10f) {
                 upData = String.format("%.1f", upSpeedMB) + " MB/s";
             } else {
-                upData = (int) (upSpeedKB / 1024) + " MB/s";
+                upData = (upSpeedKB / 1024) + " MB/s";
             }
         } else {
             upData = upSpeedKB + " KB/s";
@@ -550,10 +588,10 @@ public class LiveNetworkMonitor extends Service {
             downData = "1.0 MB/s";
         } else if (downSpeedKB >= 1024) {
             downSpeedMB = downSpeedKB / 1024f;
-            if (downSpeedMB < 10) {
+            if (downSpeedMB < 10f) {
                 downData = String.format("%.1f", downSpeedMB) + " MB/s";
             } else {
-                downData = (int) (downSpeedKB / 1024) + " MB/s";
+                downData = (downSpeedKB / 1024) + " MB/s";
             }
         } else {
             downData = downSpeedKB + " KB/s";
@@ -563,10 +601,10 @@ public class LiveNetworkMonitor extends Service {
             totalData = "1.0 MB/s";
         } else if (totalSpeedKB >= 1024) {
             totalSpeedMB = totalSpeedKB / 1024f;
-            if (totalSpeedMB < 10) {
+            if (totalSpeedMB < 10f) {
                 totalData = String.format("%.1f", totalSpeedMB) + " MB/s";
             } else {
-                totalData = (int) (totalSpeedKB / 1024) + " MB/s";
+                totalData = (totalSpeedKB / 1024) + " MB/s";
             }
         } else {
             totalData = totalSpeedKB + " KB/s";

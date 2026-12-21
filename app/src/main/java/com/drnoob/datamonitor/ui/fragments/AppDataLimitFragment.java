@@ -817,7 +817,7 @@ public class AppDataLimitFragment extends Fragment {
             final Context appContext = ctx.getApplicationContext();
             com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
                 PackageManager manager = appContext.getPackageManager();
-                List<ApplicationInfo> apps = manager.getInstalledApplications(PackageManager.GET_META_DATA);
+                List<ApplicationInfo> apps = manager.getInstalledApplications(0);
                 List<AppDataUsageModel> userApps = new ArrayList<>();
                 List<AppDataUsageModel> systemApps = new ArrayList<>();
                 for (ApplicationInfo info : apps) {

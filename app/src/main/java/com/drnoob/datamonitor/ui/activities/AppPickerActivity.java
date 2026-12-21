@@ -296,7 +296,7 @@ public class AppPickerActivity extends AppCompatActivity {
         public void execute() {
             com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
                 PackageManager manager = getPackageManager();
-                List<ApplicationInfo> apps = manager.getInstalledApplications(PackageManager.GET_META_DATA);
+                List<ApplicationInfo> apps = manager.getInstalledApplications(0);
                 List<AppModel> loaded = new ArrayList<>(apps.size());
                 for (ApplicationInfo info : apps) {
                     AppModel app = new AppModel();
