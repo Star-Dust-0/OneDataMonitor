@@ -79,8 +79,16 @@ jobs:
         run: |
           set -uo pipefail
           SDK="$ANDROID_HOME"
+          # avdmanager on this image does not write to $HOME/.android/avd unless it is told to,
+          # and the emulator only looks there (plus $ANDROID_AVD_HOME), which is why the first
+          # boot reported "Unknown AVD name [verify]" with an AVD that had been created.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd \
             -n verify -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
+          echo "--- avdmanager list avd"
+          "$SDK/cmdline-tools/latest/bin/avdmanager" list avd || true
+          ls -l "$ANDROID_AVD_HOME" || true
           nohup "$SDK/emulator/emulator" -avd verify -no-window -gpu swiftshader_indirect \
             -no-snapshot -noaudio -no-boot-anim -camera-back none -no-metrics \
             > /tmp/emulator.log 2>&1 &
