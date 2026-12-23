@@ -9567,6 +9567,139 @@ def icon_check_pass(w, h):
     shot_screen('screen-icons-crash-report')
 
 
+def v130_system_usage(w, h):
+    """v1.3.0: the standalone System Data Usage screen must carry neither the bar nor the fade.
+
+    The screen is opened from a cold start with the intent extra MainActivity reads, so it is the
+    screen itself and not something the previous pass left behind. The frame is the picture; the
+    view tree is the proof, because a GONE view never reaches a uiautomator dump, so the two ids
+    can only be absent from it when they are really hidden."""
+    if not open_app():
+        note_missing('the app before the System Data Usage pass')
+        return
+    shell(f'am force-stop {PKG}')
+    time.sleep(1.2)
+    result = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity '
+                          f'--ei data_usage_value {0x005A}')
+    print('system usage launch:', result.returncode, result.stdout.strip(), flush=True)
+    time.sleep(3.0)
+    shot_screen('screen-v130-system-usage')
+    ids = set()
+    labels = []
+    xml = fresh_ui_xml()
+    try:
+        for node in ET.fromstring(xml).iter('node'):
+            ids.add((node.get('resource-id') or '').rsplit('/', 1)[-1])
+            if (node.get('text') or '').strip():
+                labels.append(node.get('text').strip())
+    except ET.ParseError:
+        print('system usage: the view tree did not parse', flush=True)
+    bar = 'bottomNavigationView' in ids
+    scrim = 'bottom_fade_scrim' in ids
+    with open(os.path.join(OUT, f'v130-system-usage-{MODE}.txt'), 'w') as f:
+        f.write('bar_in_tree=%r\n' % bar)
+        f.write('scrim_in_tree=%r\n' % scrim)
+        f.write('focus=%s\n' % focus_line())
+        f.write('labels=%r\n' % labels[:20])
+    print('v130 system usage: bar in tree', bar, 'scrim in tree', scrim, flush=True)
+
+
+def v130_bar_rtl(w, h):
+    """v1.3.0: the floating bar and the pages under it in Arabic.
+
+    The language is switched the way a user switches it (Settings -> Language), because the app
+    mirrors its layout from LocaleHelper's stored choice, not from the system locale. The tab
+    centres are written to a file so the mirroring is a fact and not an impression: in RTL the
+    first tab (Home) has to sit to the right of the last one."""
+    if MODE != 'light':
+        return
+    log = []
+
+    def note(tag, value):
+        log.append((tag, value))
+        print('v130 rtl', tag, value, flush=True)
+
+    def labels():
+        return [l for l, _, _ in nodes()]
+
+    if not open_app():
+        note('app', 'it did not open')
+        return
+    time.sleep(1.5)
+    if not tap_bottom_tab(1):
+        note('setup tab', 'the bar had no tab to tap')
+        return
+    time.sleep(1.6)
+    open_overflow()
+    if not tap_label('settings', 2.8):
+        note('settings row', labels()[:12])
+        return
+    time.sleep(2.4)
+    if not tap_label('language', 3.0):
+        note('language row', labels()[:12])
+        return
+    time.sleep(2.6)
+    arabic = None
+    for label, x, y in nodes():
+        if re.search(r'[\u0600-\u06FF]', label or ''):
+            arabic = (label, x, y)
+            break
+    note('arabic row', arabic)
+    note('language page labels', labels()[:14])
+    if not arabic:
+        return
+    tap(arabic[1], arabic[2], 4.0)
+    time.sleep(3.0)
+    shell(f'am force-stop {PKG}')
+    time.sleep(1.5)
+    if not open_app():
+        note('app after the switch', 'it did not open')
+        return
+    time.sleep(2.5)
+    note('labels after the switch', labels()[:14])
+    shot_screen('screen-v130-rtl-home')
+    # Home scrolled to the end: the last card has to come to rest above the pill.
+    for _ in range(6):
+        before = fresh_ui_xml()
+        shell(f'input swipe {int(w * .5)} {int(h * .80)} {int(w * .5)} {int(h * .25)} 300')
+        time.sleep(1.0)
+        if fresh_ui_xml() == before:
+            break
+    shot_screen('screen-v130-rtl-home-bottom')
+    positions = {}
+    try:
+        for node in ET.fromstring(fresh_ui_xml()).iter('node'):
+            rid = (node.get('resource-id') or '').rsplit('/', 1)[-1]
+            m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+            if rid.startswith('bottom_menu_') and m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                positions[rid] = (x1 + x2) // 2
+    except ET.ParseError:
+        pass
+    note('tab centres', positions)
+    mirrored = None
+    if 'bottom_menu_home' in positions and 'bottom_menu_network_diagnostics' in positions:
+        mirrored = positions['bottom_menu_home'] > positions['bottom_menu_network_diagnostics']
+    note('home tab right of the diagnostics tab', mirrored)
+    note('bar rect', bottom_bar_rect())
+    if tap_bottom_tab(2):
+        time.sleep(1.8)
+        shot_screen('screen-v130-rtl-app-usage')
+    if tap_bottom_tab(1):
+        time.sleep(1.8)
+        for _ in range(6):
+            before = fresh_ui_xml()
+            shell(f'input swipe {int(w * .5)} {int(h * .75)} {int(w * .5)} {int(h * .30)} 300')
+            time.sleep(1.0)
+            if fresh_ui_xml() == before:
+                break
+        shot_screen('screen-v130-rtl-setup-bottom')
+    with open(os.path.join(OUT, f'v130-rtl-report-{MODE}.txt'), 'w') as f:
+        for tag, value in log:
+            f.write('== %s\n%r\n\n' % (tag, value))
+    print('v130 rtl pass done', flush=True)
+
+
 def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
@@ -9813,6 +9946,10 @@ def capture_pass():
         return
     if os.environ.get('CAPTURE_BOTTOM_PASS') == '1':
         bottom_pass(w, h)
+    if os.environ.get('CAPTURE_V130_SYSTEM') == '1':
+        v130_system_usage(w, h)
+    if os.environ.get('CAPTURE_V130_RTL') == '1':
+        v130_bar_rtl(w, h)
         return
     if os.environ.get('CAPTURE_ABOUT_PASS') == '1':
         about_pass(w, h)
@@ -10346,7 +10483,9 @@ def main():
             or os.environ.get("CAPTURE_SUBPAGES_LIGHT_ONLY") == "1"
             or os.environ.get("CAPTURE_FOLDED_HOME") == "1"
             or (os.environ.get("CAPTURE_BASELINE_APP_USAGE") == "1"
-                and os.environ.get("CAPTURE_BASELINE_LIGHT_ONLY") == "1")):
+                and os.environ.get("CAPTURE_BASELINE_LIGHT_ONLY") == "1")
+            # The RTL pass leaves the app in Arabic, so it is a run of its own and stops at light.
+            or os.environ.get("CAPTURE_V130_RTL") == "1"):
         themes = themes[:1]
     for mode, night in themes:
         globals()["MODE"] = mode
