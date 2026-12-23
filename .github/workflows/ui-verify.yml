@@ -48,6 +48,10 @@ jobs:
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           "$SDK/cmdline-tools/latest/bin/sdkmanager" --install \
             "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64"
+          # The image ships adb under platform-tools but does not put it on PATH, and the
+          # emulator is started from its own directory too: both are needed by every later step.
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK/emulator" >> "$GITHUB_PATH"
           "$SDK/emulator/emulator" -accel-check || true
 
       - name: Build debug APK
@@ -76,13 +80,20 @@ jobs:
             -no-snapshot -noaudio -no-boot-anim -camera-back none -no-metrics \
             > /tmp/emulator.log 2>&1 &
           adb wait-for-device
+          booted=0
           for i in $(seq 1 90); do
             if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; then
               echo "booted after about $((i * 5))s"
+              booted=1
               break
             fi
             sleep 5
           done
+          if [ "$booted" != "1" ]; then
+            echo "the emulator did not finish booting"
+            tail -n 40 /tmp/emulator.log || true
+            exit 1
+          fi
           adb shell input keyevent 224
           adb shell wm dismiss-keyguard
           adb devices
