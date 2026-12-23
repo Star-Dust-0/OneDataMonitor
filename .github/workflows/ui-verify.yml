@@ -17,6 +17,7 @@ on:
           - bottom_and_system
           - tab_bottoms
           - rtl
+          - boot_check
         default: bottom_and_system
 
 permissions:
@@ -55,6 +56,7 @@ jobs:
           "$SDK/emulator/emulator" -accel-check || true
 
       - name: Build debug APK
+        if: inputs.capture != 'boot_check'
         env:
           # The SESL dependencies live in private GitHub Packages repositories and
           # build.gradle reads these two variables for their credentials.
@@ -70,36 +72,55 @@ jobs:
           sha256sum app-debug.apk | tee evidence/apk-sha256.txt
           git rev-parse HEAD > evidence/apk-source-sha.txt
 
+      # `adb wait-for-device` blocks forever when the emulator never registers, and the first
+      # attempt died there with nothing in the log to show why. This step never blocks on it: it
+      # watches the process, prints the emulator's own log as it goes, and gives up on its own.
       - name: Boot the emulator
         run: |
-          set -euo pipefail
+          set -uo pipefail
           SDK="$ANDROID_HOME"
           echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd \
             -n verify -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
           nohup "$SDK/emulator/emulator" -avd verify -no-window -gpu swiftshader_indirect \
             -no-snapshot -noaudio -no-boot-anim -camera-back none -no-metrics \
             > /tmp/emulator.log 2>&1 &
-          adb wait-for-device
+          EMU_PID=$!
+          echo "emulator pid $EMU_PID"
+          sleep 15
+          echo '--- emulator.log after 15s'
+          tail -n 40 /tmp/emulator.log || true
           booted=0
-          for i in $(seq 1 90); do
-            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; then
-              echo "booted after about $((i * 5))s"
+          for i in $(seq 1 60); do
+            if ! kill -0 "$EMU_PID" 2>/dev/null; then
+              echo 'the emulator process exited before the device came up'
+              tail -n 80 /tmp/emulator.log || true
+              exit 1
+            fi
+            state=$(adb get-state 2>/dev/null || true)
+            boot=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+            if [ "$boot" = "1" ]; then
+              echo "booted after about $((i * 5 + 15))s"
               booted=1
               break
+            fi
+            if [ $((i % 12)) -eq 0 ]; then
+              echo "waiting $((i * 5))s: adb state=${state:-none}"
+              tail -n 5 /tmp/emulator.log || true
             fi
             sleep 5
           done
           if [ "$booted" != "1" ]; then
-            echo "the emulator did not finish booting"
-            tail -n 40 /tmp/emulator.log || true
+            echo 'the emulator did not finish booting'
+            tail -n 80 /tmp/emulator.log || true
             exit 1
           fi
-          adb shell input keyevent 224
-          adb shell wm dismiss-keyguard
+          adb shell input keyevent 224 || true
+          adb shell wm dismiss-keyguard || true
           adb devices
           tail -n 20 /tmp/emulator.log || true
 
       - name: Capture
+        if: inputs.capture != 'boot_check'
         env:
           APK_PATH: app-debug.apk
           CAPTURE_BOTTOM_PASS: ${{ inputs.capture == 'bottom_and_system' && '1' || '0' }}
