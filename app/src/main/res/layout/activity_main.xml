@@ -11,8 +11,6 @@
     app:title="@string/app_name"
     tools:context=".ui.activities.MainActivity">
 
-    <!-- One surface: the page fills it and the floating bar sits on top of the page rather than
-         beside it, so the cards scroll underneath the pill and the fade above it. -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -25,6 +23,22 @@
             android:layout_height="match_parent"
             app:defaultNavHost="true"
             app:navGraph="@navigation/nav_graph" />
+
+    </FrameLayout>
+
+    <!-- The bar and its fade are anchored to the window, not to the bottom of main_content.
+         main_content is offset by the app bar's collapsed height while keeping that height, so
+         with the collapsing header expanded its own bottom sits below the window: a bar pinned
+         to it was off screen until the page was scrolled. A root child is placed by the
+         CoordinatorLayout itself, which is also where the library keeps its own bottom edge. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:focusable="false"
+        app:layout_location="root">
 
         <View
             android:id="@+id/bottom_fade_scrim"

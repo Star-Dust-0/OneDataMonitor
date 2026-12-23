@@ -9576,9 +9576,11 @@ def enter_main(tries=2):
     for attempt in range(1, tries + 1):
         shell(f'am force-stop {PKG}')
         time.sleep(1.0)
-        started = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity')
-        print('enter main', attempt, started.returncode, flush=True)
-        for _ in range(10):
+        # MainActivity is not exported, so `am start` on it is refused; the launcher activity is
+        # the only way in, and it routes to the tabs once setup is complete.
+        opened = open_app()
+        print('enter main', attempt, opened, flush=True)
+        for _ in range(14):
             time.sleep(1.2)
             if bottom_bar_rect():
                 return True
