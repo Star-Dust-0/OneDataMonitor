@@ -9672,7 +9672,9 @@ def v130_bar_rtl(w, h):
     time.sleep(2.6)
     arabic = None
     for label, x, y in nodes():
-        if re.search(r'[\u0600-\u06FF]', label or ''):
+        # The language list is written in the current language, so the row reads "arabic" here
+        # and only becomes "العربية" once the app has switched.
+        if re.search(r'[\u0600-\u06FF]', label or '') or (label or '').strip().lower() == 'arabic':
             arabic = (label, x, y)
             break
     note('arabic row', arabic)
