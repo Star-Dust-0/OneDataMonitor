@@ -9625,7 +9625,9 @@ def v130_system_usage(w, h):
     bar = 'bottomNavigationView' in ids
     scrim = 'bottom_fade_scrim' in ids
     # A frame that never reached the screen would report both as hidden for the wrong reason.
-    on_screen = any('system data usage' in (l or '').lower() for l in labels)
+    joined = ' | '.join((l or '').lower() for l in labels)
+    on_screen = ('system data usage' in joined or 'tethering' in joined
+                 or 'dynamic system updates' in joined)
     with open(os.path.join(OUT, f'v130-system-usage-{MODE}.txt'), 'w') as f:
         f.write('on_system_data_usage=%r\n' % on_screen)
         f.write('bar_in_tree=%r\n' % bar)
@@ -10013,8 +10015,6 @@ def capture_pass():
         enter_main()
     if os.environ.get('CAPTURE_BOTTOM_PASS') == '1':
         bottom_pass(w, h)
-    if os.environ.get('CAPTURE_V130_SYSTEM') == '1':
-        v130_system_usage(w, h)
     if os.environ.get('CAPTURE_V130_RTL') == '1':
         v130_bar_rtl(w, h)
     if os.environ.get('CAPTURE_V130_TAB_BOTTOMS') == '1':
@@ -10534,6 +10534,11 @@ def capture_pass():
 
     preview_pass()
     permission_pass()
+
+    # Last, because it leaves the app on the standalone screen: every other frame in this run
+    # has already been taken by the time it opens.
+    if os.environ.get('CAPTURE_V130_SYSTEM') == '1':
+        v130_system_usage(w, h)
 
     dump_crash_log("end")
     # The whole log of this theme, plus the lines that explain an empty screen.
