@@ -15,6 +15,7 @@ on:
         type: choice
         options:
           - bottom_and_system
+          - tab_bottoms
           - rtl
         default: bottom_and_system
 
@@ -93,6 +94,7 @@ jobs:
           CAPTURE_BOTTOM_PASS: ${{ inputs.capture == 'bottom_and_system' && '1' || '0' }}
           CAPTURE_V130_SYSTEM: ${{ inputs.capture == 'bottom_and_system' && '1' || '0' }}
           CAPTURE_V130_RTL: ${{ inputs.capture == 'rtl' && '1' || '0' }}
+          CAPTURE_V130_TAB_BOTTOMS: ${{ inputs.capture == 'tab_bottoms' && '1' || '0' }}
           # The chart walk, the settings sheets, the widget placement and the battery pass are
           # not part of this check and each one costs minutes of emulator time.
           CAPTURE_CHART: '0'

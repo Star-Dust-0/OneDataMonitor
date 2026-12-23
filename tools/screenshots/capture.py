@@ -9700,6 +9700,33 @@ def v130_bar_rtl(w, h):
     print('v130 rtl pass done', flush=True)
 
 
+def v130_tab_bottoms(w, h):
+    """v1.3.0: the end of every tab's list has to come to rest above the floating bar.
+
+    One frame per tab, taken after the content stops moving, so "the last card is not covered"
+    is read off the picture instead of inferred from the padding value. The bar's rect is
+    written next to each frame so it can be cropped to the pill."""
+    if not open_app():
+        note_missing('the app before the tab-bottoms pass')
+        return
+    time.sleep(1.5)
+    for index, name in ((0, 'home'), (1, 'setup'), (2, 'app-usage'), (3, 'diagnostics')):
+        if not tap_bottom_tab(index):
+            note_missing(f'the {name} tab for the tab-bottoms pass')
+            continue
+        time.sleep(1.8)
+        for _ in range(8):
+            before = fresh_ui_xml()
+            shell(f'input swipe {int(w * .5)} {int(h * .78)} {int(w * .5)} {int(h * .28)} 280')
+            time.sleep(1.0)
+            if fresh_ui_xml() == before:
+                break
+        shot_screen(f'screen-v130-bottom-{name}')
+        with open(os.path.join(OUT, f'v130-bottom-{name}-{MODE}.txt'), 'w') as f:
+            f.write('bar=%r\n' % (bottom_bar_rect(),))
+            f.write('focus=%s\n' % focus_line())
+
+
 def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
@@ -9950,6 +9977,8 @@ def capture_pass():
         v130_system_usage(w, h)
     if os.environ.get('CAPTURE_V130_RTL') == '1':
         v130_bar_rtl(w, h)
+    if os.environ.get('CAPTURE_V130_TAB_BOTTOMS') == '1':
+        v130_tab_bottoms(w, h)
         return
     if os.environ.get('CAPTURE_ABOUT_PASS') == '1':
         about_pass(w, h)
