@@ -50,6 +50,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.IconCompat;
 import androidx.preference.PreferenceManager;
 
@@ -122,7 +123,7 @@ public class LiveNetworkMonitor extends Service {
     };
 
     // Last posted notification state for idle/change-detection suppression
-    private String lastSpeedText;
+    private volatile String lastSpeedText;
     private String lastDownText;
     private String lastUpText;
     private String lastIconKey;
@@ -297,12 +298,19 @@ public class LiveNetworkMonitor extends Service {
 
     private void registerNetworkReceiver() {
         IntentFilter intentFilter = new IntentFilter();
-        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
+        // ACTION_BOOT_COMPLETED is only delivered to a manifest-declared receiver, so a runtime
+        // registration that asks for it never receives it.
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
         intentFilter.addAction(Intent.ACTION_SCREEN_OFF);
         intentFilter.setPriority(100);
         if (!isLiveNetworkReceiverRegistered) {
-            getApplicationContext().registerReceiver(liveNetworkReceiver, intentFilter);
+            // targetSdk 36: a receiver registered at runtime has to declare its export state.
+            ContextCompat.registerReceiver(
+                    getApplicationContext(),
+                    liveNetworkReceiver,
+                    intentFilter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+            );
             isLiveNetworkReceiverRegistered = true;
             Log.d(TAG, "registerNetworkReceiver: registered");
         }

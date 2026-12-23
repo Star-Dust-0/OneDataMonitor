@@ -57,12 +57,9 @@ import java.lang.reflect.Type;
 import java.text.ParseException;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class AppDataUsageMonitor extends Service {
     private static final String TAG = AppDataUsageMonitor.class.getSimpleName();
-    private static final ExecutorService sExecutor = Executors.newSingleThreadExecutor();
     private static final AppDataMonitor appDataMonitor = new AppDataMonitor();
 
     @Nullable
@@ -81,7 +78,7 @@ public class AppDataUsageMonitor extends Service {
         super.onCreate();
         startForegroundCompat();
         startMonitor(this);
-        sExecutor.execute(() -> AppDataMonitor.checkAppsNow(getApplicationContext()));
+        AppExecutors.io().execute(() -> AppDataMonitor.checkAppsNow(getApplicationContext()));
     }
 
     private void startForegroundCompat() {
@@ -119,9 +116,16 @@ public class AppDataUsageMonitor extends Service {
     public static void startMonitor(Context context) {
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.setPriority(100);
-        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
+        // ACTION_BOOT_COMPLETED is only delivered to a manifest-declared receiver, so a runtime
+        // registration that asks for it never receives it.
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
-        context.getApplicationContext().registerReceiver(appDataMonitor, intentFilter);
+        // targetSdk 36: a receiver registered at runtime has to declare its export state.
+        ContextCompat.registerReceiver(
+                context.getApplicationContext(),
+                appDataMonitor,
+                intentFilter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+        );
     }
 
     public static void stopMonitor(Context context) {
@@ -161,7 +165,7 @@ public class AppDataUsageMonitor extends Service {
         public void onReceive(Context rawContext, Intent intent) {
             final Context appContext = rawContext.getApplicationContext();
             final PendingResult pendingResult = goAsync();
-            sExecutor.execute(() -> {
+            AppExecutors.io().execute(() -> {
                 try {
                     checkAppsNow(appContext);
                 } finally {

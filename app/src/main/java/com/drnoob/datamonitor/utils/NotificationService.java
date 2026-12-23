@@ -48,6 +48,7 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.IconCompat;
 import androidx.preference.PreferenceManager;
 
@@ -56,8 +57,6 @@ import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.ui.activities.MainActivity;
 
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class NotificationService extends Service {
 
@@ -67,7 +66,6 @@ public class NotificationService extends Service {
     }
 
     private static final String TAG = NotificationService.class.getSimpleName();
-    private static final ExecutorService sExecutor = Executors.newSingleThreadExecutor();
     public static volatile boolean isServiceRunning = false;
     private AlarmManager mAlarmManager;
     private Intent mUpdaterIntent;
@@ -132,7 +130,7 @@ public class NotificationService extends Service {
             }
 
             // Trigger an immediate refresh on the background executor without waking AlarmManager.
-            sExecutor.execute(() -> NotificationUpdater.refreshNow(getApplicationContext()));
+            AppExecutors.io().execute(() -> NotificationUpdater.refreshNow(getApplicationContext()));
         }
         else {
             stopSelf();
@@ -151,16 +149,23 @@ public class NotificationService extends Service {
 
     private void startUpdater(Context context) {
         IntentFilter intentFilter = new IntentFilter();
-        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
+        // ACTION_BOOT_COMPLETED never reaches a receiver registered from code, only a
+        // manifest-declared one, so the filter no longer asks for it.
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
         intentFilter.setPriority(100);
-        context.registerReceiver(updater, intentFilter);
+        // targetSdk 36: a receiver registered at runtime has to declare its export state.
+        ContextCompat.registerReceiver(
+                context.getApplicationContext(),
+                updater,
+                intentFilter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+        );
         Log.d(TAG, "startUpdater: started");
     }
 
     public void stopUpdater(Context context) {
         try {
-            context.unregisterReceiver(updater);
+            context.getApplicationContext().unregisterReceiver(updater);
             Log.d(TAG, "stopUpdater: stopped");
         } catch (Exception e) {
             e.printStackTrace();
@@ -174,7 +179,7 @@ public class NotificationService extends Service {
         public void onReceive(Context rawContext, Intent intent) {
             final Context appContext = rawContext.getApplicationContext();
             final PendingResult pendingResult = goAsync();
-            sExecutor.execute(() -> {
+            AppExecutors.io().execute(() -> {
                 try {
                     refreshNow(appContext);
                 } finally {

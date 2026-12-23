@@ -54,6 +54,7 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.Common;
@@ -64,8 +65,6 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class DataUsageMonitor extends Service {
 
@@ -74,10 +73,8 @@ public class DataUsageMonitor extends Service {
         super.attachBaseContext(LocaleHelper.wrap(newBase));
     }
     private static final String TAG = DataUsageMonitor.class.getSimpleName();
-    private static final ExecutorService sExecutor = Executors.newSingleThreadExecutor();
     public static volatile boolean isServiceRunning = false;
     private static final DataMonitor dataMonitor = new DataMonitor();
-    private static DataUsageMonitor mDataUsageMonitor;
 
     @Nullable
     @Override
@@ -88,12 +85,11 @@ public class DataUsageMonitor extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        mDataUsageMonitor = this;
         boolean isChecked = PreferenceManager.getDefaultSharedPreferences(this).getBoolean("data_usage_alert", false);
         if (isChecked) {
             isServiceRunning = true;
             startMonitor(this);
-            sExecutor.execute(() -> DataMonitor.checkUsageNow(getApplicationContext()));
+            AppExecutors.io().execute(() -> DataMonitor.checkUsageNow(getApplicationContext()));
         }
         else {
             stopSelf();
@@ -119,7 +115,6 @@ public class DataUsageMonitor extends Service {
         isServiceRunning = false;
         stopMonitor(this);
         cancelRepeating(this);
-        mDataUsageMonitor = null;
     }
 
     @Override
@@ -131,9 +126,16 @@ public class DataUsageMonitor extends Service {
     public static void startMonitor(Context context) {
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.setPriority(100);
-        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
+        // ACTION_BOOT_COMPLETED is only delivered to a manifest-declared receiver, so a runtime
+        // registration that asks for it never receives it.
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
-        context.getApplicationContext().registerReceiver(dataMonitor, intentFilter);
+        // targetSdk 36: a receiver registered at runtime has to declare its export state.
+        ContextCompat.registerReceiver(
+                context.getApplicationContext(),
+                dataMonitor,
+                intentFilter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+        );
     }
 
     public static void stopMonitor(Context context) {
@@ -156,14 +158,7 @@ public class DataUsageMonitor extends Service {
 
     public static void stopService(Context context) {
         Log.d(TAG, "stopService: ");
-        if (mDataUsageMonitor != null) {
-            mDataUsageMonitor.stopSelf();
-            context.stopService(new Intent(context, DataUsageMonitor.class));
-        }
-        else {
-            Log.d(TAG, "stopService: mDataUsageMonitor returned null. Attempting to stop");
-            context.stopService(new Intent(context, DataUsageMonitor.class));
-        }
+        context.stopService(new Intent(context, DataUsageMonitor.class));
     }
 
     public static class DataMonitor extends BroadcastReceiver {
@@ -172,7 +167,7 @@ public class DataUsageMonitor extends Service {
         public void onReceive(Context rawContext, Intent intent) {
             final Context appContext = rawContext.getApplicationContext();
             final PendingResult pendingResult = goAsync();
-            sExecutor.execute(() -> {
+            AppExecutors.io().execute(() -> {
                 try {
                     checkUsageNow(appContext);
                 } finally {

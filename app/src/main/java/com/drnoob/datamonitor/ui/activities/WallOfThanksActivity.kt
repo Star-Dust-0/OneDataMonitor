@@ -114,13 +114,12 @@ class WallOfThanksActivity : AppCompatActivity() {
                         .itemCount - 1) {
                     mHandler.removeCallbacks(SCROLLING_RUNNABLE)
                     isListInMotion = false
-                    val postHandler = Handler()
-                    postHandler.postDelayed({
-                        var adapter = recyclerView.adapter as DonorAdapter
+                    mHandler.post {
+                        val adapter = recyclerView.adapter as DonorAdapter
                         recyclerView.adapter = null
                         recyclerView.adapter = adapter
                         mHandler.postDelayed(SCROLLING_RUNNABLE, 0)
-                    }, 0)
+                    }
                 }
             }
 
@@ -160,6 +159,29 @@ class WallOfThanksActivity : AppCompatActivity() {
         binding.learnMore.setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.wall_of_thanks_about))))
         }
+    }
+
+    /*
+     * The auto-scroll runnable reschedules itself on mHandler for as long as the page is open.
+     * Clearing its callbacks in onPause is what stops it: without this the activity kept the main
+     * thread scrolling after the user left the page, and the activity leaked with it.
+     */
+    override fun onPause() {
+        super.onPause()
+        mHandler.removeCallbacksAndMessages(null)
+        isListInMotion = false
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!isDataRefreshing && !isListInMotion && (binding.allDonorsList.adapter?.itemCount ?: 0) > 0) {
+            mHandler.postDelayed(SCROLLING_RUNNABLE, 500)
+        }
+    }
+
+    override fun onDestroy() {
+        mHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     /** The page shows this instead of the donor rows when there is nothing to show. */

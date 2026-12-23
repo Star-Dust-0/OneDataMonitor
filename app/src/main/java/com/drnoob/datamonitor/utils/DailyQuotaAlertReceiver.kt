@@ -40,19 +40,19 @@ import com.drnoob.datamonitor.core.Values.DATA_USAGE_WARNING_NOTIFICATION_ID
 import com.drnoob.datamonitor.core.Values.SESSION_TODAY
 import com.drnoob.datamonitor.utils.NetworkStatsHelper.getDeviceMobileDataUsage
 import java.util.Calendar
-import java.util.concurrent.Executors
 import kotlin.math.round
 
 class DailyQuotaAlertReceiver : BroadcastReceiver() {
     companion object {
         private val TAG = DailyQuotaAlertReceiver::class.simpleName
-        private val executor = Executors.newSingleThreadExecutor()
     }
 
     override fun onReceive(rawContext: Context?, intent: Intent?) {
         val appContext = rawContext?.applicationContext ?: return
         val pendingResult = goAsync()
-        executor.execute {
+        // The check reads usage stats, so it runs on the shared background executor instead of
+        // the main thread, and this receiver no longer owns a pool of its own.
+        AppExecutors.io().execute {
             try {
                 handleQuotaCheck(appContext)
             } finally {
@@ -102,15 +102,27 @@ class DailyQuotaAlertReceiver : BroadcastReceiver() {
                     )
                     Log.d(TAG, "onReceive: reset alarm set for: $triggerMillis")
                 } else {
-                    // Battery-friendly non-wakeup inexact window: 2 min on mobile data, 10 min on Wi-Fi/idle.
-                    val delayMs = if (Common.isScreenInteractive(context) && Common.isMobileDataConnected(context)) {
-                        120_000L
+                    // Battery-friendly non-wakeup inexact window. Two minutes only while the screen
+                    // is on and mobile data is connected; otherwise the check backs off to 15
+                    // minutes, and to 30 when the screen is off with no mobile data, so the OS can
+                    // batch it into a maintenance window instead of polling a sleeping device.
+                    val screenInteractive = Common.isScreenInteractive(context)
+                    val mobileDataConnected = Common.isMobileDataConnected(context)
+                    val delayMs: Long
+                    val windowMs: Long
+                    if (screenInteractive && mobileDataConnected) {
+                        delayMs = 120_000L
+                        windowMs = 30_000L
+                    } else if (!screenInteractive && !mobileDataConnected) {
+                        delayMs = 1_800_000L
+                        windowMs = 60_000L
                     } else {
-                        600_000L
+                        delayMs = 900_000L
+                        windowMs = 60_000L
                     }
                     Common.setInexactCompat(
                         alarmManager, AlarmManager.RTC,
-                        System.currentTimeMillis() + delayMs, 30_000L, pendingIntent
+                        System.currentTimeMillis() + delayMs, windowMs, pendingIntent
                     )
                 }
             } catch (e: Exception) {

@@ -63,6 +63,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.IconCompat;
 import androidx.preference.PreferenceManager;
 
@@ -161,7 +162,7 @@ public class CompoundNotification extends Service {
     };
 
     // Last posted notification state for idle/change-detection suppression
-    private String lastSpeedText;
+    private volatile String lastSpeedText;
     private String lastDownText;
     private String lastUpText;
     private String lastUsageText;
@@ -602,12 +603,19 @@ public class CompoundNotification extends Service {
 
     private void registerNetworkReceiver() {
         IntentFilter intentFilter = new IntentFilter();
-        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
+        // ACTION_BOOT_COMPLETED is only delivered to a manifest-declared receiver, so a runtime
+        // registration that asks for it never receives it.
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
         intentFilter.addAction(Intent.ACTION_SCREEN_OFF);
         intentFilter.setPriority(100);
         if (!isNotificationReceiverRegistered) {
-            getApplicationContext().registerReceiver(compoundNotificationReceiver, intentFilter);
+            // targetSdk 36: a receiver registered at runtime has to declare its export state.
+            ContextCompat.registerReceiver(
+                    getApplicationContext(),
+                    compoundNotificationReceiver,
+                    intentFilter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+            );
             isNotificationReceiverRegistered = true;
             Log.d(TAG, "registerNetworkReceiver: registered");
         }
