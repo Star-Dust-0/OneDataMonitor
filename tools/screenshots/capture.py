@@ -9567,6 +9567,25 @@ def icon_check_pass(w, h):
     shot_screen('screen-icons-crash-report')
 
 
+def enter_main(tries=2):
+    """Open the tab screen itself rather than the setup wizard.
+
+    A fresh install starts in SetupActivity, and the onboarding walk leaves the app on the setup
+    screens; the passes below need the bottom bar, so they start MainActivity directly (which is
+    also what marks setup as completed) and wait until the bar is really in the view tree."""
+    for attempt in range(1, tries + 1):
+        shell(f'am force-stop {PKG}')
+        time.sleep(1.0)
+        started = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity')
+        print('enter main', attempt, started.returncode, flush=True)
+        for _ in range(10):
+            time.sleep(1.2)
+            if bottom_bar_rect():
+                return True
+        print('enter main: the bar is not in the tree yet', flush=True)
+    return False
+
+
 def v130_system_usage(w, h):
     """v1.3.0: the standalone System Data Usage screen must carry neither the bar nor the fade.
 
@@ -9622,8 +9641,8 @@ def v130_bar_rtl(w, h):
     def labels():
         return [l for l, _, _ in nodes()]
 
-    if not open_app():
-        note('app', 'it did not open')
+    if not enter_main():
+        note('app', 'the tab screen with the bar never came up')
         return
     time.sleep(1.5)
     if not tap_bottom_tab(1):
@@ -9706,8 +9725,8 @@ def v130_tab_bottoms(w, h):
     One frame per tab, taken after the content stops moving, so "the last card is not covered"
     is read off the picture instead of inferred from the padding value. The bar's rect is
     written next to each frame so it can be cropped to the pill."""
-    if not open_app():
-        note_missing('the app before the tab-bottoms pass')
+    if not enter_main():
+        note_missing('the tab screen with the bar for the tab-bottoms pass')
         return
     time.sleep(1.5)
     for index, name in ((0, 'home'), (1, 'setup'), (2, 'app-usage'), (3, 'diagnostics')):
@@ -9971,6 +9990,13 @@ def capture_pass():
     if os.environ.get('CAPTURE_PLAN_PASS') == '1':
         plan_pass(w, h)
         return
+    if (os.environ.get('CAPTURE_BOTTOM_PASS') == '1'
+            or os.environ.get('CAPTURE_V130_SYSTEM') == '1'
+            or os.environ.get('CAPTURE_V130_RTL') == '1'
+            or os.environ.get('CAPTURE_V130_TAB_BOTTOMS') == '1'):
+        # The onboarding walk above can leave the setup wizard in front; these passes are about
+        # the bar, which only exists on the tab screen.
+        enter_main()
     if os.environ.get('CAPTURE_BOTTOM_PASS') == '1':
         bottom_pass(w, h)
     if os.environ.get('CAPTURE_V130_SYSTEM') == '1':
