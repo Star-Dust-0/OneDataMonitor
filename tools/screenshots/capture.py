@@ -9762,6 +9762,12 @@ def v130_tab_bottoms(w, h):
             f.write('focus=%s\n' % focus_line())
 
 
+def v130_system_if_requested(w, h):
+    """The standalone-screen pass, on every exit path that can end a run."""
+    if os.environ.get('CAPTURE_V130_SYSTEM') == '1':
+        v130_system_usage(w, h)
+
+
 def capture_pass():
     print(adb("devices").stdout, flush=True)
     wait_ready()
@@ -10255,6 +10261,7 @@ def capture_pass():
     # A chart run does not need the tab walk.
     if os.environ.get("CAPTURE_TABS", "1") == "0":
         print("tab walk skipped: CAPTURE_TABS=0", flush=True)
+        v130_system_if_requested(w, h)
         dump_crash_log("end")
         dump_full_log(MODE)
         dump_warnings(MODE)
@@ -10457,6 +10464,7 @@ def capture_pass():
         print("widget phase skipped: CAPTURE_WIDGETS=0", flush=True)
         preview_pass()
         permission_pass()
+        v130_system_if_requested(w, h)
         dump_crash_log("end")
         dump_full_log(MODE)
         dump_warnings(MODE)
@@ -10537,8 +10545,7 @@ def capture_pass():
 
     # Last, because it leaves the app on the standalone screen: every other frame in this run
     # has already been taken by the time it opens.
-    if os.environ.get('CAPTURE_V130_SYSTEM') == '1':
-        v130_system_usage(w, h)
+    v130_system_if_requested(w, h)
 
     dump_crash_log("end")
     # The whole log of this theme, plus the lines that explain an empty screen.
