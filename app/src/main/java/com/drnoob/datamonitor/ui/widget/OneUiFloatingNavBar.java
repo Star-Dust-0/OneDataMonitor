@@ -8,6 +8,7 @@ import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -77,11 +78,11 @@ public class OneUiFloatingNavBar extends FrameLayout {
         super(context, attrs, defStyleAttr);
 
         setBackgroundResource(R.drawable.oneui_floating_bar_bg);
-        setElevation(dp(6));
+        setElevation(dp(10));
         setClipToOutline(true);
         setClipChildren(true);
 
-        int barHeight = dp(62);
+        int barHeight = getResources().getDimensionPixelSize(R.dimen.bottom_bar_height);
         setMinimumHeight(barHeight);
 
         activePill = new View(context);
@@ -124,7 +125,7 @@ public class OneUiFloatingNavBar extends FrameLayout {
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
         label.setGravity(Gravity.CENTER);
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         labelLp.topMargin = dp(2);
@@ -136,6 +137,24 @@ public class OneUiFloatingNavBar extends FrameLayout {
 
         TabSpec spec = new TabSpec(id, item, icon, label);
         tabs.add(spec);
+
+        // A press squashes the pill for the length of the touch and springs back on release,
+        // which is the tactile part of the reference bar. Returning false leaves the click and
+        // the ripple untouched.
+        item.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    animatePress(0.96f);
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    animatePress(1.0f);
+                    break;
+                default:
+                    break;
+            }
+            return false;
+        });
 
         item.setOnClickListener(v -> {
             if (listener != null) {
@@ -201,8 +220,8 @@ public class OneUiFloatingNavBar extends FrameLayout {
     }
 
     private void updateTabStyles() {
-        int activeColor = ContextCompat.getColor(getContext(), R.color.text_primary);
-        int inactiveColor = ContextCompat.getColor(getContext(), R.color.text_secondary);
+        int activeColor = ContextCompat.getColor(getContext(), R.color.oneui_floating_bar_active);
+        int inactiveColor = ContextCompat.getColor(getContext(), R.color.oneui_floating_bar_inactive);
         for (int i = 0; i < tabs.size(); i++) {
             TabSpec tab = tabs.get(i);
             boolean selected = (i == selectedIndex);
@@ -212,6 +231,31 @@ public class OneUiFloatingNavBar extends FrameLayout {
             tab.label.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
             tab.container.setSelected(selected);
         }
+    }
+
+    /**
+     * The pill stays a pill: on a tablet-width window it would otherwise stretch into a bar across
+     * the whole page, so the measured width is capped and the parent's centre gravity holds it.
+     */
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int maxWidth = dp(360);
+        int widthMode = MeasureSpec.getMode(widthMeasureSpec);
+        int widthSize = MeasureSpec.getSize(widthMeasureSpec);
+        if (widthMode != MeasureSpec.UNSPECIFIED && widthSize > maxWidth) {
+            widthMeasureSpec = MeasureSpec.makeMeasureSpec(maxWidth, widthMode);
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+    }
+
+    private void animatePress(float scale) {
+        activePill.animate().cancel();
+        activePill.animate()
+                .scaleX(scale)
+                .scaleY(scale)
+                .setDuration(140L)
+                .setInterpolator(SeslAnimationUtils.SINE_IN_OUT_90)
+                .start();
     }
 
     @Override

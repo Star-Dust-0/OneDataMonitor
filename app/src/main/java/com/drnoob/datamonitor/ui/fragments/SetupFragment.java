@@ -84,6 +84,7 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.picker.widget.SeslTimePicker;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.work.ExistingWorkPolicy;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
@@ -154,10 +155,15 @@ public class SetupFragment extends Fragment {
         @Override
         public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
             super.onViewCreated(view, savedInstanceState);
-            // The page keeps the bottom bar's height clear in MainActivity now, so the list
-            // no longer pads itself by a hard-coded 120dp to dodge the bar.
-            if (getListView() != null) {
-                getListView().setClipToPadding(false);
+            // The floating bar overlays the page, so the list pads its own bottom by the bar's
+            // height and clearance token; without it the last row could never scroll above the
+            // pill. Scoped to this screen: sub-screens in ContainerActivity have no bar.
+            RecyclerView setupList = getListView();
+            if (setupList != null) {
+                setupList.setClipToPadding(false);
+                int bottomClearance = getResources().getDimensionPixelSize(R.dimen.page_bottom_inset_bar);
+                setupList.setPadding(setupList.getPaddingLeft(), setupList.getPaddingTop(),
+                        setupList.getPaddingRight(), bottomClearance);
             }
             String preview = com.drnoob.datamonitor.ui.widget.DebugPreview.requested(getActivity());
             if (com.drnoob.datamonitor.ui.widget.DebugPreview.DATA_WARNING_TRIGGER.equals(preview)) {

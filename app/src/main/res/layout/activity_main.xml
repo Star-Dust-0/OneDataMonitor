@@ -11,32 +11,51 @@
     app:title="@string/app_name"
     tools:context=".ui.activities.MainActivity">
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/main_nav_host_fragment"
-        android:name="androidx.navigation.fragment.NavHostFragment"
+    <!-- One surface: the page fills it and the floating bar sits on top of the page rather than
+         beside it, so the cards scroll underneath the pill and the fade above it. -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:defaultNavHost="true"
-        app:layout_location="main_content"
-        app:navGraph="@navigation/nav_graph" />
+        app:layout_location="main_content">
 
-    <FrameLayout
-        android:id="@+id/bottom_bar_footer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/background"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:paddingStart="16dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="10dp"
-        app:layout_location="footer">
-
-        <com.drnoob.datamonitor.ui.widget.OneUiFloatingNavBar
-            android:id="@+id/bottomNavigationView"
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/main_nav_host_fragment"
+            android:name="androidx.navigation.fragment.NavHostFragment"
             android:layout_width="match_parent"
-            android:layout_height="64dp" />
+            android:layout_height="match_parent"
+            app:defaultNavHost="true"
+            app:navGraph="@navigation/nav_graph" />
+
+        <View
+            android:id="@+id/bottom_fade_scrim"
+            android:layout_width="match_parent"
+            android:layout_height="68dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/oneui_bottom_fade_scrim"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no" />
+
+        <FrameLayout
+            android:id="@+id/bottom_bar_footer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:background="@android:color/transparent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingStart="20dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="12dp">
+
+            <com.drnoob.datamonitor.ui.widget.OneUiFloatingNavBar
+                android:id="@+id/bottomNavigationView"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/bottom_bar_height"
+                android:layout_gravity="center_horizontal" />
+
+        </FrameLayout>
 
     </FrameLayout>
 

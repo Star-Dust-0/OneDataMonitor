@@ -27,8 +27,8 @@
          never reads layout_height at all. That is why 80dp once drew a 60dp bar (the style's
          own minHeight) and looked like 20dp had gone missing. Keep the two attributes pointing
          at this one token; minHeight is the one that takes effect today. -->
-    <dimen name="bottom_bar_height">63dp</dimen>
-    <dimen name="page_bottom_inset_bar">79dp</dimen>
+    <dimen name="bottom_bar_height">58dp</dimen>
+    <dimen name="page_bottom_inset_bar">86dp</dimen>
 
     <!-- Divider inset: a divider starts where its row's text starts, never at the card edge.
          Android resources cannot add dimens together, so the formula is written here and the token

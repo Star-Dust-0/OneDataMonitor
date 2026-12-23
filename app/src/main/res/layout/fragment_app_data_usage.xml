@@ -70,7 +70,7 @@
             android:alpha="0"
             android:clipToPadding="false"
             android:paddingTop="4dp"
-            android:paddingBottom="24dp"
+            android:paddingBottom="@dimen/page_bottom_inset_bar"
             android:visibility="visible"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"

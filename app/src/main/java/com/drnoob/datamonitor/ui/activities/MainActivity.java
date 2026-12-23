@@ -305,6 +305,8 @@ public class MainActivity extends AppCompatActivity {
 
                 if (value == DATA_USAGE_SYSTEM) {
                     binding.bottomBarFooter.setVisibility(View.GONE);
+                    // The bar is gone, so the fade that exists to carry cards under it goes too.
+                    binding.bottomFadeScrim.setVisibility(View.GONE);
                     binding.bottomNavigationView.selectSilently(R.id.bottom_menu_app_data_usage);
                     setScreenTitle(getString(R.string.system_data_usage));
                     binding.mainRoot.setShowNavigationButtonAsBack(true);

@@ -137,8 +137,10 @@
     <color name="oneui_widget_dot_wifi">#3CB60B</color>
     <color name="oneui_chart_band_a">#06000000</color>
     <color name="oneui_chart_band_b">#00000000</color>
-    <color name="oneui_floating_bar_surface">#F5FFFFFF</color>
-    <color name="oneui_floating_bar_stroke">#14000000</color>
-    <color name="oneui_floating_bar_pill">#14000000</color>
-    <color name="oneui_floating_bar_ripple">#18000000</color>
+    <color name="oneui_floating_bar_surface">#D9FFFFFF</color>
+    <color name="oneui_floating_bar_stroke">#0D000000</color>
+    <color name="oneui_floating_bar_pill">#10000000</color>
+    <color name="oneui_floating_bar_ripple">#14000000</color>
+    <color name="oneui_floating_bar_active">#111114</color>
+    <color name="oneui_floating_bar_inactive">#4A4A4F</color>
 </resources>
