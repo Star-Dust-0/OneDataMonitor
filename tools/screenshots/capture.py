@@ -9750,6 +9750,10 @@ def v130_tab_bottoms(w, h):
             note_missing(f'the {name} tab for the tab-bottoms pass')
             continue
         time.sleep(1.8)
+        if index == 0:
+            # The bar has to be in place before the page moves too, not only once it has been
+            # scrolled: with the collapsing header expanded it used to sit below the window.
+            shot_screen('screen-v130-top-home')
         for _ in range(8):
             before = fresh_ui_xml()
             shell(f'input swipe {int(w * .5)} {int(h * .78)} {int(w * .5)} {int(h * .28)} 280')
