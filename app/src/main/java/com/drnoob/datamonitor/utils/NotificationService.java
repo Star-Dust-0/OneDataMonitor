@@ -149,7 +149,7 @@ public class NotificationService extends Service {
 
     private void startUpdater(Context context) {
         IntentFilter intentFilter = new IntentFilter();
-        // ACTION_BOOT_COMPLETED never reaches a receiver registered from code, only a
+        // The boot-completed broadcast never reaches a receiver registered from code, only a
         // manifest-declared one, so the filter no longer asks for it.
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
         intentFilter.setPriority(100);

@@ -603,8 +603,8 @@ public class CompoundNotification extends Service {
 
     private void registerNetworkReceiver() {
         IntentFilter intentFilter = new IntentFilter();
-        // ACTION_BOOT_COMPLETED is only delivered to a manifest-declared receiver, so a runtime
-        // registration that asks for it never receives it.
+        // The boot-completed broadcast is only delivered to a manifest-declared receiver, so a
+        // runtime registration that asks for it never receives it.
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
         intentFilter.addAction(Intent.ACTION_SCREEN_OFF);
         intentFilter.setPriority(100);

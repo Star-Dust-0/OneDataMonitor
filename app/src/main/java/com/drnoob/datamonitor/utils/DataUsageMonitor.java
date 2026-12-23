@@ -126,8 +126,8 @@ public class DataUsageMonitor extends Service {
     public static void startMonitor(Context context) {
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.setPriority(100);
-        // ACTION_BOOT_COMPLETED is only delivered to a manifest-declared receiver, so a runtime
-        // registration that asks for it never receives it.
+        // The boot-completed broadcast is only delivered to a manifest-declared receiver, so a
+        // runtime registration that asks for it never receives it.
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
         // targetSdk 36: a receiver registered at runtime has to declare its export state.
         ContextCompat.registerReceiver(
