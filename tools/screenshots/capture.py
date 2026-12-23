@@ -9598,6 +9598,13 @@ def v130_system_usage(w, h):
     if not open_app():
         note_missing('the app before the System Data Usage pass')
         return
+    # MainActivity is not exported, so a shell start is refused for the app's uid; on this
+    # userdebug image adb root is allowed and the activity can then be started with the extra
+    # that makes it open the standalone screen.
+    root = adb('root')
+    print('system usage: adb root', root.returncode, (root.stdout or '').strip(), flush=True)
+    adb('wait-for-device')
+    time.sleep(2.0)
     shell(f'am force-stop {PKG}')
     time.sleep(1.2)
     result = adb('shell', f'am start -W -n {PKG}/com.drnoob.datamonitor.ui.activities.MainActivity '
@@ -9617,7 +9624,10 @@ def v130_system_usage(w, h):
         print('system usage: the view tree did not parse', flush=True)
     bar = 'bottomNavigationView' in ids
     scrim = 'bottom_fade_scrim' in ids
+    # A frame that never reached the screen would report both as hidden for the wrong reason.
+    on_screen = any('system data usage' in (l or '').lower() for l in labels)
     with open(os.path.join(OUT, f'v130-system-usage-{MODE}.txt'), 'w') as f:
+        f.write('on_system_data_usage=%r\n' % on_screen)
         f.write('bar_in_tree=%r\n' % bar)
         f.write('scrim_in_tree=%r\n' % scrim)
         f.write('focus=%s\n' % focus_line())
