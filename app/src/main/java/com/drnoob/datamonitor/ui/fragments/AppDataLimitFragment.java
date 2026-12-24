@@ -280,12 +280,12 @@ public class AppDataLimitFragment extends Fragment {
                     @Override
                     public void onDismissed() {
                         isUndoSheetShowing = false;
+                        Context ctx = getContext();
+                        if (ctx == null) {
+                            return;
+                        }
                         if (!undoPressed[0]) {
                             toRemoveList.add(swipedModel);
-                            Context ctx = getContext();
-                            if (ctx == null) {
-                                return;
-                            }
                             try {
                                 SharedPreferences.getAppDataLimitPrefs(ctx).edit().remove(swipedModel.getPackageName()).apply();
                             }
@@ -301,7 +301,7 @@ public class AppDataLimitFragment extends Fragment {
                         // Otherwise the monitor keeps a stale package list after the last item
                         // is removed and continues scheduling empty checks.
                         String monitorAppsList = new Gson().toJson(mList, type);
-                        SharedPreferences.getAppDataLimitPrefs(getContext()).edit()
+                        SharedPreferences.getAppDataLimitPrefs(ctx).edit()
                                 .putString("monitor_apps_list", monitorAppsList).apply();
                         startMonitorIfNeeded();
 

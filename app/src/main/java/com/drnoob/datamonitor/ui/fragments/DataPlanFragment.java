@@ -46,8 +46,6 @@ import android.content.ComponentName;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
@@ -325,14 +323,12 @@ public class DataPlanFragment extends Fragment {
                     binding.customDateView.animate()
                             .alpha(0f)
                             .setDuration(350)
+                            .withEndAction(() -> {
+                                if (isAdded() && binding != null) {
+                                    binding.customDateView.setVisibility(View.GONE);
+                                }
+                            })
                             .start();
-                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            binding.customDateView.setVisibility(View.GONE);
-                        }
-                    }, 150);
-
                 }
             }
         });
