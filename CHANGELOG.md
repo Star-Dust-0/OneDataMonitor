@@ -3,6 +3,13 @@
 All notable changes to OneDataMonitor will be documented in this file.
 
 
+## v1.3.1
+
+### Defensive Fixes
+- **`AppDataLimitFragment` undo sheet**: the context guard now runs at the top of `onDismissed()`, so the delete branch and the undo branch are both null-safe, and the visible-list save reuses that guarded context instead of calling `getContext()` again.
+- **`DataPlanFragment` reset-date fade-out**: the custom date row is hidden from the animation's own end callback (`withEndAction`) instead of a detached 150 ms `Handler` post, so a fragment that is gone by then can no longer be touched.
+
+
 ## v1.3.0
 
 ### Battery, RAM & SystemUI Stability (P0)
