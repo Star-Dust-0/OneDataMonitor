@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="app/src/main/ic_launcher-playstore.png" alt="OneDataMonitor icon" width="120">
+<img src="docs/icon.png" alt="OneDataMonitor icon" width="120">
 
 # OneDataMonitor
 
@@ -66,10 +66,10 @@ OneDataMonitor/
 ├── app/
 │   ├── build.gradle              app module, SDK levels and signing
 │   ├── proguard-rules.pro        release shrinking rules
-│   ├── src/main/                 app code and resources
-│   └── ic_launcher-playstore.png the icon used by this README
+│   └── src/main/                 app code and resources
 ├── docs/
 │   ├── screenshots/              the screenshots above
+│   ├── icon.png                  the app icon, as it looks on the phone
 │   └── oneui-reference.md        the One UI reference notes
 ├── images/                       store badges and the icon
 ├── gradle/                       wrapper
