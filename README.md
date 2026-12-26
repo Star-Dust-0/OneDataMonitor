@@ -59,25 +59,12 @@ Long press a widget on the home screen to open its own settings, where you can r
 
 ## Install
 
-1. Download `OneDataMonitor-v1.0.0.apk` from [Releases](https://github.com/Star-Dust-0/OneDataMonitor/releases/latest).
+1. Download `OneDataMonitor-v1.3.1.apk` from [Releases](https://github.com/Star-Dust-0/OneDataMonitor/releases/latest).
 2. Open the file on the phone and allow installing from this source when Android asks.
 3. Open OneDataMonitor and grant usage access when the setup screen asks for it.
 4. Add a data plan so the app knows your monthly allowance, then pick the cycle start day.
 
 To add a widget, long press an empty part of the home screen, choose **Widgets**, then **OneDataMonitor**, and drag the size you want.
-
-## Build from source
-
-You need JDK 21 and the Android SDK with compile SDK 37 installed.
-
-```bash
-git clone https://github.com/Star-Dust-0/OneDataMonitor.git
-cd OneDataMonitor
-git checkout release/2.4.0
-./gradlew :app:assembleDebug
-```
-
-The debug APK lands in `app/build/outputs/apk/debug/`.
 
 ## License
 
