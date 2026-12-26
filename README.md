@@ -1,73 +1,73 @@
 <div align="center">
 
-<img src="app/src/main/ic_launcher-playstore.png" alt="أيقونة تطبيق OneDataMonitor" width="160"/>
+<img src="app/src/main/ic_launcher-playstore.png" alt="OneDataMonitor app icon" width="160"/>
 
 # OneDataMonitor
 
-تطبيق لمراقبة استهلاك البيانات على أندرويد، مبني من جديد بواجهة Samsung One UI 9. بيتابع استهلاك الموبايل والواي فاي، وبيحتفظ بباقة بحد يومي، وبيختبر اتصالك، وبيحط الأرقام على شاشة موبايلك في ثمانية ويدجتس.
+A data usage monitor for Android, rebuilt in Samsung One UI 9. It tracks mobile and Wi-Fi usage, keeps a data plan with a daily quota, tests your connection, and puts the numbers on your home screen in eight widgets.
 
-[نزّل ملف APK](https://github.com/Star-Dust-0/OneDataMonitor/releases/latest) · [بلّغ عن مشكلة](https://github.com/Star-Dust-0/OneDataMonitor/issues)
+[Download the APK](https://github.com/Star-Dust-0/OneDataMonitor/releases/latest) · [Report an issue](https://github.com/Star-Dust-0/OneDataMonitor/issues)
 
 </div>
 
 ---
 
-## الشاشات
+## Screenshots
 
-| الرئيسية | استهلاك التطبيقات | الباقة |
+| Home | App usage | Data plan |
 | --- | --- | --- |
 | <img src="docs/screenshots/01-home.png" width="240"/> | <img src="docs/screenshots/02-app-usage.png" width="240"/> | <img src="docs/screenshots/03-data-plan.png" width="240"/> |
 
-| تشخيص الشبكة | الإعدادات | تفاصيل تطبيق |
+| Network diagnostics | Settings | App detail |
 | --- | --- | --- |
 | <img src="docs/screenshots/04-network-diagnostics.png" width="240"/> | <img src="docs/screenshots/05-settings.png" width="240"/> | <img src="docs/screenshots/06-app-detail.png" width="240"/> |
 
-| الرئيسية في الوضع الغامق | شكل الويدجت وألوانه | الويدجتس على الشاشة الرئيسية |
+| Home in dark mode | Widget style and colors | Widgets on the home screen |
 | --- | --- | --- |
 | <img src="docs/screenshots/07-home-dark.png" width="240"/> | <img src="docs/screenshots/08-widget-style.png" width="240"/> | <img src="docs/screenshots/09-widget-home.png" width="240"/> |
 
-## المميزات
+## Features
 
-| الميزة | اللي بتعمله |
+| Feature | What it does |
 | --- | --- |
-| لوحة الاستهلاك | ملخص الدورة مع تقدم الباقة، واستهلاك الموبايل والواي فاي النهاردة، ورسم عام لسبعة أيام |
-| استهلاك التطبيقات | استهلاك الموبايل والواي فاي لكل تطبيق، بفلاتر الجلسة والنوع، وشاشة تفاصيل لكل تطبيق |
-| الباقة | دورات يومية أو شهرية أو مخصصة، والمتبقي، وحد يومي ذكي، والأيام المتبقية في الدورة |
-| تنبيهات البيانات | مستوى تنبيه تختاره، مع إشعار لما الباقة تقرب تخلص |
-| حد لتطبيق واحد | حط حد لتطبيق معيّن، وهيبلّغك لما يعدّيه |
-| تشخيص الشبكة | اختبار سرعة تنزيل ورفع مع زمن الاستجابة، وتفاصيل الاتصال الحالي، وسجل الاختبارات السابقة |
-| الإشعارات | إشعار اختياري في شريط الحالة بالسرعة الحالية واستهلاك اليوم |
-| ويدجتس الشاشة الرئيسية | ثمانية ويدجتس بشكلين وأربعة مقاسات (2×1، 2×2، 4×1، 4×2)، وكل واحد بيتغيّر مقاسه |
-| ألوان الويدجت | لون الخلفية والشفافية ولون شريط التقدم ولون الواي فاي، مع معاينة حية |
-| المظهر | وضع فاتح ووضع غامق، بيتبعوا الموبايل، بشكل One UI في الاتنين |
+| Usage dashboard | Cycle summary with plan progress, today's mobile and Wi-Fi usage, and a seven day overview chart |
+| App usage | Mobile and Wi-Fi usage for every app, with session and type filters, and a detail view per app |
+| Data plan | Daily, monthly or custom billing cycles, remaining balance, a smart daily quota, and days left in the cycle |
+| Data warnings | A trigger level you choose, with a notification when the plan runs low |
+| App data limit | Set a limit on one app and get told when it passes it |
+| Network diagnostics | Download and upload speed test with latency, current connection details, and the history of past tests |
+| Notifications | An optional status bar notification with live speed and today's usage |
+| Home screen widgets | Eight widgets in two styles and four sizes (2×1, 2×2, 4×1, 4×2), each resizable |
+| Widget colors | Background color, opacity, progress bar color and Wi-Fi accent color, with a live preview |
+| Appearance | Light and dark theme, following the phone, with a One UI look on both |
 
-### الويدجتس
+### Widgets
 
-شكلين، أربعة مقاسات لكل واحد:
+Two styles, four sizes each:
 
-| الشكل | 2×1 | 2×2 | 4×1 | 4×2 |
+| Style | 2×1 | 2×2 | 4×1 | 4×2 |
 | --- | --- | --- | --- | --- |
-| شريط الباقة | شريط تقدم ونسبة الدورة | شريط تقدم مع إجمالي الموبايل والواي فاي | شريط عريض بالإجماليات | شريط وإجماليات ورسم سبعة أيام |
-| أرقام البيانات | أرقام الموبايل والواي فاي بس | الأرقام مع الدورة | أرقام عريضة | أرقام مع الرسم |
+| Data plan bar | Progress bar and cycle percentage | Progress bar with mobile and Wi-Fi totals | Wide bar with totals | Bar, totals and a seven day chart |
+| Data numbers | Mobile and Wi-Fi numbers only | Numbers with the cycle | Wide numbers | Numbers with the chart |
 
-اضغط مطوّل على ويدجت في الشاشة الرئيسية تفتح إعداداته، وتقدر منه تحدّثه أو تفتح التطبيق.
+Long press a widget on the home screen to open its own settings, where you can refresh it or open the app.
 
-## المتطلبات
+## Requirements
 
-- موبايل أو تابلت أندرويد 7.0 (API 24) أو أحدث.
-- صلاحية الوصول للاستخدام، وأندرويد بيطلبها أول مرة تفتح التطبيق. من غيرها التطبيق مش هيقدر يقرأ استهلاك كل تطبيق.
+- An Android phone or tablet running Android 7.0 (API 24) or newer.
+- Usage access permission, which Android asks for the first time the app opens. Without it the app cannot read per-app usage.
 
-## التثبيت
+## Install
 
-1. نزّل `OneDataMonitor-v1.3.1.apk` من [الإصدارات](https://github.com/Star-Dust-0/OneDataMonitor/releases/latest).
-2. افتح الملف على الموبايل واسمح بالتثبيت من هذا المصدر لما أندرويد يطلب.
-3. افتح OneDataMonitor وامنح صلاحية الوصول للاستخدام لما شاشة الإعداد تطلبها.
-4. حط باقة عشان التطبيق يعرف استهلاكك الشهري، وبعدين اختار يوم بداية الدورة.
+1. Download `OneDataMonitor-v1.3.1.apk` from [Releases](https://github.com/Star-Dust-0/OneDataMonitor/releases/latest).
+2. Open the file on the phone and allow installing from this source when Android asks.
+3. Open OneDataMonitor and grant usage access when the setup screen asks for it.
+4. Add a data plan so the app knows your monthly allowance, then pick the cycle start day.
 
-لإضافة ويدجت، اضغط مطوّل على مكان فاضي في الشاشة الرئيسية، اختار **الويدجتس**، بعدين **OneDataMonitor**، واسحب المقاس اللي عايزه.
+To add a widget, long press an empty part of the home screen, choose **Widgets**, then **OneDataMonitor**, and drag the size you want.
 
-## الترخيص
+## License
 
-OneDataMonitor برنامج حر تحت [رخصة GNU General Public License v3.0](LICENSE).
+OneDataMonitor is free software under the [GNU General Public License v3.0](LICENSE).
 
-مبني على [DataMonitor](https://github.com/itsdrnoob/DataMonitor) لـitsdrnoob، هو كمان منشور تحت GPL v3.0. واجهة One UI 9 والويدجتس والشاشات شغل المشروع ده.
+It is built on [DataMonitor](https://github.com/itsdrnoob/DataMonitor) by itsdrnoob, also released under the GPL v3.0. The One UI 9 interface, the widgets and the screens are this project's own work.
