@@ -830,16 +830,14 @@ public class NetworkDiagnosticsFragment extends Fragment {
                             activity.runOnUiThread(new Runnable() {
                                 @Override
                                 public void run() {
-                                    new Thread(new Runnable() {
-                                        @SuppressLint("DefaultLocale")
-                                        @Override
-                                        public void run() {
-                                            Long minLatency = mLatencies.get(0);
-                                            for (int k = 0; k < mLatencies.size(); k++) {
-                                                if (mLatencies.get(k) < minLatency) {
-                                                    minLatency = mLatencies.get(k);
-                                                } else {
-                                                    minLatency = minLatency;
+                                    AppExecutors.io().execute(() -> {
+                                            long minLatency = 0L;
+                                            if (!mLatencies.isEmpty()) {
+                                                minLatency = mLatencies.get(0);
+                                                for (int k = 1; k < mLatencies.size(); k++) {
+                                                    if (mLatencies.get(k) < minLatency) {
+                                                        minLatency = mLatencies.get(k);
+                                                    }
                                                 }
                                             }
                                             mMinLatency = minLatency;
@@ -917,8 +915,7 @@ public class NetworkDiagnosticsFragment extends Fragment {
                                                         .apply();
                                             }
 
-                                        }
-                                    }).start();
+                                    });
 
                                     runDiagnostics.setClickable(true);
                                     runDiagnostics.setEnabled(true);

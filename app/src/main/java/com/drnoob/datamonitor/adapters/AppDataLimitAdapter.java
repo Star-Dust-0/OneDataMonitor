@@ -44,9 +44,11 @@ import org.jetbrains.annotations.NotNull;
 
 import java.text.ParseException;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class AppDataLimitAdapter extends RecyclerView.Adapter<AppDataLimitAdapter.AppDataLimitViewHolder> {
     private static final String TAG = AppDataLimitAdapter.class.getSimpleName();
+    private final ConcurrentHashMap<Integer, Float> sUidUsageCache = new ConcurrentHashMap<>();
     private final List<AppDataUsageModel> mList;
     private final Context mContext;
     private Dialog dialog;
@@ -93,39 +95,59 @@ public class AppDataLimitAdapter extends RecyclerView.Adapter<AppDataLimitAdapte
             });
         }
         else {
-            Float currentDataUsage = 0F;
-            if (com.drnoob.datamonitor.Common.hasUsageAccess(mContext)) {
-                try {
-                    currentDataUsage = getAppMobileDataUsage(mContext, model.getUid(), SESSION_TODAY)[2] / 1024f / 1024f;
-                } catch (RemoteException e) {
-                    e.printStackTrace();
-                } catch (ParseException e) {
-                    e.printStackTrace();
-                } catch (SecurityException e) {
-                    // Revoked between the check and the read: the row keeps its limit and shows no
-                    // usage figure, which is what the two catches above already produce.
-                    e.printStackTrace();
-                }
-            }
             String dataType = "";
-            Float totalDataUsage = 0F;
-            if (model.getDataType() != null && model.getDataType().equals("0")) {
-                if (model.getDataLimit() != null) {
-                    dataType = " MB";
-                    totalDataUsage = Float.parseFloat(model.getDataLimit());
+            float parsedLimit = 0f;
+            try {
+                if (model.getDataType() != null && model.getDataType().equals("0")) {
+                    if (model.getDataLimit() != null) {
+                        dataType = " MB";
+                        parsedLimit = Float.parseFloat(model.getDataLimit());
+                    }
+                } else {
+                    if (model.getDataLimit() != null) {
+                        dataType = " GB";
+                        parsedLimit = Float.parseFloat(model.getDataLimit()) * 1024f;
+                    }
                 }
+            } catch (NumberFormatException ignored) {
+                parsedLimit = 0f;
             }
-            else {
-                if (model.getDataLimit() != null) {
-                    dataType = " GB";
-                    totalDataUsage = Float.parseFloat(model.getDataLimit()) * 1024;
-                }
-            }
+            final float totalDataUsage = parsedLimit;
 
             holder.mDataUsage.setText(model.getDataLimit() + dataType);
-            Float progress = currentDataUsage / totalDataUsage * 100;
-            Log.e(TAG, "onBindViewHolder: " + progress );
-            holder.mProgress.setProgress(progress.intValue());
+            final int uid = model.getUid();
+            holder.itemView.setTag(uid);
+
+            Float cachedUsage = sUidUsageCache.get(uid);
+            if (cachedUsage != null) {
+                int pct = totalDataUsage > 0f
+                        ? Math.min(100, Math.max(0, (int) (cachedUsage / totalDataUsage * 100f)))
+                        : 0;
+                holder.mProgress.setProgress(pct);
+            } else {
+                holder.mProgress.setProgress(0);
+                if (com.drnoob.datamonitor.Common.hasUsageAccess(mContext)) {
+                    final Context appCtx = mContext.getApplicationContext();
+                    com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
+                        float usageMb = 0f;
+                        try {
+                            usageMb = getAppMobileDataUsage(appCtx, uid, SESSION_TODAY)[2] / 1024f / 1024f;
+                        } catch (RemoteException | ParseException | SecurityException e) {
+                            Log.w(TAG, "Failed to query app usage for uid " + uid, e);
+                        }
+                        sUidUsageCache.put(uid, usageMb);
+                        final int pct = totalDataUsage > 0f
+                                ? Math.min(100, Math.max(0, (int) (usageMb / totalDataUsage * 100f)))
+                                : 0;
+                        com.drnoob.datamonitor.utils.AppExecutors.postMain(() -> {
+                            Object tag = holder.itemView.getTag();
+                            if (tag instanceof Integer && (Integer) tag == uid) {
+                                holder.mProgress.setProgress(pct);
+                            }
+                        });
+                    });
+                }
+            }
 
 //            ItemTouchHelper.SimpleCallback simpleCallback = new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT |
 //                    ItemTouchHelper.RIGHT | ItemTouchHelper.UP | ItemTouchHelper.DOWN) {

@@ -433,37 +433,48 @@ public class HomeFragment extends Fragment implements View.OnLongClickListener {
     }
 
     private void updateDataBalance() {
-        if (!hasUsageAccess()) {
-            // The plan card keeps its last numbers for the same reason as the totals above: a read
-            // with the permission gone throws, and mobileData would stay null and be dereferenced.
-            // On a fresh view the layout's dash placeholders stay instead, which is the same rule.
+        if (!hasUsageAccess() || getContext() == null) {
             return;
         }
-        Long[] mobileData = null;
-        int date = preferences.getInt(DATA_RESET_DATE, 1);
-        String planDetailsTitle = requireContext().getString(R.string.label_plan_details_title_unknown);
-        boolean isSmartAllocationEnabled = preferences.getBoolean("smart_data_allocation", false);
-
-        try {
-            if (preferences.getString(DATA_RESET, "null")
-                    .equals(DATA_RESET_MONTHLY)) {
-                mobileData = getDeviceMobileDataUsage(getContext(), SESSION_MONTHLY, date);
-                planDetailsTitle = requireContext().getString(R.string.label_plan_details_title_monthly);
-            } else if (preferences.getString(DATA_RESET, "null")
-                    .equals(DATA_RESET_DAILY)) {
-                mobileData = getDeviceMobileDataUsage(getContext(), SESSION_TODAY, 1);
-                planDetailsTitle = requireContext().getString(R.string.label_plan_details_title_daily);
-            } else {
-                mobileData = getDeviceMobileDataUsage(getContext(), SESSION_CUSTOM, -1);
-                planDetailsTitle = requireContext().getString(R.string.label_plan_details_title_custom);
-            }
-
-        } catch (ParseException | RemoteException e) {
-            e.printStackTrace();
+        final Context appCtx = requireContext().getApplicationContext();
+        final int date = preferences.getInt(DATA_RESET_DATE, 1);
+        final String dataReset = preferences.getString(DATA_RESET, "null");
+        final boolean isSmartAllocationEnabled = preferences.getBoolean("smart_data_allocation", false);
+        final String planDetailsTitle;
+        if (DATA_RESET_MONTHLY.equals(dataReset)) {
+            planDetailsTitle = requireContext().getString(R.string.label_plan_details_title_monthly);
+        } else if (DATA_RESET_DAILY.equals(dataReset)) {
+            planDetailsTitle = requireContext().getString(R.string.label_plan_details_title_daily);
+        } else {
+            planDetailsTitle = requireContext().getString(R.string.label_plan_details_title_custom);
         }
 
+        com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
+            Long[] fetched = null;
+            try {
+                if (DATA_RESET_MONTHLY.equals(dataReset)) {
+                    fetched = getDeviceMobileDataUsage(appCtx, SESSION_MONTHLY, date);
+                } else if (DATA_RESET_DAILY.equals(dataReset)) {
+                    fetched = getDeviceMobileDataUsage(appCtx, SESSION_TODAY, 1);
+                } else {
+                    fetched = getDeviceMobileDataUsage(appCtx, SESSION_CUSTOM, -1);
+                }
+            } catch (ParseException | RemoteException | SecurityException e) {
+                e.printStackTrace();
+            }
+            final Long[] mobileData = fetched;
+            com.drnoob.datamonitor.utils.AppExecutors.postMain(() -> {
+                if (!isAdded() || getContext() == null) {
+                    return;
+                }
+                applyDataBalanceUi(mobileData, planDetailsTitle, isSmartAllocationEnabled);
+            });
+        });
+    }
+
+    private void applyDataBalanceUi(Long[] mobileData, String planDetailsTitle, boolean isSmartAllocationEnabled) {
         Float dataLimit = preferences.getFloat(DATA_LIMIT, -1);
-        if (dataLimit > 0) {
+        if (dataLimit > 0 && mobileData != null) {
             if (preferences.getString(DATA_RESET, null)
                     .equals(DATA_RESET_DAILY)) {
 //                Long total = (mobileData[2]);

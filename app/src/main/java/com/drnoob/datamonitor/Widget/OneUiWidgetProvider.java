@@ -3,7 +3,9 @@ package com.drnoob.datamonitor.Widget;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
+import android.util.Log;
 
+import com.drnoob.datamonitor.utils.AppExecutors;
 import com.drnoob.datamonitor.utils.LocaleHelper;
 
 /**
@@ -13,6 +15,7 @@ import com.drnoob.datamonitor.utils.LocaleHelper;
  */
 abstract class OneUiWidgetProvider extends AppWidgetProvider {
 
+    private static final String TAG = "OneUiWidgetProvider";
     private final int style;
 
     OneUiWidgetProvider(int style) {
@@ -21,10 +24,23 @@ abstract class OneUiWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-        context = LocaleHelper.wrap(context);
-        for (int id : appWidgetIds) {
-            OneUiWidgetHelper.updateWidget(context, appWidgetManager, id, style);
+        if (appWidgetIds == null || appWidgetIds.length == 0) {
+            return;
         }
+        final PendingResult pendingResult = goAsync();
+        final Context wrapped = LocaleHelper.wrap(context.getApplicationContext());
+        final int[] idsCopy = appWidgetIds.clone();
+        AppExecutors.io().execute(() -> {
+            try {
+                for (int id : idsCopy) {
+                    OneUiWidgetHelper.updateWidget(wrapped, appWidgetManager, id, style);
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "Failed to update widget(s)", t);
+            } finally {
+                pendingResult.finish();
+            }
+        });
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.drnoob.datamonitor.ui.activities
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -8,7 +9,6 @@ import android.view.MenuItem
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
-import android.content.Context
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SeslProgressBar
 import com.drnoob.datamonitor.R
@@ -28,10 +28,13 @@ class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
     private lateinit var checkingSpinner: View
     private lateinit var statusTitle: TextView
     private lateinit var statusSubtitle: TextView
+    private lateinit var progressContainer: View
     private lateinit var downloadProgress: SeslProgressBar
+    private lateinit var progressPercent: TextView
+    private lateinit var progressSize: TextView
     private lateinit var releaseNotes: TextView
     private lateinit var primaryBtn: MaterialButton
-    private lateinit var cancelBtn: TextView
+    private lateinit var cancelBtn: MaterialButton
     private lateinit var autoSwitch: SwitchItemView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,7 +54,10 @@ class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
         checkingSpinner = findViewById(R.id.update_checking_spinner)
         statusTitle = findViewById(R.id.update_status_title)
         statusSubtitle = findViewById(R.id.update_status_subtitle)
+        progressContainer = findViewById(R.id.update_progress_container)
         downloadProgress = findViewById(R.id.update_download_progress)
+        progressPercent = findViewById(R.id.update_progress_percent)
+        progressSize = findViewById(R.id.update_progress_size)
         releaseNotes = findViewById(R.id.update_release_notes)
         primaryBtn = findViewById(R.id.update_primary_btn)
         cancelBtn = findViewById(R.id.update_cancel_btn)
@@ -112,7 +118,7 @@ class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
 
         checkingSpinner.visibility = View.GONE
         statusIcon.visibility = View.VISIBLE
-        downloadProgress.visibility = View.GONE
+        progressContainer.visibility = View.GONE
         cancelBtn.visibility = View.GONE
         releaseNotes.visibility = View.GONE
         primaryBtn.isEnabled = true
@@ -120,13 +126,18 @@ class UpdatesActivity : AppCompatActivity(), AppUpdater.Listener {
         when (ds) {
             is AppUpdater.DownloadState.Downloading -> {
                 statusTitle.text = getString(R.string.updates_downloading)
-                statusSubtitle.text = if (ds.total > 0) {
-                    "${ds.percent}% · ${formatMb(ds.done)} / ${formatMb(ds.total)}"
+                statusSubtitle.text = getString(R.string.updates_current_version, current)
+                progressContainer.visibility = View.VISIBLE
+                if (ds.total > 0) {
+                    downloadProgress.isIndeterminate = false
+                    downloadProgress.setProgress(ds.percent, true)
+                    progressPercent.text = "${ds.percent}%"
+                    progressSize.text = "${formatMb(ds.done)} / ${formatMb(ds.total)}"
                 } else {
-                    "${ds.percent}%"
+                    downloadProgress.isIndeterminate = true
+                    progressPercent.text = "${ds.percent}%"
+                    progressSize.text = ""
                 }
-                downloadProgress.visibility = View.VISIBLE
-                downloadProgress.progress = ds.percent
                 primaryBtn.text = getString(R.string.updates_downloading)
                 primaryBtn.isEnabled = false
                 cancelBtn.visibility = View.VISIBLE

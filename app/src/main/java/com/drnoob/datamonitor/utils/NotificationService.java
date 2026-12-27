@@ -48,7 +48,6 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.IconCompat;
 import androidx.preference.PreferenceManager;
 
@@ -57,6 +56,8 @@ import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.ui.activities.MainActivity;
 
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class NotificationService extends Service {
 
@@ -149,23 +150,21 @@ public class NotificationService extends Service {
 
     private void startUpdater(Context context) {
         IntentFilter intentFilter = new IntentFilter();
-        // The boot-completed broadcast never reaches a receiver registered from code, only a
-        // manifest-declared one, so the filter no longer asks for it.
+        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
         intentFilter.setPriority(100);
-        // targetSdk 36: a receiver registered at runtime has to declare its export state.
-        ContextCompat.registerReceiver(
-                context.getApplicationContext(),
+        androidx.core.content.ContextCompat.registerReceiver(
+                context,
                 updater,
                 intentFilter,
-                ContextCompat.RECEIVER_NOT_EXPORTED
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
         );
         Log.d(TAG, "startUpdater: started");
     }
 
     public void stopUpdater(Context context) {
         try {
-            context.getApplicationContext().unregisterReceiver(updater);
+            context.unregisterReceiver(updater);
             Log.d(TAG, "stopUpdater: stopped");
         } catch (Exception e) {
             e.printStackTrace();

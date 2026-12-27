@@ -3,11 +3,26 @@
 All notable changes to OneDataMonitor will be documented in this file.
 
 
-## v1.3.1
+## v1.4.0
 
-### Defensive Fixes
-- **`AppDataLimitFragment` undo sheet**: the context guard now runs at the top of `onDismissed()`, so the delete branch and the undo branch are both null-safe, and the visible-list save reuses that guarded context instead of calling `getContext()` again.
-- **`DataPlanFragment` reset-date fade-out**: the custom date row is hidden from the animation's own end callback (`withEndAction`) instead of a detached 150 ms `Handler` post, so a fragment that is gone by then can no longer be touched.
+### One UI 8 Update Screen & Visual Parity
+- **Redesigned App Updates Screen (`activity_updates.xml` & `UpdatesActivity.kt`)**:
+  - Replaced the custom 12dp `progressDrawable` override with Samsung SESL8's native horizontal `SeslProgressBar` with smooth animated progress (`setProgress(percent, true)`), indeterminate sweep support when total size is unknown, and a dedicated One UI 8 percent/MB caption row.
+  - Enabled One UI 8 collapsible large header (`app:expandable="true"`), migrated cards to `RoundedLinearLayout`, upgraded the GitHub Releases row to `CardItemView` with native divider/inset, upgraded Cancel to `OneUiTextButton`, and standardized `sec` typography.
+- **Flat One UI 8 Polish**: Removed legacy `CardView` wrappers and residual elevation from `fragment_about.xml`, `app_license.xml`, and `fragment_welcome.xml`.
+
+### Stability, ANR Prevention & Main-Thread Smoothness (P0/P1)
+- **Async Widget Updates (`goAsync()`)**: Offloaded `WidgetRefreshReceiver.onReceive` and `OneUiWidgetProvider.onUpdate` `NetworkStatsManager` queries to `AppExecutors.io()`.
+- **60/120fps Scrolling in Usage & Limit Lists**:
+  - Added `LruCache<String, Drawable>` + background icon loading in `AppDataUsageAdapter` (evicted on `onTrimMemory(TRIM_MEMORY_UI_HIDDEN)`), and fixed a `!=` string reference comparison bug on the tethering package check.
+  - Offloaded `getAppMobileDataUsage` in `AppDataLimitAdapter.onBindViewHolder` to `AppExecutors.io()` with caching and a divide-by-zero guard.
+- **Zero Main-Thread Startup DB/Stats Blocking**: Added fast `O(1)` `DatabaseHandler.hasUsageData()` offloaded in `MainActivity.onCreate()`, and offloaded `HomeFragment.updateDataBalance()` `NetworkStatsManager` queries to `AppExecutors.io()`.
+- **Android 14–16 Receiver Safety**: Standardized all 5 dynamic `registerReceiver` calls to `ContextCompat.registerReceiver(..., ContextCompat.RECEIVER_NOT_EXPORTED)`.
+- **Lifecycle-Safe Delayed Callbacks & Threads**: Replaced leaky `new Handler().postDelayed(...)` calls in `AppDataLimitFragment` and `DataPlanFragment` with view-bound `postDelayed` + `isAdded()` guards, and replaced the raw `new Thread(...)` in `NetworkDiagnosticsFragment` with `AppExecutors.io()` + empty-latency guard.
+
+### Resource & APK Size Optimization (P2)
+- **Unified Background Executors**: Replaced 4 separate `Executors.newSingleThreadExecutor()` pools (`NotificationService`, `DataUsageMonitor`, `AppDataUsageMonitor`, `DailyQuotaAlertReceiver`) with shared `AppExecutors.io()`, and replaced static `DataUsageMonitor` Service reference with `WeakReference`.
+- **WebP Asset Compression**: Converted 5 large setup PNGs (`1.70 MB` → `201 KB`), saving **~1.5 MB** in APK size and reducing setup RAM footprint.
 
 
 ## v1.3.0

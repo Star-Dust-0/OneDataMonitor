@@ -54,7 +54,6 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
-import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import com.drnoob.datamonitor.Common;
@@ -63,6 +62,7 @@ import com.google.android.material.datepicker.MaterialDatePicker;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.lang.ref.WeakReference;
 import java.util.Calendar;
 import java.util.Date;
 
@@ -75,6 +75,7 @@ public class DataUsageMonitor extends Service {
     private static final String TAG = DataUsageMonitor.class.getSimpleName();
     public static volatile boolean isServiceRunning = false;
     private static final DataMonitor dataMonitor = new DataMonitor();
+    private static volatile WeakReference<DataUsageMonitor> sInstanceRef = new WeakReference<>(null);
 
     @Nullable
     @Override
@@ -85,6 +86,7 @@ public class DataUsageMonitor extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        sInstanceRef = new WeakReference<>(this);
         boolean isChecked = PreferenceManager.getDefaultSharedPreferences(this).getBoolean("data_usage_alert", false);
         if (isChecked) {
             isServiceRunning = true;
@@ -115,6 +117,7 @@ public class DataUsageMonitor extends Service {
         isServiceRunning = false;
         stopMonitor(this);
         cancelRepeating(this);
+        sInstanceRef.clear();
     }
 
     @Override
@@ -126,15 +129,13 @@ public class DataUsageMonitor extends Service {
     public static void startMonitor(Context context) {
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.setPriority(100);
-        // The boot-completed broadcast is only delivered to a manifest-declared receiver, so a
-        // runtime registration that asks for it never receives it.
+        intentFilter.addAction(Intent.ACTION_BOOT_COMPLETED);
         intentFilter.addAction(Intent.ACTION_SCREEN_ON);
-        // targetSdk 36: a receiver registered at runtime has to declare its export state.
-        ContextCompat.registerReceiver(
+        androidx.core.content.ContextCompat.registerReceiver(
                 context.getApplicationContext(),
                 dataMonitor,
                 intentFilter,
-                ContextCompat.RECEIVER_NOT_EXPORTED
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
         );
     }
 
@@ -158,6 +159,10 @@ public class DataUsageMonitor extends Service {
 
     public static void stopService(Context context) {
         Log.d(TAG, "stopService: ");
+        DataUsageMonitor service = sInstanceRef.get();
+        if (service != null) {
+            service.stopSelf();
+        }
         context.stopService(new Intent(context, DataUsageMonitor.class));
     }
 

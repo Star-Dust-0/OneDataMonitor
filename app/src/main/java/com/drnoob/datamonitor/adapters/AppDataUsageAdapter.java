@@ -69,6 +69,12 @@ import java.util.List;
 public class AppDataUsageAdapter extends RecyclerView.Adapter<AppDataUsageAdapter.AppDataUsageViewHolder> {
 
     private static final String TAG = "AppDataUsageAdapter";
+    private static final android.util.LruCache<String, android.graphics.drawable.Drawable> ICON_CACHE =
+            new android.util.LruCache<>(64);
+
+    public static void clearIconCache() {
+        ICON_CACHE.evictAll();
+    }
     private final List<AppDataUsageModel> mList;
     private final Context mContext;
     private Boolean animate;
@@ -108,20 +114,40 @@ public class AppDataUsageAdapter extends RecyclerView.Adapter<AppDataUsageAdapte
     public void onBindViewHolder(@NonNull AppDataUsageAdapter.AppDataUsageViewHolder holder, int position) {
 
         AppDataUsageModel model = mList.get(position);
-        try {
-            if (model.getPackageName().equals("com.android.tethering")) {
-                holder.mAppIcon.setImageResource(R.drawable.hotspot);
-            } else if (model.getPackageName().equals("com.android.deleted")) {
-                holder.mAppIcon.setImageResource(R.drawable.deleted_apps);
+        final String pkg = model.getPackageName();
+        holder.mAppIcon.setTag(pkg);
+        if ("com.android.tethering".equals(pkg)) {
+            holder.mAppIcon.setImageResource(R.drawable.hotspot);
+        } else if ("com.android.deleted".equals(pkg) || pkg == null) {
+            holder.mAppIcon.setImageResource(R.drawable.deleted_apps);
+        } else {
+            android.graphics.drawable.Drawable cachedIcon = ICON_CACHE.get(pkg);
+            if (cachedIcon != null) {
+                holder.mAppIcon.setImageDrawable(cachedIcon);
             } else {
-                if (isAppInstalled(mContext, model.getPackageName())) {
-                    holder.mAppIcon.setImageDrawable(mContext.getPackageManager().getApplicationIcon(model.getPackageName()));
-                } else {
-                    holder.mAppIcon.setImageResource(R.drawable.deleted_apps);
-                }
+                holder.mAppIcon.setImageResource(R.drawable.deleted_apps);
+                final Context appCtx = mContext.getApplicationContext();
+                com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
+                    android.graphics.drawable.Drawable loaded = null;
+                    try {
+                        loaded = appCtx.getPackageManager().getApplicationIcon(pkg);
+                        if (loaded != null) {
+                            ICON_CACHE.put(pkg, loaded);
+                        }
+                    } catch (PackageManager.NameNotFoundException ignored) {
+                    }
+                    final android.graphics.drawable.Drawable finalIcon = loaded;
+                    com.drnoob.datamonitor.utils.AppExecutors.postMain(() -> {
+                        if (pkg.equals(holder.mAppIcon.getTag())) {
+                            if (finalIcon != null) {
+                                holder.mAppIcon.setImageDrawable(finalIcon);
+                            } else {
+                                holder.mAppIcon.setImageResource(R.drawable.deleted_apps);
+                            }
+                        }
+                    });
+                });
             }
-        } catch (PackageManager.NameNotFoundException e) {
-            e.printStackTrace();
         }
 
         String totalDataUsage = formatData(model.getSentMobile(),
@@ -181,7 +207,7 @@ public class AppDataUsageAdapter extends RecyclerView.Adapter<AppDataUsageAdapte
                     appPackage.setText(setBoldSpan(packageName, model.getPackageName()));
                     appUid.setText(setBoldSpan(uid, String.valueOf(model.getUid())));
 
-                    if (model.getPackageName() != mContext.getString(R.string.package_tethering)) {
+                    if (!java.util.Objects.equals(model.getPackageName(), mContext.getString(R.string.package_tethering))) {
                         String screenTime = mContext.getString(R.string.app_label_screen_time,
                                 mContext.getString(R.string.label_loading));
                         String backgroundTime = mContext.getString(R.string.app_label_background_time,

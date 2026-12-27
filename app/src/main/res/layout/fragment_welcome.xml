@@ -25,12 +25,10 @@
             android:paddingTop="24dp"
             android:paddingBottom="20dp">
 
-            <androidx.cardview.widget.CardView
+            <FrameLayout
                 android:layout_width="88dp"
                 android:layout_height="88dp"
-                app:cardBackgroundColor="@color/oneui_card_bg"
-                app:cardCornerRadius="26dp"
-                app:cardElevation="0dp">
+                android:background="@drawable/oneui_card_bg">
 
                 <ImageView
                     android:id="@+id/app_icon"
@@ -39,7 +37,7 @@
                     android:padding="10dp"
                     android:src="@drawable/ic_app_logo" />
 
-            </androidx.cardview.widget.CardView>
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/textView3"

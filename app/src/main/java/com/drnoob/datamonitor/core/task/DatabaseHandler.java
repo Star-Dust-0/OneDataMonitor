@@ -84,6 +84,18 @@ public class DatabaseHandler extends SQLiteOpenHelper {
         }
     }
 
+    public boolean hasUsageData() {
+        try {
+            SQLiteDatabase database = this.getReadableDatabase();
+            try (Cursor cursor = database.rawQuery("SELECT 1 FROM app_data_usage LIMIT 1", null)) {
+                return cursor.moveToFirst();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
     public List<AppDataUsageModel> getUsageList() {
         List<AppDataUsageModel> mList = new ArrayList<>();
         String selectQuery = "SELECT * FROM app_data_usage";

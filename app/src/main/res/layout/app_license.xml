@@ -12,24 +12,12 @@
         android:orientation="vertical"
         android:gravity="center">
 
-        <androidx.cardview.widget.CardView
-            android:layout_width="100dp"
-            android:layout_height="100dp"
-            app:cardCornerRadius="@dimen/margin_mid_large"
+        <ImageView
+            android:id="@+id/app_icon"
+            android:layout_width="88dp"
+            android:layout_height="88dp"
             android:layout_marginTop="@dimen/margin_large"
-            app:cardElevation="@dimen/elevation_default"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.5"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" >
-
-            <ImageView
-                android:id="@+id/app_icon"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:src="@mipmap/ic_launcher"/>
-
-        </androidx.cardview.widget.CardView>
+            android:src="@mipmap/ic_launcher" />
 
         <TextView
             android:id="@+id/app_license_text"
@@ -40,8 +28,7 @@
             android:layout_marginEnd="@dimen/margin_medium"
             android:layout_marginBottom="@dimen/margin_large"
             android:autoLink="web"
-            android:background="@drawable/license_view_background"
-            android:elevation="@dimen/elevation_small"
+            android:background="@drawable/oneui_card_bg"
             android:fontFamily="monospace"
             android:textStyle="normal"
             android:padding="@dimen/margin_medium"

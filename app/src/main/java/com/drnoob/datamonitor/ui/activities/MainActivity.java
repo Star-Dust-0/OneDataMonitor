@@ -287,14 +287,14 @@ public class MainActivity extends AppCompatActivity {
                     return true;
                 });
 
-                DatabaseHandler databaseHandler = DatabaseHandler.getInstance(MainActivity.this);
-                if (databaseHandler.getUsageList() != null && databaseHandler.getUsageList().size() > 0) {
-
-                } else {
-                    MainActivity.FetchApps fetchApps = new MainActivity.FetchApps(this);
-                    fetchApps.execute();
-
-                }
+                final Context appCtx = getApplicationContext();
+                com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
+                    boolean hasData = DatabaseHandler.getInstance(appCtx).hasUsageData();
+                    if (!hasData) {
+                        MainActivity.FetchApps fetchApps = new MainActivity.FetchApps(appCtx);
+                        fetchApps.execute();
+                    }
+                });
 
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -305,8 +305,6 @@ public class MainActivity extends AppCompatActivity {
 
                 if (value == DATA_USAGE_SYSTEM) {
                     binding.bottomBarFooter.setVisibility(View.GONE);
-                    // The bar is gone, so the fade that exists to carry cards under it goes too.
-                    binding.bottomFadeScrim.setVisibility(View.GONE);
                     binding.bottomNavigationView.selectSilently(R.id.bottom_menu_app_data_usage);
                     setScreenTitle(getString(R.string.system_data_usage));
                     binding.mainRoot.setShowNavigationButtonAsBack(true);
@@ -1003,7 +1001,14 @@ public class MainActivity extends AppCompatActivity {
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
                 break;
         }
+    }
 
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            com.drnoob.datamonitor.adapters.AppDataUsageAdapter.clearIconCache();
+        }
     }
 
 }

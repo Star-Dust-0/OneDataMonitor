@@ -35,7 +35,6 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.text.Editable;
@@ -114,8 +113,6 @@ public class AppDataLimitFragment extends Fragment {
     /** The add action now lives in the bar; this is the click the menu item replays. */
     private View.OnClickListener mAddAppClickListener;
     LoadAppsData loadAppsData = new LoadAppsData();
-    /** The swipe row's own timers. Cleared in onDestroyView so a dismissed row cannot post to a dead view. */
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     Type type = TypeToken.getParameterized(List.class, AppDataUsageModel.class).getType();
 
     @Override
@@ -250,12 +247,8 @@ public class AppDataLimitFragment extends Fragment {
 
                 mList.remove(position);
                 mAdapter.notifyItemRemoved(position);
-                mainHandler.postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (!isAdded() || getView() == null) {
-                            return;
-                        }
+                mDeleteComfirm.postDelayed(() -> {
+                    if (isAdded() && mDeleteComfirm != null) {
                         mDeleteComfirm.setVisibility(View.GONE);
                         isSwipable = true;
                     }
@@ -280,14 +273,10 @@ public class AppDataLimitFragment extends Fragment {
                     @Override
                     public void onDismissed() {
                         isUndoSheetShowing = false;
-                        Context ctx = getContext();
-                        if (ctx == null) {
-                            return;
-                        }
                         if (!undoPressed[0]) {
                             toRemoveList.add(swipedModel);
                             try {
-                                SharedPreferences.getAppDataLimitPrefs(ctx).edit().remove(swipedModel.getPackageName()).apply();
+                                SharedPreferences.getAppDataLimitPrefs(getActivity()).edit().remove(swipedModel.getPackageName()).apply();
                             }
                             catch (Exception e) {
                                 e.printStackTrace();
@@ -301,19 +290,13 @@ public class AppDataLimitFragment extends Fragment {
                         // Otherwise the monitor keeps a stale package list after the last item
                         // is removed and continues scheduling empty checks.
                         String monitorAppsList = new Gson().toJson(mList, type);
-                        SharedPreferences.getAppDataLimitPrefs(ctx).edit()
+                        SharedPreferences.getAppDataLimitPrefs(getContext()).edit()
                                 .putString("monitor_apps_list", monitorAppsList).apply();
                         startMonitorIfNeeded();
 
-                        mainHandler.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (!isAdded() || getView() == null) {
-                                    return;
-                                }
-                                if (mList.size() < 1) {
-                                    mEmptyList.setVisibility(View.VISIBLE);
-                                }
+                        mEmptyList.postDelayed(() -> {
+                            if (isAdded() && mEmptyList != null && mList.size() < 1) {
+                                mEmptyList.setVisibility(View.VISIBLE);
                             }
                         }, 100);
                     }
@@ -817,12 +800,6 @@ public class AppDataLimitFragment extends Fragment {
             SharedPreferences.getAppDataLimitPrefs(getActivity()).edit().remove(toRemoveList.get(i).getPackageName()).apply();
         }
         toRemoveList.clear();
-    }
-
-    @Override
-    public void onDestroyView() {
-        mainHandler.removeCallbacksAndMessages(null);
-        super.onDestroyView();
     }
 
     public class GetInstalledApplications {
