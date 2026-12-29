@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI 9 numbers widget, 4x2: the reference's two columns, hairline between them, footer below. -->
+<!-- One UI numbers widget, 4x2: two columns, hairline between them, footer below. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -8,7 +8,7 @@
     android:minHeight="110dp"
     android:background="@drawable/widget_oneui_card_bg"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="16dp">
 
     <TextView
         android:id="@+id/widget_cycle_header"
@@ -18,12 +18,12 @@
         android:maxLines="1"
         android:text="Data usage · Today"
         android:textColor="@color/oneui_widget_text_secondary"
-        android:textSize="12sp" />
+        android:textSize="13sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:layout_weight="1"
         android:orientation="horizontal">
 
@@ -45,15 +45,18 @@
                     android:layout_width="9dp"
                     android:layout_height="9dp"
                     android:layout_marginEnd="8dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/oneui_dot_orange" />
 
                 <TextView
+                    android:id="@+id/widget_mobile_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:maxLines="1"
                     android:text="@string/label_mobile_data"
                     android:textColor="@color/oneui_widget_text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <TextView
@@ -80,11 +83,12 @@
         </LinearLayout>
 
         <ImageView
+            android:id="@+id/widget_divider_1"
             android:layout_width="1dp"
             android:layout_height="match_parent"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="16dp"
-            android:background="@color/oneui_widget_divider" 
+            android:background="@color/oneui_widget_divider"
             android:contentDescription="@null"
             android:importantForAccessibility="no" />
 
@@ -106,15 +110,18 @@
                     android:layout_width="9dp"
                     android:layout_height="9dp"
                     android:layout_marginEnd="8dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/oneui_dot_green" />
 
                 <TextView
+                    android:id="@+id/widget_wifi_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:maxLines="1"
                     android:text="@string/label_wifi"
                     android:textColor="@color/oneui_widget_text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <TextView
@@ -142,13 +149,14 @@
     </LinearLayout>
 
     <ImageView
+        android:id="@+id/widget_divider_2"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="10dp"
         android:layout_marginBottom="10dp"
-        android:background="@color/oneui_widget_divider" 
-            android:contentDescription="@null"
-            android:importantForAccessibility="no" />
+        android:background="@color/oneui_widget_divider"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"

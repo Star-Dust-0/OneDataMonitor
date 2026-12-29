@@ -46,14 +46,12 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textView9">
 
-        <androidx.cardview.widget.CardView
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:id="@+id/app_icon_view"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:gravity="center"
-            android:visibility="gone"
-            app:cardCornerRadius="@dimen/radius_large"
-            app:cardElevation="0dp">
+            android:visibility="gone">
 
             <ImageView
                 android:id="@+id/app_icon"
@@ -63,7 +61,7 @@
                 android:scaleType="centerCrop"
                 android:src="@mipmap/ic_launcher_round" />
 
-        </androidx.cardview.widget.CardView>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <TextView
             android:id="@+id/app_name"

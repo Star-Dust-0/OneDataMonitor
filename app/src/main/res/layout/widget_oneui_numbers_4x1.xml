@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI 9 numbers widget, 4x1: the cycle on top, the two figures side by side under a hairline. -->
+<!-- One UI numbers widget, 4x1: the cycle on top, the two figures side by side with a divider. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -8,8 +8,8 @@
     android:minHeight="40dp"
     android:background="@drawable/widget_oneui_card_bg"
     android:orientation="vertical"
-    android:paddingStart="18dp"
-    android:paddingEnd="18dp"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
     android:paddingTop="10dp"
     android:paddingBottom="10dp">
 
@@ -43,14 +43,18 @@
                 android:layout_width="9dp"
                 android:layout_height="9dp"
                 android:layout_marginEnd="7dp"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
                 android:src="@drawable/oneui_dot_orange" />
 
             <TextView
+                android:id="@+id/widget_mobile_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="6dp"
+                android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Mobile"
+                android:text="@string/label_mobile_data"
                 android:textColor="@color/oneui_widget_text_secondary"
                 android:textSize="14sp" />
 
@@ -68,11 +72,12 @@
         </LinearLayout>
 
         <ImageView
+            android:id="@+id/widget_divider_1"
             android:layout_width="1dp"
             android:layout_height="22dp"
-            android:layout_marginStart="10dp"
-            android:layout_marginEnd="14dp"
-            android:background="@color/oneui_widget_divider" 
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:background="@color/oneui_widget_divider"
             android:contentDescription="@null"
             android:importantForAccessibility="no" />
 
@@ -88,12 +93,16 @@
                 android:layout_width="9dp"
                 android:layout_height="9dp"
                 android:layout_marginEnd="7dp"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
                 android:src="@drawable/oneui_dot_green" />
 
             <TextView
+                android:id="@+id/widget_wifi_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="6dp"
+                android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/label_wifi"
                 android:textColor="@color/oneui_widget_text_secondary"

@@ -1,30 +1,40 @@
 package com.drnoob.datamonitor.ui.activities;
 
+import android.appwidget.AppWidgetManager;
+import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.RemoteViews;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.content.Context;
-
-import dev.oneuiproject.oneui.widget.SemToast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
+import com.drnoob.datamonitor.Common;
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.Widget.OneUiWidgetHelper;
+import com.drnoob.datamonitor.utils.AppExecutors;
+import com.drnoob.datamonitor.utils.CrashReporter;
 import com.drnoob.datamonitor.utils.LocaleHelper;
 import com.google.android.material.button.MaterialButton;
+
+import dev.oneuiproject.oneui.widget.RadioItemViewGroup;
+import dev.oneuiproject.oneui.widget.SeekBarPlus;
+import dev.oneuiproject.oneui.widget.SemToast;
 
 public class WidgetCustomizationActivity extends AppCompatActivity {
 
@@ -36,17 +46,17 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
     private static final int[] BG_COLORS = new int[]{
             0,                  // System Auto
             0xFF010102,         // AMOLED Black
-            0xFF1D1D21,         // OneUI Dark
+            0xFF1D1D21,         // One UI Dark
             0xFF28282E,         // Slate Dark
             0xFF121C33,         // Midnight Navy
             0xFF1E1633,         // Deep Amethyst
             0xFF12261C,         // Deep Forest
             0xFFFFFFFF,         // Pure White
-            0xFFF4F4F7          // OneUI Light
+            0xFFF4F4F7          // One UI Light
     };
 
     private static final int[] BAR_COLORS = new int[]{
-            0xFFF5822A,         // OneUI Orange (Default)
+            0xFFF5822A,         // One UI Orange (Default)
             0xFF3679FD,         // Samsung Blue
             0xFFF0544C,         // Coral Red
             0xFF4CB848,         // Emerald Green
@@ -57,62 +67,73 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
     };
 
     private static final int[] WIFI_COLORS = new int[]{
-            0xFF4CD964,         // OneUI Green (Default)
+            0xFF4CD964,         // One UI Green (Default)
             0xFF22B0A8,         // Lagoon Teal
             0xFF3679FD,         // Samsung Blue
             0xFF7B5CF5,         // Amethyst Purple
             0xFFEC4F86,         // Rosewood Pink
-            0xFFF5822A          // OneUI Orange
+            0xFFF5822A          // One UI Orange
     };
 
+    private static final int[] INTERVAL_IDS = {
+            R.id.widget_interval_1_min,
+            R.id.widget_interval_2_min,
+            R.id.widget_interval_5_min,
+            R.id.widget_interval_10_min,
+            R.id.widget_interval_15_min
+    };
+
+    private static final int DEFAULT_OPACITY = 80;
+
     private SharedPreferences prefs;
-    private int appWidgetId = android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
+    private int appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
     private int widgetStyle = -1;
     private boolean isNumbersWidget = false;
+
     private int selectedBgColor;
     private int selectedOpacity;
     private int selectedBarColor;
     private int selectedWifiColor;
+    private String selectedTapAction;
+    private int selectedIntervalMs;
+
+    private volatile OneUiWidgetHelper.WidgetSnapshot previewSnapshot =
+            new OneUiWidgetHelper.WidgetSnapshot();
 
     private LinearLayout bgColorRow, barColorRow, wifiColorRow;
     private FrameLayout previewStage, previewContainer;
     private TextView opacityValueText;
-    private dev.oneuiproject.oneui.widget.SeekBarPlus opacitySeekBar;
-    private final android.os.Handler previewHandler =
-            new android.os.Handler(android.os.Looper.getMainLooper());
-    private final Runnable previewRunnable = this::renderPreview;
+    private SeekBarPlus opacitySeekBar;
+    private RadioItemViewGroup tapGroup;
+    private RadioItemViewGroup intervalGroup;
 
-    /** The opacity slider runs on the One UI seek bar: 0..80 on the bar is 20..100 in percent. */
-    private static final int OPACITY_MIN = 20;
-    private static final int DEFAULT_OPACITY = 80;
+    private final Handler previewHandler = new Handler(Looper.getMainLooper());
+    private final Runnable previewRunnable = this::renderPreview;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // Opened from the home screen this activity may be the first in the process, so it
-        // installs the crash reporter itself instead of relying on MainActivity having run.
-        Thread.setDefaultUncaughtExceptionHandler(
-                new com.drnoob.datamonitor.utils.CrashReporter(this));
+        Thread.setDefaultUncaughtExceptionHandler(new CrashReporter(getApplicationContext()));
         MainActivity.setTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_widget_customization);
-        // The window itself goes edge to edge through the design library; the content then
-        // pads itself by the insets below, which is the only way to sit behind the bars.
-        dev.oneuiproject.oneui.utils.EdgeToEdge.apply(this,
-                dev.oneuiproject.oneui.utils.EdgeToEdge.defaultSystemBarsDarkMode(this));
-        com.drnoob.datamonitor.Common.applySystemBarInsets(this, findViewById(android.R.id.content));
 
+        // ToolbarLayout (app:handleInsets="true") handles system bar insets natively.
         int bgColor = getResources().getColor(R.color.background, getTheme());
-        com.drnoob.datamonitor.Common.applyOneUiBarBackground(findViewById(R.id.screen_root), bgColor);
-        com.drnoob.datamonitor.Common.applyOneUiBackButton(findViewById(R.id.screen_root), this);
+        Common.applyOneUiBarBackground(findViewById(R.id.screen_root), bgColor);
+        Common.applyOneUiBackButton(findViewById(R.id.screen_root), this);
         getWindow().setStatusBarColor(bgColor);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             getWindow().setNavigationBarColor(bgColor);
         }
 
-
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        appWidgetId = getIntent().getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID,
-                android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID);
+        appWidgetId = getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID);
+        if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            setResult(RESULT_CANCELED, new Intent()
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId));
+        }
+
         widgetStyle = OneUiWidgetHelper.getStyleForWidgetId(this, appWidgetId);
         isNumbersWidget = (widgetStyle == OneUiWidgetHelper.STYLE_NUMBERS_2X1
                 || widgetStyle == OneUiWidgetHelper.STYLE_NUMBERS_2X2
@@ -121,14 +142,17 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
 
         selectedBgColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, appWidgetId),
                 prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_COLOR, 0));
-        selectedOpacity = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, appWidgetId),
-                prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, DEFAULT_OPACITY));
+        selectedOpacity = Math.max(0, Math.min(100,
+                prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, appWidgetId),
+                        prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, DEFAULT_OPACITY))));
         selectedBarColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, appWidgetId),
                 prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR,
-                        androidx.core.content.ContextCompat.getColor(this, R.color.oneui_orange)));
+                        ContextCompat.getColor(this, R.color.oneui_orange)));
         selectedWifiColor = prefs.getInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, appWidgetId),
                 prefs.getInt(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR,
-                        androidx.core.content.ContextCompat.getColor(this, R.color.oneui_wifi_icon)));
+                        ContextCompat.getColor(this, R.color.oneui_wifi_icon)));
+        selectedTapAction = OneUiWidgetHelper.getTapAction(this, appWidgetId);
+        selectedIntervalMs = OneUiWidgetHelper.getRefreshIntervalMs(this, appWidgetId);
 
         previewStage = findViewById(R.id.preview_stage);
         previewContainer = findViewById(R.id.preview_container);
@@ -137,7 +161,9 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         if (barColorLabel != null && isNumbersWidget) {
             barColorLabel.setText(R.string.widget_mobile_dot_color_label);
         }
-        if (widgetStyle == OneUiWidgetHelper.STYLE_BAR_2X1) {
+        // Neither 2x1 nor 4x1 bar widget renders a Wi-Fi dot or Wi-Fi accent colour.
+        if (widgetStyle == OneUiWidgetHelper.STYLE_BAR_2X1
+                || widgetStyle == OneUiWidgetHelper.STYLE_BAR_4X1) {
             View wifiLabel = findViewById(R.id.wifi_color_label);
             View wifiCard = findViewById(R.id.wifi_color_card);
             if (wifiLabel != null) wifiLabel.setVisibility(View.GONE);
@@ -150,32 +176,56 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         opacitySeekBar = findViewById(R.id.bg_opacity_seekbar);
         opacityValueText = findViewById(R.id.bg_opacity_value);
 
-        opacitySeekBar.setProgress(Math.max(0, selectedOpacity - OPACITY_MIN));
+        opacitySeekBar.setProgress(selectedOpacity);
         opacityValueText.setText(selectedOpacity + "%");
         opacitySeekBar.setOnSeekBarChangeListener(
                 new androidx.appcompat.widget.SeslSeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(androidx.appcompat.widget.SeslSeekBar seekBar,
-                                          int progress, boolean fromUser) {
-                selectedOpacity = OPACITY_MIN + progress;
-                opacityValueText.setText(selectedOpacity + "%");
-                updatePreview();
-            }
+                    @Override
+                    public void onProgressChanged(androidx.appcompat.widget.SeslSeekBar seekBar,
+                                                  int progress, boolean fromUser) {
+                        selectedOpacity = Math.max(0, Math.min(100, progress));
+                        opacityValueText.setText(selectedOpacity + "%");
+                        updatePreview();
+                    }
 
-            @Override
-            public void onStartTrackingTouch(androidx.appcompat.widget.SeslSeekBar seekBar) {
-            }
+                    @Override
+                    public void onStartTrackingTouch(androidx.appcompat.widget.SeslSeekBar seekBar) {
+                    }
 
-            @Override
-            public void onStopTrackingTouch(androidx.appcompat.widget.SeslSeekBar seekBar) {
-                selectedOpacity = OPACITY_MIN + seekBar.getProgress();
-                opacityValueText.setText(selectedOpacity + "%");
-                updatePreview();
-            }
-        });
+                    @Override
+                    public void onStopTrackingTouch(androidx.appcompat.widget.SeslSeekBar seekBar) {
+                        selectedOpacity = Math.max(0, Math.min(100, seekBar.getProgress()));
+                        opacityValueText.setText(selectedOpacity + "%");
+                        updatePreview();
+                    }
+                });
+
+        tapGroup = findViewById(R.id.widget_tap_action_group);
+        if (tapGroup != null) {
+            syncTapGroupSelection();
+            tapGroup.setOnCheckedChangeListener((group, checkedId) -> {
+                selectedTapAction = (checkedId == R.id.widget_tap_refresh)
+                        ? OneUiWidgetHelper.TAP_ACTION_REFRESH
+                        : OneUiWidgetHelper.TAP_ACTION_OPEN;
+            });
+        }
+
+        intervalGroup = findViewById(R.id.widget_refresh_interval_group);
+        if (intervalGroup != null) {
+            syncIntervalGroupSelection();
+            intervalGroup.setOnCheckedChangeListener((group, checkedId) -> {
+                for (int i = 0; i < INTERVAL_IDS.length; i++) {
+                    if (INTERVAL_IDS[i] == checkedId) {
+                        selectedIntervalMs = OneUiWidgetHelper.REFRESH_INTERVALS_MS[i];
+                        break;
+                    }
+                }
+            });
+        }
 
         rebuildSwatchRows();
         updatePreview();
+        loadRealSnapshotAsync();
 
         TextView resetBtn = findViewById(R.id.btn_reset_widget);
         MaterialButton applyBtn = findViewById(R.id.btn_apply_widget);
@@ -183,58 +233,17 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         resetBtn.setOnClickListener(v -> {
             selectedBgColor = 0;
             selectedOpacity = DEFAULT_OPACITY;
-            selectedBarColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_orange);
-            selectedWifiColor = androidx.core.content.ContextCompat.getColor(this, R.color.oneui_wifi_icon);
-            opacitySeekBar.setProgress(DEFAULT_OPACITY - OPACITY_MIN);
+            selectedBarColor = ContextCompat.getColor(this, R.color.oneui_orange);
+            selectedWifiColor = ContextCompat.getColor(this, R.color.oneui_wifi_icon);
+            selectedTapAction = OneUiWidgetHelper.TAP_ACTION_OPEN;
+            selectedIntervalMs = OneUiWidgetHelper.DEFAULT_REFRESH_INTERVAL_MS;
+            opacitySeekBar.setProgress(DEFAULT_OPACITY);
             opacityValueText.setText(DEFAULT_OPACITY + "%");
+            syncTapGroupSelection();
+            syncIntervalGroupSelection();
             rebuildSwatchRows();
             updatePreview();
         });
-
-        // The widget's tap action is a choice, not a pair of shortcuts: the two rows are radio
-        // bullets in one card, chosen in place, and the widget reads the saved value when it
-        // builds its click intent.
-        dev.oneuiproject.oneui.widget.RadioItemViewGroup tapGroup =
-                findViewById(R.id.widget_tap_action_group);
-        if (tapGroup != null) {
-            tapGroup.check(OneUiWidgetHelper.TAP_ACTION_REFRESH
-                    .equals(OneUiWidgetHelper.getTapAction(this, appWidgetId))
-                    ? R.id.widget_tap_refresh : R.id.widget_tap_open);
-            tapGroup.setOnCheckedChangeListener((group, checkedId) -> {
-                String action = checkedId == R.id.widget_tap_refresh
-                        ? OneUiWidgetHelper.TAP_ACTION_REFRESH : OneUiWidgetHelper.TAP_ACTION_OPEN;
-                OneUiWidgetHelper.setTapAction(this, appWidgetId, action);
-                if (appWidgetId != android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID) {
-                    OneUiWidgetHelper.updateWidgetById(this, appWidgetId);
-                } else {
-                    OneUiWidgetHelper.updateAllOneUiWidgets(this);
-                }
-            });
-        }
-
-        // Refresh interval belongs to this widget instance, not to Setup: each widget keeps
-        // its own cadence and the scheduler arms one alarm for whichever comes due next.
-        dev.oneuiproject.oneui.widget.RadioItemViewGroup intervalGroup =
-                findViewById(R.id.widget_refresh_interval_group);
-        if (intervalGroup != null) {
-            int[] intervalIds = {R.id.widget_interval_1_min, R.id.widget_interval_2_min,
-                    R.id.widget_interval_5_min, R.id.widget_interval_10_min,
-                    R.id.widget_interval_15_min};
-            int currentInterval = OneUiWidgetHelper.getRefreshIntervalMs(this, appWidgetId);
-            for (int i = 0; i < OneUiWidgetHelper.REFRESH_INTERVALS_MS.length; i++) {
-                if (OneUiWidgetHelper.REFRESH_INTERVALS_MS[i] == currentInterval) {
-                    intervalGroup.check(intervalIds[i]);
-                }
-            }
-            intervalGroup.setOnCheckedChangeListener((group, checkedId) -> {
-                for (int i = 0; i < intervalIds.length; i++) {
-                    if (intervalIds[i] == checkedId) {
-                        OneUiWidgetHelper.setRefreshIntervalMs(this, appWidgetId,
-                                OneUiWidgetHelper.REFRESH_INTERVALS_MS[i]);
-                    }
-                }
-            });
-        }
 
         applyBtn.setOnClickListener(v -> {
             prefs.edit()
@@ -242,17 +251,64 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
                     .putInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BG_ALPHA, appWidgetId), selectedOpacity)
                     .putInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_BAR_COLOR, appWidgetId), selectedBarColor)
                     .putInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_WIFI_COLOR, appWidgetId), selectedWifiColor)
+                    .putString(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_TAP_ACTION, appWidgetId), selectedTapAction)
+                    .putInt(OneUiWidgetHelper.keyFor(OneUiWidgetHelper.PREF_WIDGET_REFRESH_INTERVAL, appWidgetId), selectedIntervalMs)
                     .apply();
-            if (appWidgetId != android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID) {
-                OneUiWidgetHelper.updateWidgetById(this, appWidgetId);
-                setResult(RESULT_OK, new android.content.Intent()
-                        .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId));
+
+            final Context appContext = LocaleHelper.wrap(getApplicationContext());
+            final int targetWidgetId = appWidgetId;
+            if (targetWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                setResult(RESULT_OK, new Intent()
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, targetWidgetId));
+                AppExecutors.io().execute(() -> OneUiWidgetHelper.updateWidgetById(appContext, targetWidgetId));
             } else {
-                OneUiWidgetHelper.updateAllOneUiWidgets(this);
+                AppExecutors.io().execute(() -> {
+                    OneUiWidgetHelper.updateAllOneUiWidgets(appContext);
+                    OneUiWidgetHelper.scheduleWidgetRefresh(appContext);
+                });
             }
             SemToast.makeText(this, R.string.widget_customization_saved, Toast.LENGTH_SHORT).show();
             finish();
         });
+    }
+
+    private void syncTapGroupSelection() {
+        if (tapGroup == null) return;
+        tapGroup.check(OneUiWidgetHelper.TAP_ACTION_REFRESH.equals(selectedTapAction)
+                ? R.id.widget_tap_refresh : R.id.widget_tap_open);
+    }
+
+    private void syncIntervalGroupSelection() {
+        if (intervalGroup == null) return;
+        for (int i = 0; i < OneUiWidgetHelper.REFRESH_INTERVALS_MS.length; i++) {
+            if (OneUiWidgetHelper.REFRESH_INTERVALS_MS[i] == selectedIntervalMs) {
+                intervalGroup.check(INTERVAL_IDS[i]);
+                return;
+            }
+        }
+        intervalGroup.check(R.id.widget_interval_5_min);
+    }
+
+    private void loadRealSnapshotAsync() {
+        final int style = widgetStyle != -1 ? widgetStyle : OneUiWidgetHelper.STYLE_BAR_4X2;
+        final boolean needsChart = (style == OneUiWidgetHelper.STYLE_BAR_4X2);
+        final Context appContext = LocaleHelper.wrap(getApplicationContext());
+        AppExecutors.io().execute(() -> {
+            OneUiWidgetHelper.WidgetSnapshot loaded =
+                    OneUiWidgetHelper.loadSnapshot(appContext, needsChart);
+            previewSnapshot = loaded;
+            AppExecutors.postMain(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    updatePreview();
+                }
+            });
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        previewHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     private void rebuildSwatchRows() {
@@ -277,7 +333,9 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         void onSelect(int color);
     }
 
-    private void populateSwatchRow(LinearLayout container, int[] colors, int selected, boolean isBgRow, OnColorSelected listener) {
+    private void populateSwatchRow(LinearLayout container, int[] colors, int selected,
+                                   boolean isBgRow, OnColorSelected listener) {
+        if (container == null) return;
         container.removeAllViews();
         int size = dp(42);
         int margin = dp(10);
@@ -331,29 +389,19 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
     /** Debounced so dragging the opacity slider does not re-inflate the widget every tick. */
     private void updatePreview() {
         previewHandler.removeCallbacks(previewRunnable);
-        previewHandler.postDelayed(previewRunnable, 40);
+        previewHandler.postDelayed(previewRunnable, 32);
     }
 
-    /**
-     * The preview is this widget's real home-screen rendering: the same RemoteViews the
-     * provider pushes to the launcher, inflated here at the size the widget actually has
-     * (its resized options when known, otherwise its nominal size), bound to the real usage
-     * snapshot and the colours chosen above but not saved yet. There is no second, hand-drawn
-     * copy of the widget to drift out of sync with the eight real ones.
-     */
     private void renderPreview() {
-        if (previewContainer == null) {
+        if (previewContainer == null || previewStage == null || isFinishing() || isDestroyed()) {
             return;
         }
         int style = widgetStyle != -1 ? widgetStyle : OneUiWidgetHelper.STYLE_BAR_4X2;
         int[] sizeDp = OneUiWidgetHelper.nominalSizeDp(style);
-        if (appWidgetId != android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID) {
-            android.os.Bundle options = android.appwidget.AppWidgetManager.getInstance(this)
-                    .getAppWidgetOptions(appWidgetId);
-            int optionWidth = options.getInt(
-                    android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
-            int optionHeight = options.getInt(
-                    android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+        if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            Bundle options = AppWidgetManager.getInstance(this).getAppWidgetOptions(appWidgetId);
+            int optionWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+            int optionHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
             if (optionWidth > 0 && optionHeight > 0) {
                 sizeDp = new int[]{optionWidth, optionHeight};
             }
@@ -378,16 +426,11 @@ public class WidgetCustomizationActivity extends AppCompatActivity {
         });
         previewContainer.setClipToOutline(true);
 
-        android.widget.RemoteViews views = OneUiWidgetHelper.buildPreviewViews(
+        RemoteViews views = OneUiWidgetHelper.buildPreviewViews(
                 this, appWidgetId, style,
-                selectedBgColor, selectedOpacity, selectedBarColor, selectedWifiColor);
-        // Inflate with the application context, not the activity: AppCompat's inflater swaps
-        // ImageView for AppCompatImageView, whose setImageBitmap override is not a
-        // @RemotableViewMethod, so RemoteViews.apply threw ActionException and crashed the
-        // settings page (v1.1.4). The launcher inflates widgets without AppCompat too, so
-        // this also keeps the preview identical to the home screen.
+                selectedBgColor, selectedOpacity, selectedBarColor, selectedWifiColor,
+                previewSnapshot);
         View widgetView = views.apply(getApplicationContext(), previewContainer);
-        // The preview shows the widget; it is not the widget, so its tap action stays inert.
         widgetView.setClickable(false);
         widgetView.setOnClickListener(null);
         previewContainer.removeAllViews();

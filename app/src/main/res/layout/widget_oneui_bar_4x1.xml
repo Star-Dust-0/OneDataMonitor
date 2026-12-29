@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI 9 bar widget, 4x1: value, plan and percent around one wide pill. -->
+<!-- One UI bar widget, 4x1: mobile value + plan on start, wide stadium pill in center, Wi-Fi value + label on end. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -9,8 +9,8 @@
     android:background="@drawable/widget_oneui_card_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="18dp"
-    android:paddingEnd="18dp"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
     android:paddingTop="12dp"
     android:paddingBottom="12dp">
 
@@ -52,6 +52,8 @@
             android:id="@+id/widget_progress"
             android:layout_width="match_parent"
             android:layout_height="10dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
             android:scaleType="fitXY"
             android:src="@drawable/widget_oneui_progress_orange" />
 
@@ -62,18 +64,34 @@
             android:layout_marginTop="3dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="21% used"
+            android:text="21%"
             android:textColor="@color/oneui_widget_text_secondary"
             android:textSize="12sp" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/widget_wifi_value"
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:maxLines="1"
-        android:text="1.62 GB"
-        android:textColor="@color/oneui_widget_text_primary"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+        android:gravity="end"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_wifi_value"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="1.62 GB"
+            android:textColor="@color/oneui_widget_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_wifi_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="@string/label_wifi"
+            android:textColor="@color/oneui_widget_text_secondary"
+            android:textSize="12sp" />
+    </LinearLayout>
 </LinearLayout>

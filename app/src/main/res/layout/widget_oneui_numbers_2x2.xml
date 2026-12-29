@@ -1,22 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI numbers widget, 2x2.
-
-     Each entry is a dot + label line with its value on the line below, so the
-     label never competes with the value for horizontal space: side by side, a
-     22sp "187.74 MB" takes about 108dp of a 2x2 cell and left "Mobile" only
-     enough room to draw as "Mo…".
-
-     The header stays at the top and the two entries share the rest of the card
-     (weight 1 each, centred inside their half), so the divider lands on the
-     middle line and a taller resize grows both halves instead of collecting a
-     dead band under the second figure. -->
+<!-- One UI numbers widget, 2x2: header, mobile block, middle hairline, Wi-Fi block. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_oneui_card_bg"
     android:orientation="vertical"
-    android:padding="18dp">
+    android:padding="16dp">
 
     <TextView
         android:id="@+id/widget_cycle_header"
@@ -51,10 +41,12 @@
                 android:src="@drawable/oneui_dot_orange" />
 
             <TextView
+                android:id="@+id/widget_mobile_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Mobile"
+                android:text="@string/label_mobile_data"
                 android:textColor="@color/oneui_widget_text_secondary"
                 android:textSize="15sp" />
         </LinearLayout>
@@ -84,6 +76,7 @@
     </LinearLayout>
 
     <ImageView
+        android:id="@+id/widget_divider_1"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="6dp"
@@ -115,8 +108,10 @@
                 android:src="@drawable/oneui_dot_green" />
 
             <TextView
+                android:id="@+id/widget_wifi_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/label_wifi"
                 android:textColor="@color/oneui_widget_text_secondary"

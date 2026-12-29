@@ -25,9 +25,11 @@ import static com.drnoob.datamonitor.core.Values.APP_LANGUAGE_CODE;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
@@ -36,25 +38,27 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.content.Context;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.drnoob.datamonitor.Common;
 import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.adapters.AppsListAdapter;
 import com.drnoob.datamonitor.adapters.data.AppDataUsageModel;
 import com.drnoob.datamonitor.adapters.data.AppModel;
 import com.drnoob.datamonitor.core.task.DatabaseHandler;
 import com.drnoob.datamonitor.databinding.ActivityAppPickerBinding;
+import com.drnoob.datamonitor.utils.AppExecutors;
 import com.drnoob.datamonitor.utils.CrashReporter;
-import com.drnoob.datamonitor.utils.SharedPreferences;
 import com.drnoob.datamonitor.utils.LocaleHelper;
+import com.drnoob.datamonitor.utils.SharedPreferences;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -64,109 +68,77 @@ public class AppPickerActivity extends AppCompatActivity {
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(LocaleHelper.wrap(newBase));
     }
-    private static final String TAG = AppPickerActivity.class.getSimpleName();
 
-    ActivityAppPickerBinding binding;
-    private List<AppModel> mAppsList;
-    private List<AppModel> mAllAppsList;
+    private ActivityAppPickerBinding binding;
+    private final List<AppModel> mAppsList = new ArrayList<>();
+    private final List<AppModel> mAllAppsList = new ArrayList<>();
     private LinearLayout mDataLoading;
     private AppsListAdapter mAdapter;
-    private Boolean showSystem;
-
-    private static Intent data;
-
-    public static Intent getData() {
-        return data;
-    }
-
-    public static void setData(Intent data) {
-        AppPickerActivity.data = data;
-    }
+    private boolean showSystem = false;
+    private boolean dividerAdded = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         MainActivity.setTheme(AppPickerActivity.this);
-        Thread.setDefaultUncaughtExceptionHandler(new CrashReporter(AppPickerActivity.this));
+        Thread.setDefaultUncaughtExceptionHandler(new CrashReporter(getApplicationContext()));
         String languageCode = SharedPreferences.getUserPrefs(this).getString(APP_LANGUAGE_CODE, "null");
         String countryCode = SharedPreferences.getUserPrefs(this).getString(APP_COUNTRY_CODE, "");
-        if (languageCode.equals("null")) {
+        if ("null".equals(languageCode)) {
             setLanguage(this, "en", countryCode);
-        }
-        else {
+        } else {
             setLanguage(this, languageCode, countryCode);
         }
         super.onCreate(savedInstanceState);
         binding = ActivityAppPickerBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // The bar and its back button come from the layout's One UI bar; it needs the page colour
-        // painted onto it, as MainActivity does.
         int bgColor = getResources().getColor(R.color.background, getTheme());
-        com.drnoob.datamonitor.Common.applyOneUiBarBackground(binding.screenRoot, bgColor);
-        com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.screenRoot, this);
-        // The overflow dots: this bar is the only one whose menu actually overflows, so it is the
-        // only place the presenter's default glyph shows instead of the app's three dots.
-        com.drnoob.datamonitor.Common.applyOneUiOverflowIcon(binding.screenRoot, this);
+        Common.applyOneUiBarBackground(binding.screenRoot, bgColor);
+        Common.applyOneUiBackButton(binding.screenRoot, this);
+        Common.applyOneUiOverflowIcon(binding.screenRoot, this);
         getWindow().setStatusBarColor(bgColor);
-
-        /*
-        In versions lower than O_MR1, windowLightNavigationBar cannot be applied, which results in the
-        navigation bar icons being a light color (white). This limits visibility in light theme.
-         */
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-//            getWindow().setNavigationBarColor(SurfaceColors.SURFACE_2.getColor(this));
-            getWindow().setNavigationBarColor(getResources().getColor(R.color.background, null));
+            getWindow().setNavigationBarColor(bgColor);
         }
 
+        mDataLoading = findViewById(R.id.layout_list_loading);
+        binding.appsView.setLayoutManager(new LinearLayoutManager(this));
+        binding.appsView.setHasFixedSize(false);
 
-        mAppsList = new ArrayList<>();
-        mAllAppsList = new ArrayList<>();
-        mDataLoading = (LinearLayout) findViewById(R.id.layout_list_loading);
-        showSystem = false;
-
-        refreshAppsList();
+        refreshAppsListAsync();
 
         binding.searchEditText.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-
             }
 
             @Override
             public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-//                Toast.makeText(AppPickerActivity.this, "" + charSequence.toString()
-//                        + "  " + i + "  " + i1 + "  " + i2, Toast.LENGTH_SHORT).show();
-                if (binding.searchEditText.getText().toString().length() > 0) {
+                if (charSequence != null && charSequence.length() > 0) {
                     if (binding.clearSearch.getVisibility() != View.VISIBLE) {
                         showClearButton();
                     }
-                }
-                else {
+                } else {
                     if (binding.clearSearch.getVisibility() == View.VISIBLE) {
                         hideClearButton();
                     }
                 }
-
-                searchApp(charSequence.toString());
+                searchApp(charSequence != null ? charSequence.toString() : "");
             }
 
             @Override
             public void afterTextChanged(Editable editable) {
-
             }
         });
 
-        binding.clearSearch.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                binding.searchEditText.setText("");
-                hideClearButton();
-            }
+        binding.clearSearch.setOnClickListener(view -> {
+            binding.searchEditText.setText("");
+            hideClearButton();
         });
     }
 
-    public void returnResult() {
-        setResult(RESULT_OK, getData());
+    public void returnResult(Intent resultData) {
+        setResult(RESULT_OK, resultData);
         finish();
     }
 
@@ -178,7 +150,6 @@ public class AppPickerActivity extends AppCompatActivity {
                     @Override
                     public void onAnimationStart(Animator animation) {
                         binding.clearSearch.setVisibility(View.VISIBLE);
-                        super.onAnimationStart(animation);
                     }
                 })
                 .start();
@@ -191,126 +162,118 @@ public class AppPickerActivity extends AppCompatActivity {
                     @Override
                     public void onAnimationEnd(Animator animation) {
                         binding.clearSearch.setVisibility(View.GONE);
-                        super.onAnimationEnd(animation);
                     }
                 })
                 .start();
     }
 
-    private void refreshAppsList() {
-        DatabaseHandler handler = DatabaseHandler.getInstance(AppPickerActivity.this);
-        try {
-            if (handler.getUsageList() != null && !handler.getUsageList().isEmpty()) {
-                for (AppDataUsageModel model : handler.getUsageList()) {
-                    AppModel app = new AppModel(model.getAppName(), model.getPackageName(), model.isSystemApp());
-                    if (!model.isSystemApp()) {
-                        mAppsList.add(app);
+    private void refreshAppsListAsync() {
+        final Context appContext = getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            List<AppModel> userApps = new ArrayList<>();
+            List<AppModel> allApps = new ArrayList<>();
+            try {
+                DatabaseHandler handler = DatabaseHandler.getInstance(appContext);
+                List<AppDataUsageModel> cachedUsage = handler.getUsageList();
+                if (cachedUsage != null && !cachedUsage.isEmpty()) {
+                    for (AppDataUsageModel model : cachedUsage) {
+                        AppModel app = new AppModel(model.getAppName(), model.getPackageName(), model.isSystemApp());
+                        if (!model.isSystemApp()) {
+                            userApps.add(app);
+                        }
+                        allApps.add(app);
                     }
-                    mAllAppsList.add(app);
+                } else {
+                    PackageManager manager = appContext.getPackageManager();
+                    List<ApplicationInfo> installed = manager.getInstalledApplications(0);
+                    for (ApplicationInfo info : installed) {
+                        boolean isSys = (info.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+                        String label = manager.getApplicationLabel(info).toString();
+                        AppModel app = new AppModel(label, info.packageName, isSys);
+                        if (!isSys) {
+                            userApps.add(app);
+                        }
+                        allApps.add(app);
+                    }
                 }
-                Collections.sort(mAppsList, new Comparator<AppModel>() {
-                    @Override
-                    public int compare(AppModel o1, AppModel o2) {
-                        return o1.getAppName().compareTo(o2.getAppName());
-                    }
-                });
+                Collections.sort(userApps, (o1, o2) -> o1.getAppName().compareToIgnoreCase(o2.getAppName()));
+                Collections.sort(allApps, (o1, o2) -> o1.getAppName().compareToIgnoreCase(o2.getAppName()));
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
 
-                Collections.sort(mAllAppsList, new Comparator<AppModel>() {
-                    @Override
-                    public int compare(AppModel o1, AppModel o2) {
-                        return o1.getAppName().compareTo(o2.getAppName());
-                    }
-                });
+            AppExecutors.postMain(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                mAppsList.clear();
+                mAppsList.addAll(userApps);
+                mAllAppsList.clear();
+                mAllAppsList.addAll(allApps);
                 loadApps();
-            }
-            else {
-                GetAppsList getAppsList = new GetAppsList();
-                getAppsList.execute();
-            }
-        }
-        catch (Exception e) {
-            e.printStackTrace();
-        }
+            });
+        });
     }
 
     private void loadApps() {
-        mAdapter = new AppsListAdapter(AppPickerActivity.this, mAppsList);
-        binding.appsView.setLayoutManager(new LinearLayoutManager(AppPickerActivity.this));
-        binding.appsView.addItemDecoration(oneUiDivider(this));
-        binding.appsView.setAdapter(mAdapter);
-        mAdapter.notifyDataSetChanged();
-        binding.appsView.setHasFixedSize(false);
-        if (mAppsList != null && !mAppsList.isEmpty()) {
-            mDataLoading.animate()
-                    .alpha(0f)
-                    .setListener(new AnimatorListenerAdapter() {
-                        @Override
-                        public void onAnimationEnd(Animator animation) {
-                            super.onAnimationEnd(animation);
-                            mDataLoading.setVisibility(View.GONE);
-                            binding.appsView.animate()
-                                    .alpha(1f)
-                                    .start();
-                        }
-                    })
-                    .start();
+        List<AppModel> source = showSystem ? mAllAppsList : mAppsList;
+        mAdapter = new AppsListAdapter(this, source);
+        if (!dividerAdded) {
+            binding.appsView.addItemDecoration(oneUiDivider(this));
+            dividerAdded = true;
         }
+        binding.appsView.setAdapter(mAdapter);
+        mDataLoading.animate()
+                .alpha(0f)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        mDataLoading.setVisibility(View.GONE);
+                        binding.appsView.animate().alpha(1f).start();
+                    }
+                })
+                .start();
     }
 
     private void showAllApps() {
-        mAdapter = new AppsListAdapter(AppPickerActivity.this, mAllAppsList);
+        String query = binding.searchEditText.getText() != null
+                ? binding.searchEditText.getText().toString() : "";
+        if (!query.isEmpty()) {
+            searchApp(query);
+            return;
+        }
+        mAdapter = new AppsListAdapter(this, mAllAppsList);
         binding.appsView.swapAdapter(mAdapter, true);
-        mAdapter.notifyDataSetChanged();
     }
 
     private void showUserApps() {
-        mAdapter = new AppsListAdapter(AppPickerActivity.this, mAppsList);
+        String query = binding.searchEditText.getText() != null
+                ? binding.searchEditText.getText().toString() : "";
+        if (!query.isEmpty()) {
+            searchApp(query);
+            return;
+        }
+        mAdapter = new AppsListAdapter(this, mAppsList);
         binding.appsView.swapAdapter(mAdapter, true);
-        mAdapter.notifyDataSetChanged();
     }
 
     private void searchApp(String searchText) {
-        List<AppModel> searchList = new ArrayList<>();
-        if (searchText.length() > 0) {
-            for (AppModel app : mAllAppsList) {
-                if (app.getAppName().toLowerCase(Locale.ROOT).contains(searchText.toLowerCase(Locale.ROOT))) {
+        String trimmed = searchText != null ? searchText.trim() : "";
+        List<AppModel> base = showSystem ? mAllAppsList : mAppsList;
+        if (!trimmed.isEmpty()) {
+            String needle = trimmed.toLowerCase(Locale.ROOT);
+            List<AppModel> searchList = new ArrayList<>();
+            for (AppModel app : base) {
+                if (app.getAppName() != null
+                        && app.getAppName().toLowerCase(Locale.ROOT).contains(needle)) {
                     searchList.add(app);
                 }
             }
-            mAdapter = new AppsListAdapter(AppPickerActivity.this, searchList);
-        }
-        else {
-            if (showSystem) {
-                mAdapter = new AppsListAdapter(AppPickerActivity.this, mAllAppsList);
-            }
-            else {
-                mAdapter = new AppsListAdapter(AppPickerActivity.this, mAppsList);
-            }
+            mAdapter = new AppsListAdapter(this, searchList);
+        } else {
+            mAdapter = new AppsListAdapter(this, base);
         }
         binding.appsView.swapAdapter(mAdapter, true);
-        mAdapter.notifyDataSetChanged();
-    }
-
-    private class GetAppsList {
-        public void execute() {
-            com.drnoob.datamonitor.utils.AppExecutors.io().execute(() -> {
-                PackageManager manager = getPackageManager();
-                List<ApplicationInfo> apps = manager.getInstalledApplications(0);
-                List<AppModel> loaded = new ArrayList<>(apps.size());
-                for (ApplicationInfo info : apps) {
-                    AppModel app = new AppModel();
-                    app.setAppName(manager.getApplicationLabel(info).toString());
-                    app.setPackageName(info.packageName);
-                    app.setIsSystemApp((info.flags & ApplicationInfo.FLAG_SYSTEM) != 0);
-                    loaded.add(app);
-                }
-                Collections.sort(loaded, (o1, o2) -> o1.getAppName().compareTo(o2.getAppName()));
-                com.drnoob.datamonitor.utils.AppExecutors.postMain(() -> {
-                    mAppsList.clear();
-                    mAppsList.addAll(loaded);
-                });
-            });
-        }
     }
 
     @Override
@@ -322,13 +285,10 @@ public class AppPickerActivity extends AppCompatActivity {
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
         MenuItem item = menu.findItem(R.id.menu_show_system);
-        if (showSystem) {
-            // All apps are displayed. Hide system
-            item.setTitle(getString(R.string.label_hide_system_apps));
-        }
-        else {
-            // User apps are displayed. Show system
-            item.setTitle(getString(R.string.label_show_system_apps));
+        if (item != null) {
+            item.setTitle(getString(showSystem
+                    ? R.string.label_hide_system_apps
+                    : R.string.label_show_system_apps));
         }
         return super.onPrepareOptionsMenu(menu);
     }
@@ -337,33 +297,26 @@ public class AppPickerActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
             getOnBackPressedDispatcher().onBackPressed();
+            return true;
         }
         if (item.getItemId() == R.id.menu_show_system) {
+            showSystem = !showSystem;
             if (showSystem) {
-                // All apps are displayed. Hide system
-                showSystem = false;
+                showAllApps();
+            } else {
                 showUserApps();
             }
-            else {
-                // User apps are displayed. Show system
-                showSystem = true;
-                showAllApps();
-            }
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }
 
-    /** The hairline One UI draws between rows inside one card, and not after the last one. */
-    private static androidx.recyclerview.widget.DividerItemDecoration oneUiDivider(android.content.Context context) {
-        androidx.recyclerview.widget.DividerItemDecoration divider =
-                new androidx.recyclerview.widget.DividerItemDecoration(
-                        context, androidx.recyclerview.widget.DividerItemDecoration.VERTICAL);
-        android.graphics.drawable.Drawable line =
-                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.oneui_list_divider);
+    private static DividerItemDecoration oneUiDivider(Context context) {
+        DividerItemDecoration divider = new DividerItemDecoration(context, DividerItemDecoration.VERTICAL);
+        Drawable line = ContextCompat.getDrawable(context, R.drawable.oneui_list_divider);
         if (line != null) {
             divider.setDrawable(line);
         }
         return divider;
     }
-
 }

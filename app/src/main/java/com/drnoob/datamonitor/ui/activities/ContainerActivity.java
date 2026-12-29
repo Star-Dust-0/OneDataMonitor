@@ -108,7 +108,7 @@ public class ContainerActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         MainActivity.setTheme(ContainerActivity.this);
-        Thread.setDefaultUncaughtExceptionHandler(new CrashReporter(ContainerActivity.this));
+        Thread.setDefaultUncaughtExceptionHandler(new CrashReporter(getApplicationContext()));
         String languageCode = SharedPreferences.getUserPrefs(this).getString(APP_LANGUAGE_CODE, "null");
         String countryCode = SharedPreferences.getUserPrefs(this).getString(APP_COUNTRY_CODE, "");
         if (languageCode.equals("null")) {
@@ -253,82 +253,75 @@ public class ContainerActivity extends AppCompatActivity {
                 break;
         }
 
-        getSupportFragmentManager().beginTransaction().replace(R.id.container_host_fragment, fragment).commit();
+        if (fragment == null) {
+            finish();
+            return;
+        }
+        if (savedInstanceState == null) {
+            getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.container_host_fragment, fragment)
+                    .commit();
+        }
         binding.containerRoot.setTitle(title);
-        // The back affordance is an icon, so it takes the icon tint, never the accent. Shared with
-        // every other One UI toolbar in the app through this one helper.
         com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.containerRoot, this);
 
         mLiveData.getIsAppSelectionView().observe(this, new Observer<Boolean>() {
             @SuppressLint("RestrictedApi")
             @Override
-            public void onChanged(Boolean aBoolean) {
+            public void onChanged(Boolean active) {
+                boolean enabled = Boolean.TRUE.equals(active);
+                if (enabled == isAppSelectionView) {
+                    return;
+                }
+                isAppSelectionView = enabled;
                 invalidateOptionsMenu();
-                if (aBoolean) {
-                    AnimatedVectorDrawableCompat arrowToCross = AnimatedVectorDrawableCompat
-                            .create(ContainerActivity.this, R.drawable.anim_back_arrow_to_cross);
-                    arrowToCross.setTint(getResources().getColor(R.color.arrow_back, null));
-                    binding.containerRoot.setNavigationButtonIcon(arrowToCross);
-                    arrowToCross.start();
+                AnimatedVectorDrawableCompat anim = AnimatedVectorDrawableCompat.create(
+                        ContainerActivity.this,
+                        enabled ? R.drawable.anim_back_arrow_to_cross : R.drawable.anim_cross_to_back_arrow);
+                if (anim != null) {
+                    anim.setTint(getResources().getColor(R.color.arrow_back, getTheme()));
+                    binding.containerRoot.setNavigationButtonIcon(anim);
+                    anim.start();
                 }
-                else {
-                    AnimatedVectorDrawableCompat crossToArrow = AnimatedVectorDrawableCompat
-                            .create(ContainerActivity.this, R.drawable.anim_cross_to_back_arrow);
-                    crossToArrow.setTint(getResources().getColor(R.color.arrow_back, null));
-                    binding.containerRoot.setNavigationButtonIcon(crossToArrow);
-                    crossToArrow.start();
-                }
-                isAppSelectionView = aBoolean;
-
-                mLiveData.getSelectedAppsList().observe(ContainerActivity.this, new Observer<List<AppModel>>() {
-                    @Override
-                    public void onChanged(List<AppModel> appModels) {
-                        if (appModels != null) {
-                            if (appModels.isEmpty()) {
-                                binding.containerRoot.setTitle(getString(R.string.exclude_apps));
-                            }
-                            else {
-                                binding.containerRoot.setTitle(String.valueOf(appModels.size()));
-                            }
-                        }
-                    }
-                });
             }
         });
 
-        mLiveData.getIsResultSelectionView().observe(this, new Observer<Boolean>() {
-            @Override
-            public void onChanged(Boolean aBoolean) {
-                invalidateOptionsMenu();
-                if (aBoolean) {
-                    AnimatedVectorDrawableCompat arrowToCross = AnimatedVectorDrawableCompat
-                            .create(ContainerActivity.this, R.drawable.anim_back_arrow_to_cross);
-                    arrowToCross.setTint(getResources().getColor(R.color.text_primary, null));
-                    binding.containerRoot.setNavigationButtonIcon(arrowToCross);
-                    arrowToCross.start();
-                }
-                else {
-                    AnimatedVectorDrawableCompat crossToArrow = AnimatedVectorDrawableCompat
-                            .create(ContainerActivity.this, R.drawable.anim_cross_to_back_arrow);
-                    crossToArrow.setTint(getResources().getColor(R.color.text_primary, null));
-                    binding.containerRoot.setNavigationButtonIcon(crossToArrow);
-                    crossToArrow.start();
-                }
-                isResultsSelectionView = aBoolean;
+        mLiveData.getSelectedAppsList().observe(this, appModels -> {
+            if (fragmentID != EXCLUDE_APPS_FRAGMENT) {
+                return;
+            }
+            if (appModels == null || appModels.isEmpty()) {
+                binding.containerRoot.setTitle(getString(R.string.exclude_apps));
+            } else {
+                binding.containerRoot.setTitle(String.valueOf(appModels.size()));
+            }
+        });
 
-                mLiveData.getSelectedResults().observe(ContainerActivity.this, new Observer<List<DiagnosticsHistoryModel>>() {
-                    @Override
-                    public void onChanged(List<DiagnosticsHistoryModel> diagnosticsHistoryModels) {
-                        if (diagnosticsHistoryModels != null) {
-                            if (diagnosticsHistoryModels.isEmpty()) {
-                                binding.containerRoot.setTitle(getString(R.string.diagnostics_history));
-                            }
-                            else {
-                                binding.containerRoot.setTitle(String.valueOf(diagnosticsHistoryModels.size()));
-                            }
-                        }
-                    }
-                });
+        mLiveData.getIsResultSelectionView().observe(this, active -> {
+            boolean enabled = Boolean.TRUE.equals(active);
+            if (enabled == isResultsSelectionView) {
+                return;
+            }
+            isResultsSelectionView = enabled;
+            invalidateOptionsMenu();
+            AnimatedVectorDrawableCompat anim = AnimatedVectorDrawableCompat.create(
+                    ContainerActivity.this,
+                    enabled ? R.drawable.anim_back_arrow_to_cross : R.drawable.anim_cross_to_back_arrow);
+            if (anim != null) {
+                anim.setTint(getResources().getColor(R.color.text_primary, getTheme()));
+                binding.containerRoot.setNavigationButtonIcon(anim);
+                anim.start();
+            }
+        });
+
+        mLiveData.getSelectedResults().observe(this, models -> {
+            if (fragmentID != DIAGNOSTICS_HISTORY_FRAGMENT) {
+                return;
+            }
+            if (models == null || models.isEmpty()) {
+                binding.containerRoot.setTitle(getString(R.string.diagnostics_history));
+            } else {
+                binding.containerRoot.setTitle(String.valueOf(models.size()));
             }
         });
         registerBackCallback();

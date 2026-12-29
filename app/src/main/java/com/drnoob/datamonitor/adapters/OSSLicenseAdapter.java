@@ -65,7 +65,8 @@ public class OSSLicenseAdapter extends RecyclerView.Adapter<OSSLicenseAdapter.OS
         OSSLibrary library = libraries.get(position);
         holder.ossLibraryName.setText(library.getLibraryName());
         holder.ossLibraryAuthorName.setText(library.getLibraryAuthorName());
-        if (library.getLibraryDesc().length() > 1) {
+        if (library.getLibraryDesc() != null && library.getLibraryDesc().length() > 1) {
+            holder.ossLibraryDesc.setVisibility(View.VISIBLE);
             holder.ossLibraryDesc.setText(library.getLibraryDesc());
         }
         else {

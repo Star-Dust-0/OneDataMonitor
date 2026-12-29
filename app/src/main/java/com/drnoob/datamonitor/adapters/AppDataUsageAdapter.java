@@ -72,6 +72,16 @@ public class AppDataUsageAdapter extends RecyclerView.Adapter<AppDataUsageAdapte
     private static final android.util.LruCache<String, android.graphics.drawable.Drawable> ICON_CACHE =
             new android.util.LruCache<>(64);
 
+    public static android.graphics.drawable.Drawable getCachedIcon(String packageName) {
+        return packageName != null ? ICON_CACHE.get(packageName) : null;
+    }
+
+    public static void putCachedIcon(String packageName, android.graphics.drawable.Drawable icon) {
+        if (packageName != null && icon != null) {
+            ICON_CACHE.put(packageName, icon);
+        }
+    }
+
     public static void clearIconCache() {
         ICON_CACHE.evictAll();
     }

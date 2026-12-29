@@ -60,7 +60,6 @@ import androidx.annotation.NonNull;
 import androidx.core.view.MenuProvider;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.Lifecycle;
-import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
@@ -544,7 +543,7 @@ public class AppDataLimitFragment extends Fragment {
                 View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.layout_app_data_limit_add, null);
 
                 LinearLayout appPicker = dialogView.findViewById(R.id.app_picker);
-                CardView appIconView = dialogView.findViewById(R.id.app_icon_view);
+                View appIconView = dialogView.findViewById(R.id.app_icon_view);
                 ImageView appIcon = appPicker.findViewById(R.id.app_icon);
                 TextView appName = appPicker.findViewById(R.id.app_name);
                 EditText dataLimitInput = dialogView.findViewById(R.id.data_limit);
@@ -661,14 +660,14 @@ public class AppDataLimitFragment extends Fragment {
                         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
                             @Override
                             public void onDismiss(DialogInterface dialog) {
-                                AppDataUsageModel selectedModel;
+                                AppDataUsageModel selectedModel = null;
                                 if (searchAdapter != null) {
                                     selectedModel = searchAdapter.getSelectedAppModel();
                                 }
-                                else {
+                                if (selectedModel == null && adapter != null) {
                                     selectedModel = adapter.getSelectedAppModel();
                                 }
-                                if (selectedModel != null) {
+                                if (selectedModel != null && getContext() != null) {
                                     try {
                                         appIcon.setImageDrawable(getContext().getPackageManager().getApplicationIcon(selectedModel.getPackageName()));
                                     } catch (PackageManager.NameNotFoundException e) {
@@ -676,12 +675,6 @@ public class AppDataLimitFragment extends Fragment {
                                     }
                                     appIconView.setVisibility(View.VISIBLE);
                                     appName.setText(selectedModel.getAppName());
-                                    if (SharedPreferences.getAppDataLimitPrefs(getContext()).getString(selectedModel.getPackageName(), null) != null) {
-
-                                    }
-                                }
-                                else {
-
                                 }
                             }
                         });
@@ -702,13 +695,14 @@ public class AppDataLimitFragment extends Fragment {
                 ok.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        AppDataUsageModel selectedModel = adapter.getSelectedAppModel();
-                        if (selectedModel == null) {
+                        AppDataUsageModel selectedModel = adapter != null ? adapter.getSelectedAppModel() : null;
+                        if (selectedModel == null && searchAdapter != null) {
                             selectedModel = searchAdapter.getSelectedAppModel();
                         }
                         if (selectedModel == null) {
-                            // Neither list has a selection yet: nothing to add, and the code below
-                            // reads the package name off it.
+                            if (getContext() != null) {
+                                SemToast.makeText(getContext(), getString(R.string.label_select_app), Toast.LENGTH_SHORT).show();
+                            }
                             return;
                         }
                         InputMethodManager manager = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);

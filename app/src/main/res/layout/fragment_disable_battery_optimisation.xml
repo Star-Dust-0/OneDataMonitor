@@ -25,112 +25,69 @@
             android:paddingTop="24dp"
             android:paddingBottom="20dp">
 
-            <com.google.android.material.textview.MaterialTextView
+            <FrameLayout
+                android:layout_width="68dp"
+                android:layout_height="68dp"
+                android:background="@drawable/oneui_card_bg"
+                android:backgroundTint="@color/oneui_nav_active_pill">
+
+                <ImageView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_settings_battery"
+                    app:tint="@color/primary" />
+            </FrameLayout>
+
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:fontFamily="sec"
                 android:gravity="center"
                 android:letterSpacing="-0.02"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:text="@string/disable_battery_optimisation"
                 android:textColor="@color/text_primary"
-                android:textSize="34sp"
+                android:textSize="32sp"
                 android:textStyle="bold" />
 
-            <com.google.android.material.textview.MaterialTextView
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
+                android:fontFamily="sec"
                 android:gravity="center"
                 android:lineSpacingMultiplier="1.3"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
                 android:text="@string/disable_battery_optimisation_body"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/oem_skin_warning"
+            <dev.oneuiproject.oneui.widget.RoundedLinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/oneui_card_bg"
-                android:backgroundTint="@color/error_banner_bg"
-                android:clickable="true"
-                android:drawableStart="@drawable/ic_baseline_report_24"
-                android:drawablePadding="14dp"
-                android:drawableTint="@color/error"
-                android:padding="16dp"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp" />
+                android:layout_marginTop="24dp"
+                android:background="@color/oneui_card_bg"
+                android:orientation="vertical">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/oneui_card_bg"
-                android:orientation="vertical"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp">
-
-                <com.google.android.material.textview.MaterialTextView
+                <dev.oneuiproject.oneui.widget.CardItemView
                     android:id="@+id/disable_battery_optimisation"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:background="@drawable/oneui_row_ripple"
-                    android:clickable="true"
-                    android:drawableEnd="@drawable/ic_arrow_right"
-                    android:drawableTint="@color/text_secondary"
-                    android:gravity="start|center_vertical"
-                    android:minHeight="56dp"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="@string/disable_battery_optimisation"
-                    android:textColor="@color/text_primary"
-                    android:textSize="16sp" />
+                    android:layout_height="wrap_content"
+                    app:showTopDivider="false"
+                    app:title="@string/disable_battery_optimisation" />
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="@dimen/divider_inset_row_plain_card"
-                    android:layout_marginEnd="20dp"
-                    android:background="@color/oneui_divider" />
-
-                <com.google.android.material.textview.MaterialTextView
+                <dev.oneuiproject.oneui.widget.CardItemView
                     android:id="@+id/oem_battery_settings"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:background="@drawable/oneui_row_ripple"
-                    android:clickable="true"
-                    android:drawableEnd="@drawable/ic_arrow_right"
-                    android:drawableTint="@color/text_secondary"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="20dp"
-                    android:paddingEnd="18dp"
-                    android:text="@string/oem_battery_settings"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="@dimen/divider_inset_row_plain_card"
-                    android:layout_marginEnd="20dp"
-                    android:background="@color/oneui_divider" />
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/extra_optimisation"
-                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="56dp"
-                    android:background="@drawable/oneui_row_ripple"
-                    android:clickable="true"
-                    android:drawableEnd="@drawable/ic_arrow_right"
-                    android:drawableTint="@color/text_secondary"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="@string/extra_optimisation_tips"
-                    android:textColor="@color/text_primary"
-                    android:textSize="16sp" />
+                    app:showTopDivider="true"
+                    app:title="@string/oem_battery_settings" />
 
-            </LinearLayout>
+            </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         </LinearLayout>
 
@@ -140,7 +97,9 @@
         android:id="@+id/frameLayout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:paddingStart="14dp"
         android:paddingTop="12dp"
+        android:paddingEnd="14dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
@@ -150,11 +109,8 @@
             style="@style/Theme.DataMonitor.OneUiButton"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:clickable="true"
             android:gravity="center"
-            android:text="@string/action_next"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:text="@string/action_next" />
 
     </FrameLayout>
 

@@ -23,6 +23,7 @@ import static com.drnoob.datamonitor.core.Values.EXTRA_APP_NAME;
 import static com.drnoob.datamonitor.core.Values.EXTRA_APP_PACKAGE;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
@@ -33,8 +34,8 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LifecycleOwner;
-import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.ViewModelStoreOwner;
 import androidx.recyclerview.widget.RecyclerView;
@@ -43,169 +44,172 @@ import com.drnoob.datamonitor.R;
 import com.drnoob.datamonitor.adapters.data.AppModel;
 import com.drnoob.datamonitor.adapters.data.LiveData;
 import com.drnoob.datamonitor.ui.activities.AppPickerActivity;
+import com.drnoob.datamonitor.utils.AppExecutors;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class AppsListAdapter extends RecyclerView.Adapter<AppsListAdapter.AppsListViewHolder> {
-    private static final String TAG = AppsListAdapter.class.getSimpleName();
 
     private Activity mActivity;
     private List<AppModel> mAppsList;
-    private List<AppModel> mSelectedApps = new ArrayList<>();
+    private final List<AppModel> mSelectedApps = new ArrayList<>();
     private boolean isSelectionView = false;
     private LiveData mLiveData;
 
-    public AppsListAdapter() {
-        this.setHasStableIds(true);
-        if (mLiveData == null) {
-            mLiveData = new ViewModelProvider((ViewModelStoreOwner) mActivity).get(LiveData.class);
+    public AppsListAdapter(Activity activity, List<AppModel> appsList) {
+        this.mActivity = activity;
+        this.mAppsList = appsList != null ? appsList : new ArrayList<>();
+        setHasStableIds(true);
+
+        if (!(activity instanceof AppPickerActivity) && activity instanceof ViewModelStoreOwner) {
+            mLiveData = new ViewModelProvider((ViewModelStoreOwner) activity).get(LiveData.class);
+            Boolean sel = mLiveData.getIsAppSelectionView().getValue();
+            if (sel != null) {
+                isSelectionView = sel;
+            }
+            if (activity instanceof LifecycleOwner) {
+                mLiveData.getSelectedAppsList().observe((LifecycleOwner) activity, appModels -> {
+                    if (appModels != null && appModels.isEmpty() && (isSelectionView || !mSelectedApps.isEmpty())) {
+                        isSelectionView = false;
+                        Boolean currentMode = mLiveData.getIsAppSelectionView().getValue();
+                        if (currentMode == null || currentMode) {
+                            mLiveData.setIsAppSelectionView(false);
+                        }
+                        mSelectedApps.clear();
+                        for (AppModel item : mAppsList) {
+                            item.setIsSelected(false);
+                        }
+                        notifyDataSetChanged();
+                    }
+                });
+            }
         }
     }
 
-    public AppsListAdapter(Activity mActivity, List<AppModel> mAppsList) {
-        this.mActivity = mActivity;
-        this.mAppsList = mAppsList;
-        if (mLiveData == null) {
-            mLiveData = new ViewModelProvider((ViewModelStoreOwner) mActivity).get(LiveData.class);
+    @Override
+    public long getItemId(int position) {
+        if (position < 0 || position >= mAppsList.size()) {
+            return RecyclerView.NO_ID;
         }
-        this.setHasStableIds(true);
-        if (mLiveData.getIsAppSelectionView().getValue() != null) {
-            this.isSelectionView = mLiveData.getIsAppSelectionView().getValue();
-        }
+        String pkg = mAppsList.get(position).getPackageName();
+        return pkg != null ? ((long) pkg.hashCode() & 0xFFFFFFFFL) : position;
     }
 
     @NonNull
     @Override
     public AppsListViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new AppsListViewHolder(LayoutInflater.from(mActivity).inflate(R.layout.app_list_item, parent, false));
+        return new AppsListViewHolder(
+                LayoutInflater.from(parent.getContext()).inflate(R.layout.app_list_item, parent, false));
     }
 
     @Override
     public void onBindViewHolder(@NonNull AppsListViewHolder holder, int position) {
         AppModel app = mAppsList.get(position);
+        String pkg = app.getPackageName();
         holder.appName.setText(app.getAppName());
-        holder.appPackageName.setText(app.getPackageName());
-        Drawable appIcon = mActivity.getDrawable(R.mipmap.ic_launcher);
-        try {
-            appIcon = (Drawable) mActivity.getPackageManager().getApplicationIcon(app.getPackageName());
-        } catch (PackageManager.NameNotFoundException e) {
-            e.printStackTrace();
-        }
-        if (app.getIsSelected()) {
-            holder.appIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            holder.appIcon.setImageDrawable(mActivity.getDrawable(R.drawable.ic_check_circle));
-            holder.itemView.getBackground().setTint(mActivity.getColor(R.color.search_bg));
-        }
-        else {
-            holder.appIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            holder.appIcon.setImageDrawable(appIcon);
-            holder.itemView.getBackground().setTint(mActivity.getColor(R.color.surface));
-        }
+        holder.appPackageName.setText(pkg);
+        holder.appIcon.setTag(pkg);
 
-        Drawable finalAppIcon = appIcon;
-        holder.itemView.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                if (mActivity instanceof AppPickerActivity) {
-                    Intent data = new Intent();
-                    data.putExtra(EXTRA_APP_NAME, app.getAppName());
-                    data.putExtra(EXTRA_APP_PACKAGE, app.getPackageName());
-                    AppPickerActivity.setData(data);
-                    ((AppPickerActivity) mActivity).returnResult();
-                }
-                else {
-                    if (isSelectionView) {
-                        app.setIsSelected(!app.getIsSelected());
-                        if (app.getIsSelected()) {
-                            holder.appIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                            holder.appIcon.setImageDrawable(mActivity.getDrawable(R.drawable.ic_check_circle));
-                            holder.itemView.getBackground().setTint(mActivity.getColor(R.color.search_bg));
-                            mSelectedApps.add(app);
-                        }
-                        else {
-                            holder.appIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                            holder.appIcon.setImageDrawable(finalAppIcon);
-                            holder.itemView.getBackground().setTint(mActivity.getColor(R.color.surface));
-                            mSelectedApps.remove(app);
-                        }
-                        mLiveData.setSelectedAppsList(mSelectedApps);
-                    }
-                }
+        bindRowState(holder, app, pkg);
+
+        holder.itemView.setOnClickListener(view -> {
+            if (mActivity instanceof AppPickerActivity) {
+                Intent resultData = new Intent();
+                resultData.putExtra(EXTRA_APP_NAME, app.getAppName());
+                resultData.putExtra(EXTRA_APP_PACKAGE, app.getPackageName());
+                ((AppPickerActivity) mActivity).returnResult(resultData);
+            } else if (isSelectionView && mLiveData != null) {
+                toggleSelection(holder, app, pkg);
             }
         });
 
-        holder.itemView.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View view) {
-                if (mActivity instanceof AppPickerActivity) {
-
-                }
-                else {
-                    if (!isSelectionView) {
-                        isSelectionView = true;
-
-                    }
-                    if (mLiveData == null || mLiveData.getIsAppSelectionView().getValue() == null
-                            || !mLiveData.getIsAppSelectionView().getValue()) {
-                        mLiveData.setIsAppSelectionView(true);
-                    }
-                    app.setIsSelected(!app.getIsSelected());
-                    if (app.getIsSelected()) {
-                        holder.appIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                        holder.appIcon.setImageDrawable(mActivity.getDrawable(R.drawable.ic_check_circle));
-                        holder.itemView.getBackground().setTint(mActivity.getColor(R.color.search_bg));
-                        mSelectedApps.add(app);
-                    }
-                    else {
-                        holder.appIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                        holder.appIcon.setImageDrawable(finalAppIcon);
-                        holder.itemView.getBackground().setTint(mActivity.getColor(R.color.surface));
-                        mSelectedApps.remove(app);
-                    }
-                    mLiveData.setSelectedAppsList(mSelectedApps);
-                    return true;
-                }
+        holder.itemView.setOnLongClickListener(view -> {
+            if (mActivity instanceof AppPickerActivity || mLiveData == null) {
                 return false;
             }
+            if (!isSelectionView) {
+                isSelectionView = true;
+            }
+            Boolean currentMode = mLiveData.getIsAppSelectionView().getValue();
+            if (currentMode == null || !currentMode) {
+                mLiveData.setIsAppSelectionView(true);
+            }
+            toggleSelection(holder, app, pkg);
+            return true;
         });
+    }
 
-        mLiveData.getSelectedAppsList().observe((LifecycleOwner) mActivity, new Observer<List<AppModel>>() {
-            @Override
-            public void onChanged(List<AppModel> appModels) {
-                if (appModels != null && appModels.size() <= 0) {
-                    isSelectionView = false;
-                    if (mLiveData == null || mLiveData.getIsAppSelectionView().getValue() == null
-                            || mLiveData.getIsAppSelectionView().getValue()) {
-                        mLiveData.setIsAppSelectionView(false);
+    private void toggleSelection(@NonNull AppsListViewHolder holder, @NonNull AppModel app, String pkg) {
+        boolean nextSelected = !Boolean.TRUE.equals(app.getIsSelected());
+        app.setIsSelected(nextSelected);
+        if (nextSelected) {
+            if (!mSelectedApps.contains(app)) {
+                mSelectedApps.add(app);
+            }
+        } else {
+            mSelectedApps.remove(app);
+        }
+        bindRowState(holder, app, pkg);
+        mLiveData.setSelectedAppsList(new ArrayList<>(mSelectedApps));
+    }
+
+    private void bindRowState(@NonNull AppsListViewHolder holder, @NonNull AppModel app, String pkg) {
+        if (Boolean.TRUE.equals(app.getIsSelected())) {
+            holder.appIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            holder.appIcon.setImageDrawable(ContextCompat.getDrawable(mActivity, R.drawable.ic_check_circle));
+            if (holder.itemView.getBackground() != null) {
+                holder.itemView.getBackground().setTint(mActivity.getColor(R.color.search_bg));
+            }
+        } else {
+            holder.appIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            if (holder.itemView.getBackground() != null) {
+                holder.itemView.getBackground().setTint(mActivity.getColor(R.color.surface));
+            }
+            bindAppIconAsync(holder.appIcon, pkg);
+        }
+    }
+
+    private void bindAppIconAsync(@NonNull ImageView target, String pkg) {
+        Drawable cached = AppDataUsageAdapter.getCachedIcon(pkg);
+        if (cached != null) {
+            target.setImageDrawable(cached);
+            return;
+        }
+        target.setImageDrawable(ContextCompat.getDrawable(mActivity, R.mipmap.ic_launcher));
+        if (pkg == null || pkg.isEmpty()) {
+            return;
+        }
+        final Context appContext = mActivity.getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            Drawable loaded = null;
+            try {
+                loaded = appContext.getPackageManager().getApplicationIcon(pkg);
+                AppDataUsageAdapter.putCachedIcon(pkg, loaded);
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
+            final Drawable result = loaded;
+            if (result != null) {
+                AppExecutors.postMain(() -> {
+                    if (pkg.equals(target.getTag())) {
+                        target.setImageDrawable(result);
                     }
-                    mSelectedApps.clear();
-                    app.setIsSelected(false);
-                    holder.appIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    holder.appIcon.setImageDrawable(finalAppIcon);
-                    holder.itemView.getBackground().setTint(mActivity.getColor(R.color.surface));
-                }
+                });
             }
         });
     }
 
     @Override
     public int getItemCount() {
-        return mAppsList.size();
+        return mAppsList != null ? mAppsList.size() : 0;
     }
 
-    @Override
-    public int getItemViewType(int position) {
-        return position;
-    }
-
-    public class AppsListViewHolder extends RecyclerView.ViewHolder {
-        private TextView appName, appPackageName;
-        private ImageView appIcon;
+    public static class AppsListViewHolder extends RecyclerView.ViewHolder {
+        private final TextView appName, appPackageName;
+        private final ImageView appIcon;
 
         public AppsListViewHolder(@NonNull View itemView) {
             super(itemView);
-
             appName = itemView.findViewById(R.id.app_name);
             appPackageName = itemView.findViewById(R.id.app_package);
             appIcon = itemView.findViewById(R.id.app_icon);

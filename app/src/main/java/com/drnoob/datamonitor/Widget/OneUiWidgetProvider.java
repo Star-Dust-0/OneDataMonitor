@@ -3,15 +3,16 @@ package com.drnoob.datamonitor.Widget;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
+import android.os.Bundle;
 import android.util.Log;
 
 import com.drnoob.datamonitor.utils.AppExecutors;
 import com.drnoob.datamonitor.utils.LocaleHelper;
 
 /**
- * Shared behaviour of the eight One UI widgets: render through OneUiWidgetHelper, keep the
- * per-widget refresh alarm armed while any widget exists, and drop a removed widget's own
- * settings with it.
+ * Shared behaviour of the eight One UI widgets: render through OneUiWidgetHelper, re-render on
+ * launcher resize, keep the per-widget refresh alarm armed while any widget exists, and drop a
+ * removed widget's own settings with it.
  */
 abstract class OneUiWidgetProvider extends AppWidgetProvider {
 
@@ -37,6 +38,25 @@ abstract class OneUiWidgetProvider extends AppWidgetProvider {
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "Failed to update widget(s)", t);
+            } finally {
+                pendingResult.finish();
+            }
+        });
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager,
+                                          int appWidgetId, Bundle newOptions) {
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            return;
+        }
+        final PendingResult pendingResult = goAsync();
+        final Context wrapped = LocaleHelper.wrap(context.getApplicationContext());
+        AppExecutors.io().execute(() -> {
+            try {
+                OneUiWidgetHelper.updateWidget(wrapped, appWidgetManager, appWidgetId, style);
+            } catch (Throwable t) {
+                Log.e(TAG, "Failed to update resized widget", t);
             } finally {
                 pendingResult.finish();
             }

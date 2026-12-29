@@ -18,12 +18,10 @@
         android:padding="@dimen/margin_medium"
         android:gravity="center">
 
-        <androidx.cardview.widget.CardView
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:gravity="center"
-            app:cardCornerRadius="@dimen/radius_large"
-            app:cardElevation="@dimen/elevation_null">
+            android:gravity="center">
 
             <ImageView
                 android:layout_width="match_parent"
@@ -31,7 +29,7 @@
                 android:scaleType="fitCenter"
                 android:background="@color/color_loading_background"/>
 
-        </androidx.cardview.widget.CardView>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <LinearLayout
             android:layout_width="@dimen/elevation_null"
@@ -84,12 +82,10 @@
         android:padding="@dimen/margin_medium"
         android:gravity="center">
 
-        <androidx.cardview.widget.CardView
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:gravity="center"
-            app:cardCornerRadius="@dimen/radius_large"
-            app:cardElevation="@dimen/elevation_null">
+            android:gravity="center">
 
             <ImageView
                 android:layout_width="match_parent"
@@ -97,7 +93,7 @@
                 android:scaleType="fitCenter"
                 android:background="@color/color_loading_background"/>
 
-        </androidx.cardview.widget.CardView>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <LinearLayout
             android:layout_width="@dimen/elevation_null"
@@ -150,12 +146,10 @@
         android:padding="@dimen/margin_medium"
         android:gravity="center">
 
-        <androidx.cardview.widget.CardView
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:gravity="center"
-            app:cardCornerRadius="@dimen/radius_large"
-            app:cardElevation="@dimen/elevation_null">
+            android:gravity="center">
 
             <ImageView
                 android:layout_width="match_parent"
@@ -163,7 +157,7 @@
                 android:scaleType="fitCenter"
                 android:background="@color/color_loading_background"/>
 
-        </androidx.cardview.widget.CardView>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <LinearLayout
             android:layout_width="@dimen/elevation_null"
@@ -216,12 +210,10 @@
         android:padding="@dimen/margin_medium"
         android:gravity="center">
 
-        <androidx.cardview.widget.CardView
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:gravity="center"
-            app:cardCornerRadius="@dimen/radius_large"
-            app:cardElevation="@dimen/elevation_null">
+            android:gravity="center">
 
             <ImageView
                 android:layout_width="match_parent"
@@ -229,7 +221,7 @@
                 android:scaleType="fitCenter"
                 android:background="@color/color_loading_background"/>
 
-        </androidx.cardview.widget.CardView>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <LinearLayout
             android:layout_width="@dimen/elevation_null"
@@ -282,12 +274,10 @@
         android:padding="@dimen/margin_medium"
         android:gravity="center">
 
-        <androidx.cardview.widget.CardView
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:gravity="center"
-            app:cardCornerRadius="@dimen/radius_large"
-            app:cardElevation="@dimen/elevation_null">
+            android:gravity="center">
 
             <ImageView
                 android:layout_width="match_parent"
@@ -295,7 +285,7 @@
                 android:scaleType="fitCenter"
                 android:background="@color/color_loading_background"/>
 
-        </androidx.cardview.widget.CardView>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <LinearLayout
             android:layout_width="@dimen/elevation_null"
@@ -348,12 +338,10 @@
         android:padding="@dimen/margin_medium"
         android:gravity="center">
 
-        <androidx.cardview.widget.CardView
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:gravity="center"
-            app:cardCornerRadius="@dimen/radius_large"
-            app:cardElevation="@dimen/elevation_null">
+            android:gravity="center">
 
             <ImageView
                 android:layout_width="match_parent"
@@ -361,7 +349,7 @@
                 android:scaleType="fitCenter"
                 android:background="@color/color_loading_background"/>
 
-        </androidx.cardview.widget.CardView>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <LinearLayout
             android:layout_width="@dimen/elevation_null"
@@ -414,12 +402,10 @@
         android:padding="@dimen/margin_medium"
         android:gravity="center">
 
-        <androidx.cardview.widget.CardView
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:gravity="center"
-            app:cardCornerRadius="@dimen/radius_large"
-            app:cardElevation="@dimen/elevation_null">
+            android:gravity="center">
 
             <ImageView
                 android:layout_width="match_parent"
@@ -427,7 +413,7 @@
                 android:scaleType="fitCenter"
                 android:background="@color/color_loading_background"/>
 
-        </androidx.cardview.widget.CardView>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <LinearLayout
             android:layout_width="@dimen/elevation_null"
@@ -480,12 +466,10 @@
         android:padding="@dimen/margin_medium"
         android:gravity="center">
 
-        <androidx.cardview.widget.CardView
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:gravity="center"
-            app:cardCornerRadius="@dimen/radius_large"
-            app:cardElevation="@dimen/elevation_null">
+            android:gravity="center">
 
             <ImageView
                 android:layout_width="match_parent"
@@ -493,7 +477,7 @@
                 android:scaleType="fitCenter"
                 android:background="@color/color_loading_background"/>
 
-        </androidx.cardview.widget.CardView>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <LinearLayout
             android:layout_width="@dimen/elevation_null"
@@ -546,12 +530,10 @@
         android:padding="@dimen/margin_medium"
         android:gravity="center">
 
-        <androidx.cardview.widget.CardView
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:gravity="center"
-            app:cardCornerRadius="@dimen/radius_large"
-            app:cardElevation="@dimen/elevation_null">
+            android:gravity="center">
 
             <ImageView
                 android:layout_width="match_parent"
@@ -559,7 +541,7 @@
                 android:scaleType="fitCenter"
                 android:background="@color/color_loading_background"/>
 
-        </androidx.cardview.widget.CardView>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         <LinearLayout
             android:layout_width="@dimen/elevation_null"

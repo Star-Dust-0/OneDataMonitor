@@ -11,42 +11,34 @@
     app:showNavButtonAsBack="true"
     app:title="@string/widget_customization_title">
 
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/background">
-
-
     <androidx.core.widget.NestedScrollView
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/background"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="28dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingTop="8dp">
 
             <!-- Live Widget Preview -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_marginTop="8dp"
+                android:layout_marginStart="14dp"
+                android:layout_marginTop="4dp"
                 android:layout_marginBottom="8dp"
+                android:fontFamily="sec"
                 android:text="@string/widget_preview_label"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:textFontWeight="600"
+                android:textSize="13sp" />
 
-            <!-- The preview is the widget itself: WidgetCustomizationActivity inflates this
-                 widget's real RemoteViews into the container at its home-screen size. -->
             <FrameLayout
                 android:id="@+id/preview_stage"
                 android:layout_width="match_parent"
@@ -67,20 +59,19 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="14dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
+                android:fontFamily="sec"
                 android:text="@string/widget_actions_label"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:textFontWeight="600"
+                android:textSize="13sp" />
 
             <dev.oneuiproject.oneui.widget.RadioItemViewGroup
                 android:id="@+id/widget_tap_action_group"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_marginEnd="10dp"
                 android:background="@drawable/oneui_card_bg"
                 android:clipToOutline="true">
 
@@ -102,21 +93,23 @@
 
             </dev.oneuiproject.oneui.widget.RadioItemViewGroup>
 
+            <!-- Background Color & Opacity -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="14dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
+                android:fontFamily="sec"
                 android:text="@string/widget_bg_color_label"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:textFontWeight="600"
+                android:textSize="13sp" />
 
-            <LinearLayout
+            <dev.oneuiproject.oneui.widget.RoundedLinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/oneui_card_bg"
+                android:background="@color/oneui_card_bg"
                 android:orientation="vertical"
                 android:padding="18dp">
 
@@ -149,14 +142,16 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:fontFamily="sec"
                         android:text="@string/widget_bg_opacity_label"
                         android:textColor="@color/text_primary"
-                        android:textSize="15sp" />
+                        android:textSize="16sp" />
 
                     <TextView
                         android:id="@+id/bg_opacity_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:fontFamily="sec"
                         android:text="80%"
                         android:textColor="@color/primary"
                         android:textSize="14sp"
@@ -168,29 +163,30 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:max="80"
+                    android:max="100"
                     app:centerBasedBar="false"
                     app:seamless="true" />
 
-            </LinearLayout>
+            </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
             <!-- Progress Bar & Mobile Accent Color -->
             <TextView
                 android:id="@+id/bar_color_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="14dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
+                android:fontFamily="sec"
                 android:text="@string/widget_bar_color_label"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:textFontWeight="600"
+                android:textSize="13sp" />
 
-            <LinearLayout
+            <dev.oneuiproject.oneui.widget.RoundedLinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/oneui_card_bg"
+                android:background="@color/oneui_card_bg"
                 android:orientation="vertical"
                 android:padding="18dp">
 
@@ -206,26 +202,27 @@
                         android:orientation="horizontal" />
                 </HorizontalScrollView>
 
-            </LinearLayout>
+            </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
             <!-- Wi-Fi Accent Color -->
             <TextView
                 android:id="@+id/wifi_color_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="14dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
+                android:fontFamily="sec"
                 android:text="@string/widget_wifi_color_label"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:textFontWeight="600"
+                android:textSize="13sp" />
 
-            <LinearLayout
+            <dev.oneuiproject.oneui.widget.RoundedLinearLayout
                 android:id="@+id/wifi_color_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/oneui_card_bg"
+                android:background="@color/oneui_card_bg"
                 android:orientation="vertical"
                 android:padding="18dp">
 
@@ -241,27 +238,25 @@
                         android:orientation="horizontal" />
                 </HorizontalScrollView>
 
-            </LinearLayout>
-
+            </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
             <!-- Refresh interval for this widget instance only -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="14dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
+                android:fontFamily="sec"
                 android:text="@string/setup_widget_refresh_interval"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:textFontWeight="600"
+                android:textSize="13sp" />
 
             <dev.oneuiproject.oneui.widget.RadioItemViewGroup
                 android:id="@+id/widget_refresh_interval_group"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_marginEnd="10dp"
                 android:background="@drawable/oneui_card_bg"
                 android:clipToOutline="true">
 
@@ -302,15 +297,15 @@
 
             </dev.oneuiproject.oneui.widget.RadioItemViewGroup>
 
-            <!-- The pair belongs to the list: it scrolls with the page and never covers a row. -->
+            <!-- Action buttons with native One UI 26dp pill radius -->
             <LinearLayout
                 android:id="@+id/widget_custom_footer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_marginTop="20dp"
-                android:layout_marginEnd="10dp"
-                android:layout_marginBottom="24dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="24dp"
+                android:layout_marginEnd="4dp"
+                android:layout_marginBottom="16dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
@@ -322,10 +317,8 @@
                     android:layout_weight="1"
                     android:text="@string/action_reset"
                     android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="@color/oneui_card_bg"
-                    app:cornerRadius="18dp" />
+                    android:textSize="16sp"
+                    app:backgroundTint="@color/oneui_card_bg" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_apply_widget"
@@ -335,16 +328,12 @@
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
                     android:text="@string/action_apply"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="18dp" />
+                    android:textSize="16sp" />
 
             </LinearLayout>
 
         </LinearLayout>
 
     </androidx.core.widget.NestedScrollView>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
 
 </dev.oneuiproject.oneui.layout.ToolbarLayout>

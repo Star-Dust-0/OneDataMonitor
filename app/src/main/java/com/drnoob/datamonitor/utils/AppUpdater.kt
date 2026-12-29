@@ -17,13 +17,13 @@ import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.concurrent.thread
 
 /**
- * Lightweight in-app GitHub Releases updater & APK installer (inspired by Wathkkir).
+ * Lightweight in-app GitHub Releases updater & APK installer.
  * - Checks Star-Dust-0/OneDataMonitor latest release using ETag (304 = zero wasted bandwidth).
  * - Downloads APK directly into cache/updates/, verifies file size and SHA-256 digest.
  * - Launches the Android system package installer via FileProvider.
+ * - Uses shared background-priority AppExecutors.io() pool (zero raw daemon thread spawning).
  */
 object AppUpdater {
     private const val TAG = "AppUpdater"
@@ -39,6 +39,10 @@ object AppUpdater {
 
     private const val API = "https://api.github.com/repos/Star-Dust-0/OneDataMonitor/releases/latest"
     const val RELEASES_PAGE = "https://github.com/Star-Dust-0/OneDataMonitor/releases/latest"
+
+    private val APK_NAME_REGEX = Regex("^OneDataMonitor-v(.+)\\.apk$")
+    private val SHA256_REGEX = Regex("^[0-9a-f]{64}$")
+    private val SEMVER_REGEX = Regex("([0-9]+(?:\\.[0-9]+)+)")
 
     data class ReleaseAsset(
         val version: String,
@@ -119,26 +123,30 @@ object AppUpdater {
 
     @JvmStatic
     fun init(c: Context) {
-        try {
-            val cur = currentVersion(c)
-            updatesDir(c).listFiles()?.forEach { f ->
-                val v = Regex("^OneDataMonitor-v(.+)\\.apk$").find(f.name)?.groupValues?.get(1)
-                if (v == null || !isNewer(v, cur)) {
-                    f.delete()
+        val app = c.applicationContext
+        AppExecutors.io().execute {
+            try {
+                val cur = currentVersion(app)
+                updatesDir(app).listFiles()?.forEach { f ->
+                    val v = APK_NAME_REGEX.find(f.name)?.groupValues?.get(1)
+                    if (v == null || !isNewer(v, cur)) {
+                        f.delete()
+                    }
                 }
-            }
-            val p = sp(c)
-            val known = p.getString(K_LATEST, null)
-            val stored = if (known != null) storedAsset(p, known) else null
-            if (stored != null && isNewer(stored.version, cur)) {
-                latestAsset = stored
-                checkState = CheckState.Available(stored)
-                if (apkFileFor(c, stored.version).exists() && downloadState !is DownloadState.Downloading) {
-                    downloadState = DownloadState.Ready(stored.version)
+                val p = sp(app)
+                val known = p.getString(K_LATEST, null)
+                val stored = if (known != null) storedAsset(p, known) else null
+                if (stored != null && isNewer(stored.version, cur) && isSafeGithubUrl(stored.url)) {
+                    latestAsset = stored
+                    checkState = CheckState.Available(stored)
+                    if (apkFileFor(app, stored.version).exists() && downloadState !is DownloadState.Downloading) {
+                        downloadState = DownloadState.Ready(stored.version)
+                    }
+                    notifyListeners()
                 }
+            } catch (t: Throwable) {
+                Log.w(TAG, "init failed", t)
             }
-        } catch (t: Throwable) {
-            Log.w(TAG, "init failed", t)
         }
     }
 
@@ -170,7 +178,7 @@ object AppUpdater {
         notifyListeners()
         val app = c.applicationContext
 
-        thread(name = "odm-update-check", isDaemon = true) {
+        AppExecutors.io().execute {
             var next: CheckState = CheckState.Failed
             try {
                 val p = sp(app)
@@ -185,7 +193,7 @@ object AppUpdater {
                 if (code == 304) {
                     val known = p.getString(K_LATEST, null)
                     val stored = if (known != null) storedAsset(p, known) else null
-                    if (stored != null && isNewer(stored.version, currentVersion(app))) {
+                    if (stored != null && isNewer(stored.version, currentVersion(app)) && isSafeGithubUrl(stored.url)) {
                         latestAsset = stored
                         next = CheckState.Available(stored)
                     } else {
@@ -252,10 +260,13 @@ object AppUpdater {
         downloadState = DownloadState.Downloading(0, 0L, asset.size)
         notifyListeners()
 
-        thread(name = "odm-update-download", isDaemon = true) {
+        AppExecutors.io().execute {
             val part = File(updatesDir(app), "OneDataMonitor-v${asset.version}.apk.part")
             val out = apkFileFor(app, asset.version)
             try {
+                if (!isSafeGithubUrl(asset.url)) {
+                    throw SecurityException("Untrusted download URL")
+                }
                 val conn = URL(asset.url).openConnection() as HttpURLConnection
                 activeConnection = conn
                 conn.instanceFollowRedirects = true
@@ -328,7 +339,7 @@ object AppUpdater {
         notifyListeners()
         val conn = activeConnection
         if (conn != null) {
-            thread(name = "odm-update-cancel", isDaemon = true) {
+            AppExecutors.io().execute {
                 try { conn.disconnect() } catch (_: Throwable) {}
             }
         }
@@ -365,9 +376,9 @@ object AppUpdater {
             val sha = a.optString("digest")
                 .removePrefix("sha256:")
                 .lowercase(Locale.ROOT)
-                .takeIf { Regex("^[0-9a-f]{64}$").matches(it) }
+                .takeIf { SHA256_REGEX.matches(it) }
             val version = tag.ifEmpty {
-                Regex("([0-9]+(?:\\.[0-9]+)+)").find(name)?.groupValues?.get(1) ?: return null
+                SEMVER_REGEX.find(name)?.groupValues?.get(1) ?: return null
             }
             return ReleaseAsset(version, notes, url, a.optLong("size", 0L), sha)
         }
@@ -377,8 +388,8 @@ object AppUpdater {
     private fun isSafeGithubUrl(u: String): Boolean = try {
         val parsed = URL(u)
         parsed.protocol == "https" && (
-            parsed.host == "github.com" ||
-            parsed.host.endsWith(".github.com") ||
+            (parsed.host == "github.com" && parsed.path.startsWith("/Star-Dust-0/OneDataMonitor/releases/download/")) ||
+            parsed.host == "objects.githubusercontent.com" ||
             parsed.host.endsWith(".githubusercontent.com")
         )
     } catch (_: Throwable) {

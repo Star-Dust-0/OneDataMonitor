@@ -41,7 +41,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LifecycleOwner;
-import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.ViewModelStoreOwner;
 import androidx.recyclerview.widget.RecyclerView;
@@ -55,32 +54,59 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DiagnosticsHistoryAdapter extends RecyclerView.Adapter<DiagnosticsHistoryAdapter.DiagnosticsHistoryViewHolder> {
-    private static final String TAG = DiagnosticsHistoryAdapter.class.getSimpleName();
+
     private List<DiagnosticsHistoryModel> list;
     private Context context;
     private LiveData mLiveData;
     private boolean isSelectionView = false;
-    private List<DiagnosticsHistoryModel> selectedResults = new ArrayList<>();
+    private final List<DiagnosticsHistoryModel> selectedResults = new ArrayList<>();
 
     public DiagnosticsHistoryAdapter() {
     }
 
     public DiagnosticsHistoryAdapter(List<DiagnosticsHistoryModel> list, Context context) {
-        this.list = list;
+        this.list = list != null ? list : new ArrayList<>();
         this.context = context;
-        if (mLiveData == null) {
+        setHasStableIds(true);
+
+        if (context instanceof ViewModelStoreOwner) {
             mLiveData = new ViewModelProvider((ViewModelStoreOwner) context).get(LiveData.class);
+            Boolean sel = mLiveData.getIsResultSelectionView().getValue();
+            if (sel != null) {
+                this.isSelectionView = sel;
+            }
+            if (context instanceof LifecycleOwner) {
+                mLiveData.getSelectedResults().observe((LifecycleOwner) context, models -> {
+                    if (models != null && models.isEmpty() && (isSelectionView || !selectedResults.isEmpty())) {
+                        isSelectionView = false;
+                        Boolean currentMode = mLiveData.getIsResultSelectionView().getValue();
+                        if (currentMode == null || currentMode) {
+                            mLiveData.setIsResultSelectionView(false);
+                        }
+                        selectedResults.clear();
+                        for (DiagnosticsHistoryModel item : this.list) {
+                            item.setSelected(false);
+                        }
+                        notifyDataSetChanged();
+                    }
+                });
+            }
         }
-        this.setHasStableIds(true);
-        if (mLiveData.getIsResultSelectionView().getValue() != null) {
-            this.isSelectionView = mLiveData.getIsResultSelectionView().getValue();
+    }
+
+    @Override
+    public long getItemId(int position) {
+        if (list == null || position < 0 || position >= list.size()) {
+            return RecyclerView.NO_ID;
         }
+        Long id = list.get(position).getId();
+        return id != null ? id : position;
     }
 
     @NonNull
     @Override
     public DiagnosticsHistoryViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new DiagnosticsHistoryViewHolder(LayoutInflater.from(context)
+        return new DiagnosticsHistoryViewHolder(LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.diagnostics_history_item, parent, false));
     }
 
@@ -89,94 +115,66 @@ public class DiagnosticsHistoryAdapter extends RecyclerView.Adapter<DiagnosticsH
         DiagnosticsHistoryModel model = list.get(position);
         holder.title.setText(model.getDate());
         holder.summary.setText(model.getSummary());
+        bindSelectionVisuals(holder, model.isSelected());
 
-        if (model.isSelected()) {
-            holder.selectionCheck.setVisibility(View.VISIBLE);
-            holder.itemView.getBackground().setTint(context.getColor(R.color.search_bg));
+        holder.itemView.setOnClickListener(view -> {
+            if (isSelectionView && mLiveData != null) {
+                toggleSelection(holder, model);
+            } else {
+                Bundle bundle = new Bundle();
+                bundle.putString(AVG_DOWNLOAD_SPEED, model.getDownloadSpeed());
+                bundle.putString(AVG_UPLOAD_SPEED, model.getUploadSpeed());
+                bundle.putString(MIN_LATENCY, model.getMinLatency());
+                bundle.putString(AVG_LATENCY, model.getAvgLatency());
+                bundle.putString(NETWORK_IP, model.getIp());
+                bundle.putString(ISP, model.getIsp());
+                bundle.putString(SERVER, model.getServer());
+                bundle.putString(REGION, model.getRegion());
+
+                Intent intent = new Intent(context, ContainerActivity.class);
+                intent.putExtra(GENERAL_FRAGMENT_ID, NETWORK_STATS_FRAGMENT);
+                intent.putExtras(bundle);
+                context.startActivity(intent);
+            }
+        });
+
+        holder.itemView.setOnLongClickListener(view -> {
+            if (mLiveData == null) {
+                return false;
+            }
+            if (!isSelectionView) {
+                isSelectionView = true;
+            }
+            Boolean currentMode = mLiveData.getIsResultSelectionView().getValue();
+            if (currentMode == null || !currentMode) {
+                mLiveData.setIsResultSelectionView(true);
+            }
+            toggleSelection(holder, model);
+            return true;
+        });
+    }
+
+    private void toggleSelection(@NonNull DiagnosticsHistoryViewHolder holder,
+                                 @NonNull DiagnosticsHistoryModel model) {
+        boolean nextSelected = !model.isSelected();
+        model.setSelected(nextSelected);
+        if (nextSelected) {
+            if (!selectedResults.contains(model)) {
+                selectedResults.add(model);
+            }
+        } else {
+            selectedResults.remove(model);
         }
-        else {
-            holder.selectionCheck.setVisibility(View.GONE);
-            holder.itemView.getBackground().setTint(context.getColor(R.color.surface));
+        bindSelectionVisuals(holder, nextSelected);
+        mLiveData.setSelectedResults(new ArrayList<>(selectedResults));
+    }
+
+    private void bindSelectionVisuals(@NonNull DiagnosticsHistoryViewHolder holder, boolean selected) {
+        holder.selectionCheck.setVisibility(selected ? View.VISIBLE : View.GONE);
+        if (holder.itemView.getBackground() != null) {
+            holder.itemView.getBackground().setTint(
+                    context.getColor(selected ? R.color.search_bg : R.color.surface));
         }
-
-        holder.itemView.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                if (isSelectionView) {
-                    model.setSelected(!model.isSelected());
-                    if (model.isSelected()) {
-                        holder.selectionCheck.setVisibility(View.VISIBLE);
-                        holder.itemView.getBackground().setTint(context.getColor(R.color.search_bg));
-                        selectedResults.add(model);
-                    }
-                    else {
-                        holder.selectionCheck.setVisibility(View.GONE);
-                        holder.itemView.getBackground().setTint(context.getColor(R.color.surface));
-                        selectedResults.remove(model);
-                    }
-                    mLiveData.setSelectedResults(selectedResults);
-                }
-                else {
-                    Bundle bundle = new Bundle();
-                    bundle.putString(AVG_DOWNLOAD_SPEED, model.getDownloadSpeed());
-                    bundle.putString(AVG_UPLOAD_SPEED, model.getUploadSpeed());
-                    bundle.putString(MIN_LATENCY, model.getMinLatency());
-                    bundle.putString(AVG_LATENCY, model.getAvgLatency());
-                    bundle.putString(NETWORK_IP, model.getIp());
-                    bundle.putString(ISP, model.getIsp());
-                    bundle.putString(SERVER, model.getServer());
-                    bundle.putString(REGION, model.getRegion());
-
-                    Intent intent = new Intent(context, ContainerActivity.class);
-                    intent.putExtra(GENERAL_FRAGMENT_ID, NETWORK_STATS_FRAGMENT);
-                    intent.putExtras(bundle);
-                    context.startActivity(intent);
-                }
-            }
-        });
-
-        holder.itemView.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View view) {
-                if (!isSelectionView) {
-                    isSelectionView = true;
-                }
-                if (mLiveData == null || mLiveData.getIsResultSelectionView().getValue() == null
-                        || !mLiveData.getIsResultSelectionView().getValue()) {
-                    mLiveData.setIsResultSelectionView(true);
-                }
-                model.setSelected(!model.isSelected());
-                if (model.isSelected()) {
-                    holder.selectionCheck.setVisibility(View.VISIBLE);
-                    holder.itemView.getBackground().setTint(context.getColor(R.color.search_bg));
-                    selectedResults.add(model);
-                }
-                else {
-                    holder.selectionCheck.setVisibility(View.GONE);
-                    holder.itemView.getBackground().setTint(context.getColor(R.color.surface));
-                    selectedResults.remove(model);
-                }
-                mLiveData.setSelectedResults(selectedResults);
-                return true;
-            }
-        });
-
-        mLiveData.getSelectedResults().observe((LifecycleOwner) context, new Observer<List<DiagnosticsHistoryModel>>() {
-            @Override
-            public void onChanged(List<DiagnosticsHistoryModel> diagnosticsHistoryModels) {
-                if (diagnosticsHistoryModels != null && diagnosticsHistoryModels.size() <= 0) {
-                    isSelectionView = false;
-                    if (mLiveData == null || mLiveData.getIsResultSelectionView().getValue() == null
-                            || mLiveData.getIsResultSelectionView().getValue()) {
-                        mLiveData.setIsResultSelectionView(false);
-                    }
-                    selectedResults.clear();
-                    model.setSelected(false);
-                    holder.selectionCheck.setVisibility(View.GONE);
-                    holder.itemView.getBackground().setTint(context.getColor(R.color.surface));
-                }
-            }
-        });
     }
 
     public void selectAll() {
@@ -185,7 +183,9 @@ public class DiagnosticsHistoryAdapter extends RecyclerView.Adapter<DiagnosticsH
             list.get(i).setSelected(true);
         }
         selectedResults.addAll(list);
-        mLiveData.setSelectedResults(selectedResults);
+        if (mLiveData != null) {
+            mLiveData.setSelectedResults(new ArrayList<>(selectedResults));
+        }
         notifyDataSetChanged();
     }
 
@@ -194,27 +194,23 @@ public class DiagnosticsHistoryAdapter extends RecyclerView.Adapter<DiagnosticsH
             list.get(i).setSelected(false);
         }
         selectedResults.clear();
-        mLiveData.setSelectedResults(selectedResults);
+        if (mLiveData != null) {
+            mLiveData.setSelectedResults(new ArrayList<>());
+        }
         notifyDataSetChanged();
     }
 
     @Override
-    public int getItemViewType(int position) {
-        return position;
-    }
-
-    @Override
     public int getItemCount() {
-        return list.size();
+        return list != null ? list.size() : 0;
     }
 
-    public class DiagnosticsHistoryViewHolder extends RecyclerView.ViewHolder {
-        private TextView title, summary;
-        private ImageView selectionCheck;
+    public static class DiagnosticsHistoryViewHolder extends RecyclerView.ViewHolder {
+        private final TextView title, summary;
+        private final ImageView selectionCheck;
 
         public DiagnosticsHistoryViewHolder(@NonNull View itemView) {
             super(itemView);
-
             title = itemView.findViewById(R.id.history_date);
             summary = itemView.findViewById(R.id.history_up_down_summary);
             selectionCheck = itemView.findViewById(R.id.selection_check);

@@ -21,7 +21,7 @@
     <string name="widget_customization_saved">Widget style applied</string>
     <string name="action_apply">Apply</string>
     <string name="setup_feature_usage_desc">Track mobile data, Wi-Fi, and data plans in real time</string>
-    <string name="setup_feature_widgets_title">OneUI 9 Widgets</string>
+    <string name="setup_feature_widgets_title">One UI Widgets</string>
     <string name="setup_feature_widgets_desc">8 resizable home screen widgets with custom colors</string>
     <string name="settings_updates_title">App updates</string>
     <string name="settings_updates_summary">Check for and install the latest version</string>

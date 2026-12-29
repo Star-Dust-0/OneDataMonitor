@@ -63,9 +63,7 @@ public class TranslatorAdapter extends RecyclerView.Adapter<TranslatorAdapter.Tr
         holder.title.setText(translator.getTitle());
         holder.summary.setText(translator.getSummary());
         holder.icon.setImageDrawable(activity.getDrawable(translator.getIconID()));
-        if (!translator.hasLinkedGithub()) {
-            holder.githubWidget.setVisibility(View.GONE);
-        }
+        holder.githubWidget.setVisibility(translator.hasLinkedGithub() ? View.VISIBLE : View.GONE);
         holder.itemView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -76,11 +74,6 @@ public class TranslatorAdapter extends RecyclerView.Adapter<TranslatorAdapter.Tr
                 }
             }
         });
-    }
-
-    @Override
-    public int getItemViewType(int position) {
-        return position;
     }
 
     @Override

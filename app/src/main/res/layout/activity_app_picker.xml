@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app picker is a One UI screen with the design library's bar and the search field in the
-     band under it, the way Samsung's own pickers lay it out. The list scrolls under the field. -->
 <dev.oneuiproject.oneui.layout.ToolbarLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -17,97 +15,117 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="@color/background">
 
-<androidx.constraintlayout.widget.ConstraintLayout
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/search_view"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="@dimen/margin_small"
-            android:paddingBottom="@dimen/margin_small"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.5"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
             <RelativeLayout
                 android:id="@+id/search_box"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/page_inset"
-                android:layout_marginEnd="@dimen/page_inset"
+                android:layout_height="46dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
                 android:background="@drawable/search_background"
                 android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/margin_small"
-                android:paddingEnd="@dimen/margin_small"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintHorizontal_bias="0.5"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintVertical_bias="0.5">
+                app:layout_constraintTop_toTopOf="parent">
 
                 <ImageView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:padding="@dimen/margin_small"
-                    android:src="@drawable/oui_des_ic_ab_search"
-                    app:tint="@color/text_primary"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_alignParentStart="true"
-                    android:layout_centerVertical="true"/>
+                    android:layout_centerVertical="true"
+                    android:contentDescription="@null"
+                    android:src="@drawable/oui_des_ic_ab_search"
+                    app:tint="@color/text_secondary" />
 
                 <android.widget.EditText
                     android:id="@+id/search_edit_text"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_centerInParent="true"
                     android:background="@null"
+                    android:fontFamily="sec"
                     android:gravity="center_vertical"
                     android:hint="@string/app_search_hint"
+                    android:imeOptions="actionSearch"
+                    android:importantForAutofill="no"
                     android:inputType="text"
-                    android:paddingStart="@dimen/margin_extra_large"
-                    android:paddingEnd="@dimen/margin_extra_large"
-                    android:lines="1" />
+                    android:lines="1"
+                    android:maxLines="1"
+                    android:paddingStart="34dp"
+                    android:paddingEnd="34dp"
+                    android:singleLine="true"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="16sp" />
 
                 <ImageView
                     android:id="@+id/clear_search"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:padding="@dimen/margin_tiny"
-                    app:tint="@color/text_primary"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
                     android:background="?selectableItemBackgroundBorderless"
                     android:clickable="true"
-                    android:visibility="gone"
+                    android:contentDescription="@android:string/cancel"
+                    android:focusable="true"
+                    android:padding="6dp"
                     android:src="@drawable/ic_baseline_clear_24"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"/>
+                    android:visibility="gone"
+                    app:tint="@color/text_secondary" />
 
             </RelativeLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-<androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/apps_view"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:alpha="0"
-        android:visibility="visible"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.5"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/search_view"
-        tools:listitem="@layout/app_list_item" />
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="10dp"
+            android:layout_marginBottom="12dp"
+            android:background="@color/oneui_card_bg"
+            android:orientation="vertical"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/search_view">
 
-<include
-        android:id="@+id/layout_list_loading"
-        layout="@layout/app_data_usage_loading"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:alpha="1"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/apps_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0"
+                android:clipToPadding="false"
+                android:visibility="visible"
+                tools:listitem="@layout/app_list_item" />
+
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <include
+            android:id="@+id/layout_list_loading"
+            layout="@layout/app_data_usage_loading"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:alpha="1"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/search_view" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

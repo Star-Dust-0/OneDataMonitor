@@ -55,9 +55,9 @@
             android:textColor="@color/text_secondary"
             android:textSize="14sp" />
 
-        <fragment
+        <androidx.fragment.app.FragmentContainerView
             android:id="@+id/fragment_about_prefs"
-            class="com.drnoob.datamonitor.ui.fragments.AboutFragment$SupportAndDevelopment"
+            android:name="com.drnoob.datamonitor.ui.fragments.AboutFragment$SupportAndDevelopment"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp" />

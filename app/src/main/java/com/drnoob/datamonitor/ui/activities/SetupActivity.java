@@ -100,7 +100,7 @@ public class SetupActivity extends AppCompatActivity {
             SplashScreen.installSplashScreen(this);
         }
         super.onCreate(savedInstanceState);
-        Thread.setDefaultUncaughtExceptionHandler(new CrashReporter(SetupActivity.this));
+        Thread.setDefaultUncaughtExceptionHandler(new CrashReporter(getApplicationContext()));
         String languageCode = SharedPreferences.getUserPrefs(this).getString(APP_LANGUAGE_CODE, "null");
         String countryCode = SharedPreferences.getUserPrefs(this).getString(APP_COUNTRY_CODE, "");
         if (languageCode.equals("null")) {
@@ -112,15 +112,8 @@ public class SetupActivity extends AppCompatActivity {
         binding = ActivitySetupBinding.inflate(getLayoutInflater());
         setTheme(R.style.Theme_DataMonitor);
         setContentView(binding.getRoot());
-        // The window itself goes edge to edge through the design library; the content then
-        // pads itself by the insets below, which is the only way to sit behind the bars.
-        dev.oneuiproject.oneui.utils.EdgeToEdge.apply(this,
-                dev.oneuiproject.oneui.utils.EdgeToEdge.defaultSystemBarsDarkMode(this));
-        com.drnoob.datamonitor.Common.applySystemBarInsets(this, binding.getRoot());
-        // The bar draws itself; its navigation button is the back-to-previous-step control, which
-        // the wizard hides on the first step below.
+        // ToolbarLayout (app:handleInsets="true") handles status/navigation bar insets natively.
         binding.screenRoot.setShowNavigationButton(true);
-        // Same back glyph as every other bar in the app.
         com.drnoob.datamonitor.Common.applyOneUiBackButton(binding.screenRoot, this);
         binding.screenRoot.setNavigationButtonTooltip(
                 getString(androidx.appcompat.R.string.abc_action_bar_up_description));
@@ -133,8 +126,6 @@ public class SetupActivity extends AppCompatActivity {
             getWindow().setNavigationBarColor(bgColor);
         }
         binding.setupProgress.setSaveEnabled(true);
-//        binding.appBar.setStatusBarForeground(MaterialShapeDrawable
-//                .createWithElevationOverlay(SetupActivity.this));
 
         getSupportFragmentManager().registerFragmentLifecycleCallbacks(new FragmentManager.FragmentLifecycleCallbacks() {
             @Override
@@ -170,36 +161,30 @@ public class SetupActivity extends AppCompatActivity {
         }, true);
 
         int value = getIntent().getIntExtra(SETUP_VALUE, 0);
-        if (value == USAGE_ACCESS_DISABLED ||
-                SharedPreferences.getUserPrefs(this).getBoolean(SETUP_COMPLETED, false)) {
+        boolean isSetupCompleted = SharedPreferences.getUserPrefs(this).getBoolean(SETUP_COMPLETED, false);
+        if (value == USAGE_ACCESS_DISABLED || value == READ_PHONE_STATE_DISABLED || isSetupCompleted) {
             binding.setupProgress.setVisibility(View.GONE);
         }
         else {
             binding.setupProgress.setVisibility(View.VISIBLE);
         }
 
-        if (value == USAGE_ACCESS_DISABLED) {
-            getSupportFragmentManager().beginTransaction().replace(R.id.setup_fragment_host,
-                    new RequestUsagePermissionFragment()).commit();
-        }
-        else if (value == READ_PHONE_STATE_DISABLED) {
-            getSupportFragmentManager().beginTransaction().replace(R.id.setup_fragment_host,
-                    new RequestPhoneStatePermissionFragment()).commit();
-        }
-        else {
-            if (SharedPreferences.getUserPrefs(this).getBoolean(SETUP_COMPLETED, false)) {
+        if (savedInstanceState == null) {
+            if (value == USAGE_ACCESS_DISABLED) {
+                getSupportFragmentManager().beginTransaction().replace(R.id.setup_fragment_host,
+                        new RequestUsagePermissionFragment()).commit();
+            }
+            else if (value == READ_PHONE_STATE_DISABLED) {
+                getSupportFragmentManager().beginTransaction().replace(R.id.setup_fragment_host,
+                        new RequestPhoneStatePermissionFragment()).commit();
+            }
+            else if (isSetupCompleted) {
                 try {
-                    if (isUsageAccessGranted(this)) {
-
-                    }
-                    else {
+                    if (!isUsageAccessGranted(this)) {
                         getSupportFragmentManager().beginTransaction().replace(R.id.setup_fragment_host,
                                 new RequestUsagePermissionFragment()).commit();
                     }
-                    if (isReadPhoneStateGranted(this)) {
-
-                    }
-                    else {
+                    else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && !isReadPhoneStateGranted(this)) {
                         getSupportFragmentManager().beginTransaction().replace(R.id.setup_fragment_host,
                                 new RequestPhoneStatePermissionFragment()).commit();
                     }
@@ -208,17 +193,8 @@ public class SetupActivity extends AppCompatActivity {
                 }
             }
             else {
-                getSupportFragmentManager().beginTransaction().replace(R.id.setup_fragment_host, new SetupWelcomeFragment()).commit();
-            }
-        }
-
-        if (SharedPreferences.getUserPrefs(this).getBoolean(SETUP_COMPLETED, false)) {
-            try {
-                if (isUsageAccessGranted(this)) {
-
-                }
-            } catch (PackageManager.NameNotFoundException e) {
-                e.printStackTrace();
+                getSupportFragmentManager().beginTransaction().replace(R.id.setup_fragment_host,
+                        new SetupWelcomeFragment()).commit();
             }
         }
 
@@ -334,78 +310,41 @@ public class SetupActivity extends AppCompatActivity {
         public View onCreateView(@NonNull @NotNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
             View view = inflater.inflate(R.layout.fragment_disable_battery_optimisation, container, false);
 
-            MaterialTextView disableBatteryOptimisation = view.findViewById(R.id.disable_battery_optimisation);
-            MaterialTextView extraOptimisation = view.findViewById(R.id.extra_optimisation);
-            MaterialTextView oemSettings = view.findViewById(R.id.oem_battery_settings);
-            MaterialTextView oemSkinWarning = view.findViewById(R.id.oem_skin_warning);
+            dev.oneuiproject.oneui.widget.CardItemView disableBatteryOptimisation =
+                    view.findViewById(R.id.disable_battery_optimisation);
+            dev.oneuiproject.oneui.widget.CardItemView oemSettings =
+                    view.findViewById(R.id.oem_battery_settings);
             MaterialButton next = view.findViewById(R.id.next);
 
-            if (getActivity() instanceof SetupActivity) {
-                // Do nothing :)
-            }
-            else {
+            if (!(getActivity() instanceof SetupActivity)) {
                 next.setVisibility(View.GONE);
             }
 
-            if (TextUtils.isEmpty(getSystemProperty("ro.miui.ui.version.code"))) {
-                oemSkinWarning.setVisibility(View.GONE);
-            }
-            else {
-                oemSkinWarning.setVisibility(View.VISIBLE);
-                oemSkinWarning.setText(getContext().getString(R.string.oem_skin_warning, getContext().getString(R.string.oem_skin_miui)));
-            }
+            Context context = requireContext();
+            Intent oemSettingsIntent = new Intent("android.settings.APP_BATTERY_SETTINGS");
+            Uri oemSettingsUri = Uri.fromParts("package", context.getPackageName(), null);
+            oemSettingsIntent.setData(oemSettingsUri);
+            oemSettingsIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
-
-            Intent OemSettingsIntent = new Intent("android.settings.APP_BATTERY_SETTINGS");
-            Uri OemSettingsUri = Uri.fromParts("package", getContext().getPackageName(), null);
-            OemSettingsIntent.setData(OemSettingsUri);
-            OemSettingsIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-
-            if (OemSettingsIntent.resolveActivity(getActivity().getPackageManager()) == null) {
-                // No OEM Battery Settings Intent found
+            if (oemSettingsIntent.resolveActivity(context.getPackageManager()) == null) {
                 oemSettings.setVisibility(View.GONE);
             }
-            else {
 
-            }
-
-            String oem = Build.BRAND;
-
-            extraOptimisation.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Intent intent = new Intent(Intent.ACTION_VIEW);
-                    Uri uri = null;
-                    if (oem.equalsIgnoreCase("android") || oem.equalsIgnoreCase("generic")) {
-                        uri = Uri.parse("https://dontkillmyapp.com" + "/google");
-                    }
-                    else if (oem.equalsIgnoreCase("redmi")) {
-                        uri = Uri.parse("https://dontkillmyapp.com" + "/xiaomi");
-                    }
-                    else {
-                        uri = Uri.parse("https://dontkillmyapp.com" + "/" + oem.toLowerCase());
-                    }
-
-                    intent.setData(uri);
-                    startActivity(intent);
+            oemSettings.setOnClickListener(v -> {
+                try {
+                    startActivity(oemSettingsIntent);
+                } catch (Exception ignored) {
                 }
             });
 
-            oemSettings.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    startActivity(OemSettingsIntent);
-                }
-            });
-
-            disableBatteryOptimisation.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
+            disableBatteryOptimisation.setOnClickListener(v -> {
+                try {
                     Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-                    Uri uri = Uri.fromParts("package", getContext().getPackageName(), null);
+                    Uri uri = Uri.fromParts("package", context.getPackageName(), null);
                     intent.setData(uri);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(intent);
+                } catch (Exception ignored) {
                 }
             });
 
@@ -461,30 +400,18 @@ public class SetupActivity extends AppCompatActivity {
         @Override
         public void onResume() {
             super.onResume();
-            TextView disableBatteryOptimisation = getView().findViewById(R.id.disable_battery_optimisation);
-            PowerManager powerManager = (PowerManager) getContext().getSystemService(POWER_SERVICE);
-            if (powerManager.isIgnoringBatteryOptimizations(getContext().getPackageName())) {
+            View root = getView();
+            Context context = getContext();
+            if (root == null || context == null) {
+                return;
+            }
+            dev.oneuiproject.oneui.widget.CardItemView disableBatteryOptimisation =
+                    root.findViewById(R.id.disable_battery_optimisation);
+            PowerManager powerManager = (PowerManager) context.getSystemService(POWER_SERVICE);
+            if (powerManager != null && powerManager.isIgnoringBatteryOptimizations(context.getPackageName())) {
                 disableBatteryOptimisation.setEnabled(false);
-                disableBatteryOptimisation.setText(R.string.battery_optimisation_disabled);
-                disableBatteryOptimisation.setTextColor(getResources().getColor(R.color.text_secondary, null));
+                disableBatteryOptimisation.setTitle(getString(R.string.battery_optimisation_disabled));
             }
-        }
-
-        public String getSystemProperty(String property) {
-            String value = null;
-            try {
-                value = (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class)
-                        .invoke(null, property);
-            } catch (InvocationTargetException e) {
-                e.printStackTrace();
-            } catch (NoSuchMethodException e) {
-                e.printStackTrace();
-            } catch (IllegalAccessException e) {
-                e.printStackTrace();
-            } catch (ClassNotFoundException e) {
-                e.printStackTrace();
-            }
-            return value;
         }
     }
 
@@ -499,32 +426,6 @@ public class SetupActivity extends AppCompatActivity {
         @Override
         public void onCreate(@Nullable @org.jetbrains.annotations.Nullable Bundle savedInstanceState) {
             super.onCreate(savedInstanceState);
-//            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-//                try {
-//                    if (isUsageAccessGranted(getContext())) {
-//                        next.setVisibility(View.VISIBLE);
-////                        if (!isReadPhoneStateGranted(getContext())) {
-////                            getActivity().getSupportFragmentManager().beginTransaction().setCustomAnimations(R.anim.slide_in_right, R.anim.slide_out_left,
-////                                    R.anim.slide_in_left, R.anim.slide_out_right)
-////                                    .replace(R.id.setup_fragment_host,
-////                                            new RequestPhoneStatePermissionFragment()).addToBackStack("usage_access").commit();
-////                        }
-//                    }
-//                } catch (PackageManager.NameNotFoundException e) {
-//                    e.printStackTrace();
-//                }
-//            }
-//            else {
-//                try {
-//                    if (isUsageAccessGranted(getContext())) {
-//                        startActivity(mainActivityIntent(getContext()));
-//                        getActivity().finish();
-//                    }
-//                } catch (PackageManager.NameNotFoundException e) {
-//                    e.printStackTrace();
-//                }
-//            }
-            onResume();
         }
 
         @Nullable

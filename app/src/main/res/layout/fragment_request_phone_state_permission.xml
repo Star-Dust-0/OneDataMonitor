@@ -8,68 +8,85 @@
     android:paddingEnd="10dp"
     android:paddingBottom="28dp">
 
-    <LinearLayout
-        android:id="@+id/linearLayout11"
+    <androidx.core.widget.NestedScrollView
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingTop="32dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@+id/permission_actions"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <FrameLayout
-            android:layout_width="68dp"
-            android:layout_height="68dp"
-            android:background="@drawable/oneui_card_bg"
-            android:backgroundTint="@color/oneui_nav_active_pill">
-
-            <ImageView
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_cell_tower"
-                app:tint="@color/primary" />
-        </FrameLayout>
-
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:gravity="center"
-            android:letterSpacing="-0.02"
-            android:text="@string/read_phone_state_permission"
-            android:textColor="@color/text_primary"
-            android:textSize="34sp"
-            android:textStyle="bold" />
-
         <LinearLayout
+            android:id="@+id/linearLayout11"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:background="@drawable/oneui_card_bg"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingTop="24dp"
+            android:paddingBottom="20dp">
+
+            <FrameLayout
+                android:layout_width="68dp"
+                android:layout_height="68dp"
+                android:background="@drawable/oneui_card_bg"
+                android:backgroundTint="@color/oneui_nav_active_pill">
+
+                <ImageView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_cell_tower"
+                    app:tint="@color/primary" />
+            </FrameLayout>
 
             <TextView
-                android:id="@+id/body"
+                android:id="@+id/title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:lineSpacingMultiplier="1.35"
-                android:text="@string/read_phone_state_body"
-                android:textColor="@color/text_secondary"
-                android:textSize="15sp" />
+                android:layout_marginTop="22dp"
+                android:fontFamily="sec"
+                android:gravity="center"
+                android:letterSpacing="-0.02"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/read_phone_state_permission"
+                android:textColor="@color/text_primary"
+                android:textSize="32sp"
+                android:textStyle="bold" />
+
+            <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:background="@color/oneui_card_bg"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:id="@+id/body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sec"
+                    android:lineSpacingMultiplier="1.35"
+                    android:text="@string/read_phone_state_body"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="15sp" />
+
+            </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
         </LinearLayout>
 
-    </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <LinearLayout
+        android:id="@+id/permission_actions"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="14dp"
         app:layout_constraintBottom_toTopOf="@+id/usage_permission_footer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
@@ -79,26 +96,18 @@
             style="@style/Theme.DataMonitor.OneUiButton"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:clickable="true"
             android:gravity="center"
-            android:text="@string/action_grant"
-            android:textAllCaps="false"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:text="@string/action_grant" />
 
-        <TextView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_secondary"
+            style="@style/Theme.DataMonitor.OneUiTextButton"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/oneui_card_single"
-            android:clickable="true"
-            android:focusable="true"
+            android:layout_marginTop="6dp"
             android:gravity="center"
             android:text="@string/action_cancel"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            app:cornerRadius="24dp" />
 
     </LinearLayout>
 
@@ -106,6 +115,8 @@
         android:id="@+id/usage_permission_footer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
@@ -131,7 +142,6 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="10dp"
-            android:clickable="true"
             android:gravity="center"
             android:text="@string/action_next"
             android:visibility="gone" />

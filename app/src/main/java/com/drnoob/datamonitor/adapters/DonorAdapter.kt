@@ -34,22 +34,22 @@ import com.drnoob.datamonitor.adapters.data.DonorModel
 import com.google.android.material.imageview.ShapeableImageView
 import kotlin.properties.Delegates
 
-class DonorAdapter: RecyclerView.Adapter<RecyclerView.ViewHolder> {
+class DonorAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder> {
     companion object {
-        private val TAG: String? = DonorAdapter::class.java.simpleName
         const val VIEW_TYPE_NORMAL: Int = 0
         const val VIEW_TYPE_FEATURED: Int = 1
         const val VIEW_TYPE_NORMAL_LOADING: Int = 2
         const val VIEW_TYPE_FEATURED_LOADING: Int = 3
     }
 
-    private lateinit var donors: List<DonorModel>
+    private var donors: List<DonorModel> = emptyList()
     private lateinit var context: Context
     private var viewType by Delegates.notNull<Int>()
 
     constructor(donors: List<DonorModel>, context: Context) {
         this.donors = donors
         this.context = context
+        this.viewType = VIEW_TYPE_NORMAL
     }
 
     constructor(donors: List<DonorModel>, context: Context, viewType: Int) {
@@ -61,25 +61,26 @@ class DonorAdapter: RecyclerView.Adapter<RecyclerView.ViewHolder> {
     constructor()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-        val itemView = LayoutInflater.from(parent.context)
-            .inflate(R.layout.wall_of_thanks_item, parent, false)
-        val itemViewLoading = LayoutInflater.from(parent.context)
-            .inflate(R.layout.wall_of_thanks_item_loading, parent, false)
-        val featuredItemView = LayoutInflater.from(parent.context)
-            .inflate(R.layout.wall_of_thanks_featured_item, parent, false)
-        val featuredItemViewLoading = LayoutInflater.from(parent.context)
-            .inflate(R.layout.wall_of_thanks_featured_item_loading, parent, false)
-
+        val inflater = LayoutInflater.from(parent.context)
         return when (this.viewType) {
-            VIEW_TYPE_NORMAL -> DonorViewHolder(itemView)
-            VIEW_TYPE_NORMAL_LOADING -> DonorViewHolder(itemViewLoading).also { startSkeletonPulse(it.itemView) }
-            VIEW_TYPE_FEATURED -> FeaturedDonorViewHolder(featuredItemView)
-            VIEW_TYPE_FEATURED_LOADING -> FeaturedDonorViewHolder(featuredItemViewLoading).also { startSkeletonPulse(it.itemView) }
-            else -> DonorViewHolder(itemView)
+            VIEW_TYPE_NORMAL -> DonorViewHolder(
+                inflater.inflate(R.layout.wall_of_thanks_item, parent, false)
+            )
+            VIEW_TYPE_NORMAL_LOADING -> DonorViewHolder(
+                inflater.inflate(R.layout.wall_of_thanks_item_loading, parent, false)
+            ).also { startSkeletonPulse(it.itemView) }
+            VIEW_TYPE_FEATURED -> FeaturedDonorViewHolder(
+                inflater.inflate(R.layout.wall_of_thanks_featured_item, parent, false)
+            )
+            VIEW_TYPE_FEATURED_LOADING -> FeaturedDonorViewHolder(
+                inflater.inflate(R.layout.wall_of_thanks_featured_item_loading, parent, false)
+            ).also { startSkeletonPulse(it.itemView) }
+            else -> DonorViewHolder(
+                inflater.inflate(R.layout.wall_of_thanks_item, parent, false)
+            )
         }
     }
 
-    /** The placeholder rows breathe while the list loads, the way One UI loading placeholders do. */
     private fun startSkeletonPulse(view: View) {
         val animator = ObjectAnimator.ofFloat(view, View.ALPHA, 1f, 0.45f).apply {
             duration = 750
@@ -102,6 +103,7 @@ class DonorAdapter: RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        if (donors.isEmpty()) return
         if (viewType == VIEW_TYPE_NORMAL) {
             val realPosition = position % donors.size
             holder as DonorViewHolder
@@ -110,8 +112,7 @@ class DonorAdapter: RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 .centerCrop()
                 .into(holder.icon)
             holder.title.text = donors[realPosition].name
-        }
-        else if (viewType == VIEW_TYPE_FEATURED) {
+        } else if (viewType == VIEW_TYPE_FEATURED) {
             val realPosition = position % donors.size
             holder as FeaturedDonorViewHolder
             Glide.with(context).load(donors[realPosition].photoURL)
@@ -124,23 +125,21 @@ class DonorAdapter: RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     override fun getItemCount(): Int {
-        return if (viewType == VIEW_TYPE_NORMAL) {
-            Int.MAX_VALUE
-        }
-        else if (viewType == VIEW_TYPE_NORMAL_LOADING) {
-            5
-        }
-        else {
-            3
+        return when (viewType) {
+            VIEW_TYPE_NORMAL -> if (donors.isEmpty()) 0 else Int.MAX_VALUE
+            VIEW_TYPE_FEATURED -> minOf(3, donors.size)
+            VIEW_TYPE_NORMAL_LOADING -> 5
+            VIEW_TYPE_FEATURED_LOADING -> 3
+            else -> 0
         }
     }
 
-    class DonorViewHolder(itemView: View): RecyclerView.ViewHolder(itemView) {
+    class DonorViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val icon: ShapeableImageView = itemView.findViewById(R.id.donor_image)
         val title: TextView = itemView.findViewById(R.id.donor_title)
     }
 
-    class FeaturedDonorViewHolder(itemView: View): RecyclerView.ViewHolder(itemView) {
+    class FeaturedDonorViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val icon: ShapeableImageView = itemView.findViewById(R.id.donor_image)
         val title: TextView = itemView.findViewById(R.id.donor_title)
     }

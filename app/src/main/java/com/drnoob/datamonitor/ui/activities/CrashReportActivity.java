@@ -211,15 +211,20 @@ public class CrashReportActivity extends AppCompatActivity {
                                             FileProvider.getUriForFile(getContext(),
                                                     getContext().getApplicationContext().getPackageName() + ".provider",
                                                     new File(logFile)));
+                                    targetedIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                                     targetedIntent.putExtra(Intent.EXTRA_TEXT, getContext().getString(R.string.crash_logs_extra_text));
                                     if (telegramClients.contains(packageName)) {
                                         telegramIntents.add(targetedIntent);
                                     }
                                 }
+                                if (telegramIntents.isEmpty()) {
+                                    SemToast.makeText(getContext(), getString(R.string.error_unknown_telegram_client), Toast.LENGTH_LONG).show();
+                                    return false;
+                                }
                                 Intent chooserIntent = Intent.createChooser(telegramIntents.remove(0),
                                         getString(R.string.label_select_app));
                                 chooserIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS,
-                                        telegramIntents.toArray(new Parcelable[telegramIntents.size()]));
+                                        telegramIntents.toArray(new Parcelable[0]));
                                 startActivity(chooserIntent);
                                 SemToast.makeText(getContext(), getString(R.string.label_crash_logs_share_chat),
                                         Toast.LENGTH_LONG).show();

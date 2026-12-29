@@ -82,6 +82,7 @@ class WallOfThanksActivity : AppCompatActivity() {
     }
     private var isListInMotion = false
     private var isDataRefreshing = false
+    private var requestQueue: com.android.volley.RequestQueue? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         binding = ActivityWallOfThanksBinding.inflate(layoutInflater)
@@ -181,11 +182,14 @@ class WallOfThanksActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         mHandler.removeCallbacksAndMessages(null)
+        requestQueue?.stop()
+        requestQueue = null
         super.onDestroy()
     }
 
     /** The page shows this instead of the donor rows when there is nothing to show. */
     private fun showLoadError() {
+        isDataRefreshing = false
         binding.wallError.visibility = View.VISIBLE
         binding.scrollView.visibility = View.GONE
     }
@@ -199,15 +203,12 @@ class WallOfThanksActivity : AppCompatActivity() {
         val lastUpdate = SharedPreferences.getUserPrefs(this).getLong(WALL_OF_THANKS_LAST_UPDATE, 0L)
         val now = System.currentTimeMillis()
         val gson = Gson()
-        // Same shape as every other Gson call site in the app: ask TypeToken for the parameterised
-        // type instead of subclassing it, because R8 full mode strips the generic signature of an
-        // anonymous subclass and TypeToken then throws "Missing type parameter" at runtime.
         val type = TypeToken.getParameterized(List::class.java, DonorModel::class.java).type
 
         if (shouldForceRefresh ||
             lastUpdate == 0L ||
             now - lastUpdate > (30 * 60 * 1000).toLong()) {
-            val queue = Volley.newRequestQueue(this)
+            val queue = requestQueue ?: Volley.newRequestQueue(applicationContext).also { requestQueue = it }
             val request = StringRequest(
                 Request.Method.GET,
                 getString(R.string.wall_of_thanks_api),
@@ -364,8 +365,10 @@ class WallOfThanksActivity : AppCompatActivity() {
         else {
             binding.topDonorsList.adapter = DonorAdapter(featuredDonorsList, this, DonorAdapter.VIEW_TYPE_FEATURED)
             binding.allDonorsList.adapter = DonorAdapter(allDonorsList, this, DonorAdapter.VIEW_TYPE_NORMAL)
-
-            mHandler.postDelayed(SCROLLING_RUNNABLE, 500)
+            isDataRefreshing = false
+            if (allDonorsList.isNotEmpty()) {
+                mHandler.postDelayed(SCROLLING_RUNNABLE, 500)
+            }
         }
 
     }

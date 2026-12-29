@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI 9 bar widget, 4x2: header, big mobile figure with its pill, weekly chart and legends. -->
+<!-- One UI bar widget, 4x2: header, big mobile figure with its pill, weekly chart and legends. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -8,7 +8,7 @@
     android:minHeight="110dp"
     android:background="@drawable/widget_oneui_card_bg"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -74,28 +74,29 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- 151 x 58 dp: the reference chart at 44.7% of the card width and 26.1% of its height.
-             The bitmap is drawn at exactly this size, so fitXY never stretches it. -->
         <ImageView
             android:id="@+id/widget_weekly_chart"
             android:layout_width="151dp"
             android:layout_height="24dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
             android:scaleType="fitXY" />
     </LinearLayout>
 
-    <!-- 35.4dp = 9.65% of the 367dp card width, the reference bar's height ratio. -->
     <ImageView
         android:id="@+id/widget_progress"
         android:layout_width="match_parent"
         android:layout_height="10dp"
         android:layout_marginTop="6dp"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
         android:scaleType="fitXY"
         android:src="@drawable/widget_oneui_progress_orange" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -121,7 +122,7 @@
             android:id="@+id/widget_wifi_dot"
             android:layout_width="9dp"
             android:layout_height="9dp"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="14dp"
             android:layout_marginEnd="6dp"
             android:contentDescription="@null"
             android:importantForAccessibility="no"

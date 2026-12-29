@@ -3,6 +3,34 @@
 All notable changes to OneDataMonitor will be documented in this file.
 
 
+## v1.5.0
+
+### First-Time Setup Wizard Cleanup & One UI 8 Parity
+- **Removed External Site Links from First-Time Setup (`SetupActivity` & `fragment_disable_battery_optimisation.xml`)**:
+  - Removed the `"Extra optimisation tips"` external browser row (`dontkillmyapp.com`), the OEM skin warning banner, and hidden `android.os.SystemProperties` reflection.
+  - Upgraded the Battery Optimisation step to native One UI 8 `RoundedLinearLayout` + `CardItemView` rows (`io.github.tribalfs:oneui-design`).
+- **Fixed Setup Bugs & Layout Overlap**:
+  - Fixed Android 10–16 permission routing bug in `SetupActivity` where revoking Usage Access routed to `READ_PHONE_STATE` instead of Usage Access.
+  - Removed premature `onResume()` call inside `RequestUsagePermissionFragment.onCreate()`, fixed `setup_fragment_host` overlapping `setup_progress`, switched `setup_progress` to native SESL8 horizontal `SeslProgressBar`, removed duplicate system-bar insets, and upgraded secondary setup actions to native One UI buttons.
+
+### All 8 One UI Widgets & Widget Customization Overhaul
+- **Pixel-Aligned `WidgetCustomizationActivity`**:
+  - Unified horizontal card alignment (`10dp` margins across preview stage, radio groups, color cards, and footer), switched cards to `RoundedLinearLayout`, restored `26dp` One UI pill radius on Reset/Apply buttons, and removed double system-bar insets.
+  - Enabled full `0%–100%` opacity range (default `80%`), hid unused Wi-Fi accent picker on `4×1` bar widgets (in addition to `2×1`), kept tap-action and refresh-interval edits in draft state until **Apply** (and reset them on **Reset**), and offloaded `NetworkStatsManager` preview/apply work to `AppExecutors.io()`.
+- **Dynamic Contrast, Resizing & Accuracy Across All 8 Widgets (`OneUiWidgetHelper` & `OneUiWidgetProvider`)**:
+  - Added alpha-blended background luminance detection (`isEffectiveBackgroundLight`) and dynamically tinted all primary/secondary labels, stadium tracks, and dividers so custom light/dark/translucent widget backgrounds remain legible in both Light and Dark themes.
+  - Fixed `2×2` Data Plan Bar stale title (`Data usage · <cycle>`), balanced `4×1` Data Plan Bar symmetry with a Wi-Fi sub-label, normalized `4×2` squircle padding to `16dp`, localized hardcoded `"Mobile"` strings, added `onAppWidgetOptionsChanged` for live launcher resize re-rendering, and fixed monthly days-left calculation across variable month lengths.
+
+### Performance, RecyclerView Recycling & Security Hardening
+- **Restored 100% ViewHolder Recycling & Eliminated LiveData Observer Leaks**:
+  - Removed `getItemViewType(position) { return position; }` and per-bind `LiveData.observe(...)` leaks from `AppsListAdapter` and `DiagnosticsHistoryAdapter` (plus `TranslatorAdapter`), added proper stable `getItemId(position)` implementations, shared `AppDataUsageAdapter`'s bounded `LruCache` for async app icon loading in `AppsListAdapter`, fixed recycled row visibility in `OSSLicenseAdapter`, and fixed 4× redundant layout inflation + empty-list divide-by-zero in `DonorAdapter`.
+- **Fixed `ContainerActivity`, `AppPickerActivity` & `AppDataLimitFragment` Bugs**:
+  - Eliminated exponential `LiveData` observer multiplication in `ContainerActivity`, offloaded `AppPickerActivity` SQLite/PackageManager loading to `AppExecutors.io()` (fixing the fresh-install infinite loading skeleton and removing `static Intent`), and fixed a `NullPointerException` in `AppDataLimitFragment` when tapping OK before picking an app.
+- **Zero Raw Threads in `AppUpdater` & Security Hardening**:
+  - Migrated `AppUpdater.kt` disk cleanup and network tasks from raw threads to `AppExecutors.io()` and scoped `github.com` APK download URLs strictly to `/Star-Dust-0/OneDataMonitor/releases/download/`.
+  - Removed unused `SYSTEM_ALERT_WINDOW` and `READ_PRIVILEGED_PHONE_STATE` permissions from `AndroidManifest.xml`, restricted `FileProvider` (`provider_paths.xml`) from root `<external-path path="."/>` to app-private `logs/` and `updates/`, hardened `CrashReporter` (`ApplicationContext` + crash-loop protection), and eliminated all remaining `CardView` usages.
+
+
 ## v1.4.0
 
 ### One UI 8 Update Screen & Visual Parity

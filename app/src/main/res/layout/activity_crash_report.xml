@@ -154,9 +154,9 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/linearLayout14">
 
-            <fragment
+            <androidx.fragment.app.FragmentContainerView
                 android:id="@+id/send_report_view"
-                class="com.drnoob.datamonitor.ui.activities.CrashReportActivity$SendReportFragment"
+                android:name="com.drnoob.datamonitor.ui.activities.CrashReportActivity$SendReportFragment"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 

@@ -109,6 +109,22 @@ public final class OneUiWidgetHelper {
         return lum > 0.58;
     }
 
+    /**
+     * Evaluates effective luminance of the widget card after blending its translucent background
+     * against the active day/night backdrop so text, tracks, and dividers never lose contrast.
+     */
+    public static boolean isEffectiveBackgroundLight(Context context, int prefColor, int opacityPercent) {
+        int nightMode = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        boolean isNight = (nightMode == Configuration.UI_MODE_NIGHT_YES);
+        int backdrop = isNight ? 0xFF0A0A0C : 0xFFF4F4F7;
+        int baseColor = prefColor != 0 ? prefColor : (isNight ? 0xFF0A0A0C : 0xFFFFFFFF);
+        float a = Math.max(0f, Math.min(1f, opacityPercent / 100f));
+        int r = Math.round(Color.red(baseColor) * a + Color.red(backdrop) * (1f - a));
+        int g = Math.round(Color.green(baseColor) * a + Color.green(backdrop) * (1f - a));
+        int b = Math.round(Color.blue(baseColor) * a + Color.blue(backdrop) * (1f - a));
+        return isLightColor(Color.rgb(r, g, b));
+    }
+
     public static Bitmap renderProgressBarBitmap(int percent, int barColor, int trackColor) {
         return renderProgressBarBitmap(percent, barColor, trackColor, 560, 24);
     }
@@ -121,7 +137,7 @@ public final class OneUiWidgetHelper {
     public static Bitmap renderProgressBarBitmap(int percent, int barColor, int trackColor,
                                                  int widthDp, int heightDp) {
         int width = 560;
-        int height = Math.max(2, Math.round(width * (float) heightDp / (float) widthDp));
+        int height = Math.max(2, Math.round(width * (float) heightDp / (float) Math.max(1, widthDp)));
         Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
         float radius = height / 2f;
@@ -153,6 +169,11 @@ public final class OneUiWidgetHelper {
     private static WidgetSnapshot cachedSnapshot;
     private static boolean cachedSnapshotWeekly;
     private static long cachedSnapshotAt;
+
+    public static synchronized void invalidateSnapshotCache() {
+        cachedSnapshot = null;
+        cachedSnapshotAt = 0L;
+    }
 
     /**
      * The usage snapshot, cached briefly: the settings preview re-renders on every colour and
@@ -292,7 +313,7 @@ public final class OneUiWidgetHelper {
                 prefs.getInt(PREF_WIDGET_BAR_COLOR, ContextCompat.getColor(context, R.color.oneui_orange)));
         int wifiColor = prefs.getInt(keyFor(PREF_WIDGET_WIFI_COLOR, appWidgetId),
                 prefs.getInt(PREF_WIDGET_WIFI_COLOR, ContextCompat.getColor(context, R.color.oneui_wifi_icon)));
-        return buildWidgetViews(context, appWidgetId, style, bgColorPref, bgOpacity, barColor, wifiColor, false);
+        return buildWidgetViews(context, appWidgetId, style, bgColorPref, bgOpacity, barColor, wifiColor, false, null);
     }
 
     /**
@@ -302,42 +323,63 @@ public final class OneUiWidgetHelper {
     public static RemoteViews buildPreviewViews(Context context, int appWidgetId, int style,
                                                 int bgColorPref, int bgOpacity,
                                                 int barColor, int wifiColor) {
-        return buildWidgetViews(context, appWidgetId, style, bgColorPref, bgOpacity, barColor, wifiColor, true);
+        return buildWidgetViews(context, appWidgetId, style, bgColorPref, bgOpacity, barColor, wifiColor, true, null);
+    }
+
+    public static RemoteViews buildPreviewViews(Context context, int appWidgetId, int style,
+                                                int bgColorPref, int bgOpacity,
+                                                int barColor, int wifiColor,
+                                                WidgetSnapshot preloadedSnapshot) {
+        return buildWidgetViews(context, appWidgetId, style, bgColorPref, bgOpacity, barColor, wifiColor, true, preloadedSnapshot);
+    }
+
+    private static int resolveProgressWidthDp(Context context, int appWidgetId, float defaultWidthDp, int horizontalOverheadDp) {
+        if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            try {
+                android.os.Bundle options = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId);
+                if (options != null) {
+                    int optionWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+                    if (optionWidth > 0) {
+                        return Math.max(60, optionWidth - horizontalOverheadDp);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return Math.round(defaultWidthDp);
     }
 
     private static RemoteViews buildWidgetViews(Context context, int appWidgetId, int style,
                                                 int bgColorPref, int bgOpacity,
                                                 int barColor, int wifiColor,
-                                                boolean colorsOverridden) {
+                                                boolean colorsOverridden,
+                                                WidgetSnapshot preloadedSnapshot) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         String barKey = keyFor(PREF_WIDGET_BAR_COLOR, appWidgetId);
-        // The weekly bars are their own colour in the reference (blue, with a green bar for the
-        // accent day) while the progress fill is green. A bar colour the user picked still wins.
         int chartBarColor = colorsOverridden || prefs.contains(barKey) || prefs.contains(PREF_WIDGET_BAR_COLOR)
                 ? barColor
                 : ContextCompat.getColor(context, R.color.oneui_widget_chart_bar);
 
         int resolvedBg = resolveBackgroundColor(context, bgColorPref, bgOpacity);
-        boolean lightBg = isLightColor(resolvedBg);
+        boolean lightBg = isEffectiveBackgroundLight(context, bgColorPref, bgOpacity);
         int textPrimary = lightBg ? 0xFF111114 : 0xFFFAFAFC;
-        int textSecondary = lightBg ? 0xFF6E6E73 : 0xFF9B9BA0;
-        int trackColor = ContextCompat.getColor(context, R.color.oneui_widget_track);
+        int textSecondary = lightBg ? 0xFF5C5C62 : 0xFFA6A6AC;
+        int trackColor = lightBg ? 0x1F000000 : 0x26FFFFFF;
+        int dividerColor = lightBg ? 0x1A000000 : 0x22FFFFFF;
 
         boolean needsChart = (style == STYLE_BAR_4X2);
-        WidgetSnapshot s = loadSnapshot(context, needsChart);
+        WidgetSnapshot s = preloadedSnapshot != null ? preloadedSnapshot : loadSnapshot(context, needsChart);
         int layoutRes = getLayoutForStyle(style);
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutRes);
 
-        // Tint the rounded card drawable instead of replacing it with a flat colour, which
-        // squared the corners off wherever the launcher did not clip the widget itself.
+        // Tint the rounded card drawable instead of replacing it with a flat colour.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             views.setColorStateList(R.id.widget_root, "setBackgroundTintList",
                     android.content.res.ColorStateList.valueOf(resolvedBg));
         } else {
             views.setInt(R.id.widget_root, "setBackgroundColor", resolvedBg);
         }
-        // The dots carry the colours the settings page offers; they used to be fixed drawables,
-        // so picking a mobile/Wi-Fi colour changed the preview but never the widget.
+
         if (style != STYLE_BAR_2X1 && style != STYLE_BAR_4X1 && style != STYLE_BAR_2X2) {
             views.setImageViewBitmap(R.id.widget_mobile_dot, renderDotBitmap(barColor));
         }
@@ -350,30 +392,38 @@ public final class OneUiWidgetHelper {
             views.setTextColor(R.id.widget_wifi_value, textPrimary);
         }
 
+        String headerTitle = context.getString(R.string.title_data_usage) + " · " + s.cycleLabel;
+
         switch (style) {
             case STYLE_BAR_2X1:
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
                 views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : s.cycleLabel);
                 views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor,
-                        Math.round(PROGRESS_2X1_WIDTH_DP), Math.round(PROGRESS_2X1_HEIGHT_DP)));
+                        resolveProgressWidthDp(context, appWidgetId, PROGRESS_2X1_WIDTH_DP, 28),
+                        Math.round(PROGRESS_2X1_HEIGHT_DP)));
                 views.setTextViewText(R.id.widget_subtitle,
-                        s.hasPlan ? ("mobile · of " + s.limitText) : ("mobile · " + s.cycleLabel));
+                        s.hasPlan ? (context.getString(R.string.label_mobile_data) + " · of " + s.limitText)
+                                : (context.getString(R.string.label_mobile_data) + " · " + s.cycleLabel));
                 views.setTextColor(R.id.widget_title, textSecondary);
                 views.setTextColor(R.id.widget_percent, textSecondary);
                 views.setTextColor(R.id.widget_subtitle, textSecondary);
                 break;
 
             case STYLE_BAR_2X2:
+                views.setTextViewText(R.id.widget_title, headerTitle);
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
                 views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor,
-                        Math.round(PROGRESS_2X2_WIDTH_DP), Math.round(PROGRESS_2X2_HEIGHT_DP)));
+                        resolveProgressWidthDp(context, appWidgetId, PROGRESS_2X2_WIDTH_DP, 32),
+                        Math.round(PROGRESS_2X2_HEIGHT_DP)));
                 views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : s.cycleLabel);
                 views.setTextViewText(R.id.widget_plan_left, s.hasPlan ? s.remainingText : "");
                 views.setTextColor(R.id.widget_title, textSecondary);
                 views.setTextColor(R.id.widget_plan_limit, textSecondary);
                 views.setTextColor(R.id.widget_plan_left, textSecondary);
+                views.setTextColor(R.id.widget_wifi_label, textSecondary);
+                views.setInt(R.id.widget_divider_1, "setBackgroundColor", dividerColor);
                 break;
 
             case STYLE_BAR_4X1:
@@ -382,24 +432,27 @@ public final class OneUiWidgetHelper {
                 views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : s.cycleLabel);
                 views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : "");
                 views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor,
-                        Math.round(PROGRESS_4X1_WIDTH_DP), Math.round(PROGRESS_4X1_HEIGHT_DP)));
+                        resolveProgressWidthDp(context, appWidgetId, PROGRESS_4X1_WIDTH_DP, 170),
+                        Math.round(PROGRESS_4X1_HEIGHT_DP)));
                 views.setTextColor(R.id.widget_plan_limit, textSecondary);
                 views.setTextColor(R.id.widget_percent, textSecondary);
+                views.setTextColor(R.id.widget_wifi_label, textSecondary);
                 break;
 
             case STYLE_BAR_4X2:
-                views.setTextViewText(R.id.widget_cycle_header, context.getString(R.string.title_data_usage) + " · " + s.cycleLabel);
+                views.setTextViewText(R.id.widget_cycle_header, headerTitle);
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
-                // Without a plan there is no limit to name and the cycle label is already in the
-                // header, so the footer would only repeat it.
                 views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText) : "");
                 views.setTextViewText(R.id.widget_percent, s.hasPlan ? (s.percent + "%") : "");
                 views.setViewVisibility(R.id.widget_plan_limit, s.hasPlan ? View.VISIBLE : View.GONE);
                 views.setViewVisibility(R.id.widget_percent, s.hasPlan ? View.VISIBLE : View.GONE);
                 views.setImageViewBitmap(R.id.widget_progress, renderProgressBarBitmap(s.percent, barColor, trackColor,
-                        Math.round(PROGRESS_4X2_WIDTH_DP), Math.round(PROGRESS_4X2_HEIGHT_DP)));
-                views.setTextViewText(R.id.widget_mobile_legend, "Mobile " + s.mobileText);
-                views.setTextViewText(R.id.widget_wifi_legend, "Wi-Fi " + s.wifiText);
+                        resolveProgressWidthDp(context, appWidgetId, PROGRESS_4X2_WIDTH_DP, 32),
+                        Math.round(PROGRESS_4X2_HEIGHT_DP)));
+                views.setTextViewText(R.id.widget_mobile_legend,
+                        context.getString(R.string.label_mobile_data) + " " + s.mobileText);
+                views.setTextViewText(R.id.widget_wifi_legend,
+                        context.getString(R.string.label_wifi) + " " + s.wifiText);
                 views.setTextViewText(R.id.widget_days_left, s.daysLeftText);
                 views.setTextColor(R.id.widget_cycle_header, textSecondary);
                 views.setTextColor(R.id.widget_plan_limit, textSecondary);
@@ -416,34 +469,38 @@ public final class OneUiWidgetHelper {
             case STYLE_NUMBERS_2X1:
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
+                views.setTextColor(R.id.widget_mobile_label, textSecondary);
+                views.setTextColor(R.id.widget_wifi_label, textSecondary);
                 break;
 
             case STYLE_NUMBERS_2X2:
-                views.setTextViewText(R.id.widget_cycle_header, context.getString(R.string.title_data_usage) + " · " + s.cycleLabel);
+                views.setTextViewText(R.id.widget_cycle_header, headerTitle);
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
-                // The header already carries the cycle label, so without a plan the line under the
-                // figure would only repeat it ("Data usage · Today" over "Today"): hide it instead.
                 views.setTextViewText(R.id.widget_plan_sub,
                         s.hasPlan ? ("of " + s.limitText + " · " + s.remainingText) : "");
                 views.setViewVisibility(R.id.widget_plan_sub, s.hasPlan ? View.VISIBLE : View.GONE);
                 views.setTextColor(R.id.widget_cycle_header, textSecondary);
                 views.setTextColor(R.id.widget_plan_sub, textSecondary);
+                views.setTextColor(R.id.widget_mobile_label, textSecondary);
+                views.setTextColor(R.id.widget_wifi_label, textSecondary);
+                views.setInt(R.id.widget_divider_1, "setBackgroundColor", dividerColor);
                 break;
 
             case STYLE_NUMBERS_4X1:
-                views.setTextViewText(R.id.widget_cycle_text, s.cycleLabel);
+                views.setTextViewText(R.id.widget_cycle_text, headerTitle);
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
                 views.setTextColor(R.id.widget_cycle_text, textSecondary);
+                views.setTextColor(R.id.widget_mobile_label, textSecondary);
+                views.setTextColor(R.id.widget_wifi_label, textSecondary);
+                views.setInt(R.id.widget_divider_1, "setBackgroundColor", dividerColor);
                 break;
 
             case STYLE_NUMBERS_4X2:
-                views.setTextViewText(R.id.widget_cycle_header, context.getString(R.string.title_data_usage) + " · " + s.cycleLabel);
+                views.setTextViewText(R.id.widget_cycle_header, headerTitle);
                 views.setTextViewText(R.id.widget_mobile_value, s.mobileText);
                 views.setTextViewText(R.id.widget_wifi_value, s.wifiText);
-                // Without a plan the header already carries the cycle label, so the three footer
-                // lines would only repeat it: hide the whole footer instead.
                 views.setTextViewText(R.id.widget_plan_limit, s.hasPlan ? ("of " + s.limitText + " plan") : "");
                 views.setTextViewText(R.id.widget_wifi_sub, s.hasPlan ? s.cycleLabel : "");
                 views.setTextViewText(R.id.widget_plan_left, s.hasPlan ? s.remainingText : "");
@@ -456,6 +513,10 @@ public final class OneUiWidgetHelper {
                 views.setTextColor(R.id.widget_wifi_sub, textSecondary);
                 views.setTextColor(R.id.widget_plan_left, textSecondary);
                 views.setTextColor(R.id.widget_days_left, textSecondary);
+                views.setTextColor(R.id.widget_mobile_label, textSecondary);
+                views.setTextColor(R.id.widget_wifi_label, textSecondary);
+                views.setInt(R.id.widget_divider_1, "setBackgroundColor", dividerColor);
+                views.setInt(R.id.widget_divider_2, "setBackgroundColor", dividerColor);
                 break;
         }
 
@@ -640,14 +701,26 @@ public final class OneUiWidgetHelper {
     }
 
     private static int computeMonthlyDaysLeft(int resetDay) {
-        Calendar cal = Calendar.getInstance();
-        int today = cal.get(Calendar.DAY_OF_MONTH);
-        int daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
-        int clamped = Math.min(resetDay, daysInMonth);
-        if (today >= clamped) {
-            return Math.max(1, daysInMonth - today + resetDay);
+        Calendar now = Calendar.getInstance();
+        now.set(Calendar.HOUR_OF_DAY, 0);
+        now.set(Calendar.MINUTE, 0);
+        now.set(Calendar.SECOND, 0);
+        now.set(Calendar.MILLISECOND, 0);
+
+        int today = now.get(Calendar.DAY_OF_MONTH);
+        int clampedThisMonth = Math.min(Math.max(1, resetDay), now.getActualMaximum(Calendar.DAY_OF_MONTH));
+
+        Calendar nextReset = (Calendar) now.clone();
+        if (today >= clampedThisMonth) {
+            nextReset.add(Calendar.MONTH, 1);
+            int clampedNextMonth = Math.min(Math.max(1, resetDay), nextReset.getActualMaximum(Calendar.DAY_OF_MONTH));
+            nextReset.set(Calendar.DAY_OF_MONTH, clampedNextMonth);
+        } else {
+            nextReset.set(Calendar.DAY_OF_MONTH, clampedThisMonth);
         }
-        return Math.max(1, clamped - today);
+        long diffMs = nextReset.getTimeInMillis() - now.getTimeInMillis();
+        int days = (int) Math.round(diffMs / (1000.0 * 60.0 * 60.0 * 24.0));
+        return Math.max(1, days);
     }
 
     private static String computeCustomDaysLeft(SharedPreferences prefs) {
@@ -856,6 +929,7 @@ public final class OneUiWidgetHelper {
     }
 
     public static void updateAllOneUiWidgets(Context context) {
+        invalidateSnapshotCache();
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         for (Class<?> cls : providerClasses()) {
             int[] ids = manager.getAppWidgetIds(new ComponentName(context, cls));
